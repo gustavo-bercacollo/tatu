@@ -85,7 +85,7 @@ void main() {
     await _fecharAviso(t);
   });
 
-  testWidgets('Excluir conta: confirma e volta às Boas-vindas', (t) async {
+  testWidgets('Excluir conta: confirma e volta à Home sem conta', (t) async {
     await _abrirDados(t);
     await t.tap(find.text('Excluir conta'));
     await t.pumpAndSettle();
@@ -102,7 +102,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Sim, excluir conta'));
     await t.pumpAndSettle();
-    expect(find.text('Preciso de um serviço'), findsOneWidget);
+    expect(find.text('Entrar'), findsOneWidget);
+    conta.restaurar();
   });
 
   testWidgets('Com pedido em andamento não dá para excluir', (t) async {

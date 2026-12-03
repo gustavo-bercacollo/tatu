@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.5 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.6 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -72,6 +72,8 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 5.1. **Uma conta por pessoa**, ligada a um CPF. A mesma conta pode ter perfil de Cliente e de Profissional.
 
 5.2. O acesso é feito por **código enviado por SMS ou e-mail**, sem senha. Você é responsável por manter seu celular e seu e-mail seguros. Cinco códigos errados bloqueiam novas tentativas por 15 minutos.
+
+5.2.1. Dá para usar o app sem conta para ver profissionais, serviços e a demanda da região. A conta é criada quando o Cliente faz o primeiro pedido (celular, CPF e data de nascimento; o nome vem da consulta do CPF) ou quando o Profissional decide atender.
 
 5.3. Os dados do cadastro devem ser **verdadeiros e atualizados**. Usar dados falsos ou de outra pessoa leva ao banimento e pode ser comunicado às autoridades.
 
@@ -368,6 +370,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.6 | 03/12/2026 (rascunho) | Uso sem conta e cadastro no primeiro pedido (5.2.1). |
 | 1.5 | 03/12/2026 (rascunho) | "Algo errado" simples: resposta do Profissional em 48 horas, horários, decisão única do Tatu com três respostas (11.3 a 11.7). |
 | 1.4 | 03/12/2026 (rascunho) | Taxa de deslocamento, cancelamento grátis até 2 min, espera no endereço e valor mínimo (10.1, 10.5, 10.7, 10.8, Anexo I). |
 | 1.3 | 26/11/2026 (rascunho) | Limites da auditoria (7.3, 8.1, 8.5, 11.4, 11.6, 13.5, 15.3, 15.4, 16, Anexo I), só menor em casa (9.5), pedido aberto além do prazo (11.1), suspenso com retorno (11.5), quando o Tatu paga (8.11) e exclusão com dívida (17.2). |

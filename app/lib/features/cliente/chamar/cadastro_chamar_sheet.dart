@@ -1,0 +1,316 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+
+import '../../../core/theme/tatu_colors.dart';
+import '../../../core/theme/tatu_medidas.dart';
+import '../../../core/theme/tatu_texto.dart';
+import '../../../data/aceites.dart';
+import '../../../data/canal_tatu.dart';
+import '../../../data/conta.dart';
+import '../../../data/consulta_cpf.dart';
+import '../../../data/documentos_legais.dart';
+import '../../../data/enderecos.dart';
+import '../../../data/limites_uso.dart';
+import '../../../data/profissional.dart' show cpfValido;
+import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/campo_celular.dart';
+import '../../../shared/widgets/folha.dart';
+import '../../../shared/widgets/tatu_field.dart';
+import '../../entrada/codigo_page.dart';
+import '../../entrada/documentos_legais_page.dart';
+import '../../entrada/menor_de_idade_page.dart';
+
+/// RN-274: cadastro no primeiro "Chamar", em folhas por cima da Home.
+/// Passo 1 "Falta pouco" (celular e código); passo 2 "Quase lá" (CPF,
+/// nascimento e endereço). Não pede nome, e-mail nem senha. Devolve
+/// `true` quando a conta foi criada: a Home segue com o pedido.
+Future<bool> cadastrarParaChamar(BuildContext context, String servico) async {
+  final celular = await mostrarFolha<String>(
+    context,
+    builder: (_) => _FaltaPouco(servico: servico),
+  );
+  if (celular == null || !context.mounted) return false;
+  final ok = await mostrarFolha<bool>(
+    context,
+    builder: (_) => _QuaseLa(servico: servico, celular: celular),
+  );
+  return ok == true;
+}
+
+Widget _folha(BuildContext context, List<Widget> filhos) => Padding(
+  padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+  child: SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        TatuMedidas.margemCadastro,
+        10,
+        TatuMedidas.margemCadastro,
+        TatuMedidas.base,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const AlcaFolha(),
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          ...filhos,
+        ],
+      ),
+    ),
+  ),
+);
+
+class _FaltaPouco extends StatefulWidget {
+  const _FaltaPouco({required this.servico});
+
+  final String servico;
+
+  @override
+  State<_FaltaPouco> createState() => _FaltaPoucoState();
+}
+
+class _FaltaPoucoState extends State<_FaltaPouco> {
+  final _celular = TextEditingController();
+
+  @override
+  void dispose() {
+    _celular.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviar() async {
+    if (!CampoCelular.completo(_celular.text)) return;
+    final nav = Navigator.of(context);
+    final ok = await nav.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CodigoPage(
+          destino: _celular.text,
+          botao: 'Confirmar',
+          onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
+        ),
+      ),
+    );
+    if (ok == true) nav.pop(_celular.text);
+  }
+
+  @override
+  Widget build(BuildContext context) => _folha(context, [
+    const Text('Falta pouco', style: TatuTexto.tituloFolha),
+    const SizedBox(height: 4),
+    Text(
+      'Só o necessário para o ${widget.servico.toLowerCase()} falar com '
+      'você.',
+      style: TatuTexto.corpo,
+    ),
+    const SizedBox(height: TatuMedidas.entreSecoes),
+    CampoCelular(
+      label: 'Seu celular',
+      controller: _celular,
+      onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _enviar(),
+    ),
+    const SizedBox(height: TatuMedidas.entreItens + 4),
+    FilledButton(
+      onPressed: CampoCelular.completo(_celular.text) ? _enviar : null,
+      child: const Text('Enviar código por SMS'),
+    ),
+    const SizedBox(height: TatuMedidas.entreItens),
+    const Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(TablerIcons.lock, size: 14, color: TatuColors.textSecondary),
+        SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            'Sem senha. Você entra sempre pelo código.',
+            style: TatuTexto.nota,
+          ),
+        ),
+      ],
+    ),
+  ]);
+}
+
+/// "14/03/1992" → data (nula se não existir).
+DateTime? lerData(String texto) {
+  final d = soDigitos(texto);
+  if (d.length != 8) return null;
+  final dia = int.parse(d.substring(0, 2));
+  final mes = int.parse(d.substring(2, 4));
+  final ano = int.parse(d.substring(4));
+  final data = DateTime(ano, mes, dia);
+  return data.day == dia && data.month == mes && ano > 1900 ? data : null;
+}
+
+class _QuaseLa extends StatefulWidget {
+  const _QuaseLa({required this.servico, required this.celular});
+
+  final String servico;
+  final String celular;
+
+  @override
+  State<_QuaseLa> createState() => _QuaseLaState();
+}
+
+class _QuaseLaState extends State<_QuaseLa> {
+  final _cpf = TextEditingController();
+  final _nascimento = TextEditingController();
+  final _complemento = TextEditingController();
+  String? _erro;
+  bool _consultando = false;
+
+  late final _termos = TapGestureRecognizer()
+    ..onTap = () => _abrir(TipoDocumento.termos);
+  late final _privacidade = TapGestureRecognizer()
+    ..onTap = () => _abrir(TipoDocumento.politica);
+
+  void _abrir(TipoDocumento t) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => DocumentoLegalPage(tipo: t)));
+
+  @override
+  void dispose() {
+    _cpf.dispose();
+    _nascimento.dispose();
+    _complemento.dispose();
+    _termos.dispose();
+    _privacidade.dispose();
+    super.dispose();
+  }
+
+  bool get _completo =>
+      cpfValido(_cpf.text) && lerData(_nascimento.text) != null;
+
+  Future<void> _chamar() async {
+    if (!_completo || _consultando) return;
+    // RN-274: 3 erros de CPF e data bloqueiam por 15 minutos.
+    if (limitesUso.cpfBloqueado) {
+      setState(() => _erro = 'Muitas tentativas. Tente em 15 minutos.');
+      return;
+    }
+    setState(() => _consultando = true);
+    // RN-111: no app de verdade, quem consulta o Serpro é o servidor.
+    final r = await consultaCpf.consultar(
+      _cpf.text,
+      lerData(_nascimento.text)!,
+    );
+    if (!mounted) return;
+    setState(() => _consultando = false);
+    if (r == null) {
+      limitesUso.erroCpf();
+      setState(() => _erro = 'Confira o CPF e a data de nascimento');
+      return;
+    }
+    if (!r.maior) {
+      // RN-110.
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
+      );
+      return;
+    }
+    final partes = r.nome.split(' ');
+    conta.criarPeloChamar(
+      celular: widget.celular,
+      cpf: _cpf.text,
+      nome: partes.first,
+      sobrenome: partes.skip(1).join(' '),
+    );
+    // RN-150: o toque no botão é o aceite.
+    await documentosLegais.carregarTodos();
+    final termos = documentosLegais.termos;
+    final politica = documentosLegais.politica;
+    if (termos != null && politica != null) {
+      aceites.registrar(
+        conta: contaDoAceite(),
+        tipo: TipoAceite.cliente,
+        termos: termos,
+        politica: politica,
+      );
+    }
+    canalTatu.cliente.comecar(boasVindasCliente(partes.first));
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const link = TextStyle(
+      fontWeight: FontWeight.w600,
+      color: TatuColors.textPrimary,
+    );
+    return _folha(context, [
+      const Text('Quase lá', style: TatuTexto.tituloFolha),
+      const SizedBox(height: 4),
+      const Text(
+        'Seu nome e sua idade vêm do CPF, direto da Receita.',
+        style: TatuTexto.nota,
+      ),
+      const SizedBox(height: TatuMedidas.entreItens),
+      TatuField(
+        label: 'CPF',
+        hintText: '000.000.000-00',
+        controller: _cpf,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          MascaraFormatter('###.###.###-##'),
+        ],
+        onChanged: (_) => setState(() => _erro = null),
+      ),
+      const SizedBox(height: TatuMedidas.entreItens),
+      TatuField(
+        label: 'Data de nascimento',
+        hintText: 'dd/mm/aaaa',
+        controller: _nascimento,
+        keyboardType: TextInputType.number,
+        errorText: _erro,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          MascaraFormatter('##/##/####'),
+        ],
+        onChanged: (_) => setState(() => _erro = null),
+      ),
+      const SizedBox(height: TatuMedidas.entreItens),
+      // Endereço do GPS, com complemento opcional.
+      Row(
+        children: [
+          const Icon(TablerIcons.map_pin, size: 18),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(enderecos.atual.rua, style: TatuTexto.corpo),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      TatuField(
+        label: 'Apto, bloco ou referência (opcional)',
+        controller: _complemento,
+      ),
+      const SizedBox(height: TatuMedidas.entreItens + 4),
+      FilledButton(
+        onPressed: _completo && !_consultando ? _chamar : null,
+        child: Text('Chamar ${widget.servico.toLowerCase()}'),
+      ),
+      const SizedBox(height: TatuMedidas.entreItens),
+      Text.rich(
+        TextSpan(
+          text: 'Ao continuar, você aceita os ',
+          children: [
+            TextSpan(text: 'Termos', style: link, recognizer: _termos),
+            const TextSpan(text: ' e a '),
+            TextSpan(
+              text: 'Privacidade',
+              style: link,
+              recognizer: _privacidade,
+            ),
+            const TextSpan(text: '.'),
+          ],
+        ),
+        textAlign: TextAlign.center,
+        style: TatuTexto.nota,
+      ),
+    ]);
+  }
+}

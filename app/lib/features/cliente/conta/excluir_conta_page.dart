@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../home_page.dart';
+import '../../../data/conta.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/nota_icone.dart';
-import '../../entrada/boas_vindas_page.dart';
 
 /// Excluir sua conta: o que acontece, "Excluir minha conta" (com folha de
 /// confirmação) ou "Manter minha conta".
@@ -23,9 +24,10 @@ class ExcluirContaPage extends StatelessWidget {
       perigo: true,
     );
     if (!sim || !context.mounted) return;
-    // Sem backend ainda: só volta para o começo do app.
+    // Sem backend ainda: só volta para a Home sem conta (RN-271).
+    conta.semConta();
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const BoasVindasPage()),
+      MaterialPageRoute(builder: (_) => const HomeClientePage()),
       (_) => false,
     );
   }

@@ -118,6 +118,7 @@ class _CodigoPageState extends State<CodigoPage> {
     }
     if (widget.entrar) {
       // Conta que já existe: vai direto para a Home (nome de exemplo).
+      conta.entrar();
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const HomeClientePage()),
         (_) => false,

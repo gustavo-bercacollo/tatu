@@ -1,10 +1,11 @@
+import 'package:tatu/features/entrada/boas_vindas_page.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/documentos_legais.dart';
 import 'package:tatu/data/consulta_cpf.dart';
-import 'package:tatu/main.dart';
 
 void main() {
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
@@ -18,7 +19,9 @@ void main() {
   // RN-111: consulta de CPF sem espera nos testes.
   consultaCpf = ConsultaCpfMock(demora: Duration.zero);
   testWidgets('Boas-vindas mostra as duas opções e o Entrar', (tester) async {
-    await tester.pumpWidget(const TatuApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
 
     expect(find.text('Como você quer usar o Tatu?'), findsOneWidget);
     expect(find.text('Preciso de um serviço'), findsOneWidget);
@@ -29,7 +32,9 @@ void main() {
   testWidgets('Celular: formata o número e libera Continuar com 11 dígitos', (
     tester,
   ) async {
-    await tester.pumpWidget(const TatuApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
     await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
 
@@ -58,7 +63,9 @@ void main() {
   testWidgets('Código: mostra o número, conta 60 s e libera com 6 dígitos', (
     tester,
   ) async {
-    await tester.pumpWidget(const TatuApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
     await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '11988887777');
@@ -95,7 +102,9 @@ void main() {
   testWidgets('Seus dados: nome completo e CPF válido; cria a conta', (
     tester,
   ) async {
-    await tester.pumpWidget(const TatuApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
     await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '11988887777');
@@ -142,7 +151,9 @@ void main() {
       tester.view.physicalSize = const Size(1179, 2556);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(const TatuApp());
+      await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
       await tester.tapOnText(find.textRange.ofSubstring('Entrar'));
       await tester.pumpAndSettle();
 
@@ -174,7 +185,9 @@ void main() {
   testWidgets('E-mail: Usar e-mail, valida o e-mail e manda código', (
     tester,
   ) async {
-    await tester.pumpWidget(const TatuApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
     await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usar e-mail'));

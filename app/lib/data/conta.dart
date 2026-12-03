@@ -22,6 +22,38 @@ class ContaRepo extends ChangeNotifier {
   String? celular;
   String? email;
 
+  /// RN-271: falso = navegando sem conta (sessão anônima do aparelho;
+  /// nada ligado à pessoa vai ao servidor, RN-278).
+  bool logada = true;
+
+  /// RN-271: sai para a Home sem conta.
+  void semConta() {
+    logada = false;
+    notifyListeners();
+  }
+
+  void entrar() {
+    logada = true;
+    notifyListeners();
+  }
+
+  /// RN-274: conta criada no primeiro "Chamar" (o nome vem do CPF).
+  void criarPeloChamar({
+    required String celular,
+    required String cpf,
+    required String nome,
+    required String sobrenome,
+  }) {
+    this.celular = soDigitos(celular);
+    this.cpf = soDigitos(cpf);
+    this.nome = nome;
+    this.sobrenome = sobrenome;
+    email = null;
+    viuAvisoDeslocamento = false;
+    logada = true;
+    notifyListeners();
+  }
+
   /// RN-111: CPF (só dígitos); a idade vem dele.
   String? cpf;
 
@@ -106,6 +138,7 @@ class ContaRepo extends ChangeNotifier {
       celular == null ? null : '+55 ${formatarCelular(celular!)}';
 
   void restaurar() {
+    logada = true;
     nome = 'Ana';
     sobrenome = 'Martins';
     celular = '11988887777';
@@ -121,6 +154,7 @@ class ContaRepo extends ChangeNotifier {
 
   /// Cadastro novo: guarda só o contato usado para entrar.
   void cadastrou({String? celular, String? email}) {
+    logada = true;
     // RN-251: conta nova vê "Antes de confirmar" na 1ª confirmação.
     viuAvisoDeslocamento = false;
     this.celular = celular == null ? null : soDigitos(celular);

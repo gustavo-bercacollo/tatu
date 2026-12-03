@@ -1,4 +1,10 @@
 import 'plano_fixo/plano_fixo.dart' show PlanoFixoPage;
+import 'chamar/cadastro_chamar_sheet.dart';
+import '../suporte/painel_mediacao_page.dart';
+import '../profissional/cadastro/quanto_ganhar_page.dart';
+import '../entrada/celular_page.dart';
+import '../../shared/widgets/perto_de_voce.dart';
+import '../../data/regiao.dart';
 import '../../shared/widgets/selo_plano_fixo.dart';
 import '../../data/plano_fixo.dart';
 
@@ -10,6 +16,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../core/theme/tatu_theme.dart';
 import '../../data/anexos.dart';
 import '../../data/arquivos_seguros.dart';
 import '../../data/ditado.dart';
@@ -273,16 +280,25 @@ class _HomeClientePageState extends State<HomeClientePage> {
   });
 
   /// RN-124: a descrição do pedido passa pelo filtro de palavras.
-  void _chamar(String servico) {
+  Future<void> _chamar(String servico) async {
     if (FiltroPalavras.barrada(_descricao.text) != null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(content: Text(FiltroPalavras.aviso)));
       return;
     }
+    // RN-274: sem conta, cadastro em 2 passos e o pedido segue na hora.
+    final novo = !conta.logada;
+    if (novo && !await cadastrarParaChamar(context, servico)) return;
+    if (!mounted) return;
     // RN-261: só a descrição e a profissão escolhida.
     if (_passouDuvida) duvidas.guardar(_descricao.text, servico);
-    chamarProfissional(context, servico, distancia: _distancia);
+    chamarProfissional(
+      context,
+      servico,
+      distancia: _distancia,
+      descricao: novo ? _descricao.text : '',
+    );
   }
 
   /// C24 · RN-228: troca o modo e já seleciona a profissão (o chip da
@@ -605,7 +621,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                       : 40,
                                 ),
                                 Text(
-                                  'Oi, ${conta.nome}',
+                                  conta.logada ? 'Oi, ${conta.nome}' : 'Oi!',
                                   style: TatuTexto.detalhe,
                                 ),
                                 const SizedBox(height: 10),
@@ -762,6 +778,33 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             ),
                           ],
                         ],
+                        // RN-272/RN-273/RN-275: o que há agora na região.
+                        if (risco == null &&
+                            etapa != _Etapa.duvida &&
+                            etapa != _Etapa.pergunta) ...[
+                          const SizedBox(height: TatuMedidas.entreSecoes),
+                          if (servico != null)
+                            QuemAtende(
+                              servico: servico,
+                              distancia: _distancia,
+                            )
+                          else if (!_distancia)
+                            const CartaoAgoraPerto(),
+                        ],
+                        // RN-271: quem quer trabalhar vê a demanda (RN-276).
+                        if (!conta.logada) ...[
+                          const SizedBox(height: TatuMedidas.entreItens),
+                          Center(
+                            child: LinkAzul(
+                              'Quer trabalhar no Tatu?',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const QuantoGanharPage(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -776,39 +819,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (!limpa) ...[
+                      // Sem conta, o card da região no lugar do anúncio.
+                      if (!limpa && conta.logada) ...[
                         const EspacoAnuncio(),
-                        const SizedBox(height: TatuMedidas.entreSecoes),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 8,
-                              height: 8,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: TatuColors.online,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                // RN-93: à distância, vale quem está online.
-                                _distancia
-                                    ? 'Profissionais online agora'
-                                    : 'Profissionais ativos perto de você',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: TatuColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
                         const SizedBox(height: 8),
                       ],
                       FilledButton(
@@ -822,7 +835,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             : null,
                         child: Text(
                           // RN-16: o botão nunca diz "Chamar profissional".
-                          servico != null
+                          servico != null &&
+                                  regiao.ativos(servico) <
+                                      RegiaoRepo.poucosProfissionais
+                              ? 'Chamar mesmo assim'
+                              : servico != null
                               ? 'Chamar ${servico.toLowerCase()}'
                               : _naoSei && _descricao.text.trim().isEmpty
                               ? 'Descreva o problema'
@@ -937,6 +954,24 @@ class _HomeClientePageState extends State<HomeClientePage> {
               ),
             ),
           ),
+        // RN-271: sem conta, "Entrar" no lugar da foto. Protótipo:
+        // segurar abre o painel interno do suporte.
+        if (!conta.logada)
+          FilledButton(
+            style: tatuBotaoSecundario().copyWith(
+              minimumSize: const WidgetStatePropertyAll(
+                Size(0, TatuMedidas.alturaChip),
+              ),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CelularPage.entrar()),
+            ),
+            onLongPress: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PainelMediacaoPage()),
+            ),
+            child: const Text('Entrar'),
+          )
+        else
         Semantics(
           button: true,
           label: 'Perfil',

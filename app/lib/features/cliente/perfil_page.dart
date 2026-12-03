@@ -1,3 +1,4 @@
+import 'home_page.dart';
 import '../../data/sugestoes_tatu.dart' show ModoConta;
 import '../entrada/enviar_sugestao_page.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,6 @@ import '../../shared/widgets/abas_cliente.dart';
 import '../../shared/widgets/avatar_usuario.dart';
 import '../../shared/widgets/grupo_cartao.dart';
 import '../../shared/widgets/lista_agrupada.dart';
-import '../entrada/boas_vindas_page.dart';
 import 'abas.dart';
 import 'ajuda/ajuda_page.dart';
 import 'avaliacoes/minhas_avaliacoes_page.dart';
@@ -273,10 +273,16 @@ class PerfilClientePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 CartaoBotao(
                   texto: 'Sair da conta',
-                  onTap: () => Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const BoasVindasPage()),
-                    (_) => false,
-                  ),
+                  // RN-271: volta para a Home, sem conta.
+                  onTap: () {
+                    conta.semConta();
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => const HomeClientePage(),
+                      ),
+                      (_) => false,
+                    );
+                  },
                 ),
               ],
             ),

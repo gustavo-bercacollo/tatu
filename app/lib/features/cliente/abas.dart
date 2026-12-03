@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../entrada/celular_page.dart';
+import '../../data/conta.dart';
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
 import 'atividade/atividade_page.dart';
@@ -10,6 +12,12 @@ import 'mensagens/mensagens_page.dart';
 void irParaAba(BuildContext context, AbaCliente aba) {
   final nav = Navigator.of(context);
   nav.popUntil((r) => r.isFirst);
+  // RN-271: sem conta não há pedidos nem conversas: pede para entrar.
+  if (!conta.logada &&
+      (aba == AbaCliente.atividade || aba == AbaCliente.mensagens)) {
+    nav.push(MaterialPageRoute(builder: (_) => const CelularPage.entrar()));
+    return;
+  }
   switch (aba) {
     case AbaCliente.inicio:
     case AbaCliente.perfil:
@@ -45,7 +53,8 @@ class AbasDoCliente extends StatelessWidget {
   Widget build(BuildContext context) => AbasCliente(
     ativa: ativa,
     // RN-155: contador de não lidas na aba Mensagens.
-    lado: LadoMensagens.cliente,
+    // RN-271: sem conta não há mensagens.
+    lado: conta.logada ? LadoMensagens.cliente : null,
     // Início sempre volta para a Home (também do Perfil); as outras abas
     // não reabrem a si mesmas.
     onTrocar: (a) {

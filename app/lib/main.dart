@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
-import 'features/entrada/boas_vindas_page.dart';
+import 'features/cliente/home_page.dart';
 import 'data/catalogo_servicos.dart';
 import 'data/conta.dart';
 import 'data/demo_plano_fixo.dart';
@@ -33,6 +33,8 @@ Future<void> main() async {
   PedidosRepo.demoCodigo = !Uri.base.queryParameters.containsKey('ausente');
   // RN-251: a demo mostra "Antes de confirmar" na primeira confirmação.
   conta.viuAvisoDeslocamento = false;
+  // RN-271: a demonstração começa sem conta.
+  conta.semConta();
   runApp(const TatuApp());
 }
 
@@ -45,7 +47,8 @@ class TatuApp extends StatelessWidget {
       title: 'Tatu',
       debugShowCheckedModeBanner: false,
       theme: tatuTheme(),
-      home: const BoasVindasPage(),
+      // RN-271: abre direto na Home, sem conta e sem tela de login.
+      home: const HomeClientePage(),
       // O 1º toque na tela libera os sons no navegador do celular.
       builder: (_, child) => Listener(
         behavior: HitTestBehavior.translucent,

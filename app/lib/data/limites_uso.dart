@@ -95,7 +95,21 @@ class LimitesUsoRepo extends ChangeNotifier {
     return true;
   }
 
+  /// RN-274: erros de CPF e data (3 bloqueiam por 15 minutos).
+  final _errosCpf = <DateTime>[];
+
+  void erroCpf({DateTime? agora}) => _errosCpf.add(agora ?? clock.now());
+
+  bool get cpfBloqueado {
+    final hoje = clock.now();
+    return _errosCpf
+            .where((d) => hoje.difference(d) < const Duration(minutes: 15))
+            .length >=
+        3;
+  }
+
   void restaurar() {
+    _errosCpf.clear();
     _codigos.clear();
     _codigosAparelho.clear();
     _cartoesRecusados.clear();

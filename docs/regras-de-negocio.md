@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 03/12/2026 (v56)
+Atualizado em 03/12/2026 (v57)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -17,13 +17,13 @@ Este documento é a fonte única das regras do Tatu: o que o app faz, o que perm
 
 ## 1. Contas e cadastro
 
-Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissional.
+Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissional. O app primeiro mostra o que oferece e só pede cadastro quando é preciso (RN-271 a RN-278).
 
 | RN | Regra |
 | --- | --- |
 | RN-01 | Uma conta por pessoa (CPF). A mesma conta pode ter perfil de cliente e de profissional. |
 | RN-02 | Não existe senha. Entrar e cadastrar é por código enviado por SMS ou e-mail. Cinco códigos errados bloqueiam novas tentativas por 15 minutos. |
-| RN-03 | O cliente pode se cadastrar com celular ou e-mail. Quem entrou só com e-mail confirma o celular antes do primeiro pedido. |
+| RN-03 | O cadastro do cliente acontece no primeiro "Chamar", pelo celular (RN-274). E-mail é opcional, depois, no Perfil (recibos e recuperação da conta). |
 | RN-04 | Trocar de perfil é direto, sem tela de escolha. Só aparece aviso quando há serviço em andamento ou o profissional está online. |
 | RN-05 | Foto do perfil: foto própria ou um dos avatares prontos do Tatu. |
 | RN-06 | O profissional passa por verificação com documento e selfie antes de receber chamados. A recusa pode ser corrigível (envia de novo) ou definitiva. |
@@ -38,7 +38,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-15 | Excluir a conta apaga os dois perfis. Com pedido em andamento, a exclusão espera ele terminar; com dinheiro a receber, espera o último Pix. Com dívida (RN-192), a exclusão é aceita: o perfil some e o Tatu guarda só o necessário (dívida, provas e registros que a lei exige), como permite a LGPD (art. 16). A dívida continua ligada ao CPF dentro do Tatu. |
 | RN-97 | No cadastro de cada profissão, o profissional marca como atende: no local, à distância ou os dois. Pode mudar depois no Perfil. |
 | RN-110 | O Tatu é só para maiores de 18 anos, cliente e profissional. Não existe conta de menor nem "permissão dos pais": o adulto pede pela conta dele, com o endereço e o cartão dele. |
-| RN-111 | No cadastro, o cliente informa nome completo e CPF. Não pedimos data de nascimento: o app descobre a idade consultando o CPF. Menor de 18 vê "O Tatu é para maiores de 18 anos" e não entra. O cartão também precisa ser de um adulto (CPF do titular). |
+| RN-111 | No primeiro "Chamar", o cliente informa CPF e data de nascimento. O app consulta a Receita (Consulta CPF do Serpro, versão 3, que exige os dois dados) e recebe o nome e a idade. Não pedimos o nome. Menor de 18 vê "O Tatu é para maiores de 18 anos" e não entra. O cartão também precisa ser de um adulto (CPF do titular). |
 | RN-112 | O profissional passa pela mesma consulta do CPF no passo 1 e vê a mesma tela de bloqueio se for menor de 18. A verificação com documento confirma a idade. |
 | RN-156 | Profissões reguladas (lista em `docs/profissoes-reguladas.md`) exigem registro no conselho ou órgão competente. Ao escolher uma delas, o profissional informa conselho, estado e número. Não pedimos foto da carteirinha. |
 | RN-157 | O Tatu confere o registro na consulta pública do conselho (até 2 dias úteis, exemplo). Até conferir, a profissão fica "Em análise" e não recebe chamados; as outras profissões dele seguem ativas. O nome do registro precisa ser o mesmo do documento da verificação. |
@@ -48,6 +48,22 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-161 | No cadastro, a escolha da profissão segue o mesmo padrão do pedido do cliente: as principais aparecem como botões e "Outros" abre todas as profissões do Tatu separadas por segmento, com as mais procuradas no topo e busca (aceita sinônimos, ex.: "bombeiro hidráulico" → Encanador). A lista vem de `docs/catalogo-de-servicos.md`. **"Outros" não é profissão:** o botão é branco, com contorno cinza e uma seta para baixo, nunca fica preto (selecionado) e só abre a lista "Outras profissões". |
 | RN-162 | Não achou a profissão: "Não achei a minha · Sugerir uma profissão ao Tatu". A sugestão fica em análise (até 2 dias úteis, exemplo) e, aprovada, entra no catálogo para todos. |
 | RN-114 | O cadastro atende ao ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a idade é verificada de forma confiável, não só declarada. Revisar com advogado junto com os termos (RN-108). |
+
+
+### Entrar sem cadastro
+
+O app vende antes de pedir dados. Cadastro só quando é preciso, e com o mínimo.
+
+| RN | Regra |
+| --- | --- |
+| RN-271 | **Sem cadastro.** O app abre direto na Home do cliente, sem conta. Dá para descrever o problema, escolher o serviço, ver os profissionais ativos e o catálogo. No topo, "Entrar" no lugar da foto, para quem já tem conta. A Home tem também o link "Quer trabalhar no Tatu?" para a área do profissional (RN-276). |
+| RN-272 | **Card "Agora perto de você"** na Home: total de profissionais ativos agora no raio da busca (RN-19), fotos de alguns deles, tempo médio de chegada ("chegam em ~15 min") e quantos há de cada profissão. Números sempre reais, atualizados ao abrir a tela. |
+| RN-273 | **Depois de descrever:** "[N] [profissão] ativos · chegam em ~[X] min" e até 3 profissionais com foto, primeiro nome, selo de verificado, nota e distância arredondada. Nunca a localização exata. |
+| RN-274 | **Cadastro no primeiro "Chamar",** em 2 passos, numa folha por cima da Home. **Passo 1 · "Falta pouco":** celular e código por SMS ("Sem senha. Você entra sempre pelo código."). **Passo 2 · "Quase lá":** CPF e data de nascimento ("Seu nome e sua idade vêm do CPF, direto da Receita."), endereço vindo do GPS com complemento opcional, botão "Chamar [profissão]" e o aviso "Ao continuar, você aceita os Termos e a Privacidade.". Nunca pedimos nome, e-mail nem senha. CPF e data que não batem: "Confira o CPF e a data de nascimento"; 3 erros bloqueiam por 15 minutos. O pagamento é pedido no primeiro valor confirmado. |
+| RN-275 | **Poucos profissionais.** Com menos de 3 ativos no raio (exemplo), o card vira "Ainda estamos chegando aqui · [N] [profissão] ativos agora em [bairro]. Pode demorar um pouco mais.", com "Me avise quando tiver mais"; o botão vira "Chamar mesmo assim". Nunca mostramos números que não são reais. |
+| RN-276 | **Profissional sem cadastro:** tela "Quanto você pode ganhar no Tatu?" com a região (pelo GPS), botões de profissão, pedidos daquela profissão na região nos últimos 7 dias, valor médio por serviço (últimos 30 dias) e a lista "Pedidos agora" com tipo de serviço, bairro e há quanto tempo, com cadeado. Botão "Quero atender esses pedidos". Com poucos dados, "Seja um dos primeiros [profissão] de [bairro]". |
+| RN-277 | **"3 passos para receber pedidos":** celular com código, documento e selfie ("Protege você e o cliente · 2 min"; nome, CPF e nascimento vêm do documento, RN-09) e chave Pix só no primeiro recebimento ("depois"). Profissão regulada segue a RN-156. |
+| RN-278 | **Privacidade dos números.** Contagens e médias são agregadas. Os pedidos mostrados ao profissional sem cadastro nunca têm a descrição escrita pelo cliente, endereço ou nome. De quem navega sem conta, o servidor não guarda dados ligados à pessoa; a localização serve só para os números da região. |
 
 ## 2. Pedido e busca
 

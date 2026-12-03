@@ -27,6 +27,18 @@ abstract final class RegrasIdade {
 abstract class ConsultaCpf {
   /// Data de nascimento do dono do [cpf] (nulo se não achar).
   Future<DateTime?> nascimento(String cpf);
+
+  /// RN-111: Consulta CPF do Serpro, versão 3, que exige CPF e data de
+  /// nascimento. Nulo = os dois não batem. A chamada de verdade sai do
+  /// servidor, nunca do app.
+  Future<DadosCpf?> consultar(String cpf, DateTime nascimento);
+}
+
+class DadosCpf {
+  const DadosCpf(this.nome, {required this.maior});
+
+  final String nome;
+  final bool maior;
 }
 
 /// Versão simulada (sem backend). Todo CPF é de um adulto, menos os de
@@ -53,6 +65,20 @@ class ConsultaCpfMock implements ConsultaCpf {
       return DateTime(hoje.year - 16, hoje.month, hoje.day);
     }
     return DateTime(1990, 5, 12);
+  }
+
+  /// Simulação: um CPF com data fixa em [fixos] só aceita essa data; os
+  /// outros aceitam a data digitada.
+  @override
+  Future<DadosCpf?> consultar(String cpf, DateTime nascimento) async {
+    if (demora > Duration.zero) await Future<void>.delayed(demora);
+    final d = soDigitos(cpf);
+    final fixo = fixos[d];
+    if (fixo != null && fixo != nascimento) return null;
+    return DadosCpf(
+      'Ana Martins',
+      maior: !menores.contains(d) && RegrasIdade.maiorDeIdade(nascimento),
+    );
   }
 }
 

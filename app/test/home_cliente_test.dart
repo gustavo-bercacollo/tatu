@@ -27,7 +27,7 @@ void main() {
     await _abrir(t);
     expect(find.text('Oi, Ana'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Perfil')), findsOneWidget);
-    expect(find.text('Profissionais ativos perto de você'), findsOneWidget);
+    expect(find.text('Agora perto de você'), findsOneWidget);
     expect(find.text('Escolha um serviço'), findsOneWidget);
     expect(_botao(t).onPressed, isNull);
   });
@@ -123,7 +123,7 @@ void main() {
     expect(find.text('Chamar encanador'), findsOneWidget);
   });
 
-  testWidgets('Avatar abre o Perfil; Início volta; Sair leva às Boas-vindas', (
+  testWidgets('Avatar abre o Perfil; Início volta; Sair volta à Home sem conta', (
     t,
   ) async {
     await _abrir(t);
@@ -142,7 +142,9 @@ void main() {
     await t.scrollUntilVisible(find.text('Sair da conta'), 200);
     await t.tap(find.text('Sair da conta'));
     await t.pumpAndSettle();
-    expect(find.text('Como você quer usar o Tatu?'), findsOneWidget);
+    // RN-271: volta para a Home, sem conta.
+    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Quer trabalhar no Tatu?'), findsOneWidget);
   });
 
   testWidgets('Sem confiança, a IA não marca nada', (t) async {

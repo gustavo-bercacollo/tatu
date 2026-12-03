@@ -70,7 +70,8 @@ void main() {
     await _abrir(t, const HomeClientePage());
     // Padrão: No local.
     expect(find.text('Rua Bruno Lobo, 29'), findsOneWidget);
-    expect(find.text('Profissionais ativos perto de você'), findsOneWidget);
+    // RN-272: o card da região.
+    expect(find.text('Agora perto de você'), findsOneWidget);
     await t.tap(find.text('Encanador'));
     await t.pump();
 
@@ -82,7 +83,6 @@ void main() {
       expect(find.text(s), findsOneWidget);
     }
     expect(find.text('Encanador'), findsNothing);
-    expect(find.text('Profissionais online agora'), findsOneWidget);
     // A escolha do outro modo não vale aqui.
     expect(find.text('Escolha um serviço'), findsOneWidget);
 
