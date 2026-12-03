@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.3 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.4 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -147,7 +147,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 10. Cancelamentos, atrasos e ausências
 
-10.1. **Cliente cancela:** o Cliente pode cancelar o pedido sem taxa. Se o Profissional já estiver a caminho, ele é avisado na hora.
+10.1. **Cliente cancela:** grátis até 2 minutos depois que o Profissional avisar que saiu. Depois, o Cliente paga só o deslocamento já feito (item 10.7). Se o Profissional não tiver se aproximado, continua grátis.
 
 10.2. **Profissional cancela ou some antes de começar:** o app chama outro automaticamente e nada é cobrado do Cliente.
 
@@ -155,9 +155,13 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 10.4. **Atraso:** se o Profissional passar do dobro do tempo previsto de chegada, o Cliente pode chamar outro sem pagar nada, nem a Visita.
 
-10.5. **Cliente não aparece:** depois de "Cheguei", o Profissional espera 10 minutos. Se o Cliente não aparecer, o chamado é encerrado e **só a Visita é cobrada**. Conta como ausência.
+10.5. **Cliente não aparece:** depois de "Cheguei", o Profissional espera 10 minutos no endereço. Se o Cliente não aparecer, o chamado é encerrado e **só a taxa de deslocamento** é cobrada (item 10.7), não a Visita. Se o Profissional se afastar do endereço por mais de 5 minutos, o atendimento acaba sem cobrança.
 
 10.6. Abandonos e ausências repetidos levam à pausa da conta (seção 15).
+
+10.7. **Taxa de deslocamento:** R$ 5 + R$ 1 por km da rota calculada no aceite, até R$ 20, nunca maior que a Visita quando ela existir. Sai do valor reservado, vai inteira para o Profissional (sem taxa do Tatu) e o restante é liberado ao Cliente.
+
+10.8. **Valor mínimo:** o primeiro valor de cada atendimento é de no mínimo R$ 30.
 
 ## 11. Algo errado, retorno e garantia
 
@@ -345,6 +349,10 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Plano fixo: visitas por semana no mesmo endereço | no máximo 2 | RN-145 |
 | Anexos por pedido | até 5 | RN-139 |
 | Contatos de confiança | até 5 | RN-53 |
+| Cancelar grátis | até 2 min depois de "Estou a caminho" | RN-252 |
+| Taxa de deslocamento | R$ 5 + R$ 1/km, até R$ 20 | RN-250 |
+| Longe do endereço durante a espera | até 5 min | RN-253 |
+| Valor mínimo do atendimento | R$ 30 | RN-254 |
 | Trocas de profissional por pedido | até 3 | RN-239 |
 | Chamar de novo o mesmo profissional depois de "Sem acordo" | depois de 24 horas (plano fixo: 7 dias) | RN-238 |
 | Novos valores recusados no mesmo atendimento | 2; depois, não pode enviar outro | RN-240 |
@@ -360,6 +368,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.4 | 03/12/2026 (rascunho) | Taxa de deslocamento, cancelamento grátis até 2 min, espera no endereço e valor mínimo (10.1, 10.5, 10.7, 10.8, Anexo I). |
 | 1.3 | 26/11/2026 (rascunho) | Limites da auditoria (7.3, 8.1, 8.5, 11.4, 11.6, 13.5, 15.3, 15.4, 16, Anexo I), só menor em casa (9.5), pedido aberto além do prazo (11.1), suspenso com retorno (11.5), quando o Tatu paga (8.11) e exclusão com dívida (17.2). |
 | 1.2 | 26/11/2026 (rascunho) | Pagamento recusado (8.2.1) e plano fixo cobrado a cada visita, com valor negociável (13.1 e 13.2). |
 | 1.1 | 24/11/2026 (rascunho) | Seção 11 reescrita: garantia legal, pagamento protegido, retorno mediado e mediação (RN-183 a RN-196). Itens 6.5.1, 6.7, 9.4 e 19.2 ajustados. Termo de garantia no recibo (11.8) e revisão de decisão automática (11.9). Novos prazos no Anexo I. |
