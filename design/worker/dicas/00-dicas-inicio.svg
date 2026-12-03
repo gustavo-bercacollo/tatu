@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="Inter, -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif">
+  <title>Dicas do profissional · início</title>
+  <rect x="0" y="0" width="393" height="852" rx="0" fill="#F2F2F7"/>
+  <text x="52" y="34" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">9:41</text>
+  <rect x="298" y="27" width="3" height="5" rx="1" fill="#000000"/>
+  <rect x="303" y="24" width="3" height="8" rx="1" fill="#000000"/>
+  <rect x="308" y="21" width="3" height="11" rx="1" fill="#000000"/>
+  <rect x="313" y="18" width="3" height="14" rx="1" fill="#000000"/>
+  <rect x="331" y="21" width="24" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1" opacity="0.5"/>
+  <rect x="333" y="23" width="17" height="8" rx="2.5" fill="#000000"/>
+  <circle cx="40" cy="82" r="18" fill="#EEEEF0"/>
+  <g transform="translate(31,73) scale(0.75)" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></g>
+  <text x="196.5" y="88" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">Dicas Tatu</text>
+  <circle cx="196.5" cy="196" r="48" fill="#fff"/>
+  <g transform="translate(179.7,179.2) scale(1.3999999999999997)" fill="none" stroke="#000000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/></g>
+  <text x="196.5" y="290" font-size="30" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="-0.6">Dicas para você</text>
+  <text x="196.5" y="330" font-size="17" font-weight="400" fill="#8E8E93" text-anchor="middle">Para ganhar mais e não perder dinheiro.</text>
+  <rect x="20" y="372" width="353" height="92" rx="24" fill="#fff"/>
+  <g transform="translate(36,406) scale(1.0833333333333333)" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6 -6l4 4l8 -8"/><path d="M14 7l7 0l0 7"/></g>
+  <text x="78" y="414" font-size="19" font-weight="600" fill="#000000" text-anchor="start">Ganhar mais chamados</text>
+  <text x="78" y="438" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Ser escolhido pelo cliente · 2 dicas</text>
+  <g transform="translate(349,412) scale(0.5416666666666666)" fill="none" stroke="#C7C7CC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></g>
+  <rect x="20" y="478" width="353" height="92" rx="24" fill="#fff"/>
+  <g transform="translate(36,512) scale(1.0833333333333333)" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12"/><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4"/></g>
+  <text x="78" y="520" font-size="19" font-weight="600" fill="#000000" text-anchor="start">Negociar bem</text>
+  <text x="78" y="544" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Combinar o valor certo · 3 dicas</text>
+  <g transform="translate(349,518) scale(0.5416666666666666)" fill="none" stroke="#C7C7CC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></g>
+  <rect x="20" y="584" width="353" height="92" rx="24" fill="#fff"/>
+  <g transform="translate(36,618) scale(1.0833333333333333)" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M9 12l2 2l4 -4"/></g>
+  <text x="78" y="626" font-size="19" font-weight="600" fill="#000000" text-anchor="start">Não perder dinheiro</text>
+  <text x="78" y="650" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Proteger o que é seu · 3 dicas</text>
+  <g transform="translate(349,624) scale(0.5416666666666666)" fill="none" stroke="#C7C7CC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></g>
+  <rect x="20" y="690" width="353" height="92" rx="24" fill="#fff"/>
+  <g transform="translate(36,724) scale(1.0833333333333333)" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></g>
+  <text x="78" y="732" font-size="19" font-weight="600" fill="#000000" text-anchor="start">Ter clientes fixos</text>
+  <text x="78" y="756" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Cliente que volta sempre · 2 dicas</text>
+  <g transform="translate(349,730) scale(0.5416666666666666)" fill="none" stroke="#C7C7CC" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></g>
+  <rect x="129.5" y="843" width="134" height="5" rx="2.5" fill="#000000"/>
+</svg>

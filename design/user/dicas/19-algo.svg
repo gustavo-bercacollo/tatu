@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="Inter, -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif">
+  <title>Dicas do cliente · "Algo errado": seu dinheiro fica guardado</title>
+  <rect x="0" y="0" width="393" height="852" rx="0" fill="#F2F2F7"/>
+  <text x="52" y="34" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">9:41</text>
+  <rect x="298" y="27" width="3" height="5" rx="1" fill="#000000"/>
+  <rect x="303" y="24" width="3" height="8" rx="1" fill="#000000"/>
+  <rect x="308" y="21" width="3" height="11" rx="1" fill="#000000"/>
+  <rect x="313" y="18" width="3" height="14" rx="1" fill="#000000"/>
+  <rect x="331" y="21" width="24" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1" opacity="0.5"/>
+  <rect x="333" y="23" width="17" height="8" rx="2.5" fill="#000000"/>
+  <circle cx="40" cy="82" r="18" fill="#EEEEF0"/>
+  <g transform="translate(31,73) scale(0.75)" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></g>
+  <text x="196.5" y="88" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">Se der problema</text>
+  <text x="20" y="150" font-size="26" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.5">"Algo errado": seu dinheiro</text>
+  <text x="20" y="182" font-size="26" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.5">fica guardado</text>
+  <text x="20" y="216" font-size="16" font-weight="400" fill="#8E8E93" text-anchor="start">Primeiro a profissional resolve. Se não, o Tatu</text>
+  <text x="20" y="238" font-size="16" font-weight="400" fill="#8E8E93" text-anchor="start">decide.</text>
+  <rect x="20" y="272" width="353" height="176" rx="20" fill="#fff"/>
+  <circle cx="80.0" cy="344.0" r="26" fill="#F2F2F7"/>
+  <g transform="translate(68.0,332.0) scale(1.0)" fill="none" stroke="#000000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9a9 8 0 1 1 3.4 2.9l-4.7 1"/></g>
+  <text x="80.0" y="390.0" font-size="13" font-weight="600" fill="#000000" text-anchor="middle">Você avisa</text>
+  <path d="M114.0 344.0 L162.5 344.0" stroke="#AEAEB2" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="196.5" cy="344.0" r="26" fill="#F2F2F7"/>
+  <g transform="translate(184.5,332.0) scale(1.0)" fill="none" stroke="#000000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></g>
+  <text x="196.5" y="390.0" font-size="13" font-weight="600" fill="#000000" text-anchor="middle">Ela resolve</text>
+  <path d="M230.5 344.0 L279.0 344.0" stroke="#AEAEB2" stroke-width="2" stroke-dasharray="4 4"/>
+  <circle cx="313.0" cy="344.0" r="26" fill="#F2F2F7"/>
+  <g transform="translate(301.0,332.0) scale(1.0)" fill="none" stroke="#000000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"/><path d="M9 12l2 2l4 -4"/></g>
+  <text x="313.0" y="390.0" font-size="13" font-weight="600" fill="#000000" text-anchor="middle">Se não, o Tatu</text>
+  <rect x="106.5" y="408" width="180" height="26" rx="13" fill="#E6F7EA"/>
+  <g transform="translate(122.5,414) scale(0.5416666666666666)" fill="none" stroke="#1E8E3E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></g>
+  <text x="204.5" y="426" font-size="12" font-weight="600" fill="#1E8E3E" text-anchor="middle">dinheiro guardado</text>
+  <rect x="20" y="464" width="353" height="200" rx="24" fill="#fff"/>
+  <circle cx="46" cy="490" r="12" fill="#1C1C1E"/>
+  <text x="46" y="495" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <text x="68" y="496" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Toque em "Algo errado?", conte o que</text>
+  <text x="68" y="518" font-size="16" font-weight="400" fill="#000000" text-anchor="start">houve e tire fotos.</text>
+  <circle cx="46" cy="552" r="12" fill="#1C1C1E"/>
+  <text x="46" y="557" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <text x="68" y="558" font-size="16" font-weight="400" fill="#000000" text-anchor="start">A profissional volta e arruma, ou</text>
+  <text x="68" y="580" font-size="16" font-weight="400" fill="#000000" text-anchor="start">devolve o dinheiro.</text>
+  <circle cx="46" cy="614" r="12" fill="#1C1C1E"/>
+  <text x="46" y="619" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+  <text x="68" y="620" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Se ela não concordar, o Tatu decide</text>
+  <text x="68" y="642" font-size="16" font-weight="400" fill="#000000" text-anchor="start">pelas fotos e pela conversa.</text>
+  <text x="20" y="802" font-size="15" font-weight="500" fill="#8E8E93" text-anchor="start">Isso ajudou?</text>
+  <rect x="258" y="780" width="52" height="34" rx="17" fill="#fff"/>
+  <text x="284" y="802" font-size="14" font-weight="600" fill="#000000" text-anchor="middle">Sim</text>
+  <rect x="322" y="780" width="52" height="34" rx="17" fill="#fff"/>
+  <text x="348" y="802" font-size="14" font-weight="600" fill="#000000" text-anchor="middle">Não</text>
+  <rect x="129.5" y="843" width="134" height="5" rx="2.5" fill="#000000"/>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="Inter, -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif">
+  <title>Dicas do cliente · Escolha pelo perfil, não só pelo preço</title>
+  <rect x="0" y="0" width="393" height="852" rx="0" fill="#F2F2F7"/>
+  <text x="52" y="34" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">9:41</text>
+  <rect x="298" y="27" width="3" height="5" rx="1" fill="#000000"/>
+  <rect x="303" y="24" width="3" height="8" rx="1" fill="#000000"/>
+  <rect x="308" y="21" width="3" height="11" rx="1" fill="#000000"/>
+  <rect x="313" y="18" width="3" height="14" rx="1" fill="#000000"/>
+  <rect x="331" y="21" width="24" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1" opacity="0.5"/>
+  <rect x="333" y="23" width="17" height="8" rx="2.5" fill="#000000"/>
+  <circle cx="40" cy="82" r="18" fill="#EEEEF0"/>
+  <g transform="translate(31,73) scale(0.75)" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></g>
+  <text x="196.5" y="88" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">Pedir e escolher bem</text>
+  <text x="20" y="150" font-size="26" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.5">Escolha pelo perfil, não só</text>
+  <text x="20" y="182" font-size="26" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.5">pelo preço</text>
+  <text x="20" y="216" font-size="16" font-weight="400" fill="#8E8E93" text-anchor="start">Três coisas mostram quem faz bem feito.</text>
+  <rect x="20" y="250" width="353" height="176" rx="20" fill="#fff"/>
+  <circle cx="76" cy="302" r="26" fill="#E4E4E7"/>
+  <text x="76" y="307.72" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">LS</text>
+  <text x="112" y="296" font-size="16" font-weight="600" fill="#000000" text-anchor="start">Luiza Souza</text>
+  <circle cx="215.515625" cy="291" r="7" fill="#007AFF"/>
+  <g transform="translate(211.315625,286.8) scale(0.35000000000000003)" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></g>
+  <g transform="translate(112,308) scale(0.5833333333333334)" fill="none" stroke="#FF9F0A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/></g>
+  <text x="130" y="320" font-size="13" font-weight="500" fill="#8E8E93" text-anchor="start">4,9 · 230 serviços</text>
+  <rect x="52" y="348" width="68" height="56" rx="10" fill="#F2F2F7"/>
+  <g transform="translate(75,365) scale(0.9166666666666666)" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></g>
+  <rect x="128" y="348" width="68" height="56" rx="10" fill="#F2F2F7"/>
+  <g transform="translate(151,365) scale(0.9166666666666666)" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></g>
+  <rect x="204" y="348" width="68" height="56" rx="10" fill="#F2F2F7"/>
+  <g transform="translate(227,365) scale(0.9166666666666666)" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></g>
+  <circle cx="333" cy="314" r="12" fill="#1C1C1E"/>
+  <text x="333" y="319" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <circle cx="333" cy="376" r="12" fill="#1C1C1E"/>
+  <text x="333" y="381" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <rect x="20" y="442" width="353" height="200" rx="24" fill="#fff"/>
+  <circle cx="46" cy="468" r="12" fill="#1C1C1E"/>
+  <text x="46" y="473" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+  <text x="68" y="474" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Veja a nota e quantos serviços a</text>
+  <text x="68" y="496" font-size="16" font-weight="400" fill="#000000" text-anchor="start">pessoa já fez.</text>
+  <circle cx="46" cy="530" r="12" fill="#1C1C1E"/>
+  <text x="46" y="535" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+  <text x="68" y="536" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Olhe as fotos dos trabalhos e o selo de</text>
+  <text x="68" y="558" font-size="16" font-weight="400" fill="#000000" text-anchor="start">verificado.</text>
+  <circle cx="46" cy="592" r="12" fill="#1C1C1E"/>
+  <text x="46" y="597" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+  <text x="68" y="598" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Não gostou? Toque em "Ver outro</text>
+  <text x="68" y="620" font-size="16" font-weight="400" fill="#000000" text-anchor="start">profissional".</text>
+  <text x="20" y="802" font-size="15" font-weight="500" fill="#8E8E93" text-anchor="start">Isso ajudou?</text>
+  <rect x="258" y="780" width="52" height="34" rx="17" fill="#fff"/>
+  <text x="284" y="802" font-size="14" font-weight="600" fill="#000000" text-anchor="middle">Sim</text>
+  <rect x="322" y="780" width="52" height="34" rx="17" fill="#fff"/>
+  <text x="348" y="802" font-size="14" font-weight="600" fill="#000000" text-anchor="middle">Não</text>
+  <rect x="129.5" y="843" width="134" height="5" rx="2.5" fill="#000000"/>
+</svg>

@@ -1,3 +1,4 @@
+import 'package:tatu/features/entrada/dicas/dicas_page.dart';
 // Gera as imagens das telas do app para o fluxograma (docs/fluxo/app/).
 // Uso (dentro de app/):
 //   flutter test tool/capturas_test.dart --update-goldens
@@ -992,7 +993,7 @@ void main() {
 
   // RN-118: Dicas Tatu em breve (C126).
   testWidgets('dicas-tatu-em-breve', (t) async {
-    await _capturar(t, 'dicas-tatu-em-breve', const DicasTatuPage());
+    await _capturar(t, 'dicas-tatu-em-breve', const DicasPage.cliente());
   });
 
   testWidgets('chat', (t) async {

@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 03/12/2026 (v57)
+Atualizado em 03/12/2026 (v59)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -393,7 +393,10 @@ Todo processo do app tem fim. Os limites valem para o processo do app, nunca par
 | RN-115 | Toda conta tem uma conversa oficial com o Tatu, com selo de verificado, fixada no topo de Mensagens, para cliente e profissional. Ela não pode ser apagada. |
 | RN-116 | A primeira mensagem que a pessoa recebe no app é a do Tatu: boas-vindas e um atalho para as Dicas Tatu. Ela chega logo depois do cadastro, antes de qualquer pedido ou chamado. |
 | RN-117 | A conversa do Tatu é o canal principal de comunicação do Tatu, como o canal oficial de uma empresa no WhatsApp: novidades, mudanças nas regras e avisos importantes chegam por ela. Só o Tatu envia; a pessoa não responde por ali (suporte continua na Ajuda). |
-| RN-118 | Dicas Tatu é um espaço de dicas de boa convivência, boa negociação e segurança. Por enquanto mostra "Em breve" e avisa pelo canal do Tatu quando abrir. |
+| RN-118 | Dicas Tatu são separadas por perfil (RN-279): o profissional vê as Dicas do profissional (RN-280) e o cliente, as Dicas do cliente (RN-281). |
+| RN-279 | **Dicas por perfil.** Cada perfil vê só as suas dicas, no mesmo estilo: fundo cinza, ícone num círculo branco no topo, título grande centralizado e cards brancos arredondados. Início → seção → artigo. Nenhum código de regra aparece na tela. |
+| RN-280 | **Dicas do profissional:** 4 seções e 10 artigos, conteúdo em `docs/dicas-profissional.md`. **Ganhar mais chamados:** Quem aceita primeiro, leva · Fotos que vendem por você. **Negociar bem:** A visita paga sua ida · O valor que o cliente aceita de primeira · O serviço cresceu? Novo valor no app. **Não perder dinheiro:** Só saia com "Pagamento garantido" · Cliente não apareceu? Espere no endereço · Pagamento por fora é golpe contra você. **Ter clientes fixos:** O que faz o cliente chamar de novo · Plano fixo: dinheiro certo toda semana. Cada artigo: título, resumo de uma linha, uma ilustração (animação curta em "Quem aceita primeiro", "O serviço cresceu?" e "Cliente não apareceu?"), 3 dicas numeradas e "Isso ajudou? Sim · Não" (o app conta as respostas por artigo). Quando uma regra citada no documento muda, o artigo é revisado junto. |
+| RN-281 | **Dicas do cliente:** 4 seções e 10 artigos, conteúdo em `docs/dicas-cliente.md`, no mesmo formato da RN-280. **Pedir e escolher bem:** Descreva e mande uma foto · Escolha pelo perfil, não só pelo preço · Gostou? Chame de novo ou deixe fixo. **Preço sem surpresa:** O valor é combinado antes · Cancelou ou não estava? Quanto custa. **Sua segurança:** O código é só na porta · Pague só pelo app · Prefere ser atendida por uma mulher?. **Se der problema:** "Algo errado": seu dinheiro fica guardado · Até quando vale a garantia. Animações curtas em "Gostou? Chame de novo" e "O código é só na porta". |
 | RN-173 | Cliente e profissional podem enviar sugestões ao Tatu em Perfil → Enviar sugestão: tipo (ideia, algo não funciona, outro), texto de até 500 caracteres e print opcional (passa pela verificação de arquivos, RN-120). A sugestão vai para uma fila do time do Tatu, com o tipo de conta (cliente/profissional). Se virar novidade, o Tatu avisa pelo canal oficial. |
 | RN-174 | No modo profissional, a barra de baixo tem 5 abas: Início, Atividade, Ganhos, Mensagens e Perfil. Atividade mostra só serviços (em andamento e concluídos), sem valores. Ganhos concentra o financeiro: total por semana, mês ou ano (já descontada a taxa), próximo Pix, já no Pix, a receber, gorjetas, taxa do Tatu, onde receber e extrato de repasses. |
 | RN-155 | A aba Mensagens mostra um contador vermelho com o total de mensagens não lidas, somando todas as conversas, inclusive a do Tatu (acima de 9 aparece "9+"). Já no primeiro acesso aparece "1" (a boas-vindas do Tatu, RN-116). O número diminui ao abrir cada conversa e some quando tudo foi lido. O mesmo número aparece no ícone do app no celular, quando as notificações estão permitidas. |
@@ -449,7 +452,7 @@ O que ainda não foi decidido. Quando decidir, a regra sobe para a seção certa
 - [ ] **Print no iPhone.** O Android bloqueia print de verdade. O iPhone não deixa bloquear, só esconder o conteúdo no print e na gravação. Foto com outro celular sempre funciona, por isso a marca d'água com o nome do cliente.
 - [ ] **Números do serviço à distância.** Sinal de até 30%, prévia de 24 horas, aprovação automática em 48 horas, resposta do suporte em 2 dias úteis: todos são exemplos.
 - [ ] **Conferir a idade pelo CPF.** Escolher o serviço que consulta o CPF na Receita e devolve a data de nascimento (ex.: Consulta CPF do Serpro ou outro fornecedor; custo por consulta).
-- [ ] **Canal do Tatu.** Se a pessoa pode silenciar o canal, quantas mensagens por mês no máximo, e o conteúdo das Dicas Tatu.
+- [ ] **Canal do Tatu.** Se a pessoa pode silenciar o canal e quantas mensagens por mês no máximo.
 - [ ] **Moderação de arquivos.** Escolher os fornecedores (antivírus, nudez, abuso infantil), quanto tempo guardar as provas e como fazer a comunicação às autoridades. Revisar com advogado.
 - [ ] **Acessibilidade · próximas ideias** (registradas, não implementar agora):
   - "Ouvir mensagem": ao segurar uma mensagem, o celular lê em voz alta (baixa visão, dificuldade de leitura).

@@ -10,7 +10,6 @@ import '../../core/theme/tatu_texto.dart';
 import '../../data/canal_tatu.dart';
 import '../../shared/widgets/back_circle_button.dart';
 import '../../shared/widgets/chat.dart';
-import '../../shared/widgets/tela_interna.dart';
 
 const _meses = [
   'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
@@ -483,104 +482,6 @@ class _Novidade extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// C126 · Dicas Tatu: por enquanto "Em breve" (RN-118).
-class DicasTatuPage extends StatelessWidget {
-  const DicasTatuPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget item(IconData icone, String titulo, String detalhe) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-        color: TatuColors.bg,
-        borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-      ),
-      child: Row(
-        children: [
-          Icon(icone, size: 22, color: TatuColors.textSecondary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  titulo,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: TatuColors.textSecondary,
-                  ),
-                ),
-                Text(detalhe, style: TatuTexto.nota),
-              ],
-            ),
-          ),
-          Text('em breve', style: TatuTexto.nota.copyWith(fontSize: 12)),
-        ],
-      ),
-    );
-    return TelaInterna(
-      titulo: 'Dicas Tatu',
-      fundoCinza: true,
-      corpo: ListView(
-        padding: const EdgeInsets.only(
-          top: TatuMedidas.entreSecoes + 16,
-          bottom: TatuMedidas.base,
-        ),
-        children: [
-          Center(
-            child: Container(
-              width: 88,
-              height: 88,
-              decoration: const BoxDecoration(
-                color: TatuColors.bg,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(TablerIcons.sparkles, size: 36),
-            ),
-          ),
-          const SizedBox(height: TatuMedidas.entreSecoes),
-          const Text(
-            'Em breve',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Dicas para uma boa convivência\ne boas negociações no Tatu.',
-            textAlign: TextAlign.center,
-            style: TatuTexto.detalhe,
-          ),
-          const SizedBox(height: TatuMedidas.entreSecoes + 8),
-          item(
-            TablerIcons.users,
-            'Boa convivência',
-            'Na casa do cliente e no chat',
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          item(
-            TablerIcons.wallet,
-            'Boa negociação',
-            'Como combinar o valor certo',
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          item(
-            TablerIcons.shield_check,
-            'Segurança',
-            'Cuidados antes, durante e depois',
-          ),
-          const SizedBox(height: TatuMedidas.entreSecoes + 8),
-          const Text(
-            'Avisamos pelo chat do Tatu quando abrir.',
-            textAlign: TextAlign.center,
-            style: TatuTexto.nota,
-          ),
-        ],
       ),
     );
   }

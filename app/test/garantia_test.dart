@@ -40,6 +40,9 @@ void main() {
     final aspas = RegExp(r"'([^']*garantia[^']*)'", caseSensitive: false);
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
+      // RN-281: texto oficial das Dicas; os prazos (30 e 90 dias, RN-183)
+      // estão no próprio artigo.
+      if (f.path.endsWith('dicas_cliente.dart')) continue;
       for (final linha in f.readAsLinesSync()) {
         if (linha.trimLeft().startsWith('//')) continue;
         for (final m in aspas.allMatches(linha)) {

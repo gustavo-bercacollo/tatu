@@ -1,6 +1,9 @@
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
+
 import 'package:flutter/material.dart';
+
+import '../../entrada/dicas/dicas_page.dart';
 
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -43,7 +46,10 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
         onDestino: (ctx, destino) {
           final nav = Navigator.of(ctx);
           if (destino == DestinoTatu.dicas) {
-            nav.push(MaterialPageRoute(builder: (_) => const DicasTatuPage()));
+            // RN-279: o profissional vê só as dicas dele.
+            nav.push(
+              MaterialPageRoute(builder: (_) => const DicasPage.profissional()),
+            );
           } else if (destino == DestinoTatu.distancia) {
             // RN-97: "Como você atende?" fica em Suas profissões.
             nav.push(
@@ -84,7 +90,10 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: ListenableBuilder(
-              listenable: Listenable.merge([conversasProfissional, planosFixos]),
+              listenable: Listenable.merge([
+                conversasProfissional,
+                planosFixos,
+              ]),
               builder: (context, _) => _conteudo(),
             ),
           ),
@@ -146,18 +155,20 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
       ultima: c.ultima,
       quando: c.quando,
       naoLidas: c.naoLidas,
-      selo: encerrada(c) ? null : switch (c.selo) {
-        // RN-200/RN-201: sem outro status, o selo do plano fixo.
-        SeloConversa.nenhum => SeloPlanoFixo.de(
-          planosFixos.ultimoCom(cliente: c.nome),
-        ),
-        SeloConversa.combinado => SeloVerde(c.textoSelo, pequeno: true),
-        SeloConversa.proposta => SeloVerde(
-          c.textoSelo,
-          aviso: true,
-          pequeno: true,
-        ),
-      },
+      selo: encerrada(c)
+          ? null
+          : switch (c.selo) {
+              // RN-200/RN-201: sem outro status, o selo do plano fixo.
+              SeloConversa.nenhum => SeloPlanoFixo.de(
+                planosFixos.ultimoCom(cliente: c.nome),
+              ),
+              SeloConversa.combinado => SeloVerde(c.textoSelo, pequeno: true),
+              SeloConversa.proposta => SeloVerde(
+                c.textoSelo,
+                aviso: true,
+                pequeno: true,
+              ),
+            },
       onTap: () => _abrir(c),
     );
 

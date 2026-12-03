@@ -14,6 +14,7 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/canal_tatu.dart';
 import '../../../data/conversas.dart';
 import '../../entrada/canal_tatu_page.dart';
+import '../../entrada/dicas/dicas_page.dart';
 import '../home_page.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -335,7 +336,10 @@ void abrirDestinoTatuCliente(BuildContext context, String destino) {
   }
   switch (destino) {
     case DestinoTatu.dicas:
-      nav.push(MaterialPageRoute(builder: (_) => const DicasTatuPage()));
+      // RN-281: o cliente vê só as dicas dele.
+      nav.push(
+        MaterialPageRoute(builder: (_) => const DicasPage.cliente()),
+      );
     case DestinoTatu.distancia:
       nav.pushAndRemoveUntil(
         MaterialPageRoute(

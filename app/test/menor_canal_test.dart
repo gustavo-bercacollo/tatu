@@ -1,3 +1,4 @@
+import 'package:tatu/features/entrada/dicas/dicas_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,7 +167,7 @@ void main() {
     expect(pagamentos.cartoes, hasLength(2));
   });
 
-  testWidgets('RN-117/RN-118: só o Tatu envia; "Ver dicas" abre Em breve', (
+  testWidgets('RN-117/RN-118: só o Tatu envia; "Ver dicas" abre as Dicas', (
     t,
   ) async {
     canalTatu.cliente.comecar(boasVindasCliente('Ana'));
@@ -184,9 +185,8 @@ void main() {
     expect(canalTatu.cliente.naoLidas, 0);
     await t.tap(find.text('Ver dicas'));
     await t.pumpAndSettle();
-    expect(find.byType(DicasTatuPage), findsOneWidget);
-    expect(find.text('Em breve'), findsOneWidget);
-    expect(find.text('Avisamos pelo chat do Tatu quando abrir.'), findsOneWidget);
+    expect(find.byType(DicasPage), findsOneWidget);
+    expect(find.text('Dicas para você'), findsOneWidget);
   });
 
   testWidgets('RN-117: novidade chega e a anterior fica resumida', (t) async {
