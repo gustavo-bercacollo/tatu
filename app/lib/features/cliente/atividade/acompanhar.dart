@@ -18,6 +18,9 @@ import '../../../shared/widgets/mapa_falso.dart';
 import 'servico_em_andamento.dart' show tempoConfirmar;
 import '../../entrada/seguranca.dart' show SeloAlertaAtivo;
 import '../../profissional/cadastro/resultado_page.dart' show NomeVerificado;
+import '../../../data/deslocamento.dart';
+
+import 'package:clock/clock.dart';
 
 /// C110–C113 · RN-165: depois do valor confirmado, a tela do pedido vira
 /// o acompanhamento: "vai sair já" (prazo para sair, RN-76), a caminho
@@ -104,13 +107,7 @@ class AcompanharPedido extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      const _BotaoMapa(),
-                      const Spacer(),
-                      ?direita,
-                    ],
-                  ),
+                  Row(children: [const _BotaoMapa(), const Spacer(), ?direita]),
                   ListenableBuilder(
                     listenable: seguranca,
                     builder: (_, _) => seguranca.alertaCliente
@@ -141,8 +138,8 @@ class AcompanharPedido extends StatelessWidget {
   List<Widget> _folha(BuildContext context) {
     final p = pedido;
     final ela = p.profissao.endsWith('a');
-    final codigo = etapa == EtapaAcompanhar.chegando ||
-        etapa == EtapaAcompanhar.chegou;
+    final codigo =
+        etapa == EtapaAcompanhar.chegando || etapa == EtapaAcompanhar.chegou;
     final (titulo, detalhe) = switch (etapa) {
       // RN-76: o prazo para sair.
       EtapaAcompanhar.antesDeSair when p.aindaNaoSaiu => (
@@ -185,12 +182,13 @@ class AcompanharPedido extends StatelessWidget {
           codigo: p.codigo,
         ),
         const SizedBox(height: TatuMedidas.entreItens + 4),
+        // RN-80: o cliente também vê os 10 min de espera.
+        if (etapa == EtapaAcompanhar.chegou) ...[
+          _Espera(pedido: p),
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+        ],
       ],
-      _CartaoProfissional(
-        pedido: p,
-        onMensagem: onMensagem,
-        onLigar: onLigar,
-      ),
+      _CartaoProfissional(pedido: p, onMensagem: onMensagem, onLigar: onLigar),
       if (!codigo) ...[
         const SizedBox(height: TatuMedidas.entreItens + 6),
         _CartaoEnderecoValor(pedido: p),
@@ -218,8 +216,7 @@ class AcompanharPedido extends StatelessWidget {
     ];
   }
 
-  static String _km(double km) =>
-      km.toStringAsFixed(1).replaceAll('.', ',');
+  static String _km(double km) => km.toStringAsFixed(1).replaceAll('.', ',');
 
   static String _hora(DateTime d) =>
       '${d.hour.toString().padLeft(2, '0')}:'
@@ -275,7 +272,10 @@ class _CartaoCodigo extends StatelessWidget {
               Semantics(
                 label: 'Código $codigo',
                 excludeSemantics: true,
-                child: Text(codigo.split('').join(' '), style: TatuTexto.codigo),
+                child: Text(
+                  codigo.split('').join(' '),
+                  style: TatuTexto.codigo,
+                ),
               ),
             ],
           ),
@@ -284,6 +284,43 @@ class _CartaoCodigo extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// RN-80: quanto falta da espera na porta.
+class _Espera extends StatelessWidget {
+  const _Espera({required this.pedido});
+
+  final PedidoAndamento pedido;
+
+  @override
+  Widget build(BuildContext context) {
+    final desde = pedido.chegouEm;
+    var falta = desde == null
+        ? Prazos.esperaCliente
+        : Prazos.esperaCliente -
+              clock.now().difference(desde) * Prazos.aceleracao;
+    if (falta.isNegative) falta = Duration.zero;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: TatuColors.fill,
+        borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
+      ),
+      child: Row(
+        children: [
+          const Expanded(child: Text('Tempo de espera', style: TatuTexto.nota)),
+          Text(
+            minSeg(falta),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Foto, nome verificado, nota e os botões Mensagem e Ligar (RN-140).
@@ -430,7 +467,11 @@ class _CartaoAtraso extends StatelessWidget {
         color: TatuColors.bg,
         borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
         boxShadow: const [
-          BoxShadow(color: TatuColors.sombra, blurRadius: 24, offset: Offset(0, 6)),
+          BoxShadow(
+            color: TatuColors.sombra,
+            blurRadius: 24,
+            offset: Offset(0, 6),
+          ),
         ],
       ),
       child: Column(
@@ -685,7 +726,8 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
     if (ps.length > 1) {
       return (
         '${ps.length} profissionais com você',
-        [for (final p in ps) '${p.primeiroNome} ${p.situacaoCurta}'].join(' · '),
+        [for (final p in ps) '${p.primeiroNome} ${p.situacaoCurta}']
+            .join(' · '),
       );
     }
     final p = ps.single;

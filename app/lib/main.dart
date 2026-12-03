@@ -4,6 +4,7 @@ import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/entrada/boas_vindas_page.dart';
 import 'data/catalogo_servicos.dart';
+import 'data/conta.dart';
 import 'data/demo_plano_fixo.dart';
 import 'data/documentos_legais.dart';
 import 'data/icones_profissoes.dart';
@@ -26,6 +27,12 @@ Future<void> main() async {
   // Sem pedido a caminho nem busca: a demonstração (aceite e
   // deslocamento) começa no primeiro chamado do cliente.
   pedidos.comecarSemAndamento();
+  // Demo: a profissional sai e chega sozinha. Com "?ausente" no endereço,
+  // ninguém digita o código e aparece "Você não estava no local".
+  PedidosRepo.demoSaida = true;
+  PedidosRepo.demoCodigo = !Uri.base.queryParameters.containsKey('ausente');
+  // RN-251: a demo mostra "Antes de confirmar" na primeira confirmação.
+  conta.viuAvisoDeslocamento = false;
   runApp(const TatuApp());
 }
 

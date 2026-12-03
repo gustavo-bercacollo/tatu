@@ -209,14 +209,31 @@ void main() {
     testWidgets('RN-165: faixa na Home abre o mapa', (t) async {
       await _abrir(t, const HomeClientePage());
       expect(find.text('Luiza chega em 12 min'), findsOneWidget);
-      expect(
-        find.text('Encanadora · a caminho · ver no mapa'),
-        findsOneWidget,
-      );
+      expect(find.text('Encanadora · a caminho · ver no mapa'), findsOneWidget);
       expect(find.text('Do que você precisa?'), findsNothing);
       await t.tap(find.text('Luiza chega em 12 min'));
       await t.pumpAndSettle();
       expect(find.text('Chega em 12 min'), findsOneWidget);
     });
+  });
+
+  testWidgets('RN-80 e demo: a profissional sai e chega sozinha', (t) async {
+    PedidosRepo.demoSaida = true;
+    PedidosRepo.demoCodigo = false;
+    Prazos.aceleracao = 60;
+    addTearDown(() {
+      PedidosRepo.demoSaida = false;
+      PedidosRepo.demoCodigo = true;
+      Prazos.aceleracao = 20;
+      pedidos.restaurar();
+    });
+    pedidos.restaurar();
+    pedidos.valorConfirmado();
+    await t.pump(const Duration(seconds: 4));
+    expect(pedidos.andamento?.aCaminho, isTrue);
+    await t.pump(const Duration(seconds: 13));
+    expect(pedidos.andamento?.chegouEm, isNotNull);
+    await t.pump(const Duration(seconds: 11));
+    expect(pedidos.ausente, isNotNull);
   });
 }

@@ -722,6 +722,11 @@ class PedidosRepo extends ChangeNotifier {
   /// testes de ausência.
   static bool demoCodigo = true;
 
+  /// Demo (ligada no main): depois do valor confirmado, a profissional
+  /// sai e chega sozinha, para mostrar o cancelamento (RN-252) e a porta.
+  /// Desligada nos testes.
+  static bool demoSaida = false;
+
   /// RN-165: notificações mandadas ao celular (protótipo: só guarda).
   final avisos = <String>[];
 
@@ -759,6 +764,9 @@ class PedidosRepo extends ChangeNotifier {
       confirmadoEm: clock.now(),
     );
     _prazoSaida = Timer(Prazos.naDemo(Prazos.estouACaminho), aindaNaoSaiu);
+    if (demoSaida) {
+      _prazoChegada = Timer(const Duration(seconds: 3), saiu);
+    }
     notifyListeners();
   }
 
@@ -783,6 +791,12 @@ class PedidosRepo extends ChangeNotifier {
       aindaNaoSaiu: false,
       saiuEm: clock.now(),
     );
+    if (demoSaida) {
+      _prazoChegada = Timer(
+        Prazos.naDemo(Duration(minutes: p.minutosChegada)),
+        chegou,
+      );
+    }
     notifyListeners();
   }
 
