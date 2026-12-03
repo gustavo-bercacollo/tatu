@@ -229,6 +229,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     novosValoresRecusados = 0;
     codigo = null;
     posicoesEnviadas = 0;
+    metrosDoEndereco = 0;
   }
 
   /// RN-99: mandou uma prévia protegida.
@@ -266,6 +267,19 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   void chegou() {
     etapa = EtapaAtendimento.noLocal;
+    metrosDoEndereco = 0;
+    notifyListeners();
+  }
+
+  /// RN-253: distância até o endereço (do GPS; no protótipo, simulada).
+  double metrosDoEndereco = 0;
+
+  /// RN-253: longe do endereço o tempo de espera para.
+  bool get longeDoEndereco => metrosDoEndereco > Limites.raioEsperaMetros;
+
+  /// RN-253: posição nova (protótipo e testes).
+  void moverPara(double metros) {
+    metrosDoEndereco = metros;
     notifyListeners();
   }
 

@@ -83,10 +83,30 @@ const artigoReembolso = Artigo(
   ],
 );
 
+/// RN-251/RN-252: as regras do deslocamento também ficam na Ajuda.
+const artigoCancelar = Artigo(
+  'Como cancelar um pedido?',
+  resumo: 'Em Atividade, abra o pedido e toque em "Cancelar pedido".',
+  secoes: [
+    ('Antes de o profissional sair', 'Cancelar é grátis.'),
+    (
+      'Com o profissional a caminho',
+      'Grátis até 2 min depois que ele sair. Depois, você paga só o '
+          'deslocamento já percorrido: R\$ 5 + R\$ 1 por km, até R\$ 20. O '
+          'resto da reserva é liberado na hora.',
+    ),
+    (
+      'Se você não estiver no local',
+      'O profissional espera 10 min na porta. Depois, você paga só o '
+          'deslocamento; o serviço e a visita não são cobrados.',
+    ),
+  ],
+);
+
 const assuntosAjuda = [
   AssuntoAjuda('Pedidos e profissionais', TablerIcons.tool, [
     Artigo('O profissional não apareceu'),
-    Artigo('Como cancelar um pedido?'),
+    artigoCancelar,
   ]),
   AssuntoAjuda(
     'Pagamento e valores',
@@ -112,7 +132,7 @@ const assuntosAjuda = [
 const perguntasFrequentes = [
   artigoPagamento,
   Artigo('O profissional não apareceu'),
-  Artigo('Como cancelar um pedido?'),
+  artigoCancelar,
 ];
 
 String _semAcento(String s) {
@@ -180,6 +200,7 @@ class PedidoRecente {
   /// Completo, no chat ("Vazamento na pia da cozinha").
   final String descricao;
   final String quando;
+
   /// Sem ícone: o da profissão do [servico] (RN-227).
   final IconData? icone;
 }
@@ -272,8 +293,10 @@ const _quandoRecebo = Artigo(
     ),
     (
       'Valor garantido',
-      'Quando o cliente confirma o valor, ele fica reservado. A visita é '
-          'sua mesmo se o serviço não acontecer.',
+      'Quando o cliente confirma o valor, ele fica reservado. Se o cliente '
+          'estiver e o serviço não acontecer, a visita é sua. Se ele não '
+          'estiver, você recebe o deslocamento (R\$ 5 + R\$ 1 por km, até '
+          'R\$ 20), sem taxa do Tatu.',
     ),
   ],
 );
@@ -287,10 +310,7 @@ const _taxa = Artigo(
       'Descontamos 10% do total (visita + serviço). Num total de '
           'R\$ 190,00, cai R\$ 171,00 no seu Pix.',
     ),
-    (
-      'Grátis',
-      'Cadastro, perfil e receber chamados não têm taxa.',
-    ),
+    ('Grátis', 'Cadastro, perfil e receber chamados não têm taxa.'),
   ],
 );
 

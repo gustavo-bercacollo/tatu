@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/pagamentos.dart';
@@ -21,6 +22,8 @@ Future<Conversa> _chat(WidgetTester t) async {
 
 void main() {
   testWidgets('Valor recebido: confirmar reserva no cartão', (t) async {
+    // RN-251: conta que ainda não confirmou nenhum valor.
+    conta.viuAvisoDeslocamento = false;
     final c = await _chat(t);
     expect(find.textContaining('Luiza enviou um valor · '), findsOneWidget);
     expect(find.text('Visita R\$ 40 · Serviço R\$ 150'), findsOneWidget);
@@ -28,7 +31,16 @@ void main() {
     expect(find.text('Visa final 4242'), findsOneWidget);
     expect(find.text('Reservamos agora. Só cobramos no fim.'), findsOneWidget);
     await t.tap(find.text('Confirmar valor'));
+    await t.pumpAndSettle();
+    // D01 · RN-251: na 1ª confirmação, "Antes de confirmar".
+    expect(find.text('Antes de confirmar'), findsOneWidget);
+    expect(
+      find.text('Isso vale para todos os seus pedidos.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Entendi, confirmar R\$ 190,00'));
     await t.pump();
+    expect(conta.viuAvisoDeslocamento, isTrue);
     expect(c.valor!.situacao, SituacaoValor.confirmado);
     expect(find.text('Valor confirmado'), findsOneWidget);
     expect(find.text('Reservado no Visa 4242. Só cobramos no fim.'),

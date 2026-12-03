@@ -55,6 +55,7 @@ import '../../entrada/ligacao_page.dart';
 import '../../../data/plano_fixo.dart';
 import '../plano_fixo/plano_fixo.dart';
 import '../../../shared/widgets/negociacao_plano.dart';
+import 'antes_de_confirmar_sheet.dart';
 
 void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -523,7 +524,14 @@ class _ChatPageState extends State<ChatPage> {
           SituacaoValor.aguardandoVoce => CartaoValorRecebido(
             valor: v,
             nome: '${_c.artigo} ${_c.primeiroNome}',
-            onConfirmar: () => _confirmarValor(v),
+            // D01 · RN-251: na 1ª confirmação da conta, "Antes de
+            // confirmar" (no local; à distância não há deslocamento).
+            onConfirmar: () async {
+              if (!_c.distancia && !await antesDeConfirmar(context, v.total)) {
+                return;
+              }
+              if (mounted) _confirmarValor(v);
+            },
             onOutroCartao: () => _outroCartao(v),
             onPix: () => _pagarComPix(v),
             onTrocar: _trocarPagamento,

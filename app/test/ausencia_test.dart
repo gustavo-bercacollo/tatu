@@ -82,9 +82,17 @@ void main() {
     expect(find.text('Aguardando a Ana'), findsOneWidget);
     await t.tap(find.text('Cliente não apareceu'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Encerrar e receber a visita'));
+    // RN-81/RN-250: recebe o deslocamento (1,2 km → R$ 6), sem a visita.
+    expect(
+      find.text(
+        'Você recebe R\$ 6,00 de deslocamento (R\$ 5 + 1 km), sem taxa do '
+        'Tatu.',
+      ),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Encerrar e receber R\$ 6,00'));
     await t.pump();
-    expect(find.text('Visita recebida'), findsOneWidget);
+    expect(find.text('Deslocamento recebido'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
     await t.pumpAndSettle();
   });
@@ -115,10 +123,21 @@ void main() {
     await t.pumpAndSettle();
     await t.pump(Prazos.esperaCliente);
     await t.pumpAndSettle();
+    // D04 · RN-81/RN-250: só o deslocamento (2,3 km → R$ 5 + R$ 2).
     expect(find.text('Você não estava no local'), findsOneWidget);
-    expect(find.text('A visita foi cobrada: R\$ 40,00'), findsOneWidget);
-    expect(find.text('A Luiza esperou 10 minutos na porta.'), findsOneWidget);
-    expect(find.text('Algo errado? Avise o Tatu'), findsOneWidget);
+    expect(find.text('A Luiza esperou 10 min na porta.'), findsOneWidget);
+    expect(find.text('Base'), findsOneWidget);
+    expect(find.text('2 km até você'), findsOneWidget);
+    expect(find.text('Deslocamento cobrado'), findsOneWidget);
+    expect(find.text('R\$ 7,00'), findsOneWidget);
+    expect(find.text('Liberado no seu cartão'), findsOneWidget);
+    // R$ 150 reservados − R$ 7 de deslocamento.
+    expect(find.text('R\$ 143,00'), findsOneWidget);
+    expect(
+      find.text('O serviço e a visita não foram cobrados.'),
+      findsOneWidget,
+    );
+    expect(find.text('Algo errado? Fale com a gente'), findsOneWidget);
     expect(pedidos.andamento, isNull);
     expect(conta.ausenciasRecentes, 1);
     expect(conta.pausadaPorAusencias, isFalse);

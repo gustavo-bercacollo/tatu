@@ -41,8 +41,9 @@ void main() {
     expect(find.textContaining('Chega em'), findsOneWidget);
     await t.tap(find.text('Cancelar pedido'));
     await t.pumpAndSettle();
-    expect(find.text('Cancelar pedido?'), findsOneWidget);
-    await t.tap(find.text('Cancelar pedido').last);
+    // C02/C03 · RN-252: a caminho, grátis ou com o deslocamento andado.
+    expect(find.text('Manter pedido'), findsOneWidget);
+    await t.tap(find.textContaining(RegExp(r'^Cancelar (sem custo|e pagar)')));
     await t.pumpAndSettle();
     expect(find.text('Pedido cancelado'), findsOneWidget);
 

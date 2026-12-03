@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../shared/formatadores.dart';
 import 'consulta_registro.dart';
+import 'limites.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
 import 'profissoes_reguladas.dart';
@@ -396,8 +397,33 @@ class ProfissionalRepo extends ChangeNotifier {
     return d == null ? l : l.where((x) => x.isAfter(d));
   }
 
+  /// RN-255: "Cliente não apareceu" com clientes que não têm ausências
+  /// com outros profissionais (os que contam para a pausa).
+  final List<DateTime> naoApareceuSuspeitos = [];
+
+  int get naoApareceuRecentes => _depois(naoApareceuSuspeitos)
+      .where((d) => clock.now().difference(d) < Limites.janelaNaoApareceu)
+      .length;
+
+  /// RN-81/RN-255: tocou em "Cliente não apareceu". [suspeito]: o cliente
+  /// não tem ausências com outros profissionais (o servidor sabe).
+  void registrarNaoApareceu({bool suspeito = true}) {
+    if (suspeito) naoApareceuSuspeitos.add(clock.now());
+    if (pausada) online = false;
+    notifyListeners();
+  }
+
   /// RN-244: o que pausaria a conta agora, com o motivo que a pessoa vê.
   (CausaPausa, String)? get _motivoPausa {
+    if (naoApareceuRecentes >= Limites.naoApareceuSuspeitos) {
+      // RN-255: ausências suspeitas.
+      return (
+        CausaPausa.naoApareceu,
+        '$naoApareceuRecentes “Cliente não apareceu” em '
+            '${Limites.janelaNaoApareceu.inDays} dias, com clientes que não '
+            'faltaram com outros profissionais.',
+      );
+    }
     if (RegrasRetorno.pausaPorFaltas(
       _depois(faltasRetorno).toList(),
       clock.now(),
@@ -668,6 +694,7 @@ class ProfissionalRepo extends ChangeNotifier {
     abandonos.clear();
     sinaisSemEntrega.clear();
     faltasRetorno.clear();
+    naoApareceuSuspeitos.clear();
     pausas.limpar();
     _visitasDesde = 0;
     divida = 0;

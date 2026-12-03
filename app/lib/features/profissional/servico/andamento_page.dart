@@ -6,6 +6,9 @@ import 'package:clock/clock.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../data/atendimento_profissional.dart';
+import '../../../data/deslocamento.dart';
+import '../../../data/limites.dart';
+import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
 import '../../../data/regras_distancia.dart';
 import '../../../data/regras_valor.dart';
@@ -55,7 +58,12 @@ class ACaminhoPage extends StatefulWidget {
     this.perto = false,
     this.chegou = false,
     this.esperou = Duration.zero,
+    this.longe = false,
   });
+
+  /// RN-253: abre com o profissional longe do endereço (fluxograma e
+  /// testes).
+  final bool longe;
 
   /// Com [chegou]: quanto da espera já passou (fluxograma e testes).
   final Duration esperou;
@@ -82,6 +90,13 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
   DateTime? _chegouEm;
   Timer? _relogioEspera;
 
+  /// RN-253: espera já contada (relógio do protótipo), desde quando está
+  /// contando (nulo = parado, longe do endereço) e desde quando está longe.
+  Duration _esperado = Duration.zero;
+  DateTime? _contandoDesde;
+  DateTime? _longeDesde;
+  bool _encerrou = false;
+
   /// RN-80: com o código pedido, o profissional pode ver a espera.
   bool _verEspera = false;
 
@@ -91,6 +106,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.longe) atendimentoProfissional.moverPara(300);
     if (widget.chegou) _comecarEspera(widget.esperou);
     _posicao = Timer.periodic(
       const Duration(seconds: 5),
@@ -121,47 +137,114 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
   /// RN-80: começa a contar a espera pelo cliente. Protótipo: o relógio
   /// anda [Prazos.aceleracao] vezes mais rápido.
   void _comecarEspera([Duration jaPassou = Duration.zero]) {
-    _chegouEm = clock.now().subtract(jaPassou ~/ Prazos.aceleracao);
+    final agora = clock.now();
+    _chegouEm = agora.subtract(jaPassou ~/ Prazos.aceleracao);
+    _esperado = jaPassou;
+    _contandoDesde = agora;
+    _longeDesde = null;
+    _conferirEndereco();
     _relogioEspera?.cancel();
     _relogioEspera = Timer.periodic(const Duration(milliseconds: 250), (t) {
       if (!mounted) return t.cancel();
+      _conferirEndereco();
       setState(() {});
-      if (_restante == Duration.zero) t.cancel();
     });
   }
 
-  /// Quanto falta da espera (zero quando acabou).
-  Duration get _restante {
-    final c = _chegouEm;
-    if (c == null) return Prazos.esperaCliente;
-    final r =
-        Prazos.esperaCliente - clock.now().difference(c) * Prazos.aceleracao;
+  static Duration _passou(DateTime desde) =>
+      clock.now().difference(desde) * Prazos.aceleracao;
+
+  /// RN-253: o tempo só conta a até 200 m do endereço. Longe, para;
+  /// voltando, continua de onde parou. Longe por mais de 5 min, acaba.
+  void _conferirEndereco() {
+    final longe = atendimentoProfissional.longeDoEndereco;
+    final agora = clock.now();
+    if (longe && _contandoDesde != null) {
+      _esperado += _passou(_contandoDesde!);
+      _contandoDesde = null;
+      _longeDesde = agora;
+    } else if (!longe && _contandoDesde == null) {
+      _contandoDesde = agora;
+      _longeDesde = null;
+    }
+    if (longe && _voltarEm == Duration.zero) _saiuDoEndereco();
+  }
+
+  /// RN-253: quanto falta para voltar ao endereço (zero = acabou).
+  Duration get _voltarEm {
+    final l = _longeDesde;
+    if (l == null) return Limites.voltarAoEndereco;
+    final r = Limites.voltarAoEndereco - _passou(l);
     return r.isNegative ? Duration.zero : r;
   }
 
-  /// RN-81: a espera acabou e o cliente não apareceu: encerra o chamado
-  /// e recebe só a visita. Não conta como visita sem serviço (RN-63):
-  /// a ausência é do cliente (RN-82).
+  bool get _longe => _contandoDesde == null && _chegouEm != null;
+
+  /// Espera contada até agora.
+  Duration get _contado =>
+      _esperado +
+      (_contandoDesde == null ? Duration.zero : _passou(_contandoDesde!));
+
+  /// Quanto falta da espera (zero quando acabou).
+  Duration get _restante {
+    if (_chegouEm == null) return Prazos.esperaCliente;
+    final r = Prazos.esperaCliente - _contado;
+    return r.isNegative ? Duration.zero : r;
+  }
+
+  /// RN-253: longe do endereço por mais de 5 min: o atendimento acaba,
+  /// nada é cobrado do cliente (que vê o aviso de imprevisto, RN-44) e
+  /// conta 1 abandono.
+  void _saiuDoEndereco() {
+    if (_encerrou) return;
+    _encerrou = true;
+    _relogioEspera?.cancel();
+    atendimentoProfissional.encerrar();
+    profissional.registrarAbandono();
+    pedidos.profissionalSaiuDoEndereco();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      mostrarAvisoTopo(
+        context,
+        titulo: 'Atendimento encerrado',
+        texto:
+            'Você ficou longe do endereço por mais de '
+            '${Limites.voltarAoEndereco.inMinutes} min. Nada foi cobrado e '
+            'conta 1 abandono.',
+      );
+      Navigator.of(context).popUntil((r) => r.isFirst);
+    });
+  }
+
+  /// RN-81/RN-250: a espera acabou e o cliente não apareceu: encerra o
+  /// chamado e recebe só a taxa de deslocamento (nunca a visita), sem
+  /// taxa do Tatu. Não conta como visita sem serviço (RN-63); conta para
+  /// as ausências suspeitas (RN-255).
   Future<void> _clienteNaoApareceu() async {
     final s = widget.servico;
     final a = s.feminino ? 'A' : 'O';
-    final visita = reais(s.visita);
+    final d = Deslocamento(km: s.distanciaKm, visita: s.visita);
+    final valor = reais(d.valor);
+    final daVisita = d.valor < RegrasDeslocamento.taxa(s.distanciaKm);
     final sim = await confirmar(
       context,
       titulo: '$a ${s.primeiroNome} não apareceu?',
-      texto:
-          'Você encerra o chamado e recebe a visita.\n'
-          '$a ${s.primeiroNome} é ${s.feminino ? 'cobrada' : 'cobrado'} $visita.',
-      confirmar: 'Encerrar e receber a visita',
+      texto: daVisita
+          ? 'Você recebe $valor (o valor da visita), sem taxa do Tatu.'
+          : 'Você recebe $valor de deslocamento (${d.conta}), sem taxa '
+                'do Tatu.',
+      confirmar: 'Encerrar e receber $valor',
       cancelar: 'Esperar mais',
       iconeAviso: false,
     );
     if (!sim || !mounted) return;
+    _relogioEspera?.cancel();
     atendimentoProfissional.encerrar();
+    profissional.registrarNaoApareceu();
     mostrarAvisoTopo(
       context,
-      titulo: 'Visita recebida',
-      texto: '$a ${s.primeiroNome} pagou $visita pela visita.',
+      titulo: 'Deslocamento recebido',
+      texto: '$a ${s.primeiroNome} pagou $valor de deslocamento.',
     );
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
@@ -292,23 +375,32 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                           child: const Text('Digitar o código'),
                         ),
                         const SizedBox(height: 10),
-                        // RN-81: só depois da espera.
+                        // RN-81/RN-253: só depois de 10 min contados (e
+                        // perto do endereço).
                         FilledButton(
                           style: tatuBotaoSecundario(),
-                          onPressed: _restante == Duration.zero
+                          onPressed: _restante == Duration.zero && !_longe
                               ? _clienteNaoApareceu
                               : null,
                           child: const Text('Cliente não apareceu'),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _restante == Duration.zero
+                          _longe
+                              ? 'Longe por mais de '
+                                    '${Limites.voltarAoEndereco.inMinutes} '
+                                    'min, o atendimento acaba sem cobrança.'
+                              : _restante == Duration.zero
                               ? 'A espera acabou.'
                               : 'Libera depois de '
                                     '${Prazos.esperaCliente.inMinutes} min '
                                     'de espera.',
                           textAlign: TextAlign.center,
-                          style: TatuTexto.nota,
+                          style: _longe
+                              ? TatuTexto.nota.copyWith(
+                                  color: TatuColors.warningTexto,
+                                )
+                              : TatuTexto.nota,
                         ),
                       ] else ...[
                         Text(
@@ -378,9 +470,15 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
         '${c.minute.toString().padLeft(2, '0')}';
     final r = _restante;
     final acabou = r == Duration.zero;
-    final tempo =
-        '${r.inMinutes}:${(r.inSeconds % 60).toString().padLeft(2, '0')}';
+    final tempo = minSeg(r);
     final passou = 1 - r.inMilliseconds / Prazos.esperaCliente.inMilliseconds;
+    // RN-253: longe do endereço, o tempo para (laranja).
+    final longe = _longe;
+    final cor = longe
+        ? TatuColors.warningTexto
+        : acabou
+        ? TatuColors.danger
+        : TatuColors.textPrimary;
     return [
       Text(
         'Aguardando ${s.feminino ? 'a' : 'o'} ${s.primeiroNome}',
@@ -405,8 +503,11 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
               children: [
                 Expanded(
                   child: Text(
-                    'Tempo de espera',
-                    style: TatuTexto.nota.copyWith(fontWeight: FontWeight.w500),
+                    longe ? 'Tempo de espera · parado' : 'Tempo de espera',
+                    style: TatuTexto.nota.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: longe ? TatuColors.warningTexto : null,
+                    ),
                   ),
                 ),
                 Text(
@@ -415,7 +516,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                     fontSize: 26,
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
-                    color: acabou ? TatuColors.danger : TatuColors.textPrimary,
+                    color: cor,
                   ),
                 ),
               ],
@@ -427,12 +528,68 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                 value: passou.clamp(0, 1).toDouble(),
                 minHeight: 6,
                 backgroundColor: TatuColors.circle,
-                color: acabou ? TatuColors.danger : TatuColors.action,
+                color: longe
+                    ? TatuColors.warning
+                    : acabou
+                    ? TatuColors.danger
+                    : TatuColors.action,
               ),
             ),
           ],
         ),
       ),
+      // RN-253: "Você saiu do endereço · Volte em m:ss".
+      if (longe) ...[
+        const SizedBox(height: TatuMedidas.entreItens),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: TatuColors.warningSoft,
+            borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: TatuColors.warning,
+                  shape: BoxShape.circle,
+                ),
+                child: const Text(
+                  '!',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: TatuColors.onAction,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Você saiu do endereço',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: TatuColors.warningTexto,
+                  ),
+                ),
+              ),
+              Text(
+                'Volte em ${minSeg(_voltarEm)}',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                  color: TatuColors.warningTexto,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
       const SizedBox(height: TatuMedidas.entreItens + 4),
       Row(
         children: [

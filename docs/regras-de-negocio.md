@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 26/11/2026 (v52)
+Atualizado em 03/12/2026 (v53)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -77,14 +77,12 @@ Todo dinheiro sai do cliente e passa pelo app. O Tatu só paga do próprio bolso
 | --- | --- |
 | RN-26 | O valor é combinado no chat. O profissional define dois valores: Visita (pode ser zero) e Serviço. O cliente confirma o total uma vez. |
 | RN-27 | São até 3 rodadas de proposta. Sem acordo, o chamado é encerrado e nada é cobrado; a mesma pessoa só pode ser chamada de novo depois de 24 horas (RN-238). No 3º valor, o cliente confirma ou recusa (RN-300). |
-| RN-300 | No 3º valor, "Pedir outro valor" vira "Recusar valor" (vermelho) e o cartão avisa antes: "Último valor. Se recusar, a conversa com a [nome] termina sem custo." Recusar abre a folha "Recusar o valor?" com três saídas: "Recusar e chamar outro" (o pedido volta à busca, RN-18 a RN-20), "Recusar e cancelar pedido" (volta para a Home com "Pedido cancelado. Nada foi cobrado.") e "Voltar". Nada é cobrado, nem a visita, e o endereço exato nunca chega ao profissional (RN-28). |
-| RN-301 | Depois da recusa, o profissional vê "Sem acordo de valor" ("A [cliente] recusou o último valor. O chamado foi encerrado sem custo e não conta contra você.") e continua online. Ele não recebe de novo o mesmo pedido. Sem acordo não conta como cancelamento (RN-64) nem como abandono (RN-79) para nenhum dos dois. A conversa fica nas Mensagens dos dois só para leitura, com "Sem acordo de valor". |
 | RN-28 | O endereço exato só vai para o profissional depois que o valor é confirmado. Antes disso, ele vê só o bairro e a distância. |
 | RN-29 | Pagamento só pelo app: cartão ou Pix. Não existe pagamento "por fora" nem em dinheiro. |
 | RN-30 | Ao confirmar o valor, o total fica reservado no cartão padrão. Não é cobrado ainda. |
 | RN-31 | Quando o profissional toca em "Concluir serviço", o cliente confirma ("A [nome] concluiu o serviço. Está tudo certo?"). "Sim, confirmar" cobra na hora; "Algo errado" segura o valor e abre a contestação (RN-45). Sem resposta em 2 horas (exemplo), a conclusão é confirmada sozinha e o cliente é cobrado. Não existe tela de pagamento nem botão "Pagar". |
 | RN-32 | Se o serviço for maior que o descrito, o profissional manda um novo valor pelo chat. Se o cliente aceita, a reserva sobe. Se recusa, o profissional faz só o combinado ou encerra cobrando só a visita. Limite de novos valores: RN-240. |
-| RN-33 | A visita é sempre cobrada, mesmo que o serviço não aconteça. |
+| RN-33 | A visita é cobrada quando o cliente está no local e o serviço não acontece. Se o cliente não estiver, vale só a taxa de deslocamento (RN-250). |
 | RN-34 | O Tatu cobra comissão sobre todo serviço, visita incluída. Valor de exemplo: 10%. |
 | RN-35 | O dinheiro fica retido por 24 horas depois da conclusão e então cai no Pix do profissional, já sem a comissão. |
 | RN-36 | Reembolso volta pelo mesmo meio do pagamento: estorno no cartão ou devolução do Pix. |
@@ -102,6 +100,8 @@ Todo dinheiro sai do cliente e passa pelo app. O Tatu só paga do próprio bolso
 | RN-147 | O profissional pode avisar "Não vou nesta semana" sem penalidade: a visita não é cobrada e o Tatu avisa o cliente pelo canal oficial. Faltar sem avisar segue as regras de abandono (RN-76 a RN-79). Avisos seguidos: RN-242. |
 | RN-148 | Cliente e profissional podem pausar (até 60 dias, RN-242) ou cancelar o plano quando quiserem, valendo a partir do próximo período. Mudar o valor exige nova proposta (mesma negociação da RN-210) e aceite dos dois. |
 | RN-149 | Nos termos de uso, o cliente declara que contrata um serviço autônomo, que o Tatu só intermedia e que está ciente do limite de 2 visitas por semana. Revisar com advogado trabalhista. |
+| RN-300 | No 3º valor, "Pedir outro valor" vira "Recusar valor" (vermelho) e o cartão avisa antes: "Último valor. Se recusar, a conversa com a [nome] termina sem custo." Recusar abre a folha "Recusar o valor?" com três saídas: "Recusar e chamar outro" (o pedido volta à busca, RN-18 a RN-20), "Recusar e cancelar pedido" (volta para a Home com "Pedido cancelado. Nada foi cobrado.") e "Voltar". Nada é cobrado, nem a visita, e o endereço exato nunca chega ao profissional (RN-28). |
+| RN-301 | Depois da recusa, o profissional vê "Sem acordo de valor" ("A [cliente] recusou o último valor. O chamado foi encerrado sem custo e não conta contra você.") e continua online. Ele não recebe de novo o mesmo pedido. Sem acordo não conta como cancelamento (RN-64) nem como abandono (RN-79) para nenhum dos dois. A conversa fica nas Mensagens dos dois só para leitura, com "Sem acordo de valor". |
 
 ### Identificação do plano fixo
 
@@ -173,7 +173,7 @@ Quem cancela ou falha não transfere o custo para o outro lado nem para o Tatu.
 
 | RN | Regra |
 | --- | --- |
-| RN-43 | O cliente pode cancelar o pedido sem taxa. Se o profissional já está a caminho, ele é avisado. |
+| RN-43 | O cliente pode cancelar sem taxa até 2 minutos depois de "Estou a caminho". Depois, paga só o deslocamento já feito (RN-252). O profissional é avisado na hora. |
 | RN-44 | Se o profissional cancela ou some antes de começar, o app chama outro automaticamente e nada é cobrado do cliente. |
 | RN-45 | "Algo errado?" funciona durante todo o prazo de retorno (RN-183), com motivo, descrição e fotos tiradas na hora pela câmera do app. Nas primeiras 24 horas aparece como "Pagamento protegido por 24h"; depois, como "O problema voltou?". É um fluxo só (RN-183 a RN-196). |
 | RN-46 | Pedido feito nas primeiras 24 horas: o valor do serviço continua retido até o caso terminar (risco zero para o Tatu). A visita e a gorjeta nunca entram. |
@@ -186,8 +186,14 @@ Quem cancela ou falha não transfere o custo para o outro lado nem para o Tatu.
 | RN-76 | Depois de combinar o valor, o profissional tem 10 minutos para tocar "Estou a caminho". Sem isso, o app pergunta "Ainda vai?" e o cliente vê "Ainda não saiu". |
 | RN-77 | Sem resposta ao "Ainda vai?" em 5 minutos, ou com "Não consigo ir", o pedido volta à busca automaticamente e nada é cobrado do cliente. Isso conta como abandono para o profissional. |
 | RN-78 | Se o profissional passar do dobro do tempo previsto de chegada, o cliente pode chamar outro sem pagar nada, nem a visita. |
-| RN-80 | Quando o profissional toca em "Cheguei", o cliente é avisado e os dois veem um contador de 10 minutos de espera. |
-| RN-81 | Se o cliente não aparecer em 10 minutos, o profissional pode tocar em "Cliente não apareceu": o chamado é encerrado e só a visita é cobrada. |
+| RN-80 | Quando o profissional toca em "Cheguei", o cliente é avisado e os dois veem um contador de 10 minutos de espera. O tempo só conta com o profissional no endereço (RN-253). |
+| RN-81 | Se o cliente não aparecer em 10 minutos, o profissional pode tocar em "Cliente não apareceu": o chamado é encerrado e só a taxa de deslocamento é cobrada (RN-250), não a visita. |
+| RN-250 | **Taxa de deslocamento.** R$ 5 + R$ 1 por km, até R$ 20. Os km são a rota calculada no aceite, do ponto onde o profissional estava até o endereço, e não mudam depois. Se a visita for maior que zero e menor que a taxa, cobra o valor da visita. Sai da reserva do cliente; o resto é liberado na hora. Vai 100% para o profissional, sem taxa do Tatu (só a taxa do cartão, como na gorjeta). |
+| RN-251 | **Aviso na primeira confirmação.** Na primeira vez que o cliente confirma um valor, aparece a folha "Antes de confirmar" com as 3 regras (cancelar grátis até 2 min depois da saída; depois, só o deslocamento; ausente, só o deslocamento) e o botão "Entendi, confirmar R$ X". Aparece uma vez por conta. A regra fica também nos Termos e na Ajuda. |
+| RN-252 | **Cancelar com o profissional a caminho.** Grátis até 2 minutos depois de "Estou a caminho", com "Ainda é grátis por m:ss" na folha de cancelar. Depois, cobra R$ 5 + R$ 1 por km já percorrido (rota inicial menos a que falta), até a taxa cheia, com "Cancelar agora custa R$ X · [nome] já andou N km até você". Se o profissional não se aproximou pelo menos 0,5 km, cancelar continua grátis. |
+| RN-253 | **Espera no endereço.** O tempo de espera só conta com o profissional a até 200 m do endereço. Se ele se afastar, o tempo para e aparece "Você saiu do endereço · Volte em m:ss". Voltando em até 5 minutos, o tempo continua. Longe por mais de 5 minutos, o atendimento acaba: nada é cobrado do cliente, ele recebe o aviso de imprevisto (RN-44) e o profissional leva 1 abandono. "Cliente não apareceu" só libera depois de 10 minutos de espera contados. |
+| RN-254 | **Valor mínimo.** O primeiro valor de um atendimento (o que cria a reserva) é de no mínimo R$ 30, também na contraproposta do cliente. Abaixo disso, "O valor mínimo no Tatu é R$ 30,00" e o envio fica bloqueado. Novos valores durante o serviço e gorjeta não têm mínimo. |
+| RN-255 | **Ausências suspeitas.** Profissional com 3 "Cliente não apareceu" em 30 dias, com clientes que não têm ausências com outros profissionais, tem a conta pausada (RN-244). O cliente ausente conta ausência (RN-82). No retorno sem custo, cliente ausente continua sendo "retorno cumprido", sem taxa (RN-187). |
 
 ### Algo errado e retorno (depois do serviço)
 
@@ -441,7 +447,7 @@ Situações que podem dar errado no uso real do app. Resolvemos um por vez, em o
 | P-23 | Termos de Uso e Política de Privacidade completos e sempre atualizados. | Rascunho v1.0 feito · revisão jurídica pendente | RN-150, RN-151 |
 | P-34 | Medalhas e conquistas: reconhecer bons profissionais sem incentivar pressa, volume ou fraude. | Resolvido · validação jurídica pendente (J-07) | RN-217 a RN-220 |
 | P-41 | O limite de 2 visitas conta visitas e não dias, e não define a semana; o retorno pode virar a 3ª visita e ficar bloqueado. | A resolver · telas | RN-145 |
-| P-42 | "Cliente não apareceu" (e "só menor em casa") sem defesa do cliente. | A resolver · telas | RN-81, RN-234 |
+| P-42 | "Cliente não apareceu" (e "só menor em casa") sem defesa do cliente. | Resolvido · a ausência rende só o deslocamento | RN-81, RN-234, RN-250 a RN-255 |
 | P-43 | A reserva no cartão vence antes do serviço marcado para muitos dias depois. | A resolver · telas | RN-30 |
 | P-44 | Pagamento por intermediador autorizado (split), Banco Central, tributos e margem real (taxa, antecipação, parcelamento). | A resolver · advogado e contador (J-09, J-10) | RN-29 a RN-36 |
 | P-45 | Cartão roubado, profissional laranja, chargeback (quem paga) e reserva pequena. | A resolver | RN-194, RN-196 |

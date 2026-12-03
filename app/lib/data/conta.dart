@@ -33,6 +33,15 @@ class ContaRepo extends ChangeNotifier {
   /// Pedido em andamento impede excluir a conta.
   bool pedidoEmAndamento = false;
 
+  /// RN-251: a folha "Antes de confirmar" já apareceu (uma vez por conta;
+  /// no backend, a marca fica no servidor).
+  bool viuAvisoDeslocamento = false;
+
+  void marcarAvisoDeslocamento() {
+    viuAvisoDeslocamento = true;
+    notifyListeners();
+  }
+
   /// RN-82: quando o cliente não apareceu (profissional esperou e
   /// cobrou a visita).
   List<DateTime> ausencias = [];
@@ -103,6 +112,8 @@ class ContaRepo extends ChangeNotifier {
     email = 'ana@email.com';
     pedidoEmAndamento = false;
     ausencias = [];
+    // RN-251: a Ana da demonstração já confirmou valores antes.
+    viuAvisoDeslocamento = true;
     pausas.limpar();
     cpf = null;
     notifyListeners();
@@ -110,6 +121,8 @@ class ContaRepo extends ChangeNotifier {
 
   /// Cadastro novo: guarda só o contato usado para entrar.
   void cadastrou({String? celular, String? email}) {
+    // RN-251: conta nova vê "Antes de confirmar" na 1ª confirmação.
+    viuAvisoDeslocamento = false;
     this.celular = celular == null ? null : soDigitos(celular);
     this.email = email?.trim();
     notifyListeners();

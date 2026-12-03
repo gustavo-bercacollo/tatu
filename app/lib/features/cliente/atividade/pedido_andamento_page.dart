@@ -27,6 +27,8 @@ import 'na_porta_page.dart' show mostrarAusencia;
 import 'pedido_cancelado_page.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/ligacao.dart';
+import '../chamar/imprevisto_page.dart';
+import 'cancelar_a_caminho.dart';
 
 /// Pedido em andamento: profissional, etapas, dados e "Cancelar pedido".
 /// RN-165: do valor confirmado até o código, vira o acompanhamento no
@@ -115,6 +117,15 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
   /// RN-77: o pedido voltou à busca; abre a busca com o aviso.
   void _mudou() {
     _confirmouSozinho();
+    // RN-253/RN-44: o profissional saiu do endereço por mais de 5 min.
+    final imp = pedidos.imprevisto;
+    if (mounted && imp != null) {
+      pedidos.consumirImprevisto();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => ImprevistoPage(pedido: imp)),
+      );
+      return;
+    }
     // RN-81: o cliente não apareceu (se a porta não estiver aberta por cima).
     if (mounted &&
         pedidos.ausente != null &&
@@ -156,6 +167,22 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
   }
 
   Future<void> _cancelar(BuildContext context, PedidoAndamento p) async {
+    // C02/C03 · RN-252: a caminho, grátis até 2 min (ou sem se
+    // aproximar); depois, o deslocamento já percorrido.
+    if (p.aCaminho) {
+      final custo = await cancelarACaminho(context, p);
+      if (custo == null || !context.mounted) return;
+      pedidos.cancelarAndamento();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PedidoCanceladoPage(
+            profissional: p.primeiroNome,
+            cobrado: custo,
+          ),
+        ),
+      );
+      return;
+    }
     final sim = await confirmar(
       context,
       titulo: 'Cancelar pedido?',

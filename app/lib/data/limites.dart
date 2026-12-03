@@ -61,6 +61,28 @@ abstract final class Limites {
   /// RN-248: pedidos novos por hora por conta.
   static int pedidosPorHora = 5;
 
+  /// RN-250: taxa de deslocamento = base + por km, até o teto.
+  static double deslocamentoBase = 5;
+  static double deslocamentoPorKm = 1;
+  static double deslocamentoTeto = 20;
+
+  /// RN-252: cancelar é grátis até este tempo depois de "Estou a
+  /// caminho", e enquanto o profissional não se aproximou disso.
+  static Duration cancelarGratis = const Duration(minutes: 2);
+  static double aproximacaoMinimaKm = 0.5;
+
+  /// RN-253: o tempo de espera só conta perto do endereço; longe por
+  /// mais que [voltarAoEndereco], o atendimento acaba.
+  static double raioEsperaMetros = 200;
+  static Duration voltarAoEndereco = const Duration(minutes: 5);
+
+  /// RN-254: valor mínimo do primeiro valor do atendimento.
+  static double valorMinimo = 30;
+
+  /// RN-255: "Cliente não apareceu" suspeitos que pausam a conta.
+  static int naoApareceuSuspeitos = 3;
+  static Duration janelaNaoApareceu = const Duration(days: 30);
+
   /// RN-247: aplica a configuração que veio do servidor. Chave
   /// desconhecida é ignorada; durações vêm em minutos.
   static void aplicar(Map<String, Object?> c) {
@@ -95,6 +117,17 @@ abstract final class Limites {
     cartoesRecusados = i('cartoesRecusados', cartoesRecusados);
     janelaCartoes = d('janelaCartoes', janelaCartoes);
     pedidosPorHora = i('pedidosPorHora', pedidosPorHora);
+    double r(String k, double atual) => (c[k] as num?)?.toDouble() ?? atual;
+    deslocamentoBase = r('deslocamentoBase', deslocamentoBase);
+    deslocamentoPorKm = r('deslocamentoPorKm', deslocamentoPorKm);
+    deslocamentoTeto = r('deslocamentoTeto', deslocamentoTeto);
+    cancelarGratis = d('cancelarGratis', cancelarGratis);
+    aproximacaoMinimaKm = r('aproximacaoMinimaKm', aproximacaoMinimaKm);
+    raioEsperaMetros = r('raioEsperaMetros', raioEsperaMetros);
+    voltarAoEndereco = d('voltarAoEndereco', voltarAoEndereco);
+    valorMinimo = r('valorMinimo', valorMinimo);
+    naoApareceuSuspeitos = i('naoApareceuSuspeitos', naoApareceuSuspeitos);
+    janelaNaoApareceu = d('janelaNaoApareceu', janelaNaoApareceu);
   }
 
   /// Volta aos exemplos das regras (testes).
@@ -121,6 +154,16 @@ abstract final class Limites {
     cartoesRecusados = 3;
     janelaCartoes = const Duration(hours: 24);
     pedidosPorHora = 5;
+    deslocamentoBase = 5;
+    deslocamentoPorKm = 1;
+    deslocamentoTeto = 20;
+    cancelarGratis = const Duration(minutes: 2);
+    aproximacaoMinimaKm = 0.5;
+    raioEsperaMetros = 200;
+    voltarAoEndereco = const Duration(minutes: 5);
+    valorMinimo = 30;
+    naoApareceuSuspeitos = 3;
+    janelaNaoApareceu = const Duration(days: 30);
   }
 
   /// Quantos eventos de [eventos] caem na [janela] até [agora].

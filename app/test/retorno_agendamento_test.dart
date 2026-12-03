@@ -42,29 +42,32 @@ DateTime _dia(int mais) =>
     DateTime(_agora.year, _agora.month, _agora.day + mais);
 
 /// Pedido da Ana à Luiza Souza (lado do cliente da demo).
-PedidoRetorno _pedido({List<OpcaoHorario>? horarios, bool urgente = false}) =>
-    PedidoRetorno(
-      servico: '#TT-77',
-      servicoNome: 'Encanador',
-      descricaoServico: 'Vazamento na pia',
-      diaServico: '04 nov',
-      profissional: 'Luiza Souza',
-      profissionalFeminino: true,
-      cliente: conta.nomeCompleto,
-      clienteFeminina: true,
-      valorServico: 150,
-      descricao: 'A pia voltou a vazar no mesmo cano.',
-      fotos: [FotoProva(tiradaEm: _agora)],
-      pedidoEm: _agora,
-      retido: false,
-      horarios:
-          horarios ??
-          [
-            OpcaoHorario(_dia(2), PeriodoDia.manha),
-            OpcaoHorario(_dia(3), PeriodoDia.tarde),
-          ],
-      urgente: urgente,
-    );
+PedidoRetorno _pedido({
+  List<OpcaoHorario>? horarios,
+  bool urgente = false,
+  DateTime? em,
+}) => PedidoRetorno(
+  servico: '#TT-77',
+  servicoNome: 'Encanador',
+  descricaoServico: 'Vazamento na pia',
+  diaServico: '04 nov',
+  profissional: 'Luiza Souza',
+  profissionalFeminino: true,
+  cliente: conta.nomeCompleto,
+  clienteFeminina: true,
+  valorServico: 150,
+  descricao: 'A pia voltou a vazar no mesmo cano.',
+  fotos: [FotoProva(tiradaEm: _agora)],
+  pedidoEm: em ?? _agora,
+  retido: false,
+  horarios:
+      horarios ??
+      [
+        OpcaoHorario(_dia(2), PeriodoDia.manha),
+        OpcaoHorario(_dia(3), PeriodoDia.tarde),
+      ],
+  urgente: urgente,
+);
 
 Finder get _lista => find
     .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
@@ -450,7 +453,7 @@ void main() {
     });
 
     testWidgets('C241: o cliente confirma o horário sugerido', (t) async {
-      final r = retornos.pedir(_pedido())!;
+      final r = retornos.pedir(_pedido(em: DateTime.now()))!;
       final quando = DateTime.now().add(const Duration(days: 2));
       final dom = DateTime(quando.year, quando.month, quando.day, 10);
       // O pedido é de hoje (para o prazo de 7 dias valer).
@@ -483,7 +486,7 @@ void main() {
     testWidgets('C244: remarcar pelo chat aberto no card da Atividade', (
       t,
     ) async {
-      final r = retornos.pedir(_pedido())!;
+      final r = retornos.pedir(_pedido(em: DateTime.now()))!;
       final daqui3 = DateTime.now().add(const Duration(days: 3));
       retornos.aceitar(r, DateTime(daqui3.year, daqui3.month, daqui3.day, 14));
       // O prazo conta do pedido: hoje.

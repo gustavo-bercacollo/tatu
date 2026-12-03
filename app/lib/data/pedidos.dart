@@ -271,6 +271,12 @@ class PedidoAndamento {
   /// RN-165: a Home mostra "[nome] chega em X min" (só a caminho).
   bool get aCaminho => mostraLocalizacao && chegouEm == null;
 
+  /// RN-252: tempo desde "Estou a caminho" (no relógio do protótipo).
+  Duration desdeQueSaiu([DateTime? agora]) {
+    final s = saiuEm;
+    return s == null ? Duration.zero : _passou(s, agora);
+  }
+
   PedidoAndamento copiar({
     int? etapasFeitas,
     num? sinal,
@@ -1020,8 +1026,8 @@ class PedidosRepo extends ChangeNotifier {
   }
 
   /// RN-81: a espera acabou e o profissional tocou em "Cliente não
-  /// apareceu": o chamado acaba e só a visita é cobrada. Conta para a
-  /// pausa da conta (RN-82).
+  /// apareceu": o chamado acaba e só a taxa de deslocamento é cobrada
+  /// (RN-250), nunca a visita. Conta para a pausa da conta (RN-82).
   void clienteAusente() {
     final p = andamento;
     if (p == null) return;
@@ -1035,6 +1041,23 @@ class PedidosRepo extends ChangeNotifier {
 
   /// A tela já mostrou "Você não estava no local".
   void consumirAusente() => ausente = null;
+
+  /// RN-253/RN-44: o profissional ficou longe do endereço por mais de 5
+  /// minutos: o atendimento acaba sem cobrança e o cliente vê o aviso de
+  /// imprevisto.
+  PedidoAndamento? imprevisto;
+
+  void profissionalSaiuDoEndereco() {
+    final p = andamento;
+    if (p == null) return;
+    _pararRelogios();
+    seguranca.encerrarAlerta(cliente: true);
+    imprevisto = p;
+    _tirarAtual();
+    notifyListeners();
+  }
+
+  void consumirImprevisto() => imprevisto = null;
 
   /// Ninguém aceitou ainda: o pedido segue buscando em segundo plano.
   /// RN-90: cada pedido sem ninguém ainda tem a sua busca.

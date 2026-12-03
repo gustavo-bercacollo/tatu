@@ -13,6 +13,7 @@ import '../../../shared/widgets/campo_valor.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
+import '../../../data/deslocamento.dart';
 
 /// Cada lado pode propor até 3 valores.
 const maxRodadasValor = 3;
@@ -672,6 +673,9 @@ class _FolhaPedirState extends State<_FolhaPedir> {
 
   double get _valor => (int.tryParse(soDigitos(_campo.text)) ?? 0).toDouble();
 
+  /// RN-254: abaixo do mínimo (R$ 30).
+  bool get _abaixo => RegrasDeslocamento.abaixoDoMinimo(_valor);
+
   @override
   Widget build(BuildContext context) {
     final artigo = widget.artigo.toUpperCase();
@@ -706,7 +710,13 @@ class _FolhaPedirState extends State<_FolhaPedir> {
                 rotulo: 'Total (visita + serviço)',
                 controller: _campo,
                 onChanged: (_) => setState(() {}),
+                erro: _abaixo,
               ),
+              // RN-254: também na contraproposta do cliente.
+              if (_abaixo) ...[
+                const SizedBox(height: TatuMedidas.entreItens),
+                AvisoValorMinimo(),
+              ],
               const SizedBox(height: TatuMedidas.entreItens + 4),
               Text(
                 'Valor ${widget.rodada} de $maxRodadasValor',
@@ -714,7 +724,7 @@ class _FolhaPedirState extends State<_FolhaPedir> {
               ),
               const SizedBox(height: TatuMedidas.entreItens),
               FilledButton(
-                onPressed: _valor > 0
+                onPressed: _valor > 0 && !_abaixo
                     ? () => Navigator.of(context).pop(_valor)
                     : null,
                 child: Text('Enviar para ${widget.artigo} ${widget.nome}'),

@@ -2,7 +2,16 @@ import 'limites.dart';
 import 'plano_fixo.dart' show diaMes;
 
 /// O que pausou a conta (RN-63, RN-79, RN-82, RN-106, RN-193).
-enum CausaPausa { visitas, abandonos, sinais, faltas, ausencias }
+enum CausaPausa {
+  visitas,
+  abandonos,
+  sinais,
+  faltas,
+  ausencias,
+
+  /// RN-255: "Cliente não apareceu" com clientes sem outras ausências.
+  naoApareceu,
+}
 
 /// RN-244: uma pausa da conta. A 1ª em 6 meses volta sozinha em 7 dias,
 /// a 2ª em 30 dias; da 3ª em diante, fica parada até o suporte analisar.

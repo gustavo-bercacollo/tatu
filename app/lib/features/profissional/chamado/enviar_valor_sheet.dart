@@ -9,6 +9,8 @@ import '../../../data/regras_distancia.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_field.dart';
+import '../../../shared/widgets/campo_valor.dart';
+import '../../../data/deslocamento.dart';
 
 /// Valor que o profissional envia: visita + serviço.
 @immutable
@@ -120,6 +122,8 @@ class _FolhaValorState extends State<_FolhaValor> {
     // RN-181: o serviço novo precisa dizer o que é.
     final semDescricao = widget.novo && _descricao.text.trim().isEmpty;
     final total = valor.total;
+    // RN-254: o primeiro valor do atendimento tem mínimo (R$ 30).
+    final abaixo = RegrasDeslocamento.abaixoDoMinimo(total);
     final taxa = total * taxaTatu;
     final pct = (taxaTatu * 100).round();
     return Padding(
@@ -168,8 +172,13 @@ class _FolhaValorState extends State<_FolhaValor> {
                     foco: _focoServico,
                     autofocus: true,
                     onMudar: () => setState(() {}),
+                    erro: abaixo,
                   ),
                   const SizedBox(height: TatuMedidas.entreItens),
+                  if (abaixo) ...[
+                    const AvisoValorMinimo(),
+                    const SizedBox(height: TatuMedidas.entreItens),
+                  ],
                   // RN-102/RN-103: sinal de até 30%, liberado na 1ª entrega.
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
@@ -228,6 +237,7 @@ class _FolhaValorState extends State<_FolhaValor> {
                         foco: _focoVisita,
                         autofocus: true,
                         onMudar: () => setState(() {}),
+                        erro: abaixo && _focoVisita.hasFocus,
                       ),
                     ),
                     const SizedBox(width: TatuMedidas.entreItens),
@@ -237,13 +247,21 @@ class _FolhaValorState extends State<_FolhaValor> {
                         controller: _servico,
                         foco: _focoServico,
                         onMudar: () => setState(() {}),
+                        erro: abaixo && !_focoVisita.hasFocus,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: TatuMedidas.entreItens),
-                const Text(
-                  'A visita é sua mesmo se o serviço não acontecer.',
+                // RN-254: abaixo do mínimo, aviso vermelho e envio bloqueado.
+                if (abaixo) ...[
+                  const AvisoValorMinimo(),
+                  const SizedBox(height: TatuMedidas.entreItens),
+                ],
+                // RN-250: ausente, ele recebe o deslocamento.
+                Text(
+                  'Se a ${widget.cliente} não estiver, você recebe o '
+                  'deslocamento.',
                   style: TatuTexto.nota,
                 ),
                 ],
@@ -281,7 +299,7 @@ class _FolhaValorState extends State<_FolhaValor> {
                   const SizedBox(height: TatuMedidas.entreItens),
                 ],
                 FilledButton(
-                  onPressed: total > 0 && !semDescricao
+                  onPressed: total > 0 && !semDescricao && !abaixo
                       ? () => Navigator.of(context).pop(valor)
                       : null,
                   child: Text('Enviar para ${widget.cliente}'),
@@ -303,7 +321,11 @@ class _CampoValor extends StatelessWidget {
     required this.foco,
     required this.onMudar,
     this.autofocus = false,
+    this.erro = false,
   });
+
+  /// RN-254: contorno vermelho (abaixo do mínimo).
+  final bool erro;
 
   final String rotulo;
   final TextEditingController controller;
@@ -326,7 +348,11 @@ class _CampoValor extends StatelessWidget {
           color: TatuColors.fill,
           borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
           border: Border.all(
-            color: foco.hasFocus ? TatuColors.textPrimary : Colors.transparent,
+            color: erro
+                ? TatuColors.danger
+                : foco.hasFocus
+                ? TatuColors.textPrimary
+                : Colors.transparent,
             width: 1.5,
           ),
         ),
