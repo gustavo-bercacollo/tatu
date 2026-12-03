@@ -72,12 +72,9 @@ void main() {
     final botao = find.widgetWithText(FilledButton, 'Descreva o problema');
     expect(t.widget<FilledButton>(botao).onPressed, isNull);
 
-    await t.enterText(find.byType(TextField), 'meu piano está desafinado');
+    await t.enterText(find.byType(TextField), 'meu acordeão está desafinado');
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Chamar profissional'), findsOneWidget);
-    expect(
-      find.text('Vamos achar o profissional pela sua descrição.'),
-      findsOneWidget,
-    );
+    // RN-256: sem certeza, a IA pergunta; nunca chama sozinha.
+    expect(find.text('Me conta um pouco mais'), findsOneWidget);
   });
 }

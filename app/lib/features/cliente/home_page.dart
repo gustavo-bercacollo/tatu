@@ -13,6 +13,7 @@ import '../../core/theme/tatu_texto.dart';
 import '../../data/anexos.dart';
 import '../../data/arquivos_seguros.dart';
 import '../../data/ditado.dart';
+import '../../data/duvidas.dart';
 import '../../data/filtro_palavras.dart';
 import '../../shared/widgets/miniatura_anexo.dart';
 import '../../shared/widgets/ditado.dart';
@@ -33,6 +34,9 @@ import '../../shared/widgets/espaco_anuncio.dart';
 import '../../shared/widgets/avatar_usuario.dart';
 import '../../shared/widgets/folha.dart';
 import '../../shared/widgets/tatu_chip.dart';
+import '../../shared/widgets/identificar_profissao.dart';
+import '../../shared/widgets/opcao_selecionavel.dart';
+import '../entrada/seguranca.dart' show ligar;
 import '../../shared/widgets/borda_animada.dart';
 import '../../data/pedidos.dart';
 import 'abas.dart';
@@ -93,8 +97,22 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// Escolha da pessoa; nunca é trocada pela IA.
   String? _manual;
 
-  /// Sugestão da IA pela descrição; só aparece sem escolha manual.
-  String? _sugerido;
+  /// O que a IA entendeu da descrição (RN-256).
+  /// Nulo: nada a perguntar (sem descrição ou sugestão dispensada).
+  Analise? _analise;
+
+  /// RN-257: opção marcada em "Qual destes resolve?".
+  String? _escolhido;
+
+  /// RN-258: resposta e foto da pergunta única. [_perguntou]: ela já foi
+  /// usada neste pedido. [_nenhum]: tocou em "Nenhum destes".
+  String? _resposta;
+  Uint8List? _fotoProblema;
+  bool _perguntou = false;
+  bool _nenhum = false;
+
+  /// RN-261: o pedido passou pela pergunta ou pela lista.
+  bool _passouDuvida = false;
 
   /// RN-92: pedido "No local" (padrão) ou "À distância".
   late bool _distancia = widget.distancia;
@@ -102,16 +120,98 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// Chips da Home no modo atual.
   List<String> get _chips => _distancia ? servicosDistanciaHome : servicosHome;
 
-  String? get _servico => _manual ?? _sugerido;
-  bool get _pelaIa => _manual == null && _sugerido != null;
-
-  /// "Não sei qual serviço": a gente descobre pela descrição.
+  /// "Não sei qual serviço": a IA descobre pela descrição (RN-16).
   bool get _naoSei => _manual == naoSeiServico;
+  String? get _fixo => _naoSei ? null : _manual;
+
+  String? get _sugerido => _analise?.servico;
+  String? get _servico =>
+      _fixo ?? _sugerido ?? (_etapa == _Etapa.duvida ? _escolhido : null);
+  bool get _pelaIa => _fixo == null && _sugerido != null;
+
+  /// O que aparece abaixo da caixa. Escolha manual nunca é trocada.
+  _Etapa get _etapa {
+    final a = _analise;
+    if (_fixo != null || a == null || a.risco != null) return _Etapa.chips;
+    // Texto curto demais ainda não é uma descrição.
+    if (_descricao.text.trim().length < 8) return _Etapa.chips;
+    return switch (a.certeza) {
+      Certeza.certeza => _Etapa.chips,
+      Certeza.duvida when !_nenhum => _Etapa.duvida,
+      _ when !_perguntou => _Etapa.pergunta,
+      _ => _Etapa.incerto,
+    };
+  }
+
+  Analise _analisar() => widget.ia.analisar(
+    _descricao.text,
+    distancia: _distancia,
+    resposta: _resposta,
+    foto: _fotoProblema,
+  );
+
+  /// Reanalisa depois de digitar ou ditar.
+  void _reanalisar() {
+    if (_descricao.text.trim().isEmpty) return _novoPedido();
+    String lista() => [...?_analise?.palpites.map((p) => p.servico)].join();
+    final antes = lista();
+    _analise = _analisar();
+    if (lista() != antes) {
+      _escolhido = null;
+      _nenhum = false;
+    }
+  }
+
+  /// Apagou a descrição: é outro pedido.
+  void _novoPedido() {
+    _analise = null;
+    _escolhido = _resposta = null;
+    _fotoProblema = null;
+    _perguntou = _nenhum = _passouDuvida = false;
+  }
+
+  /// RN-258: a resposta volta para a IA; ainda sem palpite, RN-259.
+  Future<void> _responder({String? resposta, Uint8List? foto}) async {
+    // "Outro" não diz nada novo: vai à lista com os prováveis de antes.
+    if (resposta == respostaOutro) {
+      setState(() {
+        _perguntou = _passouDuvida = _nenhum = true;
+        _escolhido = null;
+      });
+      return _escolherNaLista();
+    }
+    setState(() {
+      _perguntou = _passouDuvida = true;
+      _resposta = resposta;
+      _fotoProblema = foto;
+      _nenhum = false;
+      _escolhido = null;
+      _analise = _analisar();
+    });
+    if (_etapa == _Etapa.incerto) await _escolherNaLista();
+  }
+
+  /// RN-257: "Nenhum destes" leva à pergunta (ou à lista, se já usada).
+  Future<void> _nenhumDestes() async {
+    setState(() {
+      _nenhum = true;
+      _escolhido = null;
+    });
+    if (_etapa == _Etapa.incerto) await _escolherNaLista();
+  }
+
+  /// RN-259: "Escolha o serviço", com os mais prováveis no topo.
+  Future<void> _escolherNaLista() {
+    _passouDuvida = true;
+    _focoDescricao.unfocus();
+    return _outros(provaveis: _analise?.palpites ?? const []);
+  }
 
   /// Serviço escolhido em "Outros" (fica no lugar do chip "Outros").
   /// Também o que a IA sugeriu fora dos chips (ex.: Montador, Contador).
   String? get _outro {
-    final s = _servico;
+    // "Não sei" ainda sem descrição fica como chip próprio.
+    final s = _servico ?? (_naoSei ? naoSeiServico : null);
     return s != null && !_chips.contains(s) ? s : null;
   }
 
@@ -149,12 +249,12 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (_transcrito) setState(() => _transcrito = false);
     // "Não sei": o botão depende de ter descrição.
     if (_naoSei) setState(() {});
+    // Apagou tudo: volta aos botões na hora.
+    if (texto.trim().isEmpty) setState(_novoPedido);
     _espera?.cancel();
     _espera = Timer(const Duration(milliseconds: 500), () {
       if (mounted) {
-        setState(
-          () => _sugerido = widget.ia.sugerir(texto, distancia: _distancia),
-        );
+        setState(_reanalisar);
       }
     });
   }
@@ -167,7 +267,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _manual = null;
     // RN-228: desfeita a troca pela busca, a linha some.
     _avisoModo = null;
-    _sugerido = widget.ia.sugerir(_descricao.text, distancia: distancia);
+    _escolhido = _resposta = null;
+    _nenhum = false;
+    _analise = _analisar();
   });
 
   /// RN-124: a descrição do pedido passa pelo filtro de palavras.
@@ -178,6 +280,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
         ..showSnackBar(const SnackBar(content: Text(FiltroPalavras.aviso)));
       return;
     }
+    // RN-261: só a descrição e a profissão escolhida.
+    if (_passouDuvida) duvidas.guardar(_descricao.text, servico);
     chamarProfissional(context, servico, distancia: _distancia);
   }
 
@@ -193,7 +297,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     setState(() {
       _distancia = distancia;
       _manual = chip ?? c.nome;
-      _sugerido = null;
+      _analise = null;
       _avisoModo = '${c.nome} é só ${distancia ? 'à distância' : 'no local'}.';
       _destacarModo = true;
     });
@@ -206,11 +310,16 @@ class _HomeClientePageState extends State<HomeClientePage> {
   void _tocouServico(String s) => setState(() {
     _avisoModo = null;
     _manual = _servico == s && !_pelaIa ? null : s;
-    if (_manual == null && _sugerido == s) _sugerido = null;
+    if (_manual == null && _sugerido == s) _analise = null;
   });
 
-  Future<void> _outros() async {
-    final escolha = await escolherOutroServico(context, distancia: _distancia);
+  Future<void> _outros({List<Palpite>? provaveis}) async {
+    final escolha = await escolherOutroServico(
+      context,
+      distancia: _distancia,
+      provaveis: provaveis,
+      semFazTudo: _analise?.risco != null,
+    );
     if (escolha == null || !mounted) return;
     // C24 · RN-228: profissão só do outro modo: troca o modo.
     final c = catalogoServicos.encontrar(escolha);
@@ -256,12 +365,17 @@ class _HomeClientePageState extends State<HomeClientePage> {
     );
 
   /// Câmera: tira a foto do problema.
-  Future<void> _foto(OrigemFoto origem) async {
+  Future<void> _foto(OrigemFoto origem, {bool paraIa = false}) async {
     if (_anexos.cheio) return _cheio();
     try {
       final imagem = await perfil.pedirImagem(origem);
       if (imagem == null || !mounted) return;
+      final antes = _anexos.itens.length;
       await _anexar(const ArquivoEnviado('foto.jpg', mb: 2), imagem: imagem);
+      // RN-258: só a foto aceita vai para a IA.
+      if (paraIa && mounted && _anexos.itens.length > antes) {
+        await _responder(foto: imagem);
+      }
     } on CameraNegada {
       if (!mounted) return;
       Navigator.of(context).push(
@@ -332,15 +446,18 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (usar && texto.isNotEmpty) {
       _transcrito = true;
       _espera?.cancel();
-      setState(
-        () => _sugerido = widget.ia.sugerir(texto, distancia: _distancia),
-      );
+      setState(_reanalisar);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final servico = _servico;
+    final etapa = _etapa;
+    final risco = _analise?.risco;
+    // Com dúvida ou perigo, a tela fica só com o que ajuda a escolher.
+    final limpa =
+        etapa == _Etapa.duvida || etapa == _Etapa.pergunta || risco != null;
     return Scaffold(
       bottomNavigationBar: const AbasDoCliente(ativa: AbaCliente.inicio),
       body: SafeArea(
@@ -504,115 +621,100 @@ class _HomeClientePageState extends State<HomeClientePage> {
                           },
                         ),
                         _caixaDescricao(),
+                        if (risco != null) ...[
+                          const SizedBox(height: TatuMedidas.margem),
+                          AvisoPerigo(
+                            risco: risco,
+                            onLigar: () => ligar('193'),
+                          ),
+                        ],
                         const SizedBox(height: 22),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Serviço',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: TatuColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            // RN-92: o cliente escolhe o tipo de pedido.
-                            SizedBox(
-                              width: TatuMedidas.larguraSegmentoPequeno,
-                              child: Segmento(
-                                pequeno: true,
-                                opcoes: const ['No local', 'À distância'],
-                                selecionada: _distancia ? 1 : 0,
-                                // RN-228: destaque de 1 s ao trocar pela
-                                // busca.
-                                destacar: _destacarModo,
-                                onMudar: (i) => _mudarModo(i == 1),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final s in _chips)
-                              TatuChip(
-                                label: s,
-                                selecionado: servico == s,
-                                icone: _pelaIa ? TablerIcons.sparkles : null,
-                                // RN-227: ícone próprio da profissão.
-                                profissao: s,
-                                onTap: () => _tocouServico(s),
-                              ),
-                            // Escolhido em "Outros": vira chip selecionado
-                            // próprio; tocar de novo desmarca.
-                            if (_outro case final o?)
-                              TatuChip(
-                                label: o,
-                                selecionado: true,
-                                icone: _pelaIa ? TablerIcons.sparkles : null,
-                                profissao: o,
-                                onTap: () => _tocouServico(o),
-                              ),
-                            // RN-161: mesmo padrão do cadastro: "Outros"
-                            // é seletor (seta) e nunca fica selecionado.
-                            TatuChip(
-                              label: 'Outros',
-                              seletor: true,
-                              iconeOutros: true,
-                              onTap: _outros,
-                            ),
-                          ],
-                        ),
-                        // C24 · RN-228: "Designer gráfico é só à
-                        // distância." no lugar da dica da IA.
-                        if (_avisoModo case final aviso?) ...[
-                          const SizedBox(height: 8),
+                        if (etapa == _Etapa.duvida)
+                          ..._duvida()
+                        else if (etapa == _Etapa.pergunta)
+                          ..._pergunta()
+                        else ...[
                           Row(
                             children: [
-                              const Icon(
-                                TablerIcons.arrows_exchange,
-                                size: 14,
-                                color: TatuColors.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
+                              const Expanded(
                                 child: Text(
-                                  aviso,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  'Serviço',
+                                  style: TextStyle(
                                     fontSize: 13,
-                                    letterSpacing: -0.1,
                                     color: TatuColors.textSecondary,
                                   ),
                                 ),
                               ),
+                              // RN-92: o cliente escolhe o tipo de pedido.
+                              if (risco == null)
+                                SizedBox(
+                                  width: TatuMedidas.larguraSegmentoPequeno,
+                                  child: Segmento(
+                                    pequeno: true,
+                                    opcoes: const ['No local', 'À distância'],
+                                    selecionada: _distancia ? 1 : 0,
+                                    // RN-228: destaque de 1 s ao trocar pela
+                                    // busca.
+                                    destacar: _destacarModo,
+                                    onMudar: (i) => _mudarModo(i == 1),
+                                  ),
+                                ),
                             ],
                           ),
-                        ] else if (_pelaIa || _naoSei) ...[
-                          const SizedBox(height: 8),
-                          Row(
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
-                              const Icon(
-                                TablerIcons.sparkles,
-                                size: 14,
-                                color: TatuColors.textSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              // Uma linha só, como no desenho; encolhe em telas estreitas.
-                              Expanded(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
+                              for (final s
+                                  in risco == null ? _chips : const <String>[])
+                                TatuChip(
+                                  label: s,
+                                  selecionado: servico == s,
+                                  icone: _pelaIa ? TablerIcons.sparkles : null,
+                                  // RN-227: ícone próprio da profissão.
+                                  profissao: s,
+                                  onTap: () => _tocouServico(s),
+                                ),
+                              // Escolhido em "Outros": vira chip selecionado
+                              // próprio; tocar de novo desmarca.
+                              if (risco == null ? _outro : servico
+                                  case final o?)
+                                TatuChip(
+                                  label: o,
+                                  selecionado: true,
+                                  icone: _pelaIa ? TablerIcons.sparkles : null,
+                                  profissao: o,
+                                  onTap: () => _tocouServico(o),
+                                ),
+                              // RN-161: mesmo padrão do cadastro: "Outros"
+                              // é seletor (seta) e nunca fica selecionado.
+                              if (risco == null)
+                                TatuChip(
+                                  label: 'Outros',
+                                  seletor: true,
+                                  iconeOutros: true,
+                                  onTap: () => _outros(),
+                                ),
+                            ],
+                          ),
+                          // C24 · RN-228: "Designer gráfico é só à
+                          // distância." no lugar da dica da IA.
+                          if (_avisoModo case final aviso?) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(
+                                  TablerIcons.arrows_exchange,
+                                  size: 14,
+                                  color: TatuColors.textSecondary,
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
                                   child: Text(
-                                    _pelaIa
-                                        ? 'Sugerido pela descrição. Toque em outro para trocar.'
-                                        : _descricao.text.trim().isEmpty
-                                        ? 'Descreva o problema para acharmos quem resolve.'
-                                        : 'Vamos achar o profissional pela sua descrição.',
+                                    aviso,
                                     maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       fontSize: 13,
                                       letterSpacing: -0.1,
@@ -620,9 +722,42 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          ] else if (_pelaIa ||
+                              (_naoSei && _descricao.text.trim().isEmpty)) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(
+                                  TablerIcons.sparkles,
+                                  size: 14,
+                                  color: TatuColors.textSecondary,
+                                ),
+                                const SizedBox(width: 6),
+                                // Uma linha só, como no desenho; encolhe em telas estreitas.
+                                Expanded(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      _pelaIa
+                                          ? risco != null
+                                                ? 'Sugerido pela descrição.'
+                                                : 'Sugerido pela descrição. Toque em outro para trocar.'
+                                          : 'Descreva o problema para acharmos quem resolve.',
+                                      maxLines: 1,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        letterSpacing: -0.1,
+                                        color: TatuColors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ],
                       ],
                     ),
@@ -638,60 +773,58 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const EspacoAnuncio(),
-                      const SizedBox(height: TatuMedidas.entreSecoes),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SizedBox(
-                            width: 8,
-                            height: 8,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: TatuColors.online,
-                                shape: BoxShape.circle,
+                      if (!limpa) ...[
+                        const EspacoAnuncio(),
+                        const SizedBox(height: TatuMedidas.entreSecoes),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: 8,
+                              height: 8,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: TatuColors.online,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                             ),
-                          ),
-                          SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              // RN-93: à distância, vale quem está online.
-                              _distancia
-                                  ? 'Profissionais online agora'
-                                  : 'Profissionais ativos perto de você',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: TatuColors.textSecondary,
+                            SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                // RN-93: à distância, vale quem está online.
+                                _distancia
+                                    ? 'Profissionais online agora'
+                                    : 'Profissionais ativos perto de você',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: TatuColors.textSecondary,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       FilledButton(
                         // RN-82: conta pausada não chama ninguém.
                         onPressed: conta.pausadaPorAusencias
                             ? null
-                            : _naoSei
-                            ? (_descricao.text.trim().isEmpty
-                                  ? null
-                                  : () => _chamar('Profissional'))
-                            : servico == null
-                            ? null
-                            : () => _chamar(servico),
+                            : servico != null
+                            ? () => _chamar(servico)
+                            : etapa == _Etapa.incerto
+                            ? () => _escolherNaLista()
+                            : null,
                         child: Text(
                           conta.pausadaPorAusencias
                               ? 'Chamar profissional'
-                              : _naoSei
-                              ? (_descricao.text.trim().isEmpty
-                                    ? 'Descreva o problema'
-                                    : 'Chamar profissional')
-                              : servico == null
-                              ? 'Escolha um serviço'
-                              : 'Chamar ${servico.toLowerCase()}',
+                              : servico != null
+                              ? 'Chamar ${servico.toLowerCase()}'
+                              : _naoSei && _descricao.text.trim().isEmpty
+                              ? 'Descreva o problema'
+                              : 'Escolha um serviço',
                         ),
                       ),
                     ],
@@ -704,6 +837,59 @@ class _HomeClientePageState extends State<HomeClientePage> {
       ),
     );
   }
+
+  /// RN-257 (telas 1 e 2).
+  List<Widget> _duvida() => [
+    const PerguntaIa(
+      titulo: 'Qual destes resolve?',
+      texto: 'Pelo que você contou, pode ser um destes.',
+    ),
+    const SizedBox(height: TatuMedidas.entreItens),
+    ListaPalpites(
+      palpites: _analise!.palpites,
+      escolhida: _escolhido,
+      onTap: (s) => setState(() => _escolhido = s),
+    ),
+    const SizedBox(height: TatuMedidas.entreItens),
+    Center(child: LinkAzul('Nenhum destes', onTap: _nenhumDestes)),
+  ];
+
+  /// RN-258 (telas 3 e 4).
+  List<Widget> _pergunta() => [
+    PerguntaIa(
+      titulo: 'Me conta um pouco mais',
+      texto: _distancia ? 'Sobre o que é?' : 'Onde é o problema?',
+    ),
+    const SizedBox(height: TatuMedidas.entreItens),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final r in _distancia ? respostasDistancia : respostasLocal)
+          TatuChip(
+            label: r,
+            onTap: () => _responder(resposta: r),
+          ),
+      ],
+    ),
+    if (!_distancia) ...[
+      const SizedBox(height: TatuMedidas.entreItens + 4),
+      CartaoOpcaoIa(
+        icone: const CircleAvatar(
+          radius: 20,
+          backgroundColor: TatuColors.bg,
+          child: Icon(
+            TablerIcons.camera,
+            size: 20,
+            color: TatuColors.textPrimary,
+          ),
+        ),
+        titulo: 'Ou mande uma foto do problema',
+        texto: 'A gente vê o que é pela foto',
+        onTap: () => _foto(OrigemFoto.camera, paraIa: true),
+      ),
+    ],
+  ];
 
   Widget _cabecalho() {
     return Row(
@@ -811,18 +997,42 @@ class _HomeClientePageState extends State<HomeClientePage> {
     );
   }
 
-  Widget _campoDescricao() => TextField(
-    controller: _descricao,
-    focusNode: _focoDescricao,
-    onChanged: _descreveu,
-    maxLines: null,
-    expands: true,
-    textCapitalization: TextCapitalization.sentences,
-    cursorColor: TatuColors.textPrimary,
-    style: const TextStyle(fontSize: 17, height: 24 / 17),
-    decoration: const InputDecoration.collapsed(
-      hintText: 'O que está acontecendo?',
-      hintStyle: TextStyle(fontSize: 17, color: TatuColors.textSecondary),
+  /// RN-258: a dica cinza vem logo depois do texto.
+  Widget _campoDescricao() => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: _focoDescricao.requestFocus,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(
+          child: TextField(
+            controller: _descricao,
+            focusNode: _focoDescricao,
+            onChanged: _descreveu,
+            maxLines: null,
+            textCapitalization: TextCapitalization.sentences,
+            cursorColor: TatuColors.textPrimary,
+            style: const TextStyle(fontSize: 17, height: 24 / 17),
+            decoration: const InputDecoration.collapsed(
+              hintText: 'O que está acontecendo?',
+              hintStyle: TextStyle(
+                fontSize: 17,
+                color: TatuColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+        if (_etapa == _Etapa.pergunta) ...[
+          const SizedBox(height: 4),
+          Text(
+            _distancia
+                ? '+ o que é, para quando e o que você já tem'
+                : '+ o que quebrou, onde fica e o que acontece',
+            maxLines: 2,
+            style: TatuTexto.detalhe.copyWith(color: TatuColors.textoTerciario),
+          ),
+        ],
+      ],
     ),
   );
 
@@ -921,6 +1131,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     );
   }
 }
+
+/// O que a Home mostra abaixo da caixa de descrição (RN-256).
+enum _Etapa { chips, duvida, pergunta, incerto }
 
 /// Botão redondo da caixa de descrição.
 class _BotaoCaixa extends StatelessWidget {

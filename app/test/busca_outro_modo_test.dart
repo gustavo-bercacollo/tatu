@@ -14,7 +14,7 @@ Future<void> _buscar(WidgetTester t, String termo) async {
   await t.pumpWidget(
     MaterialApp(theme: tatuTheme(), home: const HomeClientePage()),
   );
-  await t.enterText(find.byType(TextField), 'quero um logo pra minha loja');
+  await t.enterText(find.byType(TextField), 'o cano da pia está vazando');
   await t.pump(const Duration(milliseconds: 600));
   FocusManager.instance.primaryFocus?.unfocus();
   await t.pump();
@@ -67,7 +67,7 @@ void main() {
     );
     expect(find.text('Designer gráfico é só à distância.'), findsOneWidget);
     // A descrição continua.
-    expect(find.text('quero um logo pra minha loja'), findsOneWidget);
+    expect(find.text('o cano da pia está vazando'), findsOneWidget);
     // O destaque dura 1 segundo.
     await t.pump(RegrasHome.destaqueModo);
     await t.pumpAndSettle();

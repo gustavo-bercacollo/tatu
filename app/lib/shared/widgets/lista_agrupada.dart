@@ -80,7 +80,11 @@ class ItemLista extends StatelessWidget {
     this.seta = true,
     this.detalhe,
     this.etiqueta,
+    this.semIcone = false,
   });
+
+  /// Só o texto (ex.: segmentos em "Escolha o serviço").
+  final bool semIcone;
 
   /// Pílula cinza à direita (ex.: "À distância", RN-228).
   final String? etiqueta;
@@ -114,8 +118,10 @@ class ItemLista extends StatelessWidget {
           ),
           child: Row(
             children: [
-              iconeWidget ?? Icon(icone, size: 22, color: c),
-              const SizedBox(width: 16),
+              if (!semIcone) ...[
+                iconeWidget ?? Icon(icone, size: 22, color: c),
+                const SizedBox(width: 16),
+              ],
               Expanded(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

@@ -21,6 +21,19 @@ ButtonStyle tatuBotaoVermelho() => FilledButton.styleFrom(
   foregroundColor: TatuColors.onAction,
 );
 
+/// Contorno vermelho em pílula ("Ligar 193", RN-260).
+ButtonStyle tatuBotaoPerigoContorno() => OutlinedButton.styleFrom(
+  foregroundColor: TatuColors.dangerTexto,
+  minimumSize: const Size.fromHeight(TatuMedidas.alturaBotaoMenor),
+  side: const BorderSide(color: TatuColors.dangerTexto, width: 1.5),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+  ),
+);
+
 ThemeData tatuTheme() => ThemeData(
   useMaterial3: true,
   fontFamily: 'Inter',

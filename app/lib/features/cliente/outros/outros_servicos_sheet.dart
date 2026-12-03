@@ -5,10 +5,12 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/servicos.dart';
+import '../../../data/sugestao_servico.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/campo_busca.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/icone_profissao.dart';
+import '../../../shared/widgets/identificar_profissao.dart';
 import '../../../shared/widgets/lista_agrupada.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/tatu_chip.dart';
@@ -25,15 +27,34 @@ Future<String?> escolherOutroServico(
   BuildContext context, {
   bool profissional = false,
   bool distancia = false,
+  List<Palpite>? provaveis,
+  bool semFazTudo = false,
 }) => mostrarFolha<String>(
   context,
   alturaRelativa: 0.93,
-  builder: (_) =>
-      _FolhaOutros(profissional: profissional, distancia: distancia),
+  builder: (_) => _FolhaOutros(
+    profissional: profissional,
+    distancia: distancia,
+    provaveis: provaveis,
+    semFazTudo: semFazTudo,
+  ),
 );
 
+const _fazTudo = 'Faz-tudo';
+
 class _FolhaOutros extends StatefulWidget {
-  const _FolhaOutros({this.profissional = false, this.distancia = false});
+  const _FolhaOutros({
+    this.profissional = false,
+    this.distancia = false,
+    this.provaveis,
+    this.semFazTudo = false,
+  });
+
+  /// RN-259: com valor (mesmo vazio), a folha é "Escolha o serviço".
+  final List<Palpite>? provaveis;
+
+  /// RN-260: com risco, o Faz-tudo não aparece.
+  final bool semFazTudo;
 
   final bool profissional;
 
@@ -55,22 +76,30 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
 
   void _escolher(String nome) => Navigator.of(context).pop(nome);
 
+  /// RN-259: segmentos abertos em "Todos os serviços".
+  final _abertos = <String>{};
+
+  bool _pode(String nome) => !widget.semFazTudo || nome != _fazTudo;
+
   @override
   Widget build(BuildContext context) {
     final termo = _busca.text.trim();
     // RN-92: o modo escolhido primeiro.
-    final achados = buscarServicos(
-      termo,
-      profissional: widget.profissional,
-      distancia: widget.profissional ? null : widget.distancia,
-    );
+    final achados = [
+      for (final s in buscarServicos(
+        termo,
+        profissional: widget.profissional,
+        distancia: widget.profissional ? null : widget.distancia,
+      ))
+        if (_pode(s.nome)) s,
+    ];
     // RN-228: o que só existe no outro modo vem numa seção à parte (quem
     // atende nos dois modos fica só no modo atual).
     final doOutro = widget.profissional
         ? const <ServicoCatalogo>[]
         : [
             for (final s in buscarServicos(termo, distancia: !widget.distancia))
-              if (!achados.any((a) => a.nome == s.nome)) s,
+              if (!achados.any((a) => a.nome == s.nome) && _pode(s.nome)) s,
           ];
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -92,6 +121,8 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
                   child: Text(
                     widget.profissional
                         ? 'Outras profissões'
+                        : widget.provaveis != null
+                        ? 'Escolha o serviço'
                         : 'Outros serviços',
                     style: TextStyle(
                       fontSize: 26,
@@ -127,7 +158,9 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
             ),
             Expanded(
               child: termo.isEmpty
-                  ? _lista()
+                  ? widget.provaveis != null
+                        ? _escolha(widget.provaveis!)
+                        : _lista()
                   : achados.isEmpty && doOutro.isEmpty
                   ? _nadaEncontrado()
                   : _resultados(achados, doOutro),
@@ -211,13 +244,14 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
                     fundo: TatuColors.surfaceGrouped,
                     itens: [
                       for (final s in lista)
-                        ItemLista(
-                          // RN-227: só o ícone próprio, no tamanho de antes.
-                          iconeWidget: IconeProfissao(s.nome, tamanho: 22),
-                          texto: s.nome,
-                          seta: false,
-                          onTap: () => _escolher(s.nome),
-                        ),
+                        if (_pode(s.nome))
+                          ItemLista(
+                            // RN-227: só o ícone próprio, no tamanho de antes.
+                            iconeWidget: IconeProfissao(s.nome, tamanho: 22),
+                            texto: s.nome,
+                            seta: false,
+                            onTap: () => _escolher(s.nome),
+                          ),
                     ],
                   ),
                 ],
@@ -231,6 +265,64 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
         else
           _NaoSei(onTap: () => _escolher(naoSeiServico)),
         const SizedBox(height: TatuMedidas.base),
+      ],
+    );
+  }
+
+  /// RN-259: os mais prováveis, todos os segmentos e, só no local, o
+  /// faz-tudo no fim.
+  Widget _escolha(List<Palpite> provaveis) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: TatuMedidas.entreSecoes),
+      children: [
+        if (provaveis.isNotEmpty) ...[
+          const Text(
+            'MAIS PROVÁVEIS PARA O SEU PROBLEMA',
+            style: TatuTexto.secao,
+          ),
+          const SizedBox(height: TatuMedidas.tituloSecao),
+          ListaPalpites(palpites: provaveis, onTap: _escolher),
+          const SizedBox(height: TatuMedidas.entreSecoes),
+        ],
+        const Text('TODOS OS SERVIÇOS', style: TatuTexto.secao),
+        const SizedBox(height: TatuMedidas.tituloSecao),
+        GrupoLista(
+          fundo: TatuColors.surfaceGrouped,
+          itens: [
+            for (final (titulo, lista) in gruposDoModo(
+              distancia: widget.distancia,
+            )) ...[
+              ItemLista(
+                semIcone: true,
+                texto: titulo,
+                onTap: () => setState(() {
+                  if (!_abertos.remove(titulo)) _abertos.add(titulo);
+                }),
+              ),
+              if (_abertos.contains(titulo))
+                for (final s in lista)
+                  if (_pode(s.nome))
+                    ItemLista(
+                      iconeWidget: IconeProfissao(s.nome, tamanho: 22),
+                      texto: s.nome,
+                      seta: false,
+                      onTap: () => _escolher(s.nome),
+                    ),
+            ],
+          ],
+        ),
+        if (!widget.distancia && !widget.semFazTudo) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          CartaoOpcaoIa(
+            contorno: true,
+            icone: const IconeProfissaoCirculo(_fazTudo),
+            titulo: 'Não achei · Chamar um faz-tudo',
+            texto:
+                'Ele vê sua descrição e diz se consegue resolver antes de '
+                'combinar o valor.',
+            onTap: () => _escolher(_fazTudo),
+          ),
+        ],
       ],
     );
   }
@@ -295,7 +387,7 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
         const SizedBox(height: TatuMedidas.entreSecoes),
         if (widget.profissional)
           _NaoAchei(onTap: _sugerir)
-        else
+        else if (widget.provaveis == null)
           _NaoSei(onTap: () => _escolher(naoSeiServico)),
       ],
     );
@@ -337,7 +429,7 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
           style: TatuTexto.corpo,
         ),
         const SizedBox(height: TatuMedidas.entreSecoes + 8),
-        if (!widget.profissional)
+        if (!widget.profissional && widget.provaveis == null)
           _NaoSei(onTap: () => _escolher(naoSeiServico)),
         const SizedBox(height: TatuMedidas.entreItens),
         Center(

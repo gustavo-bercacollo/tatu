@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 03/12/2026 (v53)
+Atualizado em 03/12/2026 (v54)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -55,7 +55,13 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 
 | RN | Regra |
 | --- | --- |
-| RN-16 | O cliente descreve o problema e a IA sugere o serviço, que ele pode trocar. Com "Não sei qual serviço", a IA descobre pela descrição. |
+| RN-16 | O cliente descreve o problema e a IA sugere o serviço, que ele pode trocar. Com "Não sei qual serviço", a IA descobre pela descrição. Quando a IA não tem certeza: RN-256 a RN-261. |
+| RN-256 | **Certeza da IA.** A IA classifica cada descrição em 3 níveis: **certeza** (segue a RN-16, com o botão "Chamar [profissão]"), **dúvida** entre 2 ou 3 profissões (RN-257) ou **sem palpite** (RN-258). Nunca chama um profissional sozinha quando não tem certeza. |
+| RN-257 | **Em dúvida.** Abaixo da caixa: "Qual destes resolve?" e "Pelo que você contou, pode ser um destes.", com 2 ou 3 profissões, cada uma com ícone e uma linha que ajuda a escolher (ex.: "Vazamento em cano dentro da parede"). Tocar marca a opção e o botão vira "Chamar [profissão]". "Nenhum destes" leva à RN-258. |
+| RN-258 | **Sem palpite.** "Me conta um pouco mais" com uma pergunta só. No local: "Onde é o problema?" com [Água ou cano] [Luz ou tomada] [Porta ou fechadura] [Móvel ou montagem] [Limpeza] [Outro] e "Ou mande uma foto do problema · A gente vê o que é pela foto". À distância: "Sobre o que é?" com [Design] [Programação] [Aulas] [Contabilidade] [Vídeo e foto] [Outro]. Na caixa aparece em cinza a dica "+ o que quebrou, onde fica e o que acontece" (à distância: "+ o que é, para quando e o que você já tem"). Aparece no máximo uma vez por pedido. |
+| RN-259 | **Ainda incerto.** Abre "Escolha o serviço": "Mais prováveis para o seu problema" no topo, depois todos os segmentos (busca no topo). No fim, só no local: "Não achei · Chamar um faz-tudo" com "Ele vê sua descrição e diz se consegue resolver antes de combinar o valor." Depois disso não há mais perguntas. Nada é cobrado antes de um valor confirmado, então um profissional errado só recusa. |
+| RN-260 | **Perigo primeiro.** Se a descrição fala de cheiro de gás, faísca, fumaça, fio solto ou choque, aparece antes de tudo o aviso vermelho "Cheiro de gás? Primeiro, segurança." (texto conforme o risco) com "Saia do local, não acenda a luz nem use fogo. Depois ligue 193." e o botão "Ligar 193". A IA sugere a profissão certa (ex.: Instalador de gás, Eletricista) e o Faz-tudo nunca é oferecido. |
+| RN-261 | **Aprender com as dúvidas.** Quando o pedido passa pela RN-258 ou RN-259, o app guarda a descrição e a profissão escolhida, sem nome, endereço nem fotos, para melhorar a IA e achar profissões que faltam no catálogo (RN-162). |
 | RN-17 | O pedido usa o endereço do topo da Home. O app não pergunta o endereço a cada pedido. |
 | RN-18 | O pedido vai ao mesmo tempo para todos os profissionais ativos perto. O primeiro que aceitar fala com o cliente. |
 | RN-19 | O raio amplia sozinho em 3 etapas (1, 2 e 3 km). O cliente não escolhe o raio. |

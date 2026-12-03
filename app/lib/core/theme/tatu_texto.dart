@@ -7,6 +7,12 @@ import 'tatu_colors.dart';
 class TatuTexto {
   TatuTexto._();
 
+  /// Pergunta da IA na Home ("Qual destes resolve?", RN-257).
+  static const pergunta = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+
+  /// Nome de uma opção em cartão (profissão possível).
+  static const opcao = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+
   /// Título grande de aba (ex.: "Atividade").
   static const tituloGrande = TextStyle(
     fontSize: 34,

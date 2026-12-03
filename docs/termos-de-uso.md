@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.4 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.5 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -99,7 +99,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 7. Como funciona um pedido
 
-7.1. O Cliente descreve o que precisa (por texto, fotos, arquivos ou ditado por voz) e escolhe **No local** ou **À distância**. O app pode sugerir o tipo de serviço por inteligência artificial; o Cliente pode trocar a sugestão.
+7.1. O Cliente descreve o que precisa (por texto, fotos, arquivos ou ditado por voz) e escolhe **No local** ou **À distância**. O app pode sugerir o tipo de serviço por inteligência artificial; o Cliente pode trocar a sugestão. Quando não tem certeza, o app não chama ninguém sozinho: mostra opções, faz uma pergunta ou abre a lista de serviços, e o Cliente escolhe. Se a descrição indicar perigo (como cheiro de gás, faísca, fumaça, fio solto ou choque), o app mostra um aviso de segurança com o telefone 193; o aviso é automático, pode não identificar todo risco e não substitui o chamado aos serviços de emergência.
 
 7.2. **No local:** o pedido usa o endereço escolhido pelo Cliente e vai ao mesmo tempo para profissionais próximos, com raio que aumenta sozinho. **À distância:** o pedido vai para profissionais online que atendem à distância, de qualquer cidade.
 
@@ -368,6 +368,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.5 | 03/12/2026 (rascunho) | Quando o app não tem certeza do serviço e aviso de perigo (7.1). |
 | 1.4 | 03/12/2026 (rascunho) | Taxa de deslocamento, cancelamento grátis até 2 min, espera no endereço e valor mínimo (10.1, 10.5, 10.7, 10.8, Anexo I). |
 | 1.3 | 26/11/2026 (rascunho) | Limites da auditoria (7.3, 8.1, 8.5, 11.4, 11.6, 13.5, 15.3, 15.4, 16, Anexo I), só menor em casa (9.5), pedido aberto além do prazo (11.1), suspenso com retorno (11.5), quando o Tatu paga (8.11) e exclusão com dívida (17.2). |
 | 1.2 | 26/11/2026 (rascunho) | Pagamento recusado (8.2.1) e plano fixo cobrado a cada visita, com valor negociável (13.1 e 13.2). |

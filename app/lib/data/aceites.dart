@@ -45,7 +45,7 @@ class AceitesRepo extends ChangeNotifier {
   List<Aceite> get todos => List.unmodifiable(_aceites);
 
   /// Demonstração: a conta da Ana já aceitou as versões atuais (Termos
-  /// 1.4, Política 1.1) nos dois modos.
+  /// 1.5, Política 1.2) nos dois modos.
   void restaurar({bool comDemo = true}) {
     _aceites.clear();
     _avisados.clear();
@@ -55,8 +55,8 @@ class AceitesRepo extends ChangeNotifier {
           Aceite(
             conta: demoConta,
             tipo: t,
-            versaoTermos: '1.4',
-            versaoPolitica: '1.1',
+            versaoTermos: '1.5',
+            versaoPolitica: '1.2',
             em: DateTime(2026, 11, 2, 10),
           ),
         );

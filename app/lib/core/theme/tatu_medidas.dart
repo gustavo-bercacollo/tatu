@@ -28,6 +28,7 @@ class TatuMedidas {
 
   // Alturas
   static const alturaBotao = 56.0;
+  static const alturaBotaoMenor = 48.0; // "Ligar 193" (RN-260)
   static const alturaCampo = 62.0;
   static const alturaBusca = 48.0;
   static const alturaDescricao = 150.0; // caixa "O que está acontecendo?" (Home)
