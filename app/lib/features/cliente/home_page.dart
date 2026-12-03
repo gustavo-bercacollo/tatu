@@ -329,6 +329,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     setState(() {
       _manual = escolha;
       _avisoModo = null;
+      // RN-16: "Não sei" pede a IA de novo, mesmo que a sugestão anterior
+      // tenha sido desmarcada.
+      if (escolha == naoSeiServico) _reanalisar();
     });
     if (escolha == naoSeiServico && _descricao.text.trim().isEmpty) {
       _focoDescricao.requestFocus();
@@ -818,9 +821,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             ? () => _escolherNaLista()
                             : null,
                         child: Text(
-                          conta.pausadaPorAusencias
-                              ? 'Chamar profissional'
-                              : servico != null
+                          // RN-16: o botão nunca diz "Chamar profissional".
+                          servico != null
                               ? 'Chamar ${servico.toLowerCase()}'
                               : _naoSei && _descricao.text.trim().isEmpty
                               ? 'Descreva o problema'

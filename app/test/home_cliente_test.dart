@@ -17,7 +17,11 @@ Future<void> _abrir(WidgetTester t) async {
 
 void main() {
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
-  setUp(() => pedidos..restaurar()..cancelarAndamento());
+  setUp(
+    () => pedidos
+      ..restaurar()
+      ..cancelarAndamento(),
+  );
 
   testWidgets('Home vazia: saudação, iniciais e botão desabilitado', (t) async {
     await _abrir(t);
@@ -55,6 +59,68 @@ void main() {
     await t.enterText(find.byType(TextField), 'tem um vazamento no cano');
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Chamar eletricista'), findsOneWidget);
+  });
+
+  Future<void> escolherNaoSei(WidgetTester t) async {
+    await t.tap(find.text('Outros'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(
+      find.text('Não sei qual serviço'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(find.text('Não sei qual serviço'));
+    await t.pumpAndSettle();
+  }
+
+  Future<void> escrever(WidgetTester t, String texto) async {
+    await t.enterText(find.byType(TextField), texto);
+    await t.pump(const Duration(milliseconds: 600));
+  }
+
+  for (final antes in [true, false]) {
+    testWidgets(
+      'RN-16: "Não sei" ${antes ? 'antes' : 'depois'} da descrição dá lugar '
+      'à profissão identificada',
+      (t) async {
+        await _abrir(t);
+        if (antes) await escolherNaoSei(t);
+        await escrever(t, 'o cano da pia está vazando água');
+        if (!antes) await escolherNaoSei(t);
+        expect(find.text('Não sei'), findsNothing);
+        expect(find.text('Chamar encanador'), findsOneWidget);
+        // Editou a descrição: identifica de novo.
+        await escrever(t, 'a tomada deu curto e o disjuntor caiu');
+        expect(find.text('Chamar eletricista'), findsOneWidget);
+        expect(find.text('Chamar profissional'), findsNothing);
+      },
+    );
+  }
+
+  testWidgets('RN-16: "Não sei" depois de desmarcar a sugestão', (t) async {
+    await _abrir(t);
+    await escrever(t, 'o cano da pia está vazando água');
+    await t.tap(find.text('Eletricista'));
+    await t.pump();
+    await t.tap(find.text('Eletricista'));
+    await t.pump();
+    await escolherNaoSei(t);
+    expect(find.text('Não sei'), findsNothing);
+    expect(find.text('Chamar encanador'), findsOneWidget);
+  });
+
+  testWidgets('RN-16: "Não sei" depois de desmarcar a própria sugestão', (
+    t,
+  ) async {
+    await _abrir(t);
+    await escrever(t, 'o cano da pia está vazando água');
+    await t.tap(find.text('Encanador')); // fixa
+    await t.pump();
+    await t.tap(find.text('Encanador')); // desmarca
+    await t.pump();
+    await escolherNaoSei(t);
+    expect(find.text('Não sei'), findsNothing);
+    expect(find.text('Chamar encanador'), findsOneWidget);
   });
 
   testWidgets('Avatar abre o Perfil; Início volta; Sair leva às Boas-vindas', (

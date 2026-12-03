@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 03/12/2026 (v54)
+Atualizado em 03/12/2026 (v55)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -55,7 +55,7 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 
 | RN | Regra |
 | --- | --- |
-| RN-16 | O cliente descreve o problema e a IA sugere o serviço, que ele pode trocar. Com "Não sei qual serviço", a IA descobre pela descrição. Quando a IA não tem certeza: RN-256 a RN-261. |
+| RN-16 | O cliente descreve o problema e a IA sugere o serviço, que ele pode trocar. Com "Não sei qual serviço", a IA descobre pela descrição: ao identificar com certeza, "Não sei" deixa de ficar selecionado, a profissão encontrada fica selecionada (com o ícone de sugestão da IA; fora dos botões principais, aparece no lugar de "Outros") e o botão vira "Chamar [profissão]". Nunca fica "Chamar profissional". Quando a IA não tem certeza: RN-256 a RN-261. |
 | RN-256 | **Certeza da IA.** A IA classifica cada descrição em 3 níveis: **certeza** (segue a RN-16, com o botão "Chamar [profissão]"), **dúvida** entre 2 ou 3 profissões (RN-257) ou **sem palpite** (RN-258). Nunca chama um profissional sozinha quando não tem certeza. |
 | RN-257 | **Em dúvida.** Abaixo da caixa: "Qual destes resolve?" e "Pelo que você contou, pode ser um destes.", com 2 ou 3 profissões, cada uma com ícone e uma linha que ajuda a escolher (ex.: "Vazamento em cano dentro da parede"). Tocar marca a opção e o botão vira "Chamar [profissão]". "Nenhum destes" leva à RN-258. |
 | RN-258 | **Sem palpite.** "Me conta um pouco mais" com uma pergunta só. No local: "Onde é o problema?" com [Água ou cano] [Luz ou tomada] [Porta ou fechadura] [Móvel ou montagem] [Limpeza] [Outro] e "Ou mande uma foto do problema · A gente vê o que é pela foto". À distância: "Sobre o que é?" com [Design] [Programação] [Aulas] [Contabilidade] [Vídeo e foto] [Outro]. Na caixa aparece em cinza a dica "+ o que quebrou, onde fica e o que acontece" (à distância: "+ o que é, para quando e o que você já tem"). Aparece no máximo uma vez por pedido. |

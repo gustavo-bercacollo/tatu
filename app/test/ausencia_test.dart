@@ -166,7 +166,7 @@ void main() {
     await t.enterText(find.byType(TextField), 'o cano da pia está vazando');
     await t.pump(const Duration(milliseconds: 600));
     final b = t.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Chamar profissional'),
+      find.widgetWithText(FilledButton, 'Chamar encanador'),
     );
     expect(b.onPressed, isNull);
   });
