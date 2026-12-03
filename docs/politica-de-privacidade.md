@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.1 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.2 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -42,6 +42,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado) | Mostrar ao Cliente onde o Profissional está e a previsão de chegada | Execução de contrato |
 | Localização ao vivo durante um alerta de segurança ou acompanhamento | Avisar seus contatos de confiança e a central do Tatu | Proteção da vida e da incolumidade física (art. 7º, VII); legítimo interesse |
 | Descrição do pedido, fotos e arquivos anexados | Explicar o serviço ao profissional | Execução de contrato |
+| Descrição e profissão escolhida quando o app não teve certeza do serviço (guardadas sem nome, endereço nem fotos) | Melhorar a sugestão de serviço e achar profissões que faltam | Legítimo interesse |
 | Texto ditado por voz | Transformar sua fala em texto para você conferir e enviar | Execução de contrato; consentimento ao ativar o microfone |
 | Fotos do serviço pronto (tiradas pelo Profissional ao concluir) e fotos do problema e do local no retorno, sempre pela câmera do app, com data e hora | Servir de prova no retorno, na mediação e em contestações no cartão (chargeback). Podem mostrar partes do interior do imóvel do Cliente: tire só o necessário | Execução de contrato; exercício regular de direitos (art. 7º, VI) |
 | Mensagens, propostas de valor e arquivos do chat | Combinar o serviço, servir de prova em contestações e denúncias | Execução de contrato; exercício regular de direitos (art. 7º, VI) |
@@ -127,6 +128,7 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Documento e selfie de verificação | Enquanto a conta existir e por [prazo] depois, para prevenção a fraude e apuração de denúncias |
 | Denúncias e provas de casos graves (inclusive abuso infantil) | Pelo tempo exigido por lei ou por autoridade |
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
+| Descrições guardadas para melhorar a sugestão de serviço | [prazo] |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
 
 Depois desses prazos, os dados são apagados ou tornados anônimos.
@@ -185,5 +187,6 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.2 | 03/12/2026 (rascunho) | Descrições guardadas, sem identificação, quando o app não tem certeza do serviço (2.1 e 7). |
 | 1.1 | 24/11/2026 (rascunho) | Fotos do serviço e do retorno (finalidade, base legal e guarda), decisões automáticas do retorno com "Pedir revisão" e IA na mediação (RN-197 a RN-199). |
 | 1.0 | [DATA DE PUBLICAÇÃO] | Primeira versão, baseada nas regras de negócio v22. |
