@@ -99,7 +99,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 7. Como funciona um pedido
 
-7.1. O Cliente descreve o que precisa (por texto, fotos, arquivos ou ditado por voz) e escolhe **No local** ou **À distância**. O app pode sugerir o tipo de serviço por inteligência artificial; o Cliente pode trocar a sugestão. Quando não tem certeza, o app não chama ninguém sozinho: mostra opções, faz uma pergunta ou abre a lista de serviços, e o Cliente escolhe. Se a descrição indicar perigo (como cheiro de gás, faísca, fumaça, fio solto ou choque), o app mostra um aviso de segurança com o telefone 193; o aviso é automático, pode não identificar todo risco e não substitui o chamado aos serviços de emergência.
+7.1. O Cliente descreve o que precisa (por texto, fotos, arquivos ou ditado por voz) e escolhe **No local** ou **À distância**. O app pode sugerir o tipo de serviço por inteligência artificial; o Cliente pode trocar a sugestão.
 
 7.2. **No local:** o pedido usa o endereço escolhido pelo Cliente e vai ao mesmo tempo para profissionais próximos, com raio que aumenta sozinho. **À distância:** o pedido vai para profissionais online que atendem à distância, de qualquer cidade.
 
@@ -167,17 +167,17 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 11.1. **Garantia legal.** O Código de Defesa do Consumidor garante ao Cliente reclamar de problemas no serviço em **30 dias** (serviço não durável) ou **90 dias** (serviço durável), contados do fim do serviço; se o problema estava oculto, o prazo conta de quando ele aparecer. Essa garantia é obrigatória e nada nestes Termos a reduz. Um pedido aberto dentro do prazo segue até o fim, mesmo que a data passe.
 
-11.2. **Extras do Tatu.** Além da garantia legal, o Tatu oferece, nos termos do art. 50 do CDC: (a) **pagamento protegido por 24 horas**; e (b) **retorno mediado pelo app** durante o prazo de retorno de cada serviço. O prazo (30 ou 90 dias) é definido por profissão e aparece no app como uma data ("retorno sem custo até [data]").
+11.2. **Extras do Tatu.** Além da garantia legal, o Tatu oferece, nos termos do art. 50 do CDC: (a) **pagamento protegido por 24 horas**; e (b) **retorno e decisão pelo app** durante o prazo de retorno de cada serviço. O prazo (30 ou 90 dias) é definido por profissão e aparece no app como uma data ("retorno sem custo até [data]").
 
-11.3. **Como pedir.** Em "Algo errado?", o Cliente descreve o problema e envia fotos tiradas na hora pela câmera do app. Fotos da galeria não são aceitas. Há um pedido de retorno por serviço, no mesmo endereço. Pedidos feitos nas primeiras 24 horas mantêm o valor do serviço retido até o caso terminar. A Visita e a gorjeta não entram.
+11.3. **Como pedir.** Em "Algo errado?", o Cliente escolhe o motivo e envia fotos tiradas na hora pela câmera do app. Fotos da galeria não são aceitas. Há um pedido por serviço. Nas primeiras 24 horas, o valor do serviço fica retido até o caso terminar; depois, os próximos repasses do Profissional ficam retidos até esse valor. A Visita e a gorjeta não entram.
 
-11.4. **Resposta do Profissional.** O Profissional tem **48 horas** para: aceitar o retorno e marcá-lo em até **7 dias**; informar que é outro problema, com foto no local e novo valor; ou recusar, informando o motivo. O retorno aceito não tem custo para o Cliente nem taxa do Tatu e começa com o código de 4 dígitos. Ao final, se o Cliente não responder em 48 horas se o problema foi resolvido, o retorno é considerado resolvido. Se o Cliente não estiver no local no horário marcado, o retorno é considerado cumprido. Para marcar o horário, o Profissional pode sugerir outro horário até 2 vezes e o Cliente pode escolher outros horários 1 vez; sem acordo de horário, ninguém recebe falta e o Cliente pode pedir a mediação (11.6).
+11.4. **Resposta do Profissional.** O Profissional tem **48 horas** para escolher: voltar e arrumar sem custo; devolver o valor do serviço; ou não concordar. Sem resposta, o valor é devolvido ao Cliente. Para voltar, o Cliente indica até 3 horários nos próximos 7 dias e o Profissional escolhe um; se nenhum servir, o valor é devolvido. Se o Cliente não indicar horários em 48 horas ou não estiver no local, o caso termina e o valor vai para o Profissional. O Cliente pode preferir o dinheiro de volta em vez da volta; nesse caso, o Profissional devolve ou não concorda. Depois da volta, se o Cliente não responder em 48 horas se o problema foi resolvido, o caso termina.
 
-11.5. **Resolução automática.** Se o Profissional não responder em 48 horas, recusar por não conseguir ir, não aceitar nem sugerir horário em 7 dias, não comparecer ou tiver a conta suspensa, o Tatu resolve a favor do Cliente, sem análise: devolve o valor do serviço ou, quando não for possível recuperar o valor do Profissional, paga outro profissional para refazer o serviço, até o valor pago.
+11.5. **Decisão do Tatu.** Quando o Profissional não concorda, ou quando o problema continua depois da volta, o Tatu decide uma única vez, em até 3 dias úteis, com base nas fotos, no chat e no valor combinado: **tem defeito** (o valor do serviço volta ao Cliente); **não tem defeito** (o valor vai para o Profissional); ou **não dá para saber** (metade para cada um). A decisão vale para o valor retido no app e encerra o caso no app. Ela não impede o Cliente nem o Profissional de procurar os órgãos de defesa do consumidor ou o Judiciário. Se a Justiça decidir de outra forma, o Tatu cumpre, e o valor é cobrado de quem a decisão indicar. [Revisar com advogado: J-04 e J-14.]
 
-11.6. **Mediação.** O Tatu analisa o caso quando o Cliente contesta a recusa, quando o problema continua depois do retorno, quando contesta a informação de "outro problema" ou quando não houve acordo de horário. A análise usa as fotos, o chat e o histórico das partes e termina em até 3 dias úteis com uma destas decisões: refazer com outro profissional, devolver 50%, devolver 100% ou não procede. Há uma mediação por serviço, e a decisão é comunicada pelo canal oficial do Tatu. O refazer é um novo atendimento, com retorno próprio; se ele também chegar à mediação, a decisão não pode ser refazer de novo. [Revisar com advogado: J-04.]
+11.6. Se o Profissional não comparecer ou tiver a conta suspensa, o valor é devolvido ao Cliente sem análise.
 
-11.7. **Abuso.** Pedidos repetidos considerados improcedentes podem suspender o retorno mediado pelo app por um período (Anexo I), sem prejuízo dos direitos legais do Cliente, que pode reclamar pela Ajuda. Profissionais que não respondem, não comparecem ou têm recusas derrubadas na mediação recebem faltas e podem ter a conta pausada (seção 15).
+11.7. **Abuso.** Duas decisões "não tem defeito" em 6 meses suspendem a decisão do Tatu para o Cliente por 6 meses, sem prejuízo dos direitos legais do Cliente, que pode reclamar pela Ajuda. Profissionais que não respondem, não comparecem ou perdem a decisão do Tatu recebem faltas e podem ter a conta pausada (seção 15).
 
 11.8. **Termo de garantia.** O recibo de cada serviço traz o termo de garantia: até quando vale o retorno sem custo, como pedir e o aviso de que os direitos do Código de Defesa do Consumidor continuam. O recibo pode ser baixado em PDF ou enviado por e-mail.
 
@@ -368,7 +368,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
-| 1.5 | 03/12/2026 (rascunho) | Quando o app não tem certeza do serviço e aviso de perigo (7.1). |
+| 1.5 | 03/12/2026 (rascunho) | "Algo errado" simples: resposta do Profissional em 48 horas, horários, decisão única do Tatu com três respostas (11.3 a 11.7). |
 | 1.4 | 03/12/2026 (rascunho) | Taxa de deslocamento, cancelamento grátis até 2 min, espera no endereço e valor mínimo (10.1, 10.5, 10.7, 10.8, Anexo I). |
 | 1.3 | 26/11/2026 (rascunho) | Limites da auditoria (7.3, 8.1, 8.5, 11.4, 11.6, 13.5, 15.3, 15.4, 16, Anexo I), só menor em casa (9.5), pedido aberto além do prazo (11.1), suspenso com retorno (11.5), quando o Tatu paga (8.11) e exclusão com dívida (17.2). |
 | 1.2 | 26/11/2026 (rascunho) | Pagamento recusado (8.2.1) e plano fixo cobrado a cada visita, com valor negociável (13.1 e 13.2). |
