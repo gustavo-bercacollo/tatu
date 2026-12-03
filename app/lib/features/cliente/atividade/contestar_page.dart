@@ -1,39 +1,44 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/retorno.dart';
-import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
+import '../../../shared/widgets/campo_texto_longo.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/retorno.dart';
 import '../../entrada/camera_prova_page.dart';
+import '../retorno/caso_page.dart';
 import '../retorno/retorno_cliente.dart';
 
 /// Motivos para contestar um serviço.
 const motivosContestacao = motivosAlgoErrado;
 
-/// C124 · "O que deu errado?" nas primeiras 24 horas (RN-45, RN-46): o
-/// valor fica retido até resolver e o profissional pode voltar primeiro,
-/// sem custo. Fotos só pela câmera do app (RN-184).
+/// C1 · RN-262: "O que deu errado?", igual nas primeiras 24 horas e no
+/// prazo de retorno: motivo, fotos só pela câmera e texto opcional. Vai
+/// primeiro para o profissional.
 class ContestarServicoPage extends StatefulWidget {
   const ContestarServicoPage({
     super.key,
     this.aoEnviar,
     this.pedido,
+    this.andamento,
     this.nome,
   });
 
-  /// RN-31/RN-172: só ao enviar a contestação o valor fica retido e a
-  /// confirmação pendente sai da Home e da Atividade. Voltar não muda nada.
+  /// RN-31/RN-172: só ao enviar o valor fica retido e a confirmação
+  /// pendente sai da Home e da Atividade. Voltar não muda nada.
   final VoidCallback? aoEnviar;
 
-  /// Serviço já concluído: ao enviar, vira o pedido de retorno (fluxo
-  /// único, RN-45) e abre o chat.
+  /// Serviço já concluído.
   final PedidoConcluido? pedido;
 
-  /// "Luiza" (para "Primeiro a Luiza pode voltar").
+  /// Serviço esperando a confirmação do cliente.
+  final PedidoAndamento? andamento;
+
+  /// "Luiza".
   final String? nome;
 
   @override
@@ -43,15 +48,26 @@ class ContestarServicoPage extends StatefulWidget {
 class _ContestarServicoPageState extends State<ContestarServicoPage> {
   int _motivo = 0;
   final _fotos = <FotoProva>[];
+  final _texto = TextEditingController();
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
 
   String get _nome =>
-      widget.nome ?? widget.pedido?.primeiroNome ?? 'o profissional';
+      widget.nome ??
+      widget.pedido?.primeiroNome ??
+      widget.andamento?.primeiroNome ??
+      'Luiza';
 
-  String get _aNome {
-    final p = widget.pedido;
-    if (p == null) return widget.nome == null ? _nome : 'a $_nome';
-    return '${p.feminino ? 'a' : 'o'} $_nome';
-  }
+  bool get _feminino =>
+      widget.pedido?.feminino ??
+      widget.andamento?.profissao.endsWith('a') ??
+      true;
+
+  String get _aNome => '${_feminino ? 'a' : 'o'} $_nome';
 
   Future<void> _camera() async {
     final f = await tirarFotoProva(context);
@@ -60,24 +76,37 @@ class _ContestarServicoPageState extends State<ContestarServicoPage> {
 
   void _enviar() {
     widget.aoEnviar?.call();
+    final motivo = motivosContestacao[_motivo];
+    final texto = _texto.text.trim();
     final p = widget.pedido;
+    final a = widget.andamento;
+    final PedidoRetorno? r;
     if (p != null) {
-      // RN-45/RN-46: o pedido de retorno, com o valor retido.
-      final r = pedirRetornoCliente(
+      r = pedirRetornoCliente(
         p,
-        descricao: motivosContestacao[_motivo],
+        descricao: texto.isEmpty ? motivo : texto,
         fotos: _fotos,
-        motivo: motivosContestacao[_motivo],
+        motivo: motivo,
       );
-      if (r != null) return abrirChatDoRetorno(context, p, substituir: true);
+    } else if (a != null) {
+      r = pedirRetornoDoAndamento(
+        a,
+        descricao: texto.isEmpty ? motivo : texto,
+        fotos: _fotos,
+        motivo: motivo,
+      );
+    } else {
+      r = null;
     }
-    // O aviso fica no Overlay raiz e continua na tela anterior.
-    mostrarAvisoTopo(
-      context,
-      titulo: 'Recebemos seu aviso',
-      texto: 'O valor do serviço fica retido até resolver.',
+    final nav = Navigator.of(context);
+    if (r == null || a != null) {
+      // A tela do pedido (por baixo) já mostra "Enviado para…".
+      nav.pop();
+      return;
+    }
+    nav.pushReplacement(
+      MaterialPageRoute(builder: (_) => CasoClientePage(retorno: r!)),
     );
-    Navigator.of(context).pop();
   }
 
   @override
@@ -85,46 +114,62 @@ class _ContestarServicoPageState extends State<ContestarServicoPage> {
     return CadastroScaffold(
       titulo: 'O que deu errado?',
       subtitulo:
-          'O valor fica retido até resolver. Primeiro $_aNome pode voltar, '
-          'sem custo.',
-      botao: 'Enviar',
+          'Vai primeiro para $_aNome. O valor fica retido até resolver.',
+      botao: 'Enviar para $_aNome',
       onBotao: _enviar,
       children: [
-        for (final (i, motivo) in motivosContestacao.indexed) ...[
-          OpcaoSelecionavel(
-            selecionado: i == _motivo,
-            rotulo: motivo,
-            onTap: () => setState(() => _motivo = i),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: TatuMedidas.alturaBotao,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Row(
-                  children: [
-                    BolinhaEscolha(selecionado: i == _motivo),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(motivo, style: const TextStyle(fontSize: 17)),
+        const Text('O QUE ACONTECEU', style: TatuTexto.secao),
+        const SizedBox(height: 8),
+        Material(
+          color: TatuColors.surfaceGrouped,
+          borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (final (i, motivo) in motivosContestacao.indexed) ...[
+                if (i > 0) const Divider(height: 1, indent: 54),
+                Semantics(
+                  button: true,
+                  selected: i == _motivo,
+                  child: InkWell(
+                    onTap: () => setState(() => _motivo = i),
+                    child: SizedBox(
+                      height: TatuMedidas.alturaLinha,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            BolinhaEscolha(selecionado: i == _motivo),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                motivo,
+                                style: const TextStyle(fontSize: 16),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              ],
+            ],
           ),
-          const SizedBox(height: 8),
-        ],
-        const SizedBox(height: TatuMedidas.entreItens),
-        const Text(
-          'Tire fotos do problema agora (só pela câmera)',
-          style: TatuTexto.nota,
         ),
-        const SizedBox(height: TatuMedidas.entreItens),
+        const SizedBox(height: TatuMedidas.entreSecoes),
+        const Text(
+          'FOTOS DO PROBLEMA · SÓ PELA CÂMERA',
+          style: TatuTexto.secao,
+        ),
+        const SizedBox(height: 8),
         FotosProva(fotos: _fotos, onCamera: _camera),
+        const SizedBox(height: TatuMedidas.entreItens),
+        CampoTextoLongo(
+          controller: _texto,
+          hint: 'Conte o que aconteceu (opcional)',
+          onChanged: (_) {},
+        ),
       ],
     );
   }

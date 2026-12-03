@@ -145,13 +145,13 @@ void main() {
     // Enviar a contestação: aí o valor fica retido.
     await t.tap(find.text('Algo errado'));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Enviar'));
-    await t.tap(find.text('Enviar'));
+    await t.ensureVisible(find.text('Enviar para a Luiza'));
+    await t.tap(find.text('Enviar para a Luiza'));
     await t.pumpAndSettle();
     expect(pedidos.andamento?.valorRetido, isTrue);
     expect(pedidos.andamento?.aguardandoConfirmacao, isFalse);
-    // RN-45: a tela vira "Analisando o problema" (não "trabalhando").
-    expect(find.text('Analisando o problema'), findsOneWidget);
+    // RN-262: a tela vira "Enviado para a Luiza" (não "trabalhando").
+    expect(find.text('Enviado para a Luiza'), findsOneWidget);
     expect(find.text('A Luiza está trabalhando'), findsNothing);
     // Não cobrou, nem depois das 2 horas.
     await t.pump(Prazos.confirmarConclusao);
@@ -224,7 +224,10 @@ void main() {
     expect(find.text('Do que você precisa?'), findsOneWidget);
     await t.tap(find.text('Atividade'));
     await t.pumpAndSettle();
-    expect(find.text('Analisando o problema'), findsOneWidget);
+    expect(
+      find.text('Aguardando a resposta do profissional'),
+      findsOneWidget,
+    );
     expect(find.text('Aguardando sua confirmação'), findsNothing);
     pedidos.restaurar();
   });

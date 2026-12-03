@@ -984,7 +984,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         if (fim == null) ..._planoNoChat(),
         // P152 a P155 · RN-186: pedido de retorno deste cliente.
         if (fim == null ? retornos.doCliente(c.cliente) : null case final r?)
-          ...secaoRetornoProfissional(context, r, onOutroValor: _enviarValor),
+          ...secaoRetornoProfissional(context, r),
         const SizedBox(height: TatuMedidas.entreSecoes),
         if (fim != null) ...[
           // RN-131: o Tatu avisa o que o profissional recebe.

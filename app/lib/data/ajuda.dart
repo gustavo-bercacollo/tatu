@@ -58,23 +58,23 @@ const artigoPagamento = Artigo(
 
 /// RN-45 e RN-107: a garantia do Tatu é de 24 horas; depois, o problema é
 /// entre cliente e profissional, pelo mesmo chat.
-/// RN-45, RN-107, RN-108, RN-183 a RN-191: um fluxo só, "Algo errado?".
+/// RN-262 a RN-269: um fluxo só, "Algo errado?".
 /// Nunca dizer que a garantia acaba em 24 horas.
 const artigoReembolso = Artigo(
   'Como pedir reembolso?',
-  resumo: 'Algo errado? Primeiro o profissional volta, sem custo.',
+  resumo: 'Algo errado? Resolve primeiro com o profissional.',
   secoes: [
     (
-      'Nas primeiras 24 horas',
-      'Toque em “Algo errado?” no pedido concluído, conte o que houve e '
-          'tire fotos pela câmera do app. O pagamento fica protegido: o '
-          'valor do serviço fica retido até resolver.',
+      'Como avisar',
+      'No pedido concluído, nas primeiras 24 horas ou até o fim do prazo, '
+          'conte o que houve e tire fotos pela câmera do app. O valor fica '
+          'retido até resolver.',
     ),
     (
-      'Até o fim do prazo de retorno',
-      'Em “O problema voltou?”, peça um retorno sem custo até a data que '
-          'aparece no pedido. Se o profissional não responder, não marcar '
-          'ou não vier, o Tatu devolve o valor ou paga outro profissional.',
+      'O que acontece',
+      'O profissional tem 48 horas para voltar e arrumar, devolver o '
+          'dinheiro ou não concordar. Sem resposta, o valor do serviço volta '
+          'para você. Se ele não concordar, o Tatu decide uma vez.',
     ),
     (
       'Depois do prazo',

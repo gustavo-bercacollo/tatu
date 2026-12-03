@@ -31,11 +31,13 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-11 | Advogados e profissionais de saúde podem pagar comissão ao Tatu? (Estatuto da OAB, art. 34, III; conselhos de saúde.) Enquanto não houver resposta, essas profissões ficam fora do lançamento. | RN-156 a RN-160, catálogo | Pendente |
 | J-12 | Podemos exigir antecedentes criminais de babá, cuidador de idosos, técnico de enfermagem e professor particular de criança? Como guardar esse dado? | Decisão em aberto "Antecedentes criminais" | Pendente |
 | J-13 | Como fazer a suspensão na hora por denúncia (RN-56) e a denúncia "não era mulher" (RN-60) sem discriminar e sem punir inocente? Proposta: suspensão na hora só com prova no app, relato de violência física ou 2 denúncias de pessoas diferentes; "não era mulher" nunca suspende sozinho. | RN-56, RN-60 | Pendente |
+| J-14 | No "Algo errado" (RN-262 a RN-270): (1) o profissional pode oferecer voltar e arrumar, mas o cliente pode preferir o dinheiro (CDC, art. 20) — o fluxo está certo? (2) Quando há defeito, a visita precisa voltar junto com o valor do serviço? (3) A decisão "não dá para saber · metade para cada um" é aceitável? (4) A decisão do Tatu encerrar o caso no app, com o aviso de que os direitos no Procon e na Justiça continuam, está ok? | RN-262 a RN-270, Termos 11 | Pendente |
 
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 03/12/2026 | J-14 incluída ("Algo errado" simples). |
 | 26/11/2026 | J-08 a J-13 incluídas (auditoria); J-04 marcada como a mais importante. |
 | 26/11/2026 | J-07 incluída (selos). |
 | 24/11/2026 | J-06 incluída (guarda das fotos). |

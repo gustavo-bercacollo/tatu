@@ -5,7 +5,6 @@ import 'base_tecnica.dart';
 import 'canal_tatu.dart';
 import 'conta.dart';
 import 'ganhos.dart';
-import 'limites.dart';
 import 'profissional.dart';
 import 'retorno.dart';
 
@@ -36,11 +35,7 @@ void faltaNoRetorno(String nome) {
 /// RN-188: confere os prazos (48 h, 7 dias, não veio, "Resolveu?").
 void conferirPrazosRetorno({DateTime? agora}) {
   final antes = {for (final r in retornos.retornos) r: r.situacao};
-  retornos.conferirPrazos(
-    agora: agora,
-    presos: saldoPresoDe,
-    falta: faltaNoRetorno,
-  );
+  retornos.conferirPrazos(agora: agora, falta: faltaNoRetorno);
   for (final r in retornos.retornos) {
     if (antes[r] != r.situacao &&
         r.situacao == SituacaoRetorno.resolvidoAutomatico) {
@@ -107,42 +102,28 @@ void _avisarResolvidoAutomatico(PedidoRetorno r) {
 MensagemTatu mensagemResolvidoAutomatico(PedidoRetorno r) {
   final em = r.decididoEm ?? clock.now();
   final motivo = switch (r.falha) {
-    FalhaProfissional.naoMarcou =>
-      'você não marcou o retorno em ${RegrasRetorno.marcarEm.inDays} dias',
-    FalhaProfissional.naoVeio => 'você não veio no retorno marcado',
-    // RN-186/RN-188: a recusa por distância resolve sozinha.
-    FalhaProfissional.naoConsegueIr =>
-      'você recusou com “Não consigo ir até lá”',
-    // RN-235: conta suspensa com o retorno aberto.
+    FalhaProfissional.naoMarcou => 'você não escolheu um horário no prazo',
+    FalhaProfissional.naoVeio => 'você não veio no horário marcado',
+    FalhaProfissional.semHorarioQueSirva => 'nenhum horário serviu para você',
+    // RN-235: conta suspensa com o caso aberto.
     FalhaProfissional.suspenso => 'sua conta foi suspensa',
     _ =>
       'você não respondeu em '
           '${RegrasRetorno.respostaProfissional.inHours} horas',
   };
-  final devolucao = r.resolucao == ResolucaoAutomatica.devolucao;
   return MensagemTatu(
     id: 'automatico-${r.servico}',
     em: em,
-    resumo: 'Retorno resolvido automaticamente',
+    resumo: 'Devolução automática',
     texto:
         'Oi, ${profissional.primeiroNome}! ${r.clienteFeminina ? 'A' : 'O'} '
-        '${r.primeiroCliente} pediu um retorno do serviço de '
+        '${r.primeiroCliente} disse que algo deu errado no serviço de '
         '${r.diaServico} e $motivo.',
     decisao: DecisaoTatu(
-      titulo: devolucao
-          ? 'Devolução de ${reais(r.valorServico)}'
-          : 'Outro profissional vai refazer',
-      texto: devolucao
-          ? 'Descontada dos seus próximos repasses.'
-          : 'Até ${reais(r.valorServico)}, descontado dos seus próximos '
-                'repasses.',
-      // RN-188: "Não consigo ir" só conta falta a partir da 2ª vez em 90
-      // dias.
-      rodape: r.contouFalta
-          ? '1 falta registrada'
-          : 'Sem falta (1ª vez em '
-                '${Limites.janelaNaoConsigoIr.inDays} dias)',
-      rodapeAviso: true,
+      titulo: 'Devolução de ${reais(r.valorServico)}',
+      texto: 'Sai do valor retido ou dos seus próximos repasses.',
+      rodape: r.contouFalta ? '1 falta registrada' : 'Sem falta',
+      rodapeAviso: r.contouFalta,
       automatica: true,
       revisaoServico: r.servico,
       revisaoEm: em,
@@ -155,26 +136,10 @@ MensagemTatu mensagemResolvidoAutomatico(PedidoRetorno r) {
   );
 }
 
-/// RN-186/RN-188: recusa do profissional. "Não consigo ir até lá" não
-/// vai para a mediação: resolve sozinho a favor do cliente.
-bool recusarRetornoComMotivo(PedidoRetorno r, String motivo) {
-  final ok = retornos.recusar(
-    r,
-    motivo,
-    presos: saldoPresoDe,
-    falta: faltaNoRetorno,
-  );
-  if (ok && r.situacao == SituacaoRetorno.resolvidoAutomatico) {
-    _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
-    _avisarResolvidoAutomatico(r);
-  }
-  return ok;
-}
-
 /// RN-235: profissional suspenso ou banido: os retornos abertos dele
 /// vão na hora para a resolução automática.
 void retornosDoSuspenso(String nome) {
-  for (final r in retornos.profissionalSuspenso(nome, presos: saldoPresoDe)) {
+  for (final r in retornos.profissionalSuspenso(nome)) {
     _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
     _avisarResolvidoAutomatico(r);
   }
@@ -182,9 +147,24 @@ void retornosDoSuspenso(String nome) {
 
 /// RN-188: o profissional não apareceu no retorno marcado.
 void naoVeioNoRetorno(PedidoRetorno r) {
-  retornos.naoVeio(r, presos: saldoPresoDe, falta: faltaNoRetorno);
+  retornos.naoVeio(r, falta: faltaNoRetorno);
   _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
   _avisarResolvidoAutomatico(r);
+}
+
+/// RN-263: "Devolvo o dinheiro".
+bool devolverDinheiro(PedidoRetorno r) {
+  if (!retornos.devolver(r)) return false;
+  _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
+  return true;
+}
+
+/// RN-264: nenhum horário serve: devolução, sem falta.
+bool nenhumHorarioServe(PedidoRetorno r) {
+  if (!retornos.nenhumHorarioServe(r)) return false;
+  _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
+  _avisarResolvidoAutomatico(r);
+  return true;
 }
 
 /// RN-192: o que o profissional recebeu sai dos presos; sem saldo, vira
@@ -199,115 +179,87 @@ void _cobrar(PedidoRetorno r, Devolucao d) {
   if (falta > 0) profissional.registrarDivida(falta);
 }
 
-/// RN-191: a pessoa do suporte decide. Encerra o pedido, desconta do
-/// profissional, conta faltas e avisa os dois pelo canal do Tatu.
+/// RN-266: a pessoa do Tatu decide. Encerra o caso, desconta do
+/// profissional, conta a falta e avisa os dois pelo canal do Tatu.
 void decidirRetorno(PedidoRetorno r, DecisaoMediacao d, {DateTime? agora}) {
-  final faltaAntes = profissional.faltasRetorno.length;
+  if (r.situacao != SituacaoRetorno.emMediacao) return;
   retornos.decidir(r, d, agora: agora, falta: faltaNoRetorno);
-  final contouFalta =
-      d != DecisaoMediacao.naoProcede &&
-      r.motivoMediacao != MotivoMediacao.continuouProblema;
-  if (d == DecisaoMediacao.refazerComOutro) {
-    _cobrar(r, RegrasRetorno.devolucao(r.valorServico));
-  } else if (d.fracao > 0) {
+  if (d.fracao > 0) {
     _cobrar(r, RegrasRetorno.devolucao(r.valorServico, fracao: d.fracao));
   }
   final em = agora ?? clock.now();
   if (_ehOCliente(r.cliente)) {
     canalTatu.cliente.receber(mensagemDecisaoCliente(r, d, em));
   }
-  if (_ehOProfissional(r.profissional) ||
-      profissional.faltasRetorno.length > faltaAntes) {
-    canalTatu.profissional.receber(
-      mensagemDecisaoProfissional(r, d, em, contouFalta: contouFalta),
-    );
+  if (_ehOProfissional(r.profissional)) {
+    canalTatu.profissional.receber(mensagemDecisaoProfissional(r, d, em));
   }
 }
 
-/// P233 · decisão para o cliente.
+/// RN-266: aviso legal no fim de toda decisão.
+const avisoDecisao =
+    'A decisão vale para o valor retido no app. Seus direitos no Procon e '
+    'na Justiça continuam.';
+
+/// Decisão para o cliente.
 MensagemTatu mensagemDecisaoCliente(
   PedidoRetorno r,
   DecisaoMediacao d,
   DateTime em,
 ) {
-  final valor = reais(r.valorServico * (d.fracao == 0 ? 1 : d.fracao));
-  final decisao = switch (d) {
-    DecisaoMediacao.devolver100 || DecisaoMediacao.devolver50 => DecisaoTatu(
-      titulo: 'Devolvemos $valor',
-      texto: 'No ${r.pagamento}, em até 7 dias.',
-      rodape: 'O pedido foi encerrado',
-    ),
-    DecisaoMediacao.refazerComOutro => DecisaoTatu(
-      titulo: 'O Tatu paga outro ${r.servicoNome.toLowerCase()}',
-      texto: 'Até ${reais(r.valorServico)}, sem custo para você.',
-      rodape: 'O pedido foi encerrado',
-    ),
-    DecisaoMediacao.naoProcede => const DecisaoTatu(
-      titulo: 'Não procede',
-      texto: 'Pelas fotos e pelo chat, o serviço foi feito como combinado.',
-      rodape: 'O pedido foi encerrado',
-    ),
-  };
+  final valor = reais(r.valorServico * d.fracao);
   return MensagemTatu(
     id: 'decisao-cliente-${r.servico}',
     em: em,
-    resumo: 'Decisão do Tatu sobre o seu retorno',
+    resumo: 'Decisão do Tatu sobre o seu aviso',
     texto:
-        'Oi, ${r.primeiroCliente}! Analisamos o seu pedido de retorno do '
+        'Oi, ${r.primeiroCliente}! Olhamos o que você avisou sobre o '
         'serviço ${r.profissionalFeminino ? 'da' : 'do'} '
         '${r.primeiroProfissional} (${r.diaServico}).',
-    decisao: decisao,
-    textoDepois: 'Obrigado por avisar. Isso ajuda a manter o Tatu confiável.',
+    decisao: d == DecisaoMediacao.semDefeito
+        ? const DecisaoTatu(
+            titulo: 'Não encontramos defeito',
+            texto: 'O serviço ficou como o combinado.',
+            rodape: 'O caso foi encerrado',
+          )
+        : DecisaoTatu(
+            titulo: 'Devolvemos $valor',
+            texto: 'No ${r.pagamento}, em até 7 dias.',
+            rodape: 'O caso foi encerrado',
+          ),
+    textoDepois: avisoDecisao,
   );
 }
 
-/// P156 · decisão para o profissional.
+/// Decisão para o profissional.
 MensagemTatu mensagemDecisaoProfissional(
   PedidoRetorno r,
   DecisaoMediacao d,
-  DateTime em, {
-  required bool contouFalta,
-}) {
-  final valor = reais(r.valorServico * (d.fracao == 0 ? 1 : d.fracao));
-  final falta = switch (r.motivoMediacao) {
-    MotivoMediacao.contestouRecusa => 'A recusa sem motivo contou 1 falta',
-    MotivoMediacao.contestouOutroProblema =>
-      '"É outro problema" não procedeu e contou 1 falta',
-    _ => null,
-  };
-  final rodape = contouFalta && falta != null
-      ? falta
-      : 'O pedido foi encerrado';
-  final decisao = switch (d) {
-    DecisaoMediacao.devolver100 || DecisaoMediacao.devolver50 => DecisaoTatu(
-      titulo: 'Devolução de $valor',
-      texto: 'O valor será descontado dos seus próximos repasses.',
-      rodape: rodape,
-      rodapeAviso: contouFalta && falta != null,
-    ),
-    DecisaoMediacao.refazerComOutro => DecisaoTatu(
-      titulo: 'Outro profissional vai refazer',
-      texto:
-          'Até ${reais(r.valorServico)}, descontado dos seus próximos '
-          'repasses.',
-      rodape: rodape,
-      rodapeAviso: contouFalta && falta != null,
-    ),
-    DecisaoMediacao.naoProcede => const DecisaoTatu(
-      titulo: 'Não procede',
-      texto: 'Nada será descontado. Seus repasses foram soltos.',
-      rodape: 'O pedido foi encerrado',
-    ),
-  };
+  DateTime em,
+) {
+  final valor = reais(r.valorServico * d.fracao);
   return MensagemTatu(
     id: 'decisao-profissional-${r.servico}',
     em: em,
-    resumo: 'Decisão do Tatu sobre um retorno',
+    resumo: 'Decisão do Tatu sobre um serviço',
     texto:
         'Oi, ${profissional.primeiroNome.isEmpty ? r.primeiroProfissional : profissional.primeiroNome}! '
-        'Analisamos o pedido de retorno ${r.clienteFeminina ? 'da' : 'do'} '
-        '${r.primeiroCliente} (serviço de ${r.diaServico}).',
-    decisao: decisao,
-    textoDepois: 'Esta decisão encerra o pedido.',
+        'Olhamos o que ${r.clienteFeminina ? 'a' : 'o'} ${r.primeiroCliente} '
+        'avisou (serviço de ${r.diaServico}).',
+    decisao: d == DecisaoMediacao.semDefeito
+        ? const DecisaoTatu(
+            titulo: 'Não tem defeito',
+            texto: 'O valor é seu. Nada será descontado.',
+            rodape: 'O caso foi encerrado',
+          )
+        : DecisaoTatu(
+            titulo: 'Devolução de $valor',
+            texto: 'Sai do valor retido ou dos seus próximos repasses.',
+            rodape: d == DecisaoMediacao.temDefeito
+                ? '1 falta registrada'
+                : 'Ninguém foi punido',
+            rodapeAviso: d == DecisaoMediacao.temDefeito,
+          ),
+    textoDepois: avisoDecisao,
   );
 }

@@ -1,7 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
-import 'limites.dart';
 import 'base_tecnica.dart';
 import 'catalogo_servicos.dart';
 import 'codigo_porta.dart';
@@ -38,14 +37,13 @@ abstract final class RegrasRetorno {
   static DateTime limiteMarcar(DateTime pedidoEm) =>
       DateTime(pedidoEm.year, pedidoEm.month, pedidoEm.day + 7, 23, 59);
 
-  /// RN-213: horas do profissional ao sugerir outro horário.
-  static const horasSugestao = [8, 9, 10, 11, 14, 15, 16, 17];
-
   /// RN-187: tempo do cliente para responder "Resolveu?".
   static const resolveuEm = Duration(hours: 48);
 
-  /// RN-189: sem escolha depois da recusa, encerra.
-  static const escolhaRecusa = Duration(days: 7);
+  /// RN-264: prazo do cliente para marcar os horários da volta e do
+  /// profissional para responder a quem prefere o dinheiro.
+  static const marcarHorarios = Duration(hours: 48);
+  static const responderDinheiro = Duration(hours: 48);
 
   /// RN-191: prazo da mediação humana.
   static const mediacaoDiasUteis = 3;
@@ -61,10 +59,11 @@ abstract final class RegrasRetorno {
   static const faltasParaPausar = 3;
   static const janelaFaltas = Duration(days: 90);
 
-  /// RN-193: "não procede" do cliente que tiram o retorno mediado.
-  static const naoProcedeLimite = 3;
-  static const janelaNaoProcede = Duration(days: 182);
-  static const semRetornoMediado = Duration(days: 182);
+  /// RN-268: 2 decisões "Não tem defeito" em 6 meses tiram a decisão do
+  /// Tatu por 6 meses.
+  static const semDefeitoLimite = 2;
+  static const janelaSemDefeito = Duration(days: 182);
+  static const semDecisaoDoTatu = Duration(days: 182);
 
   /// RN-198: prazo para pedir revisão de uma decisão automática.
   static const prazoRevisao = Duration(days: 7);
@@ -103,15 +102,6 @@ abstract final class RegrasRetorno {
   static bool protegidoAgora(DateTime concluidoEm, DateTime agora) =>
       agora.isBefore(concluidoEm.add(protegido));
 
-  /// RN-188: com os repasses presos cobrindo o valor, devolve; senão, o
-  /// Tatu paga outro profissional (até o valor do serviço).
-  static ResolucaoAutomatica resolucao({
-    required double valorServico,
-    required double presos,
-  }) => presos >= valorServico
-      ? ResolucaoAutomatica.devolucao
-      : ResolucaoAutomatica.outroProfissional;
-
   /// RN-192: só o valor do serviço volta. Do profissional sai o que ele
   /// recebeu; a comissão o Tatu devolve do próprio caixa.
   static Devolucao devolucao(double valorServico, {double fracao = 1}) {
@@ -129,17 +119,14 @@ abstract final class RegrasRetorno {
       faltas.where((f) => agora.difference(f) < janelaFaltas).length >=
       faltasParaPausar;
 
-  /// RN-193: 3 "não procede" em 6 meses tiram o retorno mediado por 6
-  /// meses (contados do último). Devolve até quando (nulo = pode pedir).
-  static DateTime? semRetornoMediadoAte(
-    List<DateTime> naoProcede,
-    DateTime agora,
-  ) {
+  /// RN-268: até quando o cliente fica sem a decisão do Tatu (nulo =
+  /// pode ter).
+  static DateTime? semDecisaoAte(List<DateTime> semDefeito, DateTime agora) {
     final recentes =
-        naoProcede.where((d) => agora.difference(d) < janelaNaoProcede).toList()
+        semDefeito.where((d) => agora.difference(d) < janelaSemDefeito).toList()
           ..sort();
-    if (recentes.length < naoProcedeLimite) return null;
-    final ate = recentes.last.add(semRetornoMediado);
+    if (recentes.length < semDefeitoLimite) return null;
+    final ate = recentes.last.add(semDecisaoDoTatu);
     return agora.isBefore(ate) ? ate : null;
   }
 
@@ -296,9 +283,6 @@ class Remarcacao {
   OpcaoHorario get opcao => OpcaoHorario(dia, periodo);
 }
 
-/// RN-188: o que acontece quando o profissional falha.
-enum ResolucaoAutomatica { devolucao, outroProfissional }
-
 /// RN-192: quanto volta ao cliente e de onde sai.
 @immutable
 class Devolucao {
@@ -335,77 +319,53 @@ const motivosAlgoErrado = [
   'Outro motivo',
 ];
 
-/// RN-186: motivos obrigatórios da recusa.
-const motivosRecusaRetorno = [
-  'Não é o mesmo problema',
-  'Mau uso depois do serviço',
-  'Não consigo ir até lá',
-  'Outro motivo',
-];
-
-/// RN-191: as 4 decisões fixas da mediação.
+/// RN-266: as 3 respostas da decisão do Tatu (uma vez por serviço).
 enum DecisaoMediacao {
-  refazerComOutro('Refazer com outro profissional'),
-  devolver50('Devolver 50%'),
-  devolver100('Devolver 100%'),
-  naoProcede('Não procede');
+  temDefeito('Tem defeito'),
+  semDefeito('Não tem defeito'),
+  naoDaParaSaber('Não dá para saber');
 
   const DecisaoMediacao(this.rotulo);
   final String rotulo;
 
-  /// Fração do valor do serviço que volta ao cliente.
+  /// Fração do valor do serviço que volta ao cliente (RN-269).
   double get fracao => switch (this) {
-    DecisaoMediacao.devolver50 => 0.5,
-    DecisaoMediacao.devolver100 => 1,
-    _ => 0,
+    DecisaoMediacao.temDefeito => 1,
+    DecisaoMediacao.naoDaParaSaber => 0.5,
+    DecisaoMediacao.semDefeito => 0,
   };
 }
 
-/// RN-190: os 4 casos que vão para a mediação humana.
-enum MotivoMediacao {
-  contestouRecusa,
-  continuouProblema,
-  contestouOutroProblema,
+/// RN-190: o Tatu decide só em 2 casos.
+enum MotivoMediacao { naoConcordou, naoResolveu }
 
-  /// RN-243: sem acordo de horário e o cliente pediu ajuda.
-  semAcordoHorario,
-}
-
-/// RN-186/RN-188: este motivo de recusa não vai para a mediação: dispara
-/// a resolução automática.
-const motivoNaoConsigoIr = 'Não consigo ir até lá';
-
-/// Em que ponto está o pedido de retorno.
+/// Em que ponto está o caso.
 enum SituacaoRetorno {
-  /// RN-186: esperando o profissional (48 horas).
+  /// RN-263: esperando o profissional (48 horas).
   aguardando,
 
-  /// RN-186/RN-187: aceito e marcado.
+  /// RN-264: "Volto e arrumo" (marcando ou marcado).
   aceito,
 
-  /// RN-186: "É outro problema": foto no local + novo valor (RN-181).
-  outroProblema,
+  /// RN-264: o cliente prefere o dinheiro; o profissional responde.
+  dinheiroPedido,
 
-  /// RN-186/RN-189: recusado com motivo; o cliente escolhe.
-  recusado,
-
-  /// RN-187: o profissional fez o retorno; falta "Resolveu?".
+  /// RN-265: a volta foi feita; falta "Resolveu?".
   feito,
 
-  /// RN-187: cliente ausente no dia: dado como cumprido.
+  /// RN-264: cliente ausente na volta: a favor do profissional.
   cumpridoAusente,
 
-  /// RN-188: resolvido sozinho a favor do cliente.
+  /// RN-188: devolução automática.
   resolvidoAutomatico,
 
-  /// RN-190/RN-191: na mediação do Tatu.
+  /// RN-266: na decisão do Tatu.
   emMediacao,
 
-  /// RN-243: o horário não fechou ("Não posso" ou o cliente sem
-  /// responder até o fim do prazo). Ninguém leva falta.
-  semAcordoHorario,
+  /// RN-263/RN-264: o dinheiro do serviço voltou ao cliente.
+  devolvido,
 
-  /// Encerrado (resolveu, "Ok, entendi", decisão do Tatu, prazos).
+  /// Encerrado (resolveu, decisão do Tatu, prazos).
   encerrado,
 }
 
@@ -445,16 +405,18 @@ class PedidoRevisao {
       RegrasRetorno.somarDiasUteis(pedidoEm, RegrasRetorno.revisaoDiasUteis);
 }
 
-/// RN-188: por que a resolução automática aconteceu.
+/// RN-188: por que a devolução automática aconteceu.
 enum FalhaProfissional {
   naoRespondeu,
+
+  /// Não escolheu nenhum dos horários do cliente no prazo.
   naoMarcou,
   naoVeio,
 
-  /// RN-186/RN-188: recusou com "Não consigo ir até lá".
-  naoConsegueIr,
+  /// RN-264: nenhum horário servia (sem falta).
+  semHorarioQueSirva,
 
-  /// RN-235: suspenso ou banido com o retorno aberto.
+  /// RN-235: suspenso ou banido com o caso aberto.
   suspenso,
 }
 
@@ -502,38 +464,19 @@ class PedidoRetorno {
     this.pagamento = 'Visa 4242',
     List<OpcaoHorario>? horarios,
     this.urgente = false,
-    this.deRefazer = false,
   }) : horarios = horarios ?? [];
 
-  /// RN-191: atendimento criado por "refazer com outro profissional" na
-  /// mediação. Se o retorno dele chegar à mediação, essa opção não
-  /// aparece de novo.
-  final bool deRefazer;
-
-  /// RN-191: as decisões que a mediação pode tomar neste pedido.
+  /// RN-266: as respostas que a decisão pode dar neste caso. "Não dá para
+  /// saber" só com foto do problema tirada pela câmera.
   List<DecisaoMediacao> get decisoesPossiveis => [
     for (final d in DecisaoMediacao.values)
-      if (!(deRefazer && d == DecisaoMediacao.refazerComOutro)) d,
+      if (!(fotos.isEmpty && d == DecisaoMediacao.naoDaParaSaber)) d,
   ];
 
-  /// RN-243: vezes que o profissional sugeriu outro horário e que o
-  /// cliente tocou em "Escolher outro".
-  int sugestoes = 0;
-  int escolheuOutro = 0;
-
-  /// RN-243: o profissional ainda pode sugerir outro horário?
-  bool get podeSugerir => sugestoes < Limites.sugestoesHorario;
-
-  /// RN-243: o cliente ainda pode "Escolher outro"? Na 2ª sugestão, só
-  /// "Confirmar horário" e "Não posso".
-  bool get podeEscolherOutro =>
-      escolheuOutro < Limites.escolherOutroHorario &&
-      sugestoes < Limites.sugestoesHorario;
-
-  /// RN-190/RN-243: histórico dos horários (vai no resumo da mediação).
+  /// Histórico dos horários (vai no resumo da decisão).
   final historicoHorarios = <String>[];
 
-  /// RN-188: a recusa com "Não consigo ir até lá" contou falta?
+  /// A devolução automática contou falta?
   bool contouFalta = true;
 
   /// Número do serviço ("#TT-48213").
@@ -583,8 +526,14 @@ class PedidoRetorno {
   /// RN-213/RN-215: "É urgente? Pedir para hoje, se der".
   bool urgente;
 
-  /// RN-213: horário que o profissional sugeriu (esperando o cliente).
-  DateTime? sugerido;
+  /// RN-264: quando o profissional escolheu "Volto e arrumo".
+  DateTime? aceitoEm;
+
+  /// RN-264: quando o cliente pediu o dinheiro de volta.
+  DateTime? dinheiroPedidoEm;
+
+  /// RN-267: o profissional não concordou: explicação e foto.
+  String? explicacao;
 
   /// RN-214: cada lado remarca uma vez.
   bool remarcouCliente = false;
@@ -610,27 +559,19 @@ class PedidoRetorno {
   bool aCaminho = false;
   int minutosParaChegar = 8;
 
-  /// RN-186: motivo da recusa.
-  String? motivoRecusa;
-
-  /// RN-186: "É outro problema": foto no local e descrição.
+  /// RN-267: foto do serviço agora (só pela câmera).
   FotoProva? fotoNoLocal;
-  String? outroProblema;
 
   /// RN-187: quando o retorno foi feito (conta o "Resolveu?").
   DateTime? feitoEm;
 
   /// RN-188.
   FalhaProfissional? falha;
-  ResolucaoAutomatica? resolucao;
 
   /// RN-190/RN-191.
   MotivoMediacao? motivoMediacao;
   DateTime? mediacaoDesde;
   DecisaoMediacao? decisao;
-
-  /// RN-189: recusado e o cliente ainda não escolheu.
-  DateTime? recusadoEm;
 
   /// RN-198: quando o sistema decidiu sozinho (resolução automática,
   /// cumprido por ausência ou "resolvido" sem resposta).
@@ -660,15 +601,23 @@ class PedidoRetorno {
   /// RN-186: até quando o profissional responde.
   DateTime get respondaAte => pedidoEm.add(RegrasRetorno.respostaProfissional);
 
+  /// RN-264: até quando o cliente marca os horários.
+  DateTime? get marqueAte => aceitoEm?.add(RegrasRetorno.marcarHorarios);
+
+  /// RN-264: até quando o profissional responde sobre o dinheiro.
+  DateTime? get dinheiroAte =>
+      dinheiroPedidoEm?.add(RegrasRetorno.responderDinheiro);
+
   /// RN-185: retorno aberto prende os repasses do profissional. RN-183:
   /// pedido aberto segue até terminar (mesmo na mediação), ainda que o
   /// prazo de retorno do serviço passe.
   bool get aberto =>
       situacao != SituacaoRetorno.encerrado &&
+      situacao != SituacaoRetorno.devolvido &&
       situacao != SituacaoRetorno.resolvidoAutomatico &&
       situacao != SituacaoRetorno.cumpridoAusente;
 
-  /// RN-190: uma mediação por serviço.
+  /// RN-266: uma decisão por serviço.
   bool get jaMediado => mediacaoDesde != null;
 }
 
@@ -680,8 +629,8 @@ class RetornosRepo extends ChangeNotifier {
 
   final retornos = <PedidoRetorno>[];
 
-  /// RN-193: "não procede" do cliente da conta (datas).
-  final naoProcedeCliente = <DateTime>[];
+  /// RN-268: decisões "Não tem defeito" do cliente da conta (datas).
+  final semDefeitoCliente = <DateTime>[];
 
   /// RN-198: fila de revisões para o suporte.
   final revisoes = <PedidoRevisao>[];
@@ -785,10 +734,9 @@ class RetornosRepo extends ChangeNotifier {
           ],
           pedidoEm: clock.now(),
           retido: false,
-          horarios: _horariosDemo(clock.now()),
         ),
       );
-    naoProcedeCliente.clear();
+    semDefeitoCliente.clear();
     revisoes.clear();
     provas.clear();
     dividasPorCpf.clear();
@@ -817,12 +765,11 @@ class RetornosRepo extends ChangeNotifier {
   double presosDe(String profissional) =>
       abertosDe(profissional).fold(0, (s, r) => s + r.valorServico);
 
-  /// RN-193: o cliente da conta perdeu o retorno mediado?
-  DateTime? semRetornoMediadoAte([DateTime? agora]) =>
-      RegrasRetorno.semRetornoMediadoAte(
-        naoProcedeCliente,
-        agora ?? clock.now(),
-      );
+  /// RN-268: o cliente da conta está sem a decisão do Tatu?
+  DateTime? semDecisaoAte([DateTime? agora]) => RegrasRetorno.semDecisaoAte(
+    semDefeitoCliente,
+    agora ?? clock.now(),
+  );
 
   /// RN-184: um pedido por serviço.
   bool podePedir(String numero) => doServico(numero) == null;
@@ -835,84 +782,115 @@ class RetornosRepo extends ChangeNotifier {
     return r;
   }
 
-  // ---------- Profissional (RN-186) ----------
+  // ---------- Profissional (RN-263) ----------
 
-  /// RN-213: "Aceitar retorno": o profissional escolhe uma das opções do
-  /// cliente e a hora; fica marcado, sem confirmação do cliente. Vale
-  /// também depois de o cliente mandar novos horários ([quando] nulo =
-  /// aceitou e ainda vai marcar; a RN-188 conta o prazo).
-  bool aceitar(PedidoRetorno r, DateTime? quando, {DateTime? agora}) {
-    final pode =
-        r.situacao == SituacaoRetorno.aguardando ||
-        (r.semHorario && quando != null);
-    if (!pode) return false;
-    if (quando != null && quando.isAfter(r.marcarAte)) return false;
-    if (quando != null) {
-      r.historicoHorarios.add('Profissional marcou: ${quandoRetorno(quando)}');
-    }
+  /// "Volto e arrumo": agora o cliente marca os horários (RN-264).
+  bool voltoEArrumo(PedidoRetorno r, {DateTime? agora}) {
+    if (r.situacao != SituacaoRetorno.aguardando) return false;
     r
       ..situacao = SituacaoRetorno.aceito
-      ..marcadoPara = quando
-      ..sugerido = null;
+      ..aceitoEm = agora ?? clock.now()
+      ..horarios = [];
     notifyListeners();
     return true;
   }
 
-  /// RN-213: nenhuma opção serve: o profissional aceita e sugere outro
-  /// horário (até 7 dias depois do pedido); o cliente confirma.
-  bool sugerirHorario(PedidoRetorno r, DateTime quando, {DateTime? agora}) {
-    final hoje = agora ?? clock.now();
-    final pode = r.situacao == SituacaoRetorno.aguardando || r.semHorario;
-    if (!pode || quando.isAfter(r.marcarAte) || !quando.isAfter(hoje)) {
+  /// "Devolvo o dinheiro": o valor do serviço volta e o caso acaba.
+  bool devolver(PedidoRetorno r, {DateTime? agora}) {
+    if (r.situacao != SituacaoRetorno.aguardando &&
+        r.situacao != SituacaoRetorno.dinheiroPedido) {
       return false;
     }
-    // RN-243: no máximo 2 sugestões.
-    if (!r.podeSugerir) return false;
-    r.sugestoes++;
-    r.historicoHorarios.add(
-      'Profissional sugeriu (${r.sugestoes}ª): ${quandoRetorno(quando)}',
+    r
+      ..situacao = SituacaoRetorno.devolvido
+      ..decididoEm = null;
+    registroAtendimentos.registrar(
+      r.servico,
+      'devolveu o valor',
+      quem: 'profissional',
     );
-    r
-      ..situacao = SituacaoRetorno.aceito
-      ..marcadoPara = null
-      ..sugerido = quando;
     notifyListeners();
     return true;
   }
 
-  /// RN-213: o cliente confirma o horário sugerido.
-  bool confirmarSugerido(PedidoRetorno r) {
-    final s = r.sugerido;
-    if (!r.semHorario || s == null) return false;
-    r.historicoHorarios.add('Cliente confirmou: ${quandoRetorno(s)}');
+  /// "Não concordo" (RN-267): vai para a decisão do Tatu. Cliente sem a
+  /// decisão (RN-268): o caso fecha e o valor vai para o profissional.
+  bool naoConcordo(
+    PedidoRetorno r,
+    String explicacao, {
+    FotoProva? foto,
+    DateTime? agora,
+  }) {
+    if (explicacao.trim().isEmpty ||
+        (r.situacao != SituacaoRetorno.aguardando &&
+            r.situacao != SituacaoRetorno.dinheiroPedido)) {
+      return false;
+    }
     r
-      ..marcadoPara = s
-      ..sugerido = null;
+      ..explicacao = explicacao.trim()
+      ..fotoNoLocal = foto;
+    if (!mediar(r, MotivoMediacao.naoConcordou, agora: agora)) {
+      r.situacao = SituacaoRetorno.encerrado;
+      notifyListeners();
+    }
+    return true;
+  }
+
+  /// RN-264: o profissional escolhe um dos horários do cliente.
+  bool aceitar(PedidoRetorno r, DateTime? quando, {DateTime? agora}) {
+    if (r.situacao == SituacaoRetorno.aguardando) {
+      voltoEArrumo(r, agora: agora);
+    }
+    if (!r.semHorario) return false;
+    if (quando == null) return true;
+    if (quando.isAfter(r.marcarAte)) return false;
+    r.historicoHorarios.add('Profissional marcou: ${quandoRetorno(quando)}');
+    r.marcadoPara = quando;
     notifyListeners();
     return true;
   }
 
-  /// RN-213: "Escolher outro": o cliente manda novos horários; o
-  /// profissional escolhe de novo.
+  /// RN-264: nenhum horário serve: devolução, sem falta.
+  bool nenhumHorarioServe(
+    PedidoRetorno r, {
+    double Function(String profissional)? presos,
+    DateTime? agora,
+  }) {
+    if (!r.semHorario || r.horarios.isEmpty) return false;
+    r.contouFalta = false;
+    _resolverSozinho(
+      r,
+      FalhaProfissional.semHorarioQueSirva,
+      null,
+      agora: agora,
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// RN-264: o cliente marca até 3 horários.
   bool novosHorarios(
     PedidoRetorno r,
     List<OpcaoHorario> horarios, {
     bool urgente = false,
   }) {
     if (!r.semHorario || horarios.isEmpty) return false;
-    // RN-243: "Escolher outro" uma vez só.
-    if (r.sugerido != null) {
-      if (!r.podeEscolherOutro) return false;
-      r.escolheuOutro++;
-    }
     r.historicoHorarios.add(
-      'Cliente mandou outros horários: '
-      '${horarios.map(textoOpcaoCurto).join(', ')}',
+      'Cliente marcou: ${horarios.map(textoOpcaoCurto).join(', ')}',
     );
     r
       ..horarios = horarios.take(RegrasRetorno.maxHorarios).toList()
-      ..urgente = urgente
-      ..sugerido = null;
+      ..urgente = urgente;
+    notifyListeners();
+    return true;
+  }
+
+  /// RN-264: "Prefiro o dinheiro de volta".
+  bool preferirDinheiro(PedidoRetorno r, {DateTime? agora}) {
+    if (!r.semHorario) return false;
+    r
+      ..situacao = SituacaoRetorno.dinheiroPedido
+      ..dinheiroPedidoEm = agora ?? clock.now();
     notifyListeners();
     return true;
   }
@@ -980,71 +958,6 @@ class RetornosRepo extends ChangeNotifier {
     return devidos;
   }
 
-  /// RN-243: "Não posso" na 2ª sugestão: sem acordo de horário,
-  /// ninguém leva falta.
-  bool naoPosso(PedidoRetorno r) {
-    if (!r.semHorario || r.sugerido == null) return false;
-    r.historicoHorarios.add('Cliente: não posso');
-    r
-      ..situacao = SituacaoRetorno.semAcordoHorario
-      ..sugerido = null;
-    notifyListeners();
-    return true;
-  }
-
-  /// RN-188: quando cada profissional recusou com "Não consigo ir até
-  /// lá" (só conta falta a partir da 2ª vez em 90 dias).
-  final naoConsigoIr = <String, List<DateTime>>{};
-
-  /// "Recusar": motivo obrigatório. RN-186/RN-188: "Não consigo ir até
-  /// lá" não vai para a mediação: resolve sozinho a favor do cliente.
-  bool recusar(
-    PedidoRetorno r,
-    String motivo, {
-    DateTime? agora,
-    double Function(String profissional)? presos,
-    void Function(String profissional)? falta,
-  }) {
-    if (motivo.trim().isEmpty || r.situacao != SituacaoRetorno.aguardando) {
-      return false;
-    }
-    if (motivo == motivoNaoConsigoIr) {
-      final hoje = agora ?? clock.now();
-      final vezes = (naoConsigoIr[r.profissional] ??= [])..add(hoje);
-      r
-        ..motivoRecusa = motivo
-        ..contouFalta =
-            Limites.naJanela(vezes, Limites.janelaNaoConsigoIr, hoje) >=
-            Limites.naoConsigoIrFaltaAPartirDe;
-      _resolverSozinho(
-        r,
-        FalhaProfissional.naoConsegueIr,
-        presos,
-        r.contouFalta ? falta : null,
-        agora: hoje,
-      );
-      notifyListeners();
-      return true;
-    }
-    r
-      ..situacao = SituacaoRetorno.recusado
-      ..motivoRecusa = motivo
-      ..recusadoEm = agora ?? clock.now();
-    notifyListeners();
-    return true;
-  }
-
-  /// "É outro problema": foto no local obrigatória (depois vem o valor).
-  bool outroProblema(PedidoRetorno r, FotoProva foto, String descricao) {
-    if (r.situacao != SituacaoRetorno.aguardando) return false;
-    r
-      ..situacao = SituacaoRetorno.outroProblema
-      ..fotoNoLocal = foto
-      ..outroProblema = descricao;
-    notifyListeners();
-    return true;
-  }
-
   /// RN-207: o profissional saiu para o retorno marcado.
   void saiuParaRetorno(PedidoRetorno r, {int minutos = 8}) {
     if (r.situacao != SituacaoRetorno.aceito || r.marcadoPara == null) return;
@@ -1081,28 +994,21 @@ class RetornosRepo extends ChangeNotifier {
 
   // ---------- Cliente ----------
 
-  /// RN-187: "Sim, resolveu" encerra; "Não, continua o problema" vai à
-  /// mediação (RN-190).
+  /// RN-265: "Sim" fecha o caso; "Não" vai para a decisão do Tatu. Não
+  /// existe segunda volta.
   void resolveu(PedidoRetorno r, bool sim, {DateTime? agora}) {
-    if (sim) {
+    if (r.situacao != SituacaoRetorno.feito) return;
+    if (sim || !mediar(r, MotivoMediacao.naoResolveu, agora: agora)) {
       r.situacao = SituacaoRetorno.encerrado;
       notifyListeners();
-      return;
     }
-    mediar(r, MotivoMediacao.continuouProblema, agora: agora);
   }
 
-  /// RN-189: "Ok, entendi" encerra.
-  void okEntendi(PedidoRetorno r) {
-    r.situacao = SituacaoRetorno.encerrado;
-    notifyListeners();
-  }
-
-  /// RN-190: só nos 3 casos e uma vez por serviço. RN-193: sem retorno
-  /// mediado, não abre. Devolve se abriu.
+  /// RN-266/RN-268: abre a decisão do Tatu (uma por serviço). Devolve se
+  /// abriu.
   bool mediar(PedidoRetorno r, MotivoMediacao motivo, {DateTime? agora}) {
     final hoje = agora ?? clock.now();
-    if (r.jaMediado || semRetornoMediadoAte(hoje) != null) return false;
+    if (r.jaMediado || semDecisaoAte(hoje) != null) return false;
     r
       ..situacao = SituacaoRetorno.emMediacao
       ..motivoMediacao = motivo
@@ -1114,75 +1020,52 @@ class RetornosRepo extends ChangeNotifier {
   // ---------- Prazos (RN-187 a RN-189) ----------
 
   /// Confere os prazos de todos os retornos e resolve o que venceu.
-  /// [presos] diz quanto o profissional tem de repasses presos.
   /// [falta] registra a falta do profissional (RN-193).
   void conferirPrazos({
     DateTime? agora,
-    double Function(String profissional)? presos,
     void Function(String profissional)? falta,
   }) {
     final hoje = agora ?? clock.now();
     var mudou = false;
+    void devolucao(PedidoRetorno r, FalhaProfissional f) {
+      _resolverSozinho(r, f, falta, agora: hoje);
+      mudou = true;
+    }
+
     for (final r in retornos) {
       switch (r.situacao) {
+        // RN-263: quem não responde, perde.
         case SituacaoRetorno.aguardando when hoje.isAfter(r.respondaAte):
-          _resolverSozinho(
-            r,
-            FalhaProfissional.naoRespondeu,
-            presos,
-            falta,
-            agora: hoje,
-          );
-          mudou = true;
-        // RN-243: o profissional sugeriu e o cliente não respondeu até o
-        // fim do prazo: sem acordo de horário, ninguém leva falta.
+        case SituacaoRetorno.dinheiroPedido when hoje.isAfter(r.dinheiroAte!):
+          devolucao(r, FalhaProfissional.naoRespondeu);
+        // RN-264: o cliente não marcou em 48 h: fecha, valor do
+        // profissional.
         case SituacaoRetorno.aceito
             when r.marcadoPara == null &&
-                r.sugerido != null &&
-                hoje.isAfter(r.marcarAte):
-          r
-            ..historicoHorarios.add('Cliente não respondeu até o prazo')
-            ..situacao = SituacaoRetorno.semAcordoHorario
-            ..sugerido = null;
+                r.horarios.isEmpty &&
+                hoje.isAfter(r.marqueAte!):
+          r.situacao = SituacaoRetorno.encerrado;
           mudou = true;
-        // RN-213/RN-188: o profissional não marcou nem sugeriu horário até
-        // 7 dias depois do pedido.
+        // RN-188: não escolheu nenhum horário no prazo.
         case SituacaoRetorno.aceito
-            when r.marcadoPara == null && hoje.isAfter(r.marcarAte):
-          _resolverSozinho(
-            r,
-            FalhaProfissional.naoMarcou,
-            presos,
-            falta,
-            agora: hoje,
-          );
-          mudou = true;
+            when r.marcadoPara == null &&
+                r.horarios.isNotEmpty &&
+                hoje.isAfter(r.marcarAte):
+          devolucao(r, FalhaProfissional.naoMarcou);
         case SituacaoRetorno.aceito
             when r.marcadoPara != null &&
                 hoje.isAfter(
                   r.marcadoPara!.add(RegrasRetorno.toleranciaNaoVeio),
                 ):
           // RN-188: não apareceu (sem código na porta).
-          _resolverSozinho(
-            r,
-            FalhaProfissional.naoVeio,
-            presos,
-            falta,
-            agora: hoje,
-          );
-          mudou = true;
+          devolucao(r, FalhaProfissional.naoVeio);
         case SituacaoRetorno.feito
             when hoje.difference(r.feitoEm!) > RegrasRetorno.resolveuEm:
-          // RN-187: sem resposta em 48 horas, resolvido.
+          // RN-265: sem resposta em 48 horas, o caso fecha.
           r
             ..situacao = SituacaoRetorno.encerrado
             ..resolvidoSemResposta = true
             ..decididoEm = hoje;
-          mudou = true;
-        case SituacaoRetorno.recusado
-            when hoje.difference(r.recusadoEm!) > RegrasRetorno.escolhaRecusa:
-          // RN-189: sem escolha em 7 dias, encerra.
-          r.situacao = SituacaoRetorno.encerrado;
           mudou = true;
         default:
       }
@@ -1197,27 +1080,18 @@ class RetornosRepo extends ChangeNotifier {
   List<PedidoRetorno> profissionalSuspenso(
     String profissional, {
     DateTime? agora,
-    double Function(String profissional)? presos,
   }) {
     final resolvidos = <PedidoRetorno>[];
     for (final r in retornos.where((r) => r.profissional == profissional)) {
       final cabe = switch (r.situacao) {
         SituacaoRetorno.aguardando ||
         SituacaoRetorno.aceito ||
-        SituacaoRetorno.outroProblema ||
-        SituacaoRetorno.recusado ||
-        SituacaoRetorno.semAcordoHorario => true,
+        SituacaoRetorno.dinheiroPedido => true,
         _ => false,
       };
       if (!cabe) continue;
       r.contouFalta = false;
-      _resolverSozinho(
-        r,
-        FalhaProfissional.suspenso,
-        presos,
-        null,
-        agora: agora,
-      );
+      _resolverSozinho(r, FalhaProfissional.suspenso, null, agora: agora);
       resolvidos.add(r);
     }
     if (resolvidos.isNotEmpty) notifyListeners();
@@ -1225,19 +1099,15 @@ class RetornosRepo extends ChangeNotifier {
   }
 
   /// RN-188: o profissional não veio (sem código na porta).
-  void naoVeio(
-    PedidoRetorno r, {
-    double Function(String profissional)? presos,
-    void Function(String profissional)? falta,
-  }) {
-    _resolverSozinho(r, FalhaProfissional.naoVeio, presos, falta);
+  void naoVeio(PedidoRetorno r, {void Function(String profissional)? falta}) {
+    _resolverSozinho(r, FalhaProfissional.naoVeio, falta);
     notifyListeners();
   }
 
+  /// RN-188: devolução automática do valor do serviço.
   void _resolverSozinho(
     PedidoRetorno r,
     FalhaProfissional motivo,
-    double Function(String)? presos,
     void Function(String)? falta, {
     DateTime? agora,
   }) {
@@ -1247,36 +1117,32 @@ class RetornosRepo extends ChangeNotifier {
       'retorno resolvido sozinho (${motivo.name})',
       quem: 'sistema',
     );
-    // Os presos deste próprio retorno contam (RN-185).
-    final saldo = presos?.call(r.profissional) ?? presosDe(r.profissional);
     r
       ..falha = motivo
-      ..resolucao = RegrasRetorno.resolucao(
-        valorServico: r.valorServico,
-        presos: saldo,
-      )
       ..situacao = SituacaoRetorno.resolvidoAutomatico;
     falta?.call(r.profissional);
   }
 
   // ---------- Mediação (RN-191) ----------
 
-  /// A pessoa do suporte decide. A decisão encerra o pedido, sem recurso.
-  /// RN-193: "não procede" conta para o cliente; recusa ou "outro
-  /// problema" derrubados contam falta para o profissional.
+  /// RN-266: a pessoa do Tatu decide uma vez. "Tem defeito" conta 1 falta
+  /// do profissional; "Não tem defeito", 1 marca do cliente.
   void decidir(
     PedidoRetorno r,
     DecisaoMediacao d, {
     DateTime? agora,
     void Function(String profissional)? falta,
   }) {
-    if (r.situacao != SituacaoRetorno.emMediacao) return;
+    if (r.situacao != SituacaoRetorno.emMediacao ||
+        !r.decisoesPossiveis.contains(d)) {
+      return;
+    }
     r
       ..decisao = d
       ..situacao = SituacaoRetorno.encerrado;
-    if (d == DecisaoMediacao.naoProcede) {
-      naoProcedeCliente.add(agora ?? clock.now());
-    } else if (r.motivoMediacao != MotivoMediacao.continuouProblema) {
+    if (d == DecisaoMediacao.semDefeito) {
+      semDefeitoCliente.add(agora ?? clock.now());
+    } else if (d == DecisaoMediacao.temDefeito) {
       falta?.call(r.profissional);
     }
     notifyListeners();
@@ -1288,18 +1154,6 @@ class RetornosRepo extends ChangeNotifier {
     notifyListeners();
   }
 }
-
-/// Demo: amanhã de manhã e depois de amanhã à tarde.
-List<OpcaoHorario> _horariosDemo(DateTime agora) => [
-  OpcaoHorario(
-    DateTime(agora.year, agora.month, agora.day + 1),
-    PeriodoDia.manha,
-  ),
-  OpcaoHorario(
-    DateTime(agora.year, agora.month, agora.day + 2),
-    PeriodoDia.tarde,
-  ),
-];
 
 /// Instância única usada pelo app enquanto não há backend.
 final retornos = RetornosRepo();

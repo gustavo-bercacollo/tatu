@@ -1,3 +1,6 @@
+import '../retorno/retorno_cliente.dart' show casoDoAndamento;
+import '../retorno/caso_page.dart';
+import '../../../data/retorno.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -80,7 +83,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       MaterialPageRoute(
         builder: (_) => ContestarServicoPage(
           aoEnviar: pedidos.algoErrado,
-          nome: pedidos.andamento?.primeiroNome,
+          andamento: pedidos.andamento,
         ),
       ),
     );
@@ -211,9 +214,24 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
         final etapa = p?.acompanhar();
         final tela = p != null && etapa != null
             ? _acompanhar(context, p, etapa)
-            // RN-45: contestação enviada: "Analisando o problema".
+            // C2 · RN-262: enviado ao profissional.
             : p != null && p.emAnalise
-            ? ProblemaEmAnalise(pedido: p, onMensagem: _mensagem)
+            ? ListenableBuilder(
+                listenable: retornos,
+                builder: (context, _) {
+                  final r = retornos.doServico(casoDoAndamento(p));
+                  return r == null
+                      ? _tela(context, p)
+                      : TelaInterna(
+                          titulo: 'Serviço concluído',
+                          fundoCinza: true,
+                          corpo: CasoClienteCorpo(
+                            retorno: r,
+                            onMensagem: _mensagem,
+                          ),
+                        );
+                },
+              )
             // RN-172: concluído pelo profissional: a tela de confirmar.
             : p != null && p.aguardandoConfirmacao
             ? ConfirmarConclusao(

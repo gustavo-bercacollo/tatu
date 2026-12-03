@@ -13,9 +13,7 @@ import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/data/retorno_acoes.dart';
 import 'package:tatu/features/cliente/atividade/atividade_page.dart';
-import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 import 'package:tatu/features/cliente/retorno/retorno_cliente.dart';
-import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 
 /// Agendar o retorno (RN-186, RN-213 a RN-215).
 
@@ -117,151 +115,11 @@ void main() {
       );
     });
 
-    test('sugerir outro horário → o cliente confirma', () {
-      final r = retornos.pedir(_pedido())!;
-      final dom = DateTime(2026, 11, 29, 10);
-      // Passou do prazo (7 dias depois do pedido): não vale.
-      expect(
-        retornos.sugerirHorario(r, DateTime(2026, 12, 3, 10), agora: _agora),
-        isFalse,
-      );
-      expect(retornos.sugerirHorario(r, dom, agora: _agora), isTrue);
-      expect(r.situacao, SituacaoRetorno.aceito);
-      expect(r.semHorario, isTrue);
-      expect(r.sugerido, dom);
-      expect(retornos.confirmarSugerido(r), isTrue);
-      expect(r.marcadoPara, dom);
-      expect(r.sugerido, isNull);
-    });
 
-    test('"Escolher outro": novos horários e o profissional escolhe', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.sugerirHorario(r, DateTime(2026, 11, 29, 10), agora: _agora);
-      final novo = OpcaoHorario(_dia(4), PeriodoDia.noite);
-      expect(retornos.novosHorarios(r, [novo], urgente: true), isTrue);
-      expect(r.sugerido, isNull);
-      expect(r.urgente, isTrue);
-      expect(retornos.aceitar(r, novo.as(19), agora: _agora), isTrue);
-      expect(r.marcadoPara, novo.as(19));
-    });
 
-    test('sem horário até 7 dias depois do pedido, vale a RN-188', () {
-      final r = retornos.pedir(_pedido())!;
-      // Aceitou sem marcar nem sugerir horário.
-      retornos.aceitar(r, null, agora: _agora);
-      retornos.conferirPrazos(agora: DateTime(2026, 12, 2, 20));
-      expect(r.situacao, SituacaoRetorno.aceito);
-      retornos.conferirPrazos(agora: DateTime(2026, 12, 3, 8));
-      expect(r.situacao, SituacaoRetorno.resolvidoAutomatico);
-      expect(r.falha, FalhaProfissional.naoMarcou);
-    });
 
-    test(
-      'RN-243: sugeriu e o cliente não respondeu: sem acordo, sem falta',
-      () {
-        final r = retornos.pedir(_pedido())!;
-        retornos.sugerirHorario(r, DateTime(2026, 11, 29, 10), agora: _agora);
-        retornos.conferirPrazos(agora: DateTime(2026, 12, 3, 8));
-        expect(r.situacao, SituacaoRetorno.semAcordoHorario);
-        expect(r.falha, isNull);
-        expect(r.historicoHorarios, isNotEmpty);
-      },
-    );
 
-    test('RN-243: 2 sugestões, 1 "Escolher outro" e "Não posso"', () {
-      final r = retornos.pedir(_pedido())!;
-      expect(
-        retornos.sugerirHorario(r, DateTime(2026, 11, 28, 10), agora: _agora),
-        isTrue,
-      );
-      expect(r.podeEscolherOutro, isTrue);
-      expect(
-        retornos.novosHorarios(r, [OpcaoHorario(_dia(4), PeriodoDia.tarde)]),
-        isTrue,
-      );
-      expect(
-        retornos.sugerirHorario(r, DateTime(2026, 11, 30, 10), agora: _agora),
-        isTrue,
-      );
-      // Na 2ª sugestão: só "Confirmar horário" e "Não posso".
-      expect(r.podeEscolherOutro, isFalse);
-      expect(r.podeSugerir, isFalse);
-      expect(
-        retornos.novosHorarios(r, [OpcaoHorario(_dia(5), PeriodoDia.tarde)]),
-        isFalse,
-      );
-      expect(retornos.naoPosso(r), isTrue);
-      expect(r.situacao, SituacaoRetorno.semAcordoHorario);
-      // "Pedir ajuda ao Tatu" vira o 4º caso de mediação (RN-190).
-      expect(retornos.mediar(r, MotivoMediacao.semAcordoHorario), isTrue);
-    });
 
-    test('RN-186/RN-188: "Não consigo ir" resolve sozinho; falta na 2ª', () {
-      final r = retornos.pedir(_pedido())!;
-      var faltas = 0;
-      retornos.recusar(
-        r,
-        motivoNaoConsigoIr,
-        agora: _agora,
-        falta: (_) => faltas++,
-      );
-      expect(r.situacao, SituacaoRetorno.resolvidoAutomatico);
-      expect(r.falha, FalhaProfissional.naoConsegueIr);
-      expect(r.contouFalta, isFalse);
-      expect(faltas, 0);
-      final r2 = retornos.pedir(
-        PedidoRetorno(
-          servico: '#TT-78',
-          servicoNome: 'Encanador',
-          descricaoServico: 'Torneira',
-          diaServico: '05 nov',
-          profissional: 'Luiza Souza',
-          profissionalFeminino: true,
-          cliente: conta.nomeCompleto,
-          clienteFeminina: true,
-          valorServico: 90,
-          descricao: 'Pinga de novo.',
-          fotos: [FotoProva(tiradaEm: _agora)],
-          pedidoEm: _agora,
-          retido: false,
-        ),
-      )!;
-      retornos.recusar(
-        r2,
-        motivoNaoConsigoIr,
-        agora: _agora.add(const Duration(days: 10)),
-        falta: (_) => faltas++,
-      );
-      expect(r2.contouFalta, isTrue);
-      expect(faltas, 1);
-    });
-
-    test('RN-235: suspenso resolve na hora; RN-191: refazer não refaz', () {
-      final r = retornos.pedir(_pedido())!;
-      final resolvidos = retornos.profissionalSuspenso('Luiza Souza');
-      expect(resolvidos, [r]);
-      expect(r.falha, FalhaProfissional.suspenso);
-      final refazer = PedidoRetorno(
-        servico: '#TT-79',
-        servicoNome: 'Encanador',
-        descricaoServico: 'Refazer',
-        diaServico: '06 nov',
-        profissional: 'Carlos Lima',
-        profissionalFeminino: false,
-        cliente: conta.nomeCompleto,
-        clienteFeminina: true,
-        valorServico: 150,
-        descricao: 'Continua.',
-        fotos: const [],
-        pedidoEm: _agora,
-        retido: false,
-        deRefazer: true,
-      );
-      expect(
-        refazer.decisoesPossiveis,
-        isNot(contains(DecisaoMediacao.refazerComOutro)),
-      );
-    });
 
     test('remarcar: uma vez cada lado, até 12 horas antes', () {
       final r = retornos.pedir(_pedido())!;
@@ -400,88 +258,7 @@ void main() {
       });
     });
 
-    testWidgets('P157/P158: urgente, opções e sugerir outro horário', (
-      t,
-    ) async {
-      // A Júlia (cliente da demo do profissional) pediu com urgência.
-      final r = retornos.doCliente('Júlia Costa')!..urgente = true;
-      final c = conversasProfissional.anteriores.first;
-      await _abrir(
-        t,
-        ChatProfissionalPage(
-          chamado: c.chamado,
-          concluidoPor: c.concluidaPor,
-          concluidoEm: c.concluidaEm,
-          depois: c.depois,
-          diaDepois: c.diaDepois,
-        ),
-      );
-      await t.scrollUntilVisible(
-        find.text('Aceitar retorno'),
-        200,
-        scrollable: _lista,
-      );
-      expect(find.text('Urgente · a Júlia pediu hoje, se der'), findsOneWidget);
-      await t.ensureVisible(find.text('Aceitar retorno'));
-      await t.tap(find.text('Aceitar retorno'));
-      await t.pumpAndSettle();
-      expect(find.text('Quando você vai?'), findsOneWidget);
-      expect(find.text('A Júlia pode nestes horários:'), findsOneWidget);
-      expect(find.text('Que horas?'), findsOneWidget);
-      // Sem hora, o botão espera.
-      expect(
-        t
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Aceitar'))
-            .onPressed,
-        isNull,
-      );
-      await t.tap(find.text('Nenhum serve? Sugerir outro horário'));
-      await t.pumpAndSettle();
-      expect(find.text('Sugerir outro horário'), findsOneWidget);
-      expect(
-        find.text('A Júlia precisa confirmar o novo horário.'),
-        findsOneWidget,
-      );
-      await t.tap(find.text('${_amanha().day}').first);
-      await t.tap(find.text('10h'));
-      await t.pump();
-      await t.tap(find.textContaining('Enviar · '));
-      await t.pumpAndSettle();
-      expect(r.sugerido, isNotNull);
-      expect(r.sugerido!.hour, 10);
-      expect(r.semHorario, isTrue);
-    });
 
-    testWidgets('C241: o cliente confirma o horário sugerido', (t) async {
-      final r = retornos.pedir(_pedido(em: DateTime.now()))!;
-      final quando = DateTime.now().add(const Duration(days: 2));
-      final dom = DateTime(quando.year, quando.month, quando.day, 10);
-      // O pedido é de hoje (para o prazo de 7 dias valer).
-      r.horarios.clear();
-      retornos.aceitar(r, null);
-      r.sugerido = dom;
-      await _abrir(
-        t,
-        ChatPage(
-          conversa: conversas.conversas.firstWhere(
-            (c) => c.nome == 'Luiza Souza',
-          ),
-        ),
-      );
-      await t.scrollUntilVisible(
-        find.text('Confirmar horário'),
-        200,
-        scrollable: _lista,
-      );
-      expect(find.text('Luiza sugeriu outro horário'), findsOneWidget);
-      expect(find.text(quandoRetorno(dom)), findsOneWidget);
-      expect(find.text('Escolher outro'), findsOneWidget);
-      await t.drag(_lista, const Offset(0, -200));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Confirmar horário'));
-      await t.pumpAndSettle();
-      expect(r.marcadoPara, dom);
-    });
 
     testWidgets('C244: remarcar pelo chat aberto no card da Atividade', (
       t,

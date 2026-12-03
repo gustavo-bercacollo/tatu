@@ -480,7 +480,7 @@ class _CartaoAndamento extends StatelessWidget {
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Analisando o problema',
+                    'Aguardando a resposta do profissional',
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 15,

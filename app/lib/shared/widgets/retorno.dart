@@ -159,7 +159,7 @@ class CartaoPedidoRetorno extends StatelessWidget {
               SizedBox(width: 10),
               Flexible(
                 child: Text(
-                  'Pedido de retorno',
+                  'Algo errado',
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
               ),

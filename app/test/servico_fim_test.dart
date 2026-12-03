@@ -167,10 +167,11 @@ void main() {
     expect(find.text('O que deu errado?'), findsOneWidget);
     await t.tap(find.text('Cobrou diferente do combinado'));
     await t.pump();
-    await t.tap(find.text('Enviar'));
+    await t.ensureVisible(find.text('Enviar para a Luiza'));
+    await t.tap(find.text('Enviar para a Luiza'));
     await t.pumpAndSettle();
-    // RN-45: fluxo único: vira o pedido de retorno e abre o chat.
-    expect(find.text('Pedido de retorno'), findsOneWidget);
+    // RN-262: fluxo único: vai para a profissional.
+    expect(find.text('Enviado para a Luiza'), findsOneWidget);
     final r = retornos.comProfissional('Luiza Souza')!;
     expect(r.motivo, 'Cobrou diferente do combinado');
     expect(r.situacao, SituacaoRetorno.aguardando);

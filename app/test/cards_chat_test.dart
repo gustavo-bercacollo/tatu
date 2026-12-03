@@ -174,7 +174,7 @@ void main() {
         ),
       )!;
       await _abrir(t, c, altura: 1600);
-      expect(find.text('Pedido de retorno'), findsOneWidget);
+      expect(find.text('Algo errado'), findsOneWidget);
       expect(find.text('Encanadora · serviço de 04 nov'), findsOneWidget);
       expect(find.text('Aguardando'), findsOneWidget);
       expect(
@@ -182,12 +182,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('A Luiza responde até'), findsOneWidget);
-      expect(find.textContaining('Você pode: '), findsOneWidget);
 
       final quando = r.horarios.first.as(9);
       retornos.aceitar(r, quando);
       await t.pump();
-      expect(find.text('Aceito'), findsOneWidget);
+      expect(find.text('Volta aceita'), findsOneWidget);
       expect(find.text(quandoRetorno(quando)), findsOneWidget);
       expect(find.text('Sem custo'), findsOneWidget);
       expect(find.text('Remarcar'), findsOneWidget);

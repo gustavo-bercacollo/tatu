@@ -137,16 +137,6 @@ void main() {
       );
     });
 
-    test('quais decisões são automáticas (a da mediação não é)', () {
-      final r = _pedido();
-      retornos.pedir(r);
-      retornos.clienteAusente(r);
-      expect(r.decisaoAutomatica, DecisaoAutomatica.cumpridoAusente);
-      final m = _pedido()..situacao = SituacaoRetorno.emMediacao;
-      m.mediacaoDesde = DateTime.now();
-      retornos.decidir(m, DecisaoMediacao.devolver100);
-      expect(m.decisaoAutomatica, isNull);
-    });
 
     test('P157: resolvido sozinho chega ao profissional pelo canal', () {
       retornos.pedir(_pedido());

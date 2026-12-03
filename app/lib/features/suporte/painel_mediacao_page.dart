@@ -15,7 +15,7 @@ import '../../shared/widgets/folha.dart';
 import '../../shared/widgets/retorno.dart';
 import '../../shared/widgets/tela_interna.dart';
 
-/// Painel interno do suporte (RN-190, RN-191): só os 3 casos de mediação,
+/// Painel interno do suporte (RN-190, RN-191): só os 2 casos de decisão (RN-190),
 /// mais a fila de revisões de decisões automáticas (RN-198).
 /// Não é tela do cliente nem do profissional. No protótipo abre segurando
 /// o nome "tatu" na tela de boas-vindas.
@@ -129,49 +129,37 @@ class PainelMediacaoPage extends StatelessWidget {
 
 /// RN-190: por que o caso chegou.
 String motivoMediacaoTexto(MotivoMediacao m) => switch (m) {
-  MotivoMediacao.contestouRecusa => 'Cliente contestou a recusa',
-  MotivoMediacao.continuouProblema => 'Problema continuou depois do retorno',
-  MotivoMediacao.contestouOutroProblema => 'Cliente contestou "outro problema"',
-  MotivoMediacao.semAcordoHorario => 'Sem acordo de horário',
+  MotivoMediacao.naoConcordou => 'O profissional não concordou',
+  MotivoMediacao.naoResolveu => 'A volta não resolveu',
 };
 
 /// RN-191: decisão sugerida (no backend, pela IA; aqui, por regras).
-DecisaoMediacao decisaoSugerida(PedidoRetorno r) {
-  final recusa = r.motivoRecusa ?? '';
-  if (r.motivoMediacao == MotivoMediacao.contestouRecusa &&
-      recusa == 'Mau uso depois do serviço') {
-    return DecisaoMediacao.naoProcede;
-  }
-  if (r.motivoMediacao == MotivoMediacao.continuouProblema) {
-    return DecisaoMediacao.refazerComOutro;
-  }
-  return DecisaoMediacao.devolver100;
-}
+DecisaoMediacao decisaoSugerida(PedidoRetorno r) =>
+    r.motivoMediacao == MotivoMediacao.naoResolveu
+    ? DecisaoMediacao.temDefeito
+    : r.fotos.isEmpty
+    ? DecisaoMediacao.semDefeito
+    : DecisaoMediacao.naoDaParaSaber;
 
 /// RN-191: resumo do caso (no backend, montado pela IA).
 String resumoMediacao(PedidoRetorno r) {
   final partes = <String>[
-    '${r.primeiroCliente} pediu retorno do serviço de ${r.diaServico} '
+    '${r.primeiroCliente} avisou um problema no serviço de ${r.diaServico} '
         '(${r.descricaoServico}, ${reais(r.valorServico)}): '
         '"${r.descricao}".',
-    if (r.motivoRecusa != null)
-      '${r.primeiroProfissional} recusou: ${r.motivoRecusa!.toLowerCase()}.',
-    if (r.outroProblema != null)
-      '${r.primeiroProfissional} disse que é outro problema: '
-          '"${r.outroProblema}".',
-    if (r.motivoMediacao == MotivoMediacao.continuouProblema)
-      'O retorno foi feito, mas ${r.primeiroCliente} diz que o problema '
-          'continua.',
+    if (r.explicacao != null)
+      '${r.primeiroProfissional} não concordou: "${r.explicacao}".',
+    if (r.motivoMediacao == MotivoMediacao.naoResolveu)
+      'A volta foi feita, mas ${r.primeiroCliente} diz que não resolveu.',
     '${r.fotos.length} foto(s) do problema, tiradas na hora.',
-    // RN-190/RN-243: o histórico dos horários vai no resumo.
     if (r.historicoHorarios.isNotEmpty)
       'Horários: ${r.historicoHorarios.join(' · ')}.',
   ];
   return partes.join(' ');
 }
 
-/// Um caso: resumo da IA, fotos, chat, histórico, sugestão e as 4
-/// decisões fixas.
+/// Um caso: resumo da IA, fotos, chat, histórico, sugestão e as 3
+/// respostas (RN-266).
 class CasoMediacaoPage extends StatelessWidget {
   const CasoMediacaoPage({super.key, required this.retorno});
 
@@ -276,14 +264,14 @@ class CasoMediacaoPage extends StatelessWidget {
                 style: TatuTexto.detalhe,
               ),
               Text(
-                '${r.primeiroCliente}: ${retornos.naoProcedeCliente.length} '
-                '"não procede" em 6 meses',
+                '${r.primeiroCliente}: ${retornos.semDefeitoCliente.length} '
+                '"sem defeito" em 6 meses',
                 style: TatuTexto.detalhe,
               ),
             ],
           ),
           const SizedBox(height: TatuMedidas.entreItens),
-          // RN-191: atendimento que já é um "refazer" não refaz de novo.
+          // RN-266: "Não dá para saber" só com foto do problema.
           for (final d in r.decisoesPossiveis) ...[
             FilledButton(
               style: d == sugerida ? null : tatuBotaoSecundario(),

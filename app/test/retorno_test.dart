@@ -13,10 +13,8 @@ import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/plano_fixo.dart' show diaMes;
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/retorno.dart';
-import 'package:tatu/data/retorno_acoes.dart';
 import 'package:tatu/features/cliente/atividade/pedido_concluido_page.dart';
 import 'package:tatu/features/profissional/atividade/ganhos_page.dart';
-import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 
 /// Algo errado e retorno (RN-40, RN-45 a RN-49, RN-107, RN-108,
 /// RN-183 a RN-196).
@@ -57,10 +55,6 @@ PedidoRetorno _pedido({
   pedidoEm: em ?? DateTime(2026, 11, 24, 21),
   retido: false,
 );
-
-Finder get _lista => find
-    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
-    .first;
 
 void main() {
   setUpAll(_carregarInter);
@@ -111,49 +105,8 @@ void main() {
       expect(retornos.pedir(_pedido()), isNull);
     });
 
-    test('aceitar marca em até 7 dias; recusar exige motivo', () {
-      final hoje = DateTime(2026, 11, 24);
-      final r = retornos.pedir(_pedido())!;
-      expect(
-        retornos.aceitar(r, hoje.add(const Duration(days: 8)), agora: hoje),
-        isFalse,
-      );
-      expect(retornos.recusar(r, '  '), isFalse);
-      expect(
-        retornos.aceitar(r, DateTime(2026, 11, 28, 14), agora: hoje),
-        isTrue,
-      );
-      expect(r.situacao, SituacaoRetorno.aceito);
-      // RN-187: começa com o código na porta.
-      expect(retornos.digitarCodigo(r, '0000'), r.codigo == '0000');
-      expect(retornos.digitarCodigo(r, r.codigo), r.codigo != '0000');
-      expect(r.situacao, SituacaoRetorno.feito);
-    });
 
-    test('RN-188: sem resposta em 48 h, resolve sozinho e conta falta', () {
-      final r = retornos.pedir(_pedido(em: DateTime(2026, 11, 20)))!;
-      final faltas = <String>[];
-      retornos.conferirPrazos(
-        agora: DateTime(2026, 11, 22, 1),
-        presos: (_) => 150,
-        falta: faltas.add,
-      );
-      expect(r.situacao, SituacaoRetorno.resolvidoAutomatico);
-      expect(r.falha, FalhaProfissional.naoRespondeu);
-      expect(r.resolucao, ResolucaoAutomatica.devolucao);
-      expect(faltas, ['Luiza Vilela']);
-    });
 
-    test('RN-188: sem saldo preso, o Tatu paga outro profissional', () {
-      expect(
-        RegrasRetorno.resolucao(valorServico: 150, presos: 40),
-        ResolucaoAutomatica.outroProfissional,
-      );
-      expect(
-        RegrasRetorno.resolucao(valorServico: 150, presos: 150),
-        ResolucaoAutomatica.devolucao,
-      );
-    });
 
     test('RN-188: marcado e não veio (sem código) resolve sozinho', () {
       final r = retornos.pedir(_pedido())!;
@@ -170,12 +123,6 @@ void main() {
       expect(r.situacao, SituacaoRetorno.encerrado);
     });
 
-    test('RN-189: recusa sem escolha em 7 dias encerra', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.recusar(r, 'Mau uso depois do serviço', agora: DateTime(2026, 11, 24));
-      retornos.conferirPrazos(agora: DateTime(2026, 12, 2));
-      expect(r.situacao, SituacaoRetorno.encerrado);
-    });
 
     test('RN-187: cliente ausente: dado como cumprido', () {
       final r = retornos.pedir(_pedido())!;
@@ -187,13 +134,6 @@ void main() {
   });
 
   group('RN-190 a RN-193: mediação, dinheiro e abuso', () {
-    test('uma mediação por serviço', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.recusar(r, 'Não é o mesmo problema');
-      expect(retornos.mediar(r, MotivoMediacao.contestouRecusa), isTrue);
-      retornos.decidir(r, DecisaoMediacao.devolver50);
-      expect(retornos.mediar(r, MotivoMediacao.continuouProblema), isFalse);
-    });
 
     test('RN-192: só o serviço volta; o Tatu devolve a comissão', () {
       final d = RegrasRetorno.devolucao(150);
@@ -220,17 +160,6 @@ void main() {
       );
     });
 
-    test('RN-193: 3 "não procede" em 6 meses tiram o retorno mediado', () {
-      final hoje = DateTime(2026, 11, 24);
-      final d = [
-        hoje.subtract(const Duration(days: 100)),
-        hoje.subtract(const Duration(days: 40)),
-        hoje.subtract(const Duration(days: 2)),
-      ];
-      final ate = RegrasRetorno.semRetornoMediadoAte(d, hoje);
-      expect(ate, d.last.add(RegrasRetorno.semRetornoMediado));
-      expect(RegrasRetorno.semRetornoMediadoAte(d.take(2).toList(), hoje), isNull);
-    });
 
     test('RN-191: prazo de 3 dias úteis pula o fim de semana', () {
       // Sexta, 27 nov → quarta, 2 dez.
@@ -240,40 +169,8 @@ void main() {
       );
     });
 
-    test('decisão: falta na recusa derrubada e mensagem no canal', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.recusar(r, 'Não é o mesmo problema');
-      retornos.mediar(r, MotivoMediacao.contestouRecusa);
-      final antes = canalTatu.cliente.mensagens.length;
-      decidirRetorno(r, DecisaoMediacao.devolver100);
-      expect(r.situacao, SituacaoRetorno.encerrado);
-      expect(profissional.faltasRetorno, hasLength(1));
-      expect(canalTatu.cliente.mensagens, hasLength(antes + 1));
-      expect(canalTatu.cliente.mensagens.last.decisao!.titulo,
-          'Devolvemos R\$ 150,00');
-      final pro = canalTatu.profissional.mensagens.last;
-      expect(pro.decisao!.titulo, 'Devolução de R\$ 150,00');
-      expect(pro.decisao!.rodape, 'A recusa sem motivo contou 1 falta');
-    });
 
-    test('"não procede" conta para o cliente, não para o profissional', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.feito(r);
-      retornos.resolveu(r, false);
-      decidirRetorno(r, DecisaoMediacao.naoProcede);
-      expect(retornos.naoProcedeCliente, hasLength(1));
-      expect(profissional.faltasRetorno, isEmpty);
-    });
 
-    test('RN-192: sem saldo vira dívida no CPF e bloqueia chamados', () {
-      final r = retornos.pedir(_pedido(valor: 900))!;
-      retornos.recusar(r, 'Não consigo ir até lá');
-      retornos.mediar(r, MotivoMediacao.contestouRecusa);
-      decidirRetorno(r, DecisaoMediacao.devolver100);
-      expect(profissional.comDivida, isTrue);
-      expect(profissional.pausada, isTrue);
-      expect(retornos.cpfComDivida(profissional.cpf), isTrue);
-    });
   });
 
   test('RN-194: pacote de provas guardado ao confirmar a conclusão', () {
@@ -287,42 +184,6 @@ void main() {
     expect(p.chat, isNotEmpty);
   });
 
-  testWidgets('C224 · RN-183: depois de 24 h, "O problema voltou?"', (t) async {
-    await _abrir(t, PedidoConcluidoPage(pedido: pedidos.concluidos.first));
-    expect(find.text('O problema voltou?'), findsOneWidget);
-    expect(find.text('Peça um retorno sem custo até 02 fev.'), findsOneWidget);
-    await t.tap(find.text('O problema voltou?'));
-    await t.pumpAndSettle();
-    expect(find.text('O que voltou a dar problema?'), findsOneWidget);
-    await t.enterText(find.byType(TextField), 'A pia voltou a vazar.');
-    await t.pump();
-    await t.tap(find.bySemanticsLabel('Tirar foto'));
-    await t.pumpAndSettle();
-    // RN-184: a câmera do app (sem galeria).
-    expect(find.text('Foto do problema'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('Tirar foto'));
-    await t.pumpAndSettle();
-    // RN-213: passo 2 de 2: até 3 horários.
-    await t.tap(find.text('Continuar'));
-    await t.pumpAndSettle();
-    expect(find.text('2 de 2'), findsOneWidget);
-    expect(find.text('Quando você pode receber a Luiza?'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel(RegExp(r'^Amanhã à tarde')));
-    await t.pump();
-    expect(find.text('1 de 3 · Amanhã à tarde'), findsOneWidget);
-    await t.tap(find.text('Pedir retorno'));
-    await t.pumpAndSettle();
-    final r = retornos.doServico('#TT-48213')!;
-    expect(r.horarios, hasLength(1));
-    expect(r.fotos, hasLength(1));
-    expect(r.retido, isFalse);
-    await t.scrollUntilVisible(find.text('Pedido de retorno'), 200,
-        scrollable: _lista);
-    // C250 · RN-231: card único, pílula "Aguardando" e até quando ela responde.
-    expect(find.text('Aguardando'), findsOneWidget);
-    expect(find.textContaining('A Luiza responde até'), findsOneWidget);
-    expect(find.textContaining('Você pode:'), findsOneWidget);
-  });
 
   testWidgets('C223 · RN-45: nas primeiras 24 h, "Pagamento protegido"', (
     t,
@@ -348,60 +209,16 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('O que deu errado?'), findsOneWidget);
     expect(
-      find.textContaining('Primeiro a Luiza pode voltar, sem custo.'),
+      find.textContaining('Vai primeiro para a Luiza.'),
       findsOneWidget,
     );
-    await t.tap(find.text('Enviar'));
+    await t.ensureVisible(find.text('Enviar para a Luiza'));
+    await t.tap(find.text('Enviar para a Luiza'));
     await t.pumpAndSettle();
     // RN-46: pedido nas primeiras 24 horas: valor retido.
     expect(retornos.doServico('#TT-9')!.retido, isTrue);
   });
 
-  testWidgets('P152 a P154: profissional recusa só com motivo e aceita', (
-    t,
-  ) async {
-    final c = conversasProfissional.anteriores.first;
-    await _abrir(
-      t,
-      ChatProfissionalPage(
-        chamado: c.chamado,
-        concluidoPor: c.concluidaPor,
-        concluidoEm: c.concluidaEm,
-        depois: c.depois,
-        diaDepois: c.diaDepois,
-      ),
-    );
-    await t.scrollUntilVisible(
-      find.textContaining('Sem custo e sem taxa'),
-      200,
-      scrollable: _lista,
-    );
-    expect(find.text('Aceitar retorno'), findsOneWidget);
-    expect(find.textContaining('Responda até'), findsOneWidget);
-    expect(find.text('É outro problema · enviar valor'), findsOneWidget);
-    await t.ensureVisible(find.text('Recusar'));
-    await t.tap(find.text('Recusar'));
-    await t.pumpAndSettle();
-    expect(find.text('Por que vai recusar?'), findsOneWidget);
-    final recusar = find.widgetWithText(FilledButton, 'Recusar retorno');
-    expect(t.widget<FilledButton>(recusar).onPressed, isNull);
-    Navigator.of(t.element(recusar)).pop();
-    await t.pumpAndSettle();
-
-    await t.tap(find.text('Aceitar retorno'));
-    await t.pumpAndSettle();
-    // P157 · RN-213: escolhe uma das opções do cliente e a hora.
-    expect(find.text('Quando você vai?'), findsOneWidget);
-    await t.tap(find.text('9h'));
-    await t.pump();
-    await t.tap(find.textContaining('Aceitar · '));
-    await t.pumpAndSettle();
-    final r = retornos.doCliente('Júlia Costa')!;
-    expect(r.situacao, SituacaoRetorno.aceito);
-    await t.scrollUntilVisible(find.text('Retorno aceito · sem custo'), 200,
-        scrollable: _lista);
-    expect(find.textContaining('peça o código à Júlia'), findsOneWidget);
-  });
 
   testWidgets('P158 · RN-185: Ganhos mostra o repasse preso', (t) async {
     await _abrir(t, const GanhosPage());

@@ -26,12 +26,12 @@ void main() {
   test('RN-107: depois de 24 h, o Tatu continua no caso (retorno)', () {
     final secoes = {for (final s in artigoReembolso.secoes) s.$1: s.$2};
     expect(secoes.keys, [
-      'Nas primeiras 24 horas',
-      'Até o fim do prazo de retorno',
+      'Como avisar',
+      'O que acontece',
       'Depois do prazo',
     ]);
-    expect(secoes['Até o fim do prazo de retorno'], contains('retorno sem custo'));
-    expect(secoes['Até o fim do prazo de retorno'], contains('outro profissional'));
+    expect(secoes['Como avisar'], contains('fim do prazo'));
+    expect(secoes['O que acontece'], contains('o Tatu decide'));
     expect(secoes['Depois do prazo'], contains('garantia legal'));
   });
 

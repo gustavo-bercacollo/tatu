@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="Inter, -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif">
+  <title>Algo errado · enviado para a profissional</title>
+  <rect x="0" y="0" width="393" height="852" rx="0" fill="#F2F2F7"/>
+  <text x="52" y="34" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">9:41</text>
+  <rect x="298" y="27" width="3" height="5" rx="1" fill="#000000"/>
+  <rect x="303" y="24" width="3" height="8" rx="1" fill="#000000"/>
+  <rect x="308" y="21" width="3" height="11" rx="1" fill="#000000"/>
+  <rect x="313" y="18" width="3" height="14" rx="1" fill="#000000"/>
+  <rect x="331" y="21" width="24" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1" opacity="0.5"/>
+  <rect x="333" y="23" width="17" height="8" rx="2.5" fill="#000000"/>
+  <circle cx="40" cy="82" r="18" fill="#EEEEF0"/>
+  <g transform="translate(31,73) scale(0.75)" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></g>
+  <text x="196.5" y="88" font-size="17" font-weight="600" fill="#000000" text-anchor="middle">Serviço concluído</text>
+  <circle cx="196.5" cy="200" r="44" fill="#FFF4E0"/>
+  <g transform="translate(174.5,178) scale(1.8333333333333333)" fill="none" stroke="#A85F00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M12 7v5l3 3"/></g>
+  <text x="196.5" y="292" font-size="24" font-weight="700" fill="#000000" text-anchor="middle" letter-spacing="-0.4">Enviado para a Luiza</text>
+  <text x="196.5" y="322" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="middle">Ela responde até amanhã, 17:33.</text>
+  <rect x="20" y="370" width="353" height="124" rx="20" fill="#fff"/>
+  <circle cx="56" cy="410" r="22" fill="#E4E4E7"/>
+  <text x="56" y="414.84" font-size="13" font-weight="600" fill="#000000" text-anchor="middle">LS</text>
+  <text x="90" y="404" font-size="17" font-weight="600" fill="#000000" text-anchor="start">Luiza Souza</text>
+  <text x="90" y="426" font-size="14" font-weight="400" fill="#8E8E93" text-anchor="start">Eletricista</text>
+  <line x1="36" y1="450" x2="357" y2="450" stroke="#D9D9DC" stroke-width="0.5"/>
+  <g transform="translate(36,462) scale(0.75)" fill="none" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z"/><path d="M8 11v-4a4 4 0 1 1 8 0v4"/></g>
+  <text x="62" y="476" font-size="14" font-weight="400" fill="#000000" text-anchor="start">Valor retido · não foi cobrado</text>
+  <rect x="20" y="510" width="353" height="170" rx="20" fill="#fff"/>
+  <circle cx="44" cy="540" r="11" fill="#34C759"/>
+  <g transform="translate(37,533) scale(0.5833333333333334)" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10"/></g>
+  <rect x="43" y="553" width="2" height="22" rx="1" fill="#D1D1D6"/>
+  <text x="66" y="545" font-size="15" font-weight="500" fill="#000000" text-anchor="start">Você avisou o problema</text>
+  <circle cx="44" cy="588" r="11" fill="none" stroke="#1C1C1E" stroke-width="2"/>
+  <circle cx="44" cy="588" r="4" fill="#1C1C1E"/>
+  <rect x="43" y="601" width="2" height="22" rx="1" fill="#D1D1D6"/>
+  <text x="66" y="588" font-size="15" font-weight="600" fill="#000000" text-anchor="start">A Luiza responde</text>
+  <text x="66" y="606" font-size="13" font-weight="400" fill="#8E8E93" text-anchor="start">Volta e arruma, devolve ou não concorda</text>
+  <circle cx="44" cy="636" r="10" fill="none" stroke="#C7C7CC" stroke-width="1.6"/>
+  <text x="66" y="636" font-size="15" font-weight="500" fill="#8E8E93" text-anchor="start">Sem resposta até amanhã, 17:33</text>
+  <text x="66" y="654" font-size="13" font-weight="400" fill="#8E8E93" text-anchor="start">O valor volta para você sozinho</text>
+  <rect x="20" y="713" width="353" height="56" rx="28" fill="#EEEEF0"/>
+  <g transform="translate(130,730) scale(0.9166666666666666)" fill="none" stroke="#000000" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l1.3 -3.9a9 8 0 1 1 3.4 2.9l-4.7 1"/></g>
+  <text x="162" y="747" font-size="17" font-weight="600" fill="#000000" text-anchor="start">Mensagem</text>
+  <rect x="129.5" y="843" width="134" height="5" rx="2.5" fill="#000000"/>
+</svg>

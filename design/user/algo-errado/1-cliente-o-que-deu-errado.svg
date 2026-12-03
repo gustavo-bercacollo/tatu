@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="852" viewBox="0 0 393 852" font-family="Inter, -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif">
+  <title>Algo errado · o que deu errado</title>
+  <rect x="0" y="0" width="393" height="852" rx="0" fill="#FFFFFF"/>
+  <text x="52" y="34" font-size="16" font-weight="600" fill="#000000" text-anchor="middle">9:41</text>
+  <rect x="298" y="27" width="3" height="5" rx="1" fill="#000000"/>
+  <rect x="303" y="24" width="3" height="8" rx="1" fill="#000000"/>
+  <rect x="308" y="21" width="3" height="11" rx="1" fill="#000000"/>
+  <rect x="313" y="18" width="3" height="14" rx="1" fill="#000000"/>
+  <rect x="331" y="21" width="24" height="12" rx="4" fill="none" stroke="#000000" stroke-width="1" opacity="0.5"/>
+  <rect x="333" y="23" width="17" height="8" rx="2.5" fill="#000000"/>
+  <circle cx="40" cy="82" r="18" fill="#EEEEF0"/>
+  <g transform="translate(31,73) scale(0.75)" fill="none" stroke="#000000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6l6 6"/></g>
+  <text x="20" y="150" font-size="30" font-weight="700" fill="#000000" text-anchor="start" letter-spacing="-0.6">O que deu errado?</text>
+  <text x="20" y="178" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Vai primeiro para a Luiza. O valor fica</text>
+  <text x="20" y="198" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">retido até resolver.</text>
+  <text x="20" y="236" font-size="12" font-weight="500" fill="#8E8E93" text-anchor="start" letter-spacing="0.3">O QUE ACONTECEU</text>
+  <rect x="20" y="246" width="353" height="200" rx="16" fill="#F2F2F7"/>
+  <circle cx="44" cy="271" r="11" fill="#1C1C1E"/>
+  <circle cx="44" cy="271" r="4" fill="#fff"/>
+  <text x="66" y="277" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Ficou mal feito</text>
+  <line x1="66" y1="296" x2="373" y2="296" stroke="#D9D9DC" stroke-width="0.5"/>
+  <circle cx="44" cy="321" r="10" fill="#fff" stroke="#C7C7CC" stroke-width="1.6"/>
+  <text x="66" y="327" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Não terminou o serviço</text>
+  <line x1="66" y1="346" x2="373" y2="346" stroke="#D9D9DC" stroke-width="0.5"/>
+  <circle cx="44" cy="371" r="10" fill="#fff" stroke="#C7C7CC" stroke-width="1.6"/>
+  <text x="66" y="377" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Cobrou diferente do combinado</text>
+  <line x1="66" y1="396" x2="373" y2="396" stroke="#D9D9DC" stroke-width="0.5"/>
+  <circle cx="44" cy="421" r="10" fill="#fff" stroke="#C7C7CC" stroke-width="1.6"/>
+  <text x="66" y="427" font-size="16" font-weight="400" fill="#000000" text-anchor="start">Outro motivo</text>
+  <text x="20" y="480" font-size="12" font-weight="500" fill="#8E8E93" text-anchor="start" letter-spacing="0.3">FOTOS DO PROBLEMA · SÓ PELA CÂMERA</text>
+  <rect x="20" y="492" width="64" height="64" rx="12" fill="#EEEEF0"/>
+  <g transform="translate(41.0,513.0) scale(0.9166666666666666)" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></g>
+  <rect x="92" y="492" width="64" height="64" rx="12" fill="#EEEEF0"/>
+  <g transform="translate(113.0,513.0) scale(0.9166666666666666)" fill="none" stroke="#8E8E93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01"/><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"/><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"/></g>
+  <rect x="164" y="492" width="64" height="64" rx="12" fill="none" stroke="#C7C7CC" stroke-width="1.5"/>
+  <g transform="translate(184,512) scale(1.0)" fill="none" stroke="#8E8E93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M12 13m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/></g>
+  <rect x="20" y="580" width="353" height="48" rx="14" fill="#EEEEF0"/>
+  <text x="36" y="610" font-size="15" font-weight="400" fill="#8E8E93" text-anchor="start">Conte o que aconteceu (opcional)</text>
+  <rect x="20" y="713" width="353" height="56" rx="28.0" fill="#1C1C1E"/>
+  <text x="196.5" y="747.0" font-size="17" font-weight="600" fill="#fff" text-anchor="middle">Enviar para a Luiza</text>
+  <rect x="129.5" y="843" width="134" height="5" rx="2.5" fill="#000000"/>
+</svg>

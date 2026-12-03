@@ -8,13 +8,11 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
-import '../../../core/theme/tatu_theme.dart';
 import '../../../data/plano_fixo.dart' show diaMes, diaLongo;
 import '../../../data/retorno.dart';
 import '../../../data/retorno_acoes.dart';
+import 'caso_pro_page.dart';
 import '../../../shared/formatadores.dart';
-import '../../../shared/widgets/cadastro_scaffold.dart';
-import '../../../shared/widgets/campo_texto_longo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/horarios_retorno.dart';
 import '../../../shared/widgets/nota_icone.dart';
@@ -22,99 +20,113 @@ import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/retorno.dart';
 import '../../../data/conversas_profissional.dart';
 import '../../cliente/retorno/retorno_cliente.dart'
-    show CartaoConfirmarRemarcar, remarcarRetorno, simularAceiteRetorno;
-import '../../entrada/camera_prova_page.dart';
+    show CartaoConfirmarRemarcar, remarcarRetorno;
 import '../chamado/chat_profissional_page.dart';
 
 /// P152 a P156 · o retorno no chat do profissional (RN-186 a RN-188).
 /// [onOutroValor] abre o novo valor (RN-181) depois da foto no local.
-List<Widget> secaoRetornoProfissional(
-  BuildContext context,
-  PedidoRetorno r, {
-  required VoidCallback onOutroValor,
-}) {
+List<Widget> secaoRetornoProfissional(BuildContext context, PedidoRetorno r) {
+  return [
+    const SizedBox(height: 18),
+    CartaoPedidoRetorno(pedido: r, situacao: situacaoPro(r)),
+    const SizedBox(height: 18),
+    if (r.situacao == SituacaoRetorno.aguardando ||
+        r.situacao == SituacaoRetorno.dinheiroPedido)
+      FilledButton(
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => CasoProPage(retorno: r))),
+        child: const Text('Responder'),
+      )
+    else
+      ...secaoAndamentoPro(context, r),
+  ];
+}
+
+/// A linha de situação do card, do lado do profissional.
+SituacaoCartaoRetorno? situacaoPro(PedidoRetorno r) {
+  SituacaoCartaoRetorno s(IconData i, String t, [Color? c]) =>
+      SituacaoCartaoRetorno(i, t, c ?? TatuColors.textSecondary);
+  return switch (r.situacao) {
+    SituacaoRetorno.aguardando => s(
+      TablerIcons.clock,
+      'Responda até ${diaHora(r.respondaAte)}',
+      TatuColors.warningTexto,
+    ),
+    SituacaoRetorno.dinheiroPedido => s(
+      TablerIcons.clock,
+      'Prefere o dinheiro · responda até ${diaHora(r.dinheiroAte!)}',
+      TatuColors.warningTexto,
+    ),
+    SituacaoRetorno.emMediacao => s(
+      TablerIcons.shield_check,
+      'O Tatu decide até '
+      '${diaMes(RegrasRetorno.prazoMediacao(r.mediacaoDesde!))}',
+    ),
+    SituacaoRetorno.devolvido => s(
+      TablerIcons.check,
+      'Você devolveu ${reais(r.valorServico)}',
+    ),
+    SituacaoRetorno.resolvidoAutomatico => s(
+      TablerIcons.x,
+      switch (r.falha) {
+        FalhaProfissional.naoMarcou => 'Você não escolheu um horário',
+        FalhaProfissional.naoVeio => 'Você não veio',
+        FalhaProfissional.semHorarioQueSirva => 'Nenhum horário serviu',
+        _ => 'Você não respondeu no prazo',
+      },
+      TatuColors.danger,
+    ),
+    SituacaoRetorno.encerrado => s(
+      TablerIcons.check,
+      r.decisao == null
+          ? 'Encerrado'
+          : 'Decisão do Tatu: ${r.decisao!.rotulo.toLowerCase()}',
+      TatuColors.onlineTexto,
+    ),
+    _ => null,
+  };
+}
+
+/// O que o profissional faz depois de responder (RN-264/RN-265).
+List<Widget> secaoAndamentoPro(BuildContext context, PedidoRetorno r) {
   final cliente = r.primeiroCliente;
   final a = r.clienteFeminina ? 'a' : 'o';
-  SituacaoCartaoRetorno? linha;
-  final depois = <Widget>[];
   switch (r.situacao) {
-    case SituacaoRetorno.aguardando:
-      linha = SituacaoCartaoRetorno(
-        TablerIcons.clock,
-        'Responda até ${diaHora(r.respondaAte)}',
-        TatuColors.warningTexto,
-      );
-      depois.addAll([
-        // RN-215: pedido urgente em destaque.
-        if (r.urgente) ...[_Urgente(r), const SizedBox(height: 12)],
-        FilledButton(
-          onPressed: () => aceitarRetorno(context, r),
-          child: const Text('Aceitar retorno'),
-        ),
-        const SizedBox(height: 10),
-        FilledButton(
-          style: tatuBotaoSecundario(),
-          onPressed: () => outroProblema(context, r, onOutroValor),
-          child: const Text('É outro problema · enviar valor'),
-        ),
-        const SizedBox(height: 4),
-        Center(
-          child: LinkAzul(
-            'Recusar',
-            perigo: true,
-            onTap: () => recusarRetorno(context, r),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Sem custo e sem taxa. Marque o retorno em até '
-          '${RegrasRetorno.marcarEm.inDays} dias.',
-          textAlign: TextAlign.center,
-          style: TatuTexto.nota,
-        ),
-      ]);
-    case SituacaoRetorno.semAcordoHorario:
-      // RN-243: ninguém leva falta.
-      depois.add(
-        CartaoSituacaoRetorno(
-          titulo: 'Sem acordo de horário',
-          nota:
-              'Vocês não acharam um horário. Ninguém leva falta. '
-              '${_maiuscula(r.oCliente)} pode pedir ajuda ao Tatu.',
-        ),
-      );
-    case SituacaoRetorno.aceito when r.sugerido != null:
-      // P158 · RN-213: esperando o cliente confirmar.
-      depois.add(
-        CartaoSituacaoRetorno(
-          aviso: true,
-          titulo: 'Horário sugerido',
-          linha: quandoRetorno(r.sugerido!),
-          nota: 'Aguardando $a $cliente confirmar.',
-        ),
-      );
     case SituacaoRetorno.aceito when r.marcadoPara == null:
-      // RN-213: o cliente mandou novos horários.
-      depois.addAll([
-        CartaoSituacaoRetorno(
-          titulo: 'Retorno aceito · sem custo',
-          nota: r.horarios.isEmpty
-              ? 'Marque até ${diaMes(r.marcarAte)}.'
-              : '${_maiuscula(r.oCliente)} mandou novos horários.',
-        ),
-        const SizedBox(height: TatuMedidas.entreItens),
-        FilledButton(
-          onPressed: () => aceitarRetorno(context, r),
-          child: const Text('Escolher horário'),
-        ),
-      ]);
+      return r.horarios.isEmpty
+          ? [
+              CartaoSituacaoRetorno(
+                titulo: 'Volta aceita · sem custo',
+                nota: 'Aguardando $a $cliente marcar os horários.',
+              ),
+            ]
+          : [
+              if (r.urgente) ...[_Urgente(r), const SizedBox(height: 12)],
+              CartaoSituacaoRetorno(
+                titulo: 'Volta aceita · sem custo',
+                nota: '${_maiuscula(r.oCliente)} marcou os horários.',
+              ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              FilledButton(
+                onPressed: () => aceitarRetorno(context, r),
+                child: const Text('Escolher horário'),
+              ),
+              const SizedBox(height: 4),
+              Center(
+                child: LinkAzul(
+                  'Nenhum serve · devolver o dinheiro',
+                  onTap: () => nenhumHorarioServe(r),
+                ),
+              ),
+            ];
     case SituacaoRetorno.aceito:
-      final m = r.marcadoPara;
+      final m = r.marcadoPara!;
       final rem = r.remarcacao;
-      depois.addAll([
+      return [
         CartaoSituacaoRetorno(
-          titulo: 'Retorno aceito · sem custo',
-          linha: m == null ? null : quandoRetorno(m),
+          titulo: 'Volta aceita · sem custo',
+          linha: quandoRetorno(m),
           nota:
               'Na hora, peça o código à $cliente para começar.\n'
               'Ele aparece na sua Atividade.',
@@ -156,51 +168,33 @@ List<Widget> secaoRetornoProfissional(
               onTap: () => remarcarRetorno(context, r, cliente: false),
             ),
           ),
-      ]);
-    case SituacaoRetorno.outroProblema:
-      linha = SituacaoCartaoRetorno(
-        TablerIcons.alert_circle,
-        'Você disse que é outro problema',
-        TatuColors.warningTexto,
-      );
-    case SituacaoRetorno.recusado:
-      linha = SituacaoCartaoRetorno(
-        TablerIcons.x,
-        'Recusado: “${r.motivoRecusa!.toLowerCase()}”',
-        TatuColors.danger,
-      );
+      ];
     case SituacaoRetorno.feito:
-      depois.add(
+      return [
         CartaoSituacaoRetorno(
-          titulo: 'Retorno feito · sem custo',
+          titulo: 'Volta feita · sem custo',
           nota: 'Esperando $a $cliente dizer se resolveu.',
         ),
-      );
+      ];
     case SituacaoRetorno.cumpridoAusente:
-      depois.add(
+      return [
         CartaoSituacaoRetorno(
-          titulo: 'Retorno dado como cumprido',
-          nota: '$cliente não estava no horário marcado.',
+          titulo: 'Caso encerrado',
+          nota: '$cliente não estava no horário. O valor é seu.',
         ),
-      );
+      ];
     case SituacaoRetorno.resolvidoAutomatico:
-      linha = SituacaoCartaoRetorno(TablerIcons.x, switch (r.falha) {
-        FalhaProfissional.naoMarcou =>
-          'Você não marcou o retorno em ${RegrasRetorno.marcarEm.inDays} dias',
-        FalhaProfissional.naoVeio => 'Você não veio no retorno',
-        _ =>
-          'Você não respondeu em '
-              '${RegrasRetorno.respostaProfissional.inHours} horas',
-      }, TatuColors.danger);
-      depois.addAll([
+      return [
         CartaoSituacaoRetorno(
-          aviso: true,
-          titulo: 'Resolvido automaticamente · 1 falta',
+          aviso: r.contouFalta,
+          titulo: r.contouFalta
+              ? 'Devolução automática · 1 falta'
+              : 'Devolução · sem falta',
           nota:
               '${reais(RegrasRetorno.devolucao(r.valorServico).doProfissional)}'
               ' descontados dos seus repasses.',
         ),
-        // RN-198: a falta e a devolução foram decididas pelo sistema.
+        // RN-198: decidido pelo sistema.
         if (r.decididoEm != null)
           PedirRevisao(
             decisao: DecisaoAutomatica.falta,
@@ -209,29 +203,13 @@ List<Widget> secaoRetornoProfissional(
             servico: r.servico,
             texto: 'Pedir revisão',
           ),
-      ]);
-    case SituacaoRetorno.emMediacao:
-      linha = SituacaoCartaoRetorno(
-        TablerIcons.shield_check,
-        'O Tatu está analisando · até '
-        '${diaMes(RegrasRetorno.prazoMediacao(r.mediacaoDesde!))}',
-        TatuColors.textSecondary,
-      );
-    case SituacaoRetorno.encerrado:
-      linha = SituacaoCartaoRetorno(
-        TablerIcons.check,
-        r.decisao == null
-            ? 'Encerrado'
-            : 'Decisão do Tatu: ${r.decisao!.rotulo.toLowerCase()}',
-        TatuColors.onlineTexto,
-      );
+      ];
+    default:
+      return [
+        if (situacaoPro(r) case final s?)
+          CartaoSituacaoRetorno(titulo: 'Caso', nota: s.texto),
+      ];
   }
-  return [
-    const SizedBox(height: 18),
-    CartaoPedidoRetorno(pedido: r, situacao: linha),
-    if (depois.isNotEmpty) const SizedBox(height: 18),
-    ...depois,
-  ];
 }
 
 /// P157 · RN-213: "Aceitar retorno": escolhe uma das opções do cliente e
@@ -243,14 +221,14 @@ Future<void> aceitarRetorno(BuildContext context, PedidoRetorno r) async {
     for (final o in r.horarios)
       if (!o.passou(agora)) o,
   ];
-  if (opcoes.isEmpty) return sugerirOutroHorario(context, r);
-  final e = await mostrarFolha<(DateTime?, bool)>(
+  if (opcoes.isEmpty) {
+    nenhumHorarioServe(r);
+    return;
+  }
+  final quando = await mostrarFolha<DateTime>(
     context,
     builder: (_) => _FolhaQuandoVai(retorno: r, opcoes: opcoes),
   );
-  if (e == null || !context.mounted) return;
-  if (e.$2) return sugerirOutroHorario(context, r);
-  final quando = e.$1;
   if (quando != null) retornos.aceitar(r, quando);
 }
 
@@ -353,124 +331,12 @@ class _FolhaQuandoVaiState extends State<_FolhaQuandoVai> {
             FilledButton(
               onPressed: h == null
                   ? null
-                  : () => Navigator.of(context).pop((o.as(h), false)),
+                  : () => Navigator.of(context).pop(o.as(h)),
               child: Text(
                 h == null ? 'Aceitar' : 'Aceitar · ${quandoCurto(o.as(h))}',
               ),
             ),
             const SizedBox(height: 8),
-            // RN-243: no máximo 2 sugestões.
-            if (widget.retorno.podeSugerir)
-              Center(
-                child: LinkAzul(
-                  'Nenhum serve? Sugerir outro horário',
-                  onTap: () => Navigator.of(context).pop((null, true)),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// P158 · RN-213: sugere dia e hora (até 7 dias depois do pedido); o
-/// cliente confirma no chat.
-Future<void> sugerirOutroHorario(BuildContext context, PedidoRetorno r) async {
-  final quando = await mostrarFolha<DateTime>(
-    context,
-    builder: (_) => _FolhaSugerir(retorno: r),
-  );
-  if (quando == null) return;
-  final ok = retornos.sugerirHorario(r, quando);
-  // Protótipo: o cliente confirma o horário sugerido.
-  final espera = simularAceiteRetorno;
-  if (ok && espera != null) {
-    Timer(espera, () => retornos.confirmarSugerido(r));
-  }
-}
-
-class _FolhaSugerir extends StatefulWidget {
-  const _FolhaSugerir({required this.retorno});
-
-  final PedidoRetorno retorno;
-
-  @override
-  State<_FolhaSugerir> createState() => _FolhaSugerirState();
-}
-
-class _FolhaSugerirState extends State<_FolhaSugerir> {
-  late final _agora = clock.now();
-  DateTime? _dia;
-  int? _hora;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = widget.retorno;
-    final ate = r.marcarAte;
-    final dias = [
-      for (var i = 1; i <= RegrasRetorno.marcarEm.inDays; i++)
-        DateTime(_agora.year, _agora.month, _agora.day + i),
-    ].where((d) => !d.isAfter(ate)).toList();
-    final d = _dia;
-    final h = _hora;
-    final quando = d == null || h == null
-        ? null
-        : DateTime(d.year, d.month, d.day, h);
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          TatuMedidas.margem,
-          10,
-          TatuMedidas.margem,
-          TatuMedidas.base,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const AlcaFolha(),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            const Text('Sugerir outro horário', style: TatuTexto.tituloFolha),
-            const SizedBox(height: 6),
-            Text(
-              'Dentro de ${RegrasRetorno.marcarEm.inDays} dias: até '
-              '${diaLongo(ate.weekday)}, ${diaMes(ate)}.',
-              style: TatuTexto.detalhe,
-            ),
-            const SizedBox(height: TatuMedidas.entreItens + 4),
-            SeletorDiasRetorno(
-              dias: dias,
-              selecionado: d,
-              onEscolher: (x) => setState(() => _dia = x),
-            ),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            Text(
-              'Horário',
-              style: TatuTexto.nota.copyWith(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 10),
-            SeletorHora(
-              horas: RegrasRetorno.horasSugestao,
-              selecionada: h,
-              onEscolher: (v) => setState(() => _hora = v),
-            ),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            NotaIcone(
-              icone: TablerIcons.info_circle,
-              texto:
-                  '${_maiuscula(r.oCliente)} precisa confirmar o novo horário.',
-            ),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            FilledButton(
-              onPressed: quando == null || !quando.isAfter(_agora)
-                  ? null
-                  : () => Navigator.of(context).pop(quando),
-              child: Text(
-                quando == null ? 'Enviar' : 'Enviar · ${quandoCurto(quando)}',
-              ),
-            ),
           ],
         ),
       ),
@@ -494,185 +360,6 @@ class _Urgente extends StatelessWidget {
 
 String _maiuscula(String s) =>
     s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
-
-/// P153 · RN-186: motivo obrigatório da recusa.
-Future<void> recusarRetorno(BuildContext context, PedidoRetorno r) async {
-  final motivo = await mostrarFolha<String>(
-    context,
-    builder: (_) => _FolhaRecusar(retorno: r),
-  );
-  if (motivo == null) return;
-  // RN-186/RN-188: "Não consigo ir até lá" resolve sozinho.
-  recusarRetornoComMotivo(r, motivo);
-}
-
-class _FolhaRecusar extends StatefulWidget {
-  const _FolhaRecusar({required this.retorno});
-
-  final PedidoRetorno retorno;
-
-  @override
-  State<_FolhaRecusar> createState() => _FolhaRecusarState();
-}
-
-class _FolhaRecusarState extends State<_FolhaRecusar> {
-  int? _motivo;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = widget.retorno;
-    final m = _motivo;
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          TatuMedidas.margem,
-          10,
-          TatuMedidas.margem,
-          TatuMedidas.base,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const AlcaFolha(),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            const Text('Por que vai recusar?', style: TatuTexto.tituloFolha),
-            const SizedBox(height: TatuMedidas.entreSecoes),
-            for (final (i, motivo) in motivosRecusaRetorno.indexed) ...[
-              OpcaoSelecionavel(
-                selecionado: m == i,
-                rotulo: motivo,
-                onTap: () => setState(() => _motivo = i),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minHeight: TatuMedidas.alturaBotao,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        BolinhaEscolha(selecionado: m == i),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            motivo,
-                            style: const TextStyle(fontSize: 17),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
-            const SizedBox(height: TatuMedidas.entreItens),
-            CaixaAviso(
-              '${r.oCliente[0].toUpperCase()}${r.oCliente.substring(1)} pode '
-              'pedir ajuda ao Tatu. Recusar sem motivo conta como falta.',
-            ),
-            const SizedBox(height: TatuMedidas.entreItens + 4),
-            FilledButton(
-              style: tatuBotaoPerigo(),
-              // RN-186: motivo obrigatório.
-              onPressed: m == null
-                  ? null
-                  : () => Navigator.of(context).pop(motivosRecusaRetorno[m]),
-              child: const Text('Recusar retorno'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// P155 · RN-186: "É outro problema": foto no local + descrição, depois
-/// o novo valor (RN-181).
-Future<void> outroProblema(
-  BuildContext context,
-  PedidoRetorno r,
-  VoidCallback onOutroValor,
-) async {
-  final ok = await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => OutroProblemaPage(retorno: r)),
-  );
-  if (ok == true) onOutroValor();
-}
-
-class OutroProblemaPage extends StatefulWidget {
-  const OutroProblemaPage({super.key, required this.retorno});
-
-  final PedidoRetorno retorno;
-
-  @override
-  State<OutroProblemaPage> createState() => _OutroProblemaPageState();
-}
-
-class _OutroProblemaPageState extends State<OutroProblemaPage> {
-  final _texto = TextEditingController();
-  FotoProva? _foto;
-
-  @override
-  void dispose() {
-    _texto.dispose();
-    super.dispose();
-  }
-
-  Future<void> _camera() async {
-    final f = await tirarFotoProva(
-      context,
-      titulo: 'Foto no local',
-      aviso: 'Mostre o problema novo',
-      texto:
-          '${widget.retorno.oCliente[0].toUpperCase()}'
-          '${widget.retorno.oCliente.substring(1)} vê a foto com o valor.',
-    );
-    if (f != null && mounted) setState(() => _foto = f);
-  }
-
-  void _continuar() {
-    final f = _foto;
-    if (f == null) return;
-    retornos.outroProblema(widget.retorno, f, _texto.text.trim());
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cliente = widget.retorno.primeiroCliente;
-    final a = widget.retorno.clienteFeminina ? 'A' : 'O';
-    return CadastroScaffold(
-      titulo: 'É outro problema?',
-      subtitulo:
-          'Tire uma foto no local mostrando o problema novo. $a $cliente vê '
-          'a foto com o valor.',
-      botao: 'Continuar para o valor',
-      // RN-186: a foto no local é obrigatória.
-      onBotao: _foto == null || _texto.text.trim().isEmpty ? null : _continuar,
-      children: [
-        const Text('Foto no local', style: TatuTexto.nota),
-        const SizedBox(height: TatuMedidas.entreItens),
-        FotosProva(fotos: [?_foto], onCamera: _camera, maximo: 1),
-        const SizedBox(height: TatuMedidas.entreSecoes),
-        CampoTextoLongo(
-          controller: _texto,
-          hint: 'O que é o problema novo',
-          onChanged: (_) => setState(() {}),
-        ),
-        const SizedBox(height: TatuMedidas.entreItens + 4),
-        CaixaAviso(
-          'Se ${widget.retorno.oCliente} contestar e for o mesmo problema, '
-          'conta como falta.',
-        ),
-      ],
-    );
-  }
-}
 
 /// RN-187: no dia, o cliente passa o código e o retorno começa e
 /// termina (o profissional faz o reparo).

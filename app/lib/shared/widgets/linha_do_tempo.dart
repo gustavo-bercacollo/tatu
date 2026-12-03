@@ -12,20 +12,25 @@ class LinhaDoTempo extends StatelessWidget {
   final int feitas;
 
   static const _altura = 38.0;
+  static const _alturaDupla = 56.0;
   static const _bola = 22.0;
 
   @override
   Widget build(BuildContext context) {
+    // Uma etapa pode ter uma linha de detalhe depois de "\n".
+    final altura = etapas.any((e) => e.contains('\n'))
+        ? _alturaDupla
+        : _altura;
     return Column(
       children: [
         for (var i = 0; i < etapas.length; i++)
           SizedBox(
-            height: _altura,
+            height: altura,
             child: Row(
               children: [
                 SizedBox(
                   width: _bola,
-                  height: _altura,
+                  height: altura,
                   child: Stack(
                     clipBehavior: Clip.none,
                     alignment: Alignment.center,
@@ -33,8 +38,8 @@ class LinhaDoTempo extends StatelessWidget {
                       // Traço entre etapas que ainda não aconteceram.
                       if (i >= feitas && i < etapas.length - 1)
                         Positioned(
-                          top: _altura / 2,
-                          bottom: -_altura / 2,
+                          top: altura / 2,
+                          bottom: -altura / 2,
                           child: Container(
                             width: 1.5,
                             color: TatuColors.chevron,
@@ -45,13 +50,34 @@ class LinhaDoTempo extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 14),
-                Text(
-                  etapas[i],
-                  style: TextStyle(
-                    fontSize: 17,
-                    color: i < feitas
-                        ? TatuColors.textPrimary
-                        : TatuColors.textSecondary,
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        etapas[i].split('\n').first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: altura == _altura ? 17 : 15,
+                          color: i <= feitas && altura != _altura ||
+                                  i < feitas
+                              ? TatuColors.textPrimary
+                              : TatuColors.textSecondary,
+                        ),
+                      ),
+                      if (etapas[i].contains('\n'))
+                        Text(
+                          etapas[i].split('\n').last,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: TatuColors.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
