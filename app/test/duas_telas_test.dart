@@ -272,6 +272,7 @@ void main() {
     // Com o chat aberto, a mensagem não entra duas vezes.
     outra.enviar({'tipo': 'msg', 'texto': 'Obrigada!'});
     await t.pump();
+    await t.pump(); // a conversa desce até a mensagem nova
     expect(find.text('Obrigada!'), findsOneWidget);
     expect(c.aoVivo!.where((m) => m.$1 == 'Obrigada!'), hasLength(1));
     await t.pumpWidget(const SizedBox());

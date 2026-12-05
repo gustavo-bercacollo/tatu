@@ -97,6 +97,28 @@ void main() {
     expect(find.text('Em serviço'), findsOneWidget);
   });
 
+  testWidgets('O card do valor segue a ordem das mensagens', (t) async {
+    await _chat(t);
+    await _valor(t, '150');
+    // Sem nada depois, o card fica no fim.
+    expect(
+      t.getTopLeft(find.text('Seu valor · 1 de 3')).dy,
+      greaterThan(
+        t.getTopLeft(find.text('Posso ir agora. Já te mando o valor.')).dy,
+      ),
+    );
+    await t.enterText(find.byType(TextField), 'Chego em 20 minutos');
+    await t.pump();
+    await t.tap(find.bySemanticsLabel('Enviar mensagem'));
+    await t.pumpAndSettle();
+    // A mensagem enviada depois do valor aparece embaixo do card.
+    expect(
+      t.getTopLeft(find.text('Chego em 20 minutos')).dy,
+      greaterThan(t.getTopLeft(find.text('Seu valor · 1 de 3')).dy),
+    );
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('Valor: 2º valor perto da proposta é aceito', (t) async {
     await _chat(t);
     await _valor(t, '150');

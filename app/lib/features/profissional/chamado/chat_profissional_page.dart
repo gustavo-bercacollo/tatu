@@ -167,7 +167,32 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ],
       ];
 
-  EstadoValor _estado = EstadoValor.inicio;
+  EstadoValor _estadoValor = EstadoValor.inicio;
+  EstadoValor get _estado => _estadoValor;
+
+  /// Mudou a negociação: o card passa a ficar depois das mensagens que já
+  /// existem; as próximas aparecem embaixo dele (como no chat do cliente).
+  set _estado(EstadoValor e) {
+    _estadoValor = e;
+    _ancora = _mensagens.length;
+  }
+
+  /// Posição do card do valor entre as mensagens; nulo = no fim.
+  int? _ancora;
+
+  /// Mensagem nova (enviada ou recebida): a conversa desce até o fim,
+  /// como no chat do cliente (com o card no meio, ela ficaria escondida).
+  final _rolagem = ScrollController();
+  int? _qtdMensagens;
+
+  void _descerSeChegouMensagem() {
+    final n = _mensagens.length;
+    final antes = _qtdMensagens;
+    _qtdMensagens = n;
+    if (antes == null || n <= antes || !_rolagem.hasClients) return;
+    _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+  }
+
   int _rodada = 0; // quantos valores o profissional já enviou
   double _meuValor = 0;
   String _meuDetalhe = ''; // "Visita R$ 40 · Serviço R$ 150"
@@ -232,6 +257,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       'combinado': _combinado,
       'garantido': _garantido,
       'meuSinal': _meuSinal,
+      'ancora': ?_ancora,
     };
     if (conversaProfissionalNaTela == _naTela) {
       conversaProfissionalNaTela = null;
@@ -243,6 +269,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     _timerPlano?.cancel();
     _prazoSaida?.cancel();
     _campo.dispose();
+    _rolagem.dispose();
     super.dispose();
   }
 
@@ -270,6 +297,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         _combinado = e['combinado']! as double;
         _garantido = e['garantido']! as bool;
         _meuSinal = e['meuSinal']! as double;
+        _ancora = e['ancora'] as int?;
       }
       final pendentes = [...c.pendentes];
       c.pendentes.clear();
@@ -974,7 +1002,105 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final km = c.distanciaKm.toStringAsFixed(1).replaceAll('.', ',');
     // RN-131/RN-132: o cliente foi suspenso e o Tatu encerrou.
     final fim = atendimentoProfissional.encerrados[c.cliente];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _descerSeChegouMensagem();
+    });
+    // Card da negociação (valor, proposta, combinado).
+    final List<Widget> cartao = fim != null
+        ? const []
+        : switch (_estado) {
+            EstadoValor.inicio when _expirou => [
+              // RN-223: sem pagamento no prazo, ninguém leva falta.
+              NotaChat(
+                'O valor expirou sem pagamento. Você está livre, sem falta.',
+              ),
+            ],
+            EstadoValor.inicio => const <Widget>[],
+            // P104 · RN-181: novo valor no chat de um serviço concluído.
+            EstadoValor.aguardando when _concluida => [
+              _MeuValor(
+                rodada: _rodada,
+                valor: _meuValor,
+                detalhe: '',
+                icone: TablerIcons.clock,
+                titulo: 'Novo valor',
+                situacao:
+                    'Aguardando ${c.feminino ? 'a' : 'o'} $_nome confirmar',
+                aviso: true,
+              ),
+              const SizedBox(height: TatuMedidas.entreSecoes),
+              NotaChat(
+                'Só vira serviço quando ${c.feminino ? 'a' : 'o'} $_nome '
+                'confirmar.',
+              ),
+            ],
+            EstadoValor.aguardando => [
+              _MeuValor(
+                rodada: _rodada,
+                valor: _meuValor,
+                detalhe: _meuDetalhe,
+                icone: TablerIcons.clock,
+                situacao: 'Aguardando a $_nome',
+              ),
+            ],
+            EstadoValor.contraproposta => [
+              _MeuValor(
+                rodada: _rodada,
+                valor: _meuValor,
+                detalhe: _meuDetalhe,
+                icone: TablerIcons.refresh,
+                situacao: '$_nome propôs outro valor',
+              ),
+              const SizedBox(height: TatuMedidas.entreItens + 4),
+              _Proposta(
+                nome: _nome,
+                rodada: _rodada,
+                valor: _proposta,
+                onAceitar: _aceitarProposta,
+                onOutro: _enviarValor,
+              ),
+            ],
+            // RN-212: à distância, o card combinado também fica (além do
+            // marcador na conversa); sem endereço.
+            EstadoValor.combinado when c.distancia => [
+              _ValorPagamento(
+                valor: _combinado,
+                detalhe: _meuDetalhe,
+                cliente: '${c.feminino ? 'a' : 'o'} $_nome',
+                garantido: _garantido,
+                distancia: true,
+              ),
+            ],
+            EstadoValor.combinado => [
+              // RN-181: o mesmo card preto que o cliente vê.
+              if (_concluida) ...[
+                DivisorChat(
+                  'Novo serviço iniciado pelo chat · ${reais(_combinado)}',
+                  nota: 'Ele aparece na sua Atividade.',
+                ),
+                const SizedBox(height: TatuMedidas.entreSecoes),
+              ],
+              // P38/P39 · RN-222: aguardando ou "Pagamento garantido".
+              _ValorPagamento(
+                valor: _combinado,
+                detalhe: _meuDetalhe,
+                cliente: '${c.feminino ? 'a' : 'o'} $_nome',
+                garantido: _garantido,
+              ),
+              // RN-28: no local, o endereço aparece (com o pagamento
+              // garantido, quando ele pode ir).
+              if (_garantido) ...[
+                const SizedBox(height: TatuMedidas.entreItens),
+                _EnderecoLiberado(chamado: c),
+              ],
+            ],
+          };
+    // O card fica onde a negociação mudou; o que veio depois, embaixo.
+    final ancora = _ancora;
+    final cartaoNoMeio =
+        cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
     return TelaChat(
+      controle: _rolagem,
       rodapeColado: fim != null,
       // P31 · RN-140: o ligar acabou de ser liberado.
       sobre: _podeLigar && !_dicaLigarVista
@@ -1079,6 +1205,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ],
         for (final (i, m) in _mensagens.indexed) ...[
           if (_concluida && i == _antes) ..._marco(),
+          if (cartaoNoMeio && i == ancora) ...[
+            const SizedBox(height: TatuMedidas.entreSecoes),
+            ...cartao,
+            const SizedBox(height: TatuMedidas.entreItens),
+          ],
           Padding(
             padding: EdgeInsets.only(
               top:
@@ -1117,94 +1248,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             const SizedBox(height: TatuMedidas.entreSecoes),
             NotaChat(fim.nota!),
           ],
-        ] else
-          ...switch (_estado) {
-            EstadoValor.inicio when _expirou => [
-              // RN-223: sem pagamento no prazo, ninguém leva falta.
-              NotaChat(
-                'O valor expirou sem pagamento. Você está livre, sem falta.',
-              ),
-            ],
-            EstadoValor.inicio => const <Widget>[],
-            // P104 · RN-181: novo valor no chat de um serviço concluído.
-            EstadoValor.aguardando when _concluida => [
-              _MeuValor(
-                rodada: _rodada,
-                valor: _meuValor,
-                detalhe: '',
-                icone: TablerIcons.clock,
-                titulo: 'Novo valor',
-                situacao:
-                    'Aguardando ${c.feminino ? 'a' : 'o'} $_nome confirmar',
-                aviso: true,
-              ),
-              const SizedBox(height: TatuMedidas.entreSecoes),
-              NotaChat(
-                'Só vira serviço quando ${c.feminino ? 'a' : 'o'} $_nome '
-                'confirmar.',
-              ),
-            ],
-            EstadoValor.aguardando => [
-              _MeuValor(
-                rodada: _rodada,
-                valor: _meuValor,
-                detalhe: _meuDetalhe,
-                icone: TablerIcons.clock,
-                situacao: 'Aguardando a $_nome',
-              ),
-            ],
-            EstadoValor.contraproposta => [
-              _MeuValor(
-                rodada: _rodada,
-                valor: _meuValor,
-                detalhe: _meuDetalhe,
-                icone: TablerIcons.refresh,
-                situacao: '$_nome propôs outro valor',
-              ),
-              const SizedBox(height: TatuMedidas.entreItens + 4),
-              _Proposta(
-                nome: _nome,
-                rodada: _rodada,
-                valor: _proposta,
-                onAceitar: _aceitarProposta,
-                onOutro: _enviarValor,
-              ),
-            ],
-            // RN-212: à distância, o card combinado também fica (além do
-            // marcador na conversa); sem endereço.
-            EstadoValor.combinado when c.distancia => [
-              _ValorPagamento(
-                valor: _combinado,
-                detalhe: _meuDetalhe,
-                cliente: '${c.feminino ? 'a' : 'o'} $_nome',
-                garantido: _garantido,
-                distancia: true,
-              ),
-            ],
-            EstadoValor.combinado => [
-              // RN-181: o mesmo card preto que o cliente vê.
-              if (_concluida) ...[
-                DivisorChat(
-                  'Novo serviço iniciado pelo chat · ${reais(_combinado)}',
-                  nota: 'Ele aparece na sua Atividade.',
-                ),
-                const SizedBox(height: TatuMedidas.entreSecoes),
-              ],
-              // P38/P39 · RN-222: aguardando ou "Pagamento garantido".
-              _ValorPagamento(
-                valor: _combinado,
-                detalhe: _meuDetalhe,
-                cliente: '${c.feminino ? 'a' : 'o'} $_nome',
-                garantido: _garantido,
-              ),
-              // RN-28: no local, o endereço aparece (com o pagamento
-              // garantido, quando ele pode ir).
-              if (_garantido) ...[
-                const SizedBox(height: TatuMedidas.entreItens),
-                _EnderecoLiberado(chamado: c),
-              ],
-            ],
-          },
+        ] else if (!cartaoNoMeio)
+          ...cartao,
         const SizedBox(height: TatuMedidas.entreItens),
       ],
       // RN-132: só leitura depois que o Tatu encerra.
