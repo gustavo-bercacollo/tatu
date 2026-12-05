@@ -25,9 +25,21 @@ class ExcluirContaPage extends StatelessWidget {
       perigo: true,
     );
     if (!sim || !context.mounted) return;
-    // PENDENTE (Fase 1): apagar a conta no servidor precisa de uma função
-    // no Supabase. Por enquanto só sai da conta e volta para a Home sem
-    // conta (RN-271). Ver docs/modo-duas-telas.md.
+    // Fase 1: apaga no servidor (RN-15; função excluir_minha_conta).
+    if (login.ativo && conta.pessoaId != null) {
+      try {
+        await login.chamarFuncao('excluir_minha_conta');
+      } on ErroLogin catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+        }
+        return;
+      }
+      if (!context.mounted) return;
+    }
+    // Volta para a Home sem conta (RN-271).
     conta.semConta();
     login.sair().ignore();
     Navigator.of(context).pushAndRemoveUntil(

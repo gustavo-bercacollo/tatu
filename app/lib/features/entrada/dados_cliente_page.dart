@@ -6,6 +6,7 @@ import '../../core/theme/tatu_theme.dart';
 import '../../data/canal_tatu.dart';
 import '../../data/consulta_cpf.dart';
 import '../../data/conta.dart';
+import '../../data/login.dart';
 import '../../data/profissional.dart' show cpfValido;
 import '../../shared/formatadores.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
@@ -50,8 +51,27 @@ class _DadosClientePageState extends State<DadosClientePage> {
   Future<void> _continuar() async {
     if (!_nomeOk || !_cpfOk || !_aceitou || _consultando) return;
     setState(() => _consultando = true);
-    // RN-111: a idade vem do CPF.
-    final maior = await cpfDeMaior(_cpf.text);
+    if (login.ativo) {
+      // Fase 1: nome e CPF vão para o servidor (uma vez, RN-01).
+      // PROVISÓRIO: sem a Receita (RN-111) a idade não é conferida aqui;
+      // esta tela não pede a data de nascimento.
+      try {
+        await login.chamarFuncao('salvar_meus_dados', {
+          'p_cpf': soDigitos(_cpf.text),
+          'p_nome': _nome.text.trim(),
+        });
+      } on ErroLogin catch (e) {
+        if (mounted) {
+          setState(() => _consultando = false);
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+        }
+        return;
+      }
+    }
+    // RN-111: a idade vem do CPF (simulado nos testes).
+    final maior = login.ativo || await cpfDeMaior(_cpf.text);
     if (!mounted) return;
     setState(() => _consultando = false);
     if (!maior) {

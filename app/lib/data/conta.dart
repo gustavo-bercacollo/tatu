@@ -178,6 +178,7 @@ class ContaRepo extends ChangeNotifier {
     logada = true;
     email = p.email;
     celular = p.celular == null ? null : soDigitos(p.celular!);
+    cpf = p.cpf;
     final partes = (p.nome ?? '').trim().split(RegExp(r'\s+'));
     if (partes.first.isNotEmpty) {
       nome = partes.first;

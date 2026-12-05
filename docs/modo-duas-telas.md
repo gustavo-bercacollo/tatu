@@ -28,9 +28,9 @@ Pendente da Fase 1:
 
 - **Celular (SMS):** precisa de um serviço de SMS no Supabase (ex.: Twilio). Até lá, "Continuar" no celular mostra "Por enquanto, entre pelo e-mail." e não aceita código falso.
 - **E-mail (provisório, 05/12/2026):** o código sai do Gmail do Gustavo (SMTP do Gmail com senha de app, no painel do Supabase; até 500 por dia; limite do Supabase: 30 por hora). Modelos "Confirm sign up" e "Magic link or OTP" trocados para "Seu código do Tatu" com o código (`{{ .Token }}`); código com 6 números (o padrão do Supabase era 8). Testado de verdade pelo Gustavo: entrou. Antes de publicar: trocar por um serviço de e-mail com domínio do Tatu (ex.: Resend).
-- **Cadastro no 1º "Chamar" (RN-274):** a folha "Falta pouco" ainda usa celular com código simulado e não cria a conta no servidor.
-- **Nome e CPF (RN-111):** ficam só no aparelho; no servidor vêm da Receita por uma função (ainda não existe).
-- **Excluir conta:** só sai da conta; apagar no servidor precisa de uma função no Supabase.
+- **Cadastro no 1º "Chamar" (RN-274), feito:** "Falta pouco" pede o e-mail e o código de verdade; "Quase lá" grava CPF e nascimento no servidor (`salvar_meus_dados`, `supabase/migrations/20261205000001_conta.sql`). Quem já tem CPF só entra. CPF de outra conta: "Este CPF já tem uma conta. Entre com o e-mail dela." (RN-01).
+- **Nome e CPF, provisório:** sem a Receita (RN-111, Serpro), o servidor guarda o que a pessoa digitou. Pelo "Chamar" o nome fica vazio (a Home diz só "Oi!"); pela tela "Seus dados" (C09) vai o nome digitado, mas sem data de nascimento, então a idade não é conferida. **Contradição para o Gustavo decidir:** a C09 pede o nome e não pede a data; a RN-111/RN-274 dizem que o nome vem da Receita e que se pede CPF e data.
+- **Excluir conta, feito:** apaga a pessoa e o login no servidor (`excluir_minha_conta`, RN-15). Com pedido em andamento, recusa. **Pendente:** conta com histórico (pedidos) é recusada até existir a regra de guardar só o que a lei exige (LGPD art. 16).
 - **Trocar e-mail/celular no Perfil:** ainda simulado.
 - RN-02 (5 códigos errados bloqueiam 15 min) e RN-248 (limite de envios): hoje valem os limites do próprio Supabase e o contador do app.
 

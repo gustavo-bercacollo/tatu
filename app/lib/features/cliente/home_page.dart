@@ -627,7 +627,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                       : 40,
                                 ),
                                 Text(
-                                  conta.logada ? 'Oi, ${conta.nome}' : 'Oi!',
+                                  // Fase 1: sem nome ainda (vem do CPF, RN-111), "Oi!".
+                                  conta.logada && conta.nome.isNotEmpty
+                                      ? 'Oi, ${conta.nome}'
+                                      : 'Oi!',
                                   style: TatuTexto.detalhe,
                                 ),
                                 const SizedBox(height: 10),

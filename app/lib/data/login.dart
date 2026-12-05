@@ -27,7 +27,25 @@ abstract class Login {
 
   /// Sai da conta neste aparelho.
   Future<void> sair();
+
+  /// Função do banco (`supabase/migrations`), com a sessão. Erro do
+  /// servidor vira [ErroLogin] com a mensagem em português.
+  Future<void> chamarFuncao(String nome, [Map<String, Object?> dados]);
 }
+
+/// Códigos de erro das funções do banco → texto da tela.
+const mensagensDoServidor = {
+  'cpf_em_uso': 'Este CPF já tem uma conta. Entre com o e-mail dela.',
+  'cpf_ja_definido': 'Sua conta já tem outro CPF.',
+  'cpf_invalido': 'Confira o CPF.',
+  // RN-110 (trigger exigir_maioridade).
+  'O Tatu é para maiores de 18 anos': 'O Tatu é para maiores de 18 anos.',
+  // RN-15.
+  'pedido_em_andamento':
+      'Você tem um pedido em andamento. Dá para excluir quando ele terminar.',
+  'tem_historico': 'Ainda não dá para excluir pelo app uma conta com pedidos.',
+  'sem_conta': 'Entre na sua conta de novo.',
+};
 
 /// Mensagem pronta para mostrar na tela.
 class ErroLogin implements Exception {
@@ -42,6 +60,7 @@ class PessoaServidor {
     this.email,
     this.celular,
     this.nome,
+    this.cpf,
   });
 
   factory PessoaServidor.deJson(Map<String, dynamic> j) => PessoaServidor(
@@ -49,12 +68,16 @@ class PessoaServidor {
     email: j['email'] as String?,
     celular: j['celular'] as String?,
     nome: j['nome'] as String?,
+    cpf: j['cpf'] as String?,
   );
 
   final String id;
   final String? email;
   final String? celular;
   final String? nome;
+
+  /// RN-01: CPF só existe depois do 1º "Chamar" ou dos dados (C09).
+  final String? cpf;
 }
 
 /// Onde a sessão fica guardada no aparelho (trocado nos testes).
@@ -142,7 +165,7 @@ class LoginEmailSupabase implements Login {
 
   @override
   Future<PessoaServidor?> minhaPessoa() async {
-    final r = await _rest('pessoas?select=id,email,celular,nome');
+    final r = await _rest('pessoas?select=id,email,celular,nome,cpf');
     if (r == null) return null;
     final lista = jsonDecode(r.body) as List;
     if (lista.isEmpty) return null;
@@ -168,18 +191,36 @@ class LoginEmailSupabase implements Login {
     }
   }
 
-  /// GET na API do banco com a sessão; renova uma vez se venceu.
-  Future<http.Response?> _rest(String caminho) async {
+  @override
+  Future<void> chamarFuncao(
+    String nome, [
+    Map<String, Object?> dados = const {},
+  ]) async {
+    final r = await _rest('rpc/$nome', corpo: dados);
+    if (r == null) throw ErroLogin(mensagensDoServidor['sem_conta']!);
+  }
+
+  /// API do banco com a sessão (GET; POST com [corpo]); renova uma vez se
+  /// venceu.
+  Future<http.Response?> _rest(String caminho, {Object? corpo}) async {
     for (var tentativa = 0; tentativa < 2; tentativa++) {
       final t = token;
       if (t == null) return null;
+      final cabecalho = {
+        'apikey': _chave,
+        'Authorization': 'Bearer $t',
+        'Content-Type': 'application/json',
+      };
+      final uri = Uri.parse('$_url/rest/v1/$caminho');
       final http.Response r;
       try {
-        r = await _cliente
-            .get(
-              Uri.parse('$_url/rest/v1/$caminho'),
-              headers: {'apikey': _chave, 'Authorization': 'Bearer $t'},
-            )
+        r = await (corpo == null
+                ? _cliente.get(uri, headers: cabecalho)
+                : _cliente.post(
+                    uri,
+                    headers: cabecalho,
+                    body: jsonEncode(corpo),
+                  ))
             .timeout(const Duration(seconds: 15));
       } catch (_) {
         throw const ErroLogin('Sem conexão. Tente de novo.');
@@ -188,7 +229,16 @@ class LoginEmailSupabase implements Login {
         continue;
       }
       if (r.statusCode >= 400) {
-        throw const ErroLogin('Não deu para carregar sua conta.');
+        if (corpo == null) {
+          throw const ErroLogin('Não deu para carregar sua conta.');
+        }
+        String? codigo;
+        try {
+          codigo = (jsonDecode(r.body) as Map)['message'] as String?;
+        } catch (_) {}
+        throw ErroLogin(
+          mensagensDoServidor[codigo] ?? 'Não deu para salvar. Tente de novo.',
+        );
       }
       return r;
     }

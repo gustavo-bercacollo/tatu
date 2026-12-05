@@ -152,12 +152,15 @@ class MensagemTatu {
 }
 
 /// RN-116: boas-vindas do cliente (primeira mensagem do app).
+/// Fase 1: sem nome ainda (vem do CPF, RN-111), só "Oi!".
+String _oi(String nome) => nome.isEmpty ? 'Oi!' : 'Oi, $nome!';
+
 MensagemTatu boasVindasCliente(String nome, {DateTime? em}) => MensagemTatu(
   id: 'boas-vindas',
   em: em ?? clock.now(),
-  resumo: 'Oi, $nome! Boas-vindas ao Tatu.',
+  resumo: '${_oi(nome)} Boas-vindas ao Tatu.',
   texto:
-      'Oi, $nome! Boas-vindas ao Tatu.\n'
+      '${_oi(nome)} Boas-vindas ao Tatu.\n'
       'Aqui você acha profissionais perto de você, rápido e sem '
       'complicação.',
   cartao: _dicas,

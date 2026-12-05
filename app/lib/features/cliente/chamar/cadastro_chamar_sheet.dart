@@ -13,6 +13,7 @@ import '../../../data/consulta_cpf.dart';
 import '../../../data/documentos_legais.dart';
 import '../../../data/enderecos.dart';
 import '../../../data/limites_uso.dart';
+import '../../../data/login.dart';
 import '../../../data/profissional.dart' show cpfValido;
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/campo_celular.dart';
@@ -26,17 +27,125 @@ import '../../entrada/menor_de_idade_page.dart';
 /// Passo 1 "Falta pouco" (celular e código); passo 2 "Quase lá" (CPF,
 /// nascimento e endereço). Não pede nome, e-mail nem senha. Devolve
 /// `true` quando a conta foi criada: a Home segue com o pedido.
+///
+/// Fase 1 (login de verdade): o passo 1 pede o e-mail, até o SMS existir
+/// (decidido com o Gustavo em 05/12/2026); o CPF vai para o servidor.
 Future<bool> cadastrarParaChamar(BuildContext context, String servico) async {
-  final celular = await mostrarFolha<String>(
+  final real = login.ativo;
+  final contato = await mostrarFolha<String>(
     context,
-    builder: (_) => _FaltaPouco(servico: servico),
+    builder: (_) => real
+        ? _FaltaPoucoEmail(servico: servico)
+        : _FaltaPouco(servico: servico),
   );
-  if (celular == null || !context.mounted) return false;
+  if (contato == null || !context.mounted) return false;
+  // Quem já tinha conta (com CPF) e só entrou segue direto com o pedido.
+  if (real && conta.cpf != null) return true;
   final ok = await mostrarFolha<bool>(
     context,
-    builder: (_) => _QuaseLa(servico: servico, celular: celular),
+    builder: (_) => _QuaseLa(servico: servico, celular: real ? null : contato),
   );
   return ok == true;
+}
+
+/// Fase 1: passo 1 com e-mail e código de verdade (RN-02).
+class _FaltaPoucoEmail extends StatefulWidget {
+  const _FaltaPoucoEmail({required this.servico});
+
+  final String servico;
+
+  @override
+  State<_FaltaPoucoEmail> createState() => _FaltaPoucoEmailState();
+}
+
+class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
+  final _email = TextEditingController();
+  String? _erro;
+  bool _enviando = false;
+
+  bool get _valido =>
+      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _enviar() async {
+    if (!_valido || _enviando) return;
+    final destino = _email.text.trim();
+    final nav = Navigator.of(context);
+    setState(() => _enviando = true);
+    try {
+      await login.enviarCodigo(destino);
+    } on ErroLogin catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+      return;
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+    final ok = await nav.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CodigoPage.email(
+          destino: destino,
+          botao: 'Confirmar',
+          entrarNoServidor: true,
+          onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
+        ),
+      ),
+    );
+    if (ok == true) nav.pop(destino);
+  }
+
+  @override
+  Widget build(BuildContext context) => _folha(context, [
+    const Text('Falta pouco', style: TatuTexto.tituloFolha),
+    const SizedBox(height: 4),
+    Text(
+      'Só o necessário para o ${widget.servico.toLowerCase()} falar com '
+      'você.',
+      style: TatuTexto.corpo,
+    ),
+    const SizedBox(height: TatuMedidas.entreSecoes),
+    TatuField(
+      label: 'Seu e-mail',
+      hintText: 'ana@email.com',
+      controller: _email,
+      keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email],
+      errorText: _erro,
+      onChanged: (_) => setState(() => _erro = null),
+      onSubmitted: (_) => _enviar(),
+    ),
+    const SizedBox(height: TatuMedidas.entreItens + 4),
+    FilledButton(
+      onPressed: _valido && !_enviando ? _enviar : null,
+      child: const Text('Enviar código por e-mail'),
+    ),
+    const SizedBox(height: TatuMedidas.entreItens),
+    const _SemSenha(),
+  ]);
+}
+
+/// "Sem senha. Você entra sempre pelo código."
+class _SemSenha extends StatelessWidget {
+  const _SemSenha();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(TablerIcons.lock, size: 14, color: TatuColors.textSecondary),
+      SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          'Sem senha. Você entra sempre pelo código.',
+          style: TatuTexto.nota,
+        ),
+      ),
+    ],
+  );
 }
 
 Widget _folha(BuildContext context, List<Widget> filhos) => Padding(
@@ -118,19 +227,7 @@ class _FaltaPoucoState extends State<_FaltaPouco> {
       child: const Text('Enviar código por SMS'),
     ),
     const SizedBox(height: TatuMedidas.entreItens),
-    const Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(TablerIcons.lock, size: 14, color: TatuColors.textSecondary),
-        SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            'Sem senha. Você entra sempre pelo código.',
-            style: TatuTexto.nota,
-          ),
-        ),
-      ],
-    ),
+    const _SemSenha(),
   ]);
 }
 
@@ -149,7 +246,9 @@ class _QuaseLa extends StatefulWidget {
   const _QuaseLa({required this.servico, required this.celular});
 
   final String servico;
-  final String celular;
+
+  /// Nulo = Fase 1 (conta de verdade, entrou pelo e-mail).
+  final String? celular;
 
   @override
   State<_QuaseLa> createState() => _QuaseLaState();
@@ -191,33 +290,45 @@ class _QuaseLaState extends State<_QuaseLa> {
       setState(() => _erro = 'Muitas tentativas. Tente em 15 minutos.');
       return;
     }
-    setState(() => _consultando = true);
-    // RN-111: no app de verdade, quem consulta o Serpro é o servidor.
-    final r = await consultaCpf.consultar(
-      _cpf.text,
-      lerData(_nascimento.text)!,
-    );
-    if (!mounted) return;
-    setState(() => _consultando = false);
-    if (r == null) {
-      limitesUso.erroCpf();
-      setState(() => _erro = 'Confira o CPF e a data de nascimento');
-      return;
+    final String primeiroNome;
+    if (widget.celular == null) {
+      final nascimento = lerData(_nascimento.text)!;
+      // RN-110: a data já diz a idade (o servidor confere de novo).
+      if (!RegrasIdade.maiorDeIdade(nascimento)) {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
+        );
+        return;
+      }
+      setState(() => _consultando = true);
+      // PROVISÓRIO: sem o Serpro (RN-111), o servidor guarda o CPF e a
+      // data digitados; o nome chega quando a consulta existir.
+      try {
+        await login.chamarFuncao('salvar_meus_dados', {
+          'p_cpf': soDigitos(_cpf.text),
+          'p_nascimento':
+              '${nascimento.year.toString().padLeft(4, '0')}-'
+              '${nascimento.month.toString().padLeft(2, '0')}-'
+              '${nascimento.day.toString().padLeft(2, '0')}',
+        });
+      } on ErroLogin catch (e) {
+        if (mounted) {
+          setState(() {
+            _consultando = false;
+            _erro = e.mensagem;
+          });
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _consultando = false);
+      conta.definirCpf(_cpf.text);
+      primeiroNome = conta.nome;
+    } else {
+      final nome = await _consultarCpf();
+      if (nome == null) return;
+      primeiroNome = nome;
     }
-    if (!r.maior) {
-      // RN-110.
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
-      );
-      return;
-    }
-    final partes = r.nome.split(' ');
-    conta.criarPeloChamar(
-      celular: widget.celular,
-      cpf: _cpf.text,
-      nome: partes.first,
-      sobrenome: partes.skip(1).join(' '),
-    );
     // RN-150: o toque no botão é o aceite.
     await documentosLegais.carregarTodos();
     final termos = documentosLegais.termos;
@@ -230,8 +341,41 @@ class _QuaseLaState extends State<_QuaseLa> {
         politica: politica,
       );
     }
-    canalTatu.cliente.comecar(boasVindasCliente(partes.first));
+    canalTatu.cliente.comecar(boasVindasCliente(primeiroNome));
     if (mounted) Navigator.of(context).pop(true);
+  }
+
+  /// Testes e capturas: consulta simulada; cria a conta só no aparelho.
+  /// Devolve o primeiro nome (nulo = parou aqui).
+  Future<String?> _consultarCpf() async {
+    setState(() => _consultando = true);
+    // RN-111: no app de verdade, quem consulta o Serpro é o servidor.
+    final r = await consultaCpf.consultar(
+      _cpf.text,
+      lerData(_nascimento.text)!,
+    );
+    if (!mounted) return null;
+    setState(() => _consultando = false);
+    if (r == null) {
+      limitesUso.erroCpf();
+      setState(() => _erro = 'Confira o CPF e a data de nascimento');
+      return null;
+    }
+    if (!r.maior) {
+      // RN-110.
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
+      );
+      return null;
+    }
+    final partes = r.nome.split(' ');
+    conta.criarPeloChamar(
+      celular: widget.celular!,
+      cpf: _cpf.text,
+      nome: partes.first,
+      sobrenome: partes.skip(1).join(' '),
+    );
+    return partes.first;
   }
 
   @override

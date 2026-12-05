@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/features/cliente/chamar/cadastro_chamar_sheet.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/features/entrada/celular_page.dart';
@@ -23,6 +25,12 @@ class _Servidor {
   String tokenValido = 'acesso-1';
   var renovacoes = 0;
 
+  /// CPF que a pessoa já tem no servidor.
+  String? cpf;
+
+  /// Erro que as funções do banco devolvem (ex.: 'cpf_em_uso').
+  String? erroFuncao;
+
   late final cliente = MockClient((r) async {
     pedidos.add(r);
     final caminho = r.url.path;
@@ -40,6 +48,12 @@ class _Servidor {
       return _sessao('acesso-2', 'renova-2');
     }
     if (caminho.endsWith('/logout')) return http.Response('', 204);
+    if (caminho.contains('/rpc/')) {
+      if (erroFuncao != null) {
+        return http.Response(jsonEncode({'message': erroFuncao}), 400);
+      }
+      return http.Response('', 204);
+    }
     if (caminho.endsWith('/pessoas')) {
       if (r.headers['Authorization'] != 'Bearer $tokenValido') {
         return http.Response('{}', 401);
@@ -51,6 +65,7 @@ class _Servidor {
             'email': 'ana@teste.invalid',
             'celular': null,
             'nome': nome,
+            'cpf': cpf,
           },
         ]),
         200,
@@ -69,6 +84,15 @@ void main() {
   late _Servidor servidor;
   late GuardaMemoria guarda;
   late LoginEmailSupabase real;
+
+  // A fonte do app (a dos testes é mais larga e estoura os campos).
+  setUpAll(() async {
+    final f = FontLoader('Inter');
+    for (final p in ['400', '500', '600', '700']) {
+      f.addFont(rootBundle.load('assets/fonts/Inter-$p.ttf'));
+    }
+    await f.load();
+  });
 
   setUp(() {
     servidor = _Servidor();
@@ -161,6 +185,31 @@ void main() {
     expect(conta.pessoaId, isNull);
   });
 
+  test('função do banco: erro vira mensagem em português', () async {
+    await real.confirmar('ana@teste.invalid', '123456');
+    await real.chamarFuncao('excluir_minha_conta');
+    expect(servidor.pedidos.last.url.path, endsWith('/rpc/excluir_minha_conta'));
+    servidor.erroFuncao = 'cpf_em_uso';
+    await expectLater(
+      real.chamarFuncao('salvar_meus_dados', {'p_cpf': '52998224725'}),
+      throwsA(
+        isA<ErroLogin>().having(
+          (e) => e.mensagem,
+          'mensagem',
+          'Este CPF já tem uma conta. Entre com o e-mail dela.',
+        ),
+      ),
+    );
+  });
+
+  test('sem sessão, a função do banco pede para entrar', () async {
+    await expectLater(
+      real.chamarFuncao('excluir_minha_conta'),
+      throwsA(isA<ErroLogin>()),
+    );
+    expect(servidor.pedidos, isEmpty);
+  });
+
   group('telas com o login de verdade', () {
     late Login antes;
 
@@ -176,8 +225,8 @@ void main() {
     });
 
     Future<void> abrir(WidgetTester t, Widget tela) async {
-      t.view.physicalSize = const Size(1179, 2556);
-      t.view.devicePixelRatio = 3;
+      t.view.physicalSize = const Size(430, 932);
+      t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       await t.pumpWidget(MaterialApp(theme: tatuTheme(), home: tela));
     }
@@ -212,6 +261,78 @@ void main() {
       expect(conta.email, 'ana@teste.invalid');
       // Sem nome ainda: segue para os dados (CPF, RN-111).
       expect(find.byType(DadosClientePage), findsOneWidget);
+    });
+
+    Future<bool?> chamar(WidgetTester t) async {
+      bool? criou;
+      await abrir(
+        t,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () async =>
+                  criou = await cadastrarParaChamar(c, 'Encanador'),
+              child: const Text('Chamar'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Chamar'));
+      await t.pumpAndSettle();
+      // RN-274, Fase 1: e-mail no lugar do celular.
+      expect(find.text('Seu e-mail'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'ana@teste.invalid');
+      await t.pump();
+      await t.tap(find.text('Enviar código por e-mail'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '123456');
+      await t.pump();
+      await t.tap(find.text('Confirmar'));
+      await t.pumpAndSettle();
+      return criou;
+    }
+
+    testWidgets('1º Chamar: e-mail, código e CPF no servidor', (t) async {
+      await chamar(t);
+      expect(conta.pessoaId, 'p1');
+      expect(find.text('Quase lá'), findsOneWidget);
+      final campos = find.byType(TextField);
+      await t.enterText(campos.at(0), '52998224725');
+      await t.enterText(campos.at(1), '14031992');
+      await t.pump();
+      await t.tap(find.text('Chamar encanador'));
+      await t.pumpAndSettle();
+      final funcao = servidor.pedidos.last;
+      expect(funcao.url.path, endsWith('/rpc/salvar_meus_dados'));
+      expect(jsonDecode(funcao.body), {
+        'p_cpf': '52998224725',
+        'p_nascimento': '1992-03-14',
+      });
+      expect(conta.cpf, '52998224725');
+      expect(find.text('Quase lá'), findsNothing);
+    });
+
+    testWidgets('1º Chamar: CPF de outra conta mostra o aviso', (t) async {
+      servidor.erroFuncao = 'cpf_em_uso';
+      await chamar(t);
+      final campos = find.byType(TextField);
+      await t.enterText(campos.at(0), '52998224725');
+      await t.enterText(campos.at(1), '14031992');
+      await t.pump();
+      await t.tap(find.text('Chamar encanador'));
+      await t.pumpAndSettle();
+      expect(
+        find.text('Este CPF já tem uma conta. Entre com o e-mail dela.'),
+        findsOneWidget,
+      );
+      expect(find.text('Quase lá'), findsOneWidget);
+    });
+
+    testWidgets('1º Chamar: quem já tem CPF só entra', (t) async {
+      servidor.cpf = '52998224725';
+      final criou = await chamar(t);
+      expect(criou, isTrue);
+      expect(find.text('Quase lá'), findsNothing);
     });
 
     testWidgets('celular: sem SMS ainda, pede o e-mail', (t) async {

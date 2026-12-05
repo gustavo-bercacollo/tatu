@@ -21,7 +21,8 @@ class CodigoPage extends StatefulWidget {
     this.entrar = false,
     this.botao = 'Continuar',
     this.onConfirmado,
-  }) : porEmail = false;
+  }) : porEmail = false,
+       entrarNoServidor = false;
 
   /// Código por e-mail. [destino] é o e-mail informado.
   const CodigoPage.email({
@@ -30,6 +31,7 @@ class CodigoPage extends StatefulWidget {
     this.entrar = false,
     this.botao = 'Continuar',
     this.onConfirmado,
+    this.entrarNoServidor = false,
   }) : porEmail = true;
 
   final String destino;
@@ -44,6 +46,11 @@ class CodigoPage extends StatefulWidget {
   /// Fora do cadastro (trocar celular/e-mail): o que fazer com o código
   /// confirmado, em vez de seguir para o Nome ou a Home.
   final void Function(BuildContext context)? onConfirmado;
+
+  /// Com [onConfirmado]: confere o código no servidor e entra na conta
+  /// antes (1º "Chamar", RN-274). Sem ele, [onConfirmado] é simulado
+  /// (trocar e-mail no Perfil).
+  final bool entrarNoServidor;
 
   @override
   State<CodigoPage> createState() => _CodigoPageState();
@@ -62,7 +69,9 @@ class _CodigoPageState extends State<CodigoPage> {
   /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. Trocar
   /// e-mail no Perfil ([onConfirmado]) e o SMS ainda são simulados.
   bool get _real =>
-      login.ativo && widget.porEmail && widget.onConfirmado == null;
+      login.ativo &&
+      widget.porEmail &&
+      (widget.onConfirmado == null || widget.entrarNoServidor);
 
   void _avisar(String texto) {
     if (!mounted) return;
@@ -146,8 +155,11 @@ class _CodigoPageState extends State<CodigoPage> {
         if (mounted) setState(() => _conferindo = false);
       }
       if (!mounted) return;
+      if (widget.onConfirmado != null) return widget.onConfirmado!(context);
       // Conta que já tem nome (CPF, RN-111) não refaz o cadastro.
-      if (widget.entrar || conta.nome.isNotEmpty) return _irParaHome();
+      if (widget.entrar || conta.nome.isNotEmpty || conta.cpf != null) {
+        return _irParaHome();
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const DadosClientePage()),
       );
