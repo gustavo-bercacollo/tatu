@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/features/profissional/chamado/novo_chamado_page.dart';
 import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
 import 'package:tatu/features/profissional/home/home_profissional_page.dart';
+import 'package:tatu/features/profissional/home/receber_chamados.dart';
 import 'package:tatu/features/profissional/servico/andamento_page.dart';
 
 /// Serviço à distância (RN-92 a RN-98).
@@ -62,7 +64,10 @@ void main() {
     const ia = SugestaoServicoMock();
     const d = 'preciso de um logo para a minha loja de bolos';
     expect(ia.sugerir(d, distancia: true), 'Designer');
-    expect(servicosDistanciaHome.contains(ia.sugerir(d, distancia: true)), true);
+    expect(
+      servicosDistanciaHome.contains(ia.sugerir(d, distancia: true)),
+      true,
+    );
     expect(ia.sugerir('o cano da pia está vazando'), 'Encanador');
   });
 
@@ -155,7 +160,10 @@ void main() {
     // RN-95: direto para Em andamento; RN-103: o sinal é cobrado agora.
     expect(pedidos.andamento?.situacao, 'Em andamento');
     expect(pedidos.andamento?.sinal, 75);
-    expect(find.text(r'Valor confirmado · sinal de R$ 75 pago'), findsOneWidget);
+    expect(
+      find.text(r'Valor confirmado · sinal de R$ 75 pago'),
+      findsOneWidget,
+    );
     // RN-99/RN-100: chegam a prévia protegida e a 1ª entrega.
     await t.pump(const Duration(seconds: 4));
     await t.pump();
@@ -196,10 +204,7 @@ void main() {
   });
 
   testWidgets('RN-93: novo chamado à distância', (t) async {
-    await _abrir(
-      t,
-      const NovoChamadoPage(chamado: chamadoDistanciaExemplo),
-    );
+    await _abrir(t, const NovoChamadoPage(chamado: chamadoDistanciaExemplo));
     expect(find.text('À distância'), findsOneWidget);
     expect(find.text('Sem visita'), findsOneWidget);
     expect(find.textContaining('km'), findsNothing);
@@ -244,7 +249,10 @@ void main() {
     ]);
     await _abrir(t, const ComoAtendePage(indice: 1, edicao: true));
     expect(find.text('Como você atende?'), findsOneWidget);
-    expect(find.text('Profissão: Advogado.\nVocê pode mudar depois no Perfil.'), findsOneWidget);
+    expect(
+      find.text('Profissão: Advogado.\nVocê pode mudar depois no Perfil.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Os dois'));
     await t.pump();
     await t.tap(find.text('Salvar'));
@@ -257,30 +265,82 @@ void main() {
     expect(modoSugerido('Encanador'), ModoAtendimento.local);
   });
 
-  testWidgets('RN-11/RN-93: Home online escolhe de quais profissões', (
+  test('RN-11: resumo das profissões na linha do Início', () {
+    expect(
+      resumoProfissoes(['Encanador', 'Designer gráfico']),
+      'Encanador e Designer gráfico',
+    );
+    expect(
+      resumoProfissoes(['Encanador', 'Eletricista', 'Pintor']),
+      'Encanador, Eletricista e mais 1',
+    );
+    expect(resumoProfissoes(['A', 'B', 'C', 'D']), 'A, B e mais 2');
+  });
+
+  testWidgets('RN-11: offline, linha das profissões e "Ficar online" direto', (
+    t,
+  ) async {
+    await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
+    await t.pump();
+    expect(find.text('RECEBER CHAMADOS DE'), findsNothing);
+    expect(find.text('Fique online para receber chamados.'), findsOneWidget);
+    expect(find.text('Encanador e Designer'), findsOneWidget);
+    await t.tap(find.text('Ficar online'));
+    await t.pump();
+    // Sem folha: entra direto com a última escolha.
+    expect(find.text('Receber chamados de'), findsNothing);
+    expect(profissional.online, isTrue);
+    expect(find.text('Encanador e Designer'), findsOneWidget);
+    profissional.ficarOnline(false);
+    await t.pump();
+  });
+
+  testWidgets('RN-11/RN-93: folha "Receber chamados de" vale na hora', (
     t,
   ) async {
     profissional.ficarOnline(true);
-    await _abrir(
-      t,
-      const HomeProfissionalPage(chamadoEm: Duration(hours: 1)),
-    );
+    await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
     await t.pump();
-    expect(find.text('RECEBER CHAMADOS DE'), findsOneWidget);
-    expect(find.text('Buscando chamados de encanador e designer…'), findsOneWidget);
     expect(
-      find.text('Designer: à distância, chamados de qualquer cidade.'),
+      find.text('Buscando chamados… Mantenha o app aberto.'),
       findsOneWidget,
     );
-    await t.tap(find.text('Encanador'));
+    await t.tap(find.text('Encanador e Designer'));
+    await t.pumpAndSettle();
+    expect(find.text('Receber chamados de'), findsOneWidget);
+    expect(find.text('No local · perto de você'), findsOneWidget);
+    expect(find.text('À distância · qualquer cidade'), findsOneWidget);
+    await t.tap(find.byType(CupertinoSwitch).first);
     await t.pump();
     expect(profissional.recebeNoLocal, isFalse);
     expect(profissional.recebeDistancia, isTrue);
-    // Pelo menos uma continua ligada.
-    await t.tap(find.text('Designer'));
+    expect(
+      profissional.recebeChamadoDe('Encanador', distancia: false),
+      isFalse,
+    );
+    // A última ligada não desliga.
+    await t.tap(find.byType(CupertinoSwitch).last);
     await t.pump();
     expect(profissional.chamadosDe, ['Designer']);
+    await t.tap(find.text('Pronto'));
+    await t.pumpAndSettle();
+    expect(find.text('Receber chamados de'), findsNothing);
+    expect(find.text('Designer'), findsOneWidget);
+    profissional.alternarChamadosDe('Encanador');
     profissional.ficarOnline(false);
     await t.pump();
+  });
+
+  testWidgets('RN-11: com uma profissão só, a linha não aparece', (t) async {
+    final antes = List.of(profissional.profissoes);
+    profissional.profissoes = [antes.first];
+    addTearDown(() => profissional.profissoes = antes);
+    await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
+    await t.pump();
+    expect(find.byType(LinhaProfissoes), findsNothing);
+    expect(
+      find.text('Fique online para receber chamados perto de você.'),
+      findsOneWidget,
+    );
   });
 }

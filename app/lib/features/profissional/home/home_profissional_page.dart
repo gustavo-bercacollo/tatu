@@ -25,8 +25,8 @@ import '../../cliente/ajuda/abrir_ajuda.dart';
 import '../../../shared/widgets/avatar_usuario.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
-import '../../../shared/widgets/tatu_chip.dart';
 import '../abas.dart';
+import 'receber_chamados.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
 import '../chamado/novo_chamado_page.dart';
@@ -404,44 +404,20 @@ class _Painel extends StatelessWidget {
                 style: TatuTexto.tituloFolha,
               ),
               const SizedBox(height: 4),
+              // RN-11: com mais de uma profissão, a linha de baixo diz de
+              // quais recebe; o texto não repete as profissões.
               Text(
-                !p.online
-                    ? 'Fique online para receber chamados perto de você.'
+                p.online
+                    ? 'Buscando chamados… Mantenha o app aberto.'
                     : p.profissoes.length > 1
-                    ? 'Buscando chamados de ${_lista(p.chamadosDe)}…'
-                    : 'Buscando chamados… Mantenha o app aberto.',
+                    ? 'Fique online para receber chamados.'
+                    : 'Fique online para receber chamados perto de você.',
                 style: TatuTexto.detalhe,
               ),
-              // RN-11: com mais de uma profissão, escolhe em quais recebe.
-              if (p.online && p.profissoes.length > 1) ...[
+              // P20b/P21c · RN-11: offline e online; toque abre P21d.
+              if (p.profissoes.length > 1) ...[
                 const SizedBox(height: TatuMedidas.entreItens + 4),
-                const Text('RECEBER CHAMADOS DE', style: TatuTexto.secao),
-                const SizedBox(height: TatuMedidas.tituloSecao + 2),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final pr in p.profissoes)
-                      TatuChip(
-                        label: pr.nome,
-                        icone: TablerIcons.check,
-                        selecionado: p.chamadosDe.contains(pr.nome),
-                        onTap: () => p.alternarChamadosDe(pr.nome),
-                      ),
-                  ],
-                ),
-                // RN-93/RN-97: avisa onde é à distância.
-                for (final pr in p.profissoes)
-                  if (pr.modo.remoto && p.chamadosDe.contains(pr.nome)) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      pr.modo == ModoAtendimento.ambos
-                          ? '${pr.nome}: no local e à distância.'
-                          : '${pr.nome}: à distância, chamados de qualquer '
-                                'cidade.',
-                      style: TatuTexto.nota,
-                    ),
-                  ],
+                const LinhaProfissoes(),
               ],
               if (!p.temPix) ...[
                 const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -654,11 +630,4 @@ Future<bool> podeTrocarParaCliente(BuildContext context) async {
   );
   if (trocar) profissional.ficarOnline(false);
   return trocar;
-}
-
-/// "encanador e designer", "a, b e c".
-String _lista(List<String> nomes) {
-  final n = [for (final s in nomes) s.toLowerCase()];
-  if (n.length <= 1) return n.join();
-  return '${n.sublist(0, n.length - 1).join(', ')} e ${n.last}';
 }

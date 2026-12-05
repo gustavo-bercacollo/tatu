@@ -15,9 +15,13 @@ class GrupoCartao extends StatelessWidget {
     this.titulo,
     this.nota,
     this.inicioDivisor = 16,
+    this.fundo = TatuColors.bg,
   });
 
   final List<Widget> linhas;
+
+  /// Cor do cartão: branco; cinza dentro de folhas brancas (P21d).
+  final Color fundo;
   final String? titulo;
   final String? nota;
 
@@ -40,7 +44,7 @@ class GrupoCartao extends StatelessWidget {
             child: Text(titulo!.toUpperCase(), style: TatuTexto.secao),
           ),
         Material(
-          color: TatuColors.bg,
+          color: fundo,
           borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -77,11 +81,16 @@ class LinhaInterruptor extends StatelessWidget {
     this.detalhe,
     this.habilitado = true,
     this.destaque = false,
+    this.icone,
   });
 
   final String texto;
   final String? detalhe;
   final bool valor;
+
+  /// Ícone à esquerda (ex.: profissão em P21d); com ele, o título fica em
+  /// negrito.
+  final Widget? icone;
   final ValueChanged<bool> onMudar;
   final bool habilitado;
 
@@ -102,6 +111,7 @@ class LinhaInterruptor extends StatelessWidget {
               ? CrossAxisAlignment.start
               : CrossAxisAlignment.center,
           children: [
+            if (icone != null) ...[icone!, const SizedBox(width: 12)],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +124,9 @@ class LinhaInterruptor extends StatelessWidget {
                       maxLines: destaque ? 1 : null,
                       style: TextStyle(
                         fontSize: 17,
-                        fontWeight: destaque ? FontWeight.w600 : null,
+                        fontWeight: destaque || icone != null
+                            ? FontWeight.w600
+                            : null,
                         // No destaque, só o interruptor fica apagado.
                         color: habilitado || destaque
                             ? TatuColors.textPrimary

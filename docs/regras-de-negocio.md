@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 03/12/2026 (v59)
+Atualizado em 04/12/2026 (v60)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -31,7 +31,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-08 | O profissional recebe só por Pix, numa chave do mesmo CPF dele. |
 | RN-09 | Nome, CPF e nascimento do profissional vêm do documento e ficam travados. Mudar o nome exige enviar novo documento. |
 | RN-10 | O app do profissional sempre abre offline. Ficar online é uma escolha dele a cada uso. |
-| RN-11 | Com mais de uma profissão, ele escolhe em quais fica online. O app lembra a última escolha. |
+| RN-11 | Com mais de uma profissão, uma linha no painel do Início mostra em quais ele recebe chamados (ícones e nomes, ex.: "Encanador e Designer gráfico ›"; com 3 ou mais: "Encanador, Eletricista e mais 1 ›"), offline e online. Sem chips no painel. "Ficar online" entra direto com a última escolha, sem popup. Tocar na linha abre a folha "Receber chamados de", com uma chave por profissão e onde atende (no local ou à distância). A mudança vale na hora, também online. Pelo menos uma fica ligada (a última chave não desliga). O app lembra a escolha. Com uma profissão só, a linha não aparece. |
 | RN-12 | "Sobre você": até 300 caracteres. Não aceita telefone, e-mail nem rede social. |
 | RN-13 | Fotos de trabalhos: até 12, revisadas antes de aparecer. Recusadas se mostram rosto de pessoa ou endereço. |
 | RN-14 | Encerrar o perfil profissional mantém a conta de cliente. Para voltar, ele refaz a verificação. |

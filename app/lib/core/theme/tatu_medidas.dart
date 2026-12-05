@@ -56,6 +56,7 @@ class TatuMedidas {
   static const iconeProfissaoSelecao = 52.0; // quadrado cinza na seleção (RN-227)
   static const iconeProfissaoCard = 40.0; // círculo cinza em cards e listas (RN-227)
   static const iconeProfissaoTexto = 16.0; // junto de texto (RN-227)
+  static const iconeProfissaoLinha = 30.0; // círculos sobrepostos na linha do Início (RN-11)
   static const alturaOpcaoLista = 46.0; // motivos de denúncia (RN-133)
   static const alturaSegmento = 36.0;
   static const alturaSegmentoPequeno = 28.0; // "No local | À distância"
