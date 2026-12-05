@@ -1,3 +1,4 @@
+import '../../../data/anexos.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/duas_telas/ponte.dart';
 
@@ -44,6 +45,7 @@ class EncontradoPage extends StatefulWidget {
     this.animar = true,
     this.distancia = false,
     this.descricao = '',
+    this.anexos = const [],
     this.trocas = 0,
   });
 
@@ -52,6 +54,9 @@ class EncontradoPage extends StatefulWidget {
 
   /// O que a pessoa escreveu (vazio = o nome do serviço).
   final String descricao;
+
+  /// RN-139/RN-310: fotos e arquivos do pedido.
+  final List<AnexoPedido> anexos;
 
   /// RN-93/RN-94: profissional online, sem distância nem chegada.
   final bool distancia;
@@ -136,6 +141,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
           servico: widget.servico,
           endereco: widget.endereco,
           descricao: widget.descricao,
+          anexos: widget.anexos,
           distancia: widget.distancia,
           indice: widget.indice,
           inicio: _inicio,
@@ -188,6 +194,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
           simularAceite: false,
           distancia: widget.distancia,
           descricao: widget.descricao,
+          anexos: widget.anexos,
         ),
       ),
     );
@@ -229,6 +236,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
                 inicio: _inicio,
                 distancia: widget.distancia,
                 descricao: widget.descricao,
+                anexos: widget.anexos,
                 trocas: widget.trocas + (troca ? 1 : 0),
               )
             : ProcurandoPage(
@@ -237,6 +245,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
                 simularAceite: false,
                 distancia: widget.distancia,
                 descricao: widget.descricao,
+                anexos: widget.anexos,
               ),
       ),
     );
@@ -279,6 +288,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
         etapasFeitas: 1,
         chegaEm: p.chegaEm,
         descricao: widget.descricao.isEmpty ? widget.servico : widget.descricao,
+        anexos: widget.anexos,
         distancia: widget.distancia,
       ),
     );

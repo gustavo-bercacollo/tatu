@@ -22,6 +22,7 @@ import '../../../shared/widgets/mapa_falso.dart';
 import '../cadastro/especialidades_page.dart' show EtiquetaCinza;
 import 'chat_profissional_page.dart';
 import 'toque_chamado.dart';
+import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/miniatura_anexo.dart';
 
 /// P22 · Novo chamado: painel sobre o mapa, com a contagem para aceitar.
@@ -60,7 +61,12 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
       if (!mounted) return;
       if (_restante <= 1) {
         _timer?.cancel();
-        Navigator.of(context).maybePop(); // passou para outro profissional
+        // Passou para outro profissional; fecha também a foto em tela
+        // cheia, se estiver aberta (RN-310).
+        final nav = Navigator.of(context);
+        final rota = ModalRoute.of(context);
+        nav.popUntil((r) => r == rota);
+        nav.maybePop();
       } else {
         setState(() => _restante--);
       }
@@ -121,8 +127,6 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
   @override
   Widget build(BuildContext context) {
     final c = widget.chamado;
-    final nota = c.notaCliente.toStringAsFixed(1).replaceAll('.', ',');
-    final km = c.distanciaKm.toStringAsFixed(1).replaceAll('.', ',');
     return Scaffold(
       body: Stack(
         children: [
@@ -131,8 +135,9 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
           Align(
             alignment: Alignment.bottomCenter,
             child: Container(
-              constraints: const BoxConstraints(
+              constraints: BoxConstraints(
                 maxWidth: TatuMedidas.larguraMax,
+                maxHeight: MediaQuery.sizeOf(context).height * 0.92,
               ),
               decoration: const BoxDecoration(
                 color: TatuColors.bg,
@@ -163,114 +168,12 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
                           _Contagem(restante: _restante, total: c.segundos),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          // RN-227: 40 px em cards.
-                          IconeProfissaoCirculo(c.profissao),
-                          const SizedBox(width: TatuMedidas.entreItens),
-                          Expanded(
-                            child: Text(
-                              c.profissao,
-                              style: TatuTexto.tituloFolha,
-                            ),
-                          ),
-                        ],
-                      ),
-                      // RN-178: o cliente pediu este profissional de novo.
-                      if (c.pediuDeNovoEm case final dia?) ...[
-                        const SizedBox(height: TatuMedidas.entreItens),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: EtiquetaCinza(
-                            icone: TablerIcons.refresh,
-                            texto:
-                                'Pediu você de novo · atendeu '
-                                '${c.feminino ? 'a' : 'o'} ${c.primeiroNome} '
-                                'em $dia',
-                            verde: true,
-                          ),
+                      // Descrição longa ou muitas fotos: o meio rola e os
+                      // botões ficam sempre à vista.
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: _Pedido(chamado: c),
                         ),
-                      ],
-                      const SizedBox(height: TatuMedidas.entreItens),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                c.descricao,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      // RN-139: o profissional vê os anexos da descrição.
-                      if (c.anexos.isNotEmpty) ...[
-                        const SizedBox(height: TatuMedidas.entreItens),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final a in c.anexos)
-                                MiniaturaAnexo(anexo: a),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (c.distancia) ...[
-                        // RN-93/RN-95: chamado à distância, sem visita.
-                        const SizedBox(height: TatuMedidas.entreItens),
-                        const Align(
-                          alignment: Alignment.centerLeft,
-                          child: EtiquetaCinza(
-                            icone: TablerIcons.world,
-                            texto: 'À distância',
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: TatuMedidas.entreItens + 4),
-                      const Divider(height: 1),
-                      IntrinsicHeight(
-                        child: Row(
-                          children: [
-                            if (c.distancia)
-                              const _Dado('Sem visita', 'tudo pelo chat')
-                            else ...[
-                              _Dado('${c.minutos} min', '$km km'),
-                              const VerticalDivider(
-                                width: 1,
-                                indent: 12,
-                                endIndent: 12,
-                              ),
-                              _Dado(c.bairro, 'região'),
-                            ],
-                            const VerticalDivider(
-                              width: 1,
-                              indent: 12,
-                              endIndent: 12,
-                            ),
-                            _Dado(nota, 'cliente ${c.primeiroNome}'),
-                          ],
-                        ),
-                      ),
-                      const Divider(height: 1),
-                      const SizedBox(height: TatuMedidas.entreItens),
-                      Text(
-                        '${c.distancia ? 'Estimativa' : 'Estimativa na região'}: '
-                        'R\$ ${c.estimativaMin} a '
-                        'R\$ ${c.estimativaMax}',
-                        textAlign: TextAlign.center,
-                        style: TatuTexto.nota,
                       ),
                       // RN-177/RN-178: só dele por 2 min; depois, para
                       // os outros por perto, como um pedido normal.
@@ -309,6 +212,165 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
       ),
     );
   }
+}
+
+/// P22 · RN-310: o que o profissional vê antes de aceitar. Nunca o
+/// endereço exato (RN-28), o sobrenome nem o telefone do cliente.
+class _Pedido extends StatelessWidget {
+  const _Pedido({required this.chamado});
+
+  final ChamadoNovo chamado;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = chamado;
+    final km = c.distanciaKm.toStringAsFixed(1).replaceAll('.', ',');
+    final estimativa =
+        'Estimativa R\$ ${c.estimativaMin} a R\$ ${c.estimativaMax}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            // RN-227: 40 px em cards.
+            IconeProfissaoCirculo(c.profissao),
+            const SizedBox(width: TatuMedidas.entreItens),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.profissao.toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
+                      color: TatuColors.onlineTexto,
+                    ),
+                  ),
+                  Text(c.titulo, style: TatuTexto.tituloFolha),
+                ],
+              ),
+            ),
+          ],
+        ),
+        // RN-178: o cliente pediu este profissional de novo.
+        if (c.pediuDeNovoEm case final dia?) ...[
+          const SizedBox(height: TatuMedidas.entreItens),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: EtiquetaCinza(
+              icone: TablerIcons.refresh,
+              texto:
+                  'Pediu você de novo · atendeu '
+                  '${c.feminino ? 'a' : 'o'} ${c.primeiroNome} em $dia',
+              verde: true,
+            ),
+          ),
+        ],
+        // A descrição inteira, como a pessoa escreveu (ou o texto do áudio).
+        if (c.descricao.isNotEmpty) ...[
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+          Text(c.descricao, style: const TextStyle(fontSize: 16, height: 1.35)),
+        ],
+        // RN-139: fotos e arquivos; um toque abre em tela cheia.
+        if (c.anexos.isNotEmpty) ...[
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+          MiniaturasPedido(anexos: c.anexos),
+        ],
+        if (c.distancia) ...[
+          // RN-93/RN-95: chamado à distância, sem visita.
+          const SizedBox(height: TatuMedidas.entreItens),
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: EtiquetaCinza(
+              icone: TablerIcons.world,
+              texto: 'À distância',
+            ),
+          ),
+        ],
+        const SizedBox(height: TatuMedidas.entreItens + 6),
+        const Divider(height: 1),
+        IntrinsicHeight(
+          child: Row(
+            children: [
+              if (c.distancia)
+                const _Dado('Sem visita', 'tudo pelo chat')
+              else ...[
+                _Dado('${c.minutos} min', '$km km'),
+                const _Separador(),
+                _Dado(c.bairro, 'bairro'),
+              ],
+              const _Separador(),
+              c.urgente
+                  ? const _Dado('Urgente', 'hoje')
+                  : const _Dado('Sem pressa', 'combinar'),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        const SizedBox(height: TatuMedidas.entreItens + 4),
+        _Cliente(chamado: c),
+        const SizedBox(height: TatuMedidas.entreSecoes),
+        Text(
+          c.distancia ? estimativa : 'Endereço depois do valor · $estimativa',
+          textAlign: TextAlign.center,
+          style: TatuTexto.nota,
+        ),
+      ],
+    );
+  }
+}
+
+/// RN-310: inicial, primeiro nome, nota e pedidos no Tatu.
+class _Cliente extends StatelessWidget {
+  const _Cliente({required this.chamado});
+
+  final ChamadoNovo chamado;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = chamado;
+    final nota = c.notaCliente.toStringAsFixed(1).replaceAll('.', ',');
+    final pedidos = switch (c.pedidosCliente) {
+      0 => 'Primeiro pedido no Tatu',
+      1 => '1 pedido no Tatu',
+      final n => '$n pedidos no Tatu',
+    };
+    return Row(
+      children: [
+        AvatarIniciais(nome: c.primeiroNome),
+        const SizedBox(width: TatuMedidas.entreItens),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                c.primeiroNome,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                c.notaCliente > 0 ? '$nota ★ · $pedidos' : pedidos,
+                style: TatuTexto.nota,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Separador extends StatelessWidget {
+  const _Separador();
+
+  @override
+  Widget build(BuildContext context) =>
+      const VerticalDivider(width: 1, indent: 12, endIndent: 12);
 }
 
 /// Anel com os segundos que faltam para aceitar.

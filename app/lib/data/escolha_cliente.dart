@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import 'anexos.dart';
 import 'duas_telas/lado_cliente.dart';
 import 'limites.dart';
 import 'prazos.dart';
@@ -18,7 +19,11 @@ class PedidoEscolha {
     required this.trocas,
     required this.nome,
     required this.feminino,
+    this.anexos = const [],
   });
+
+  /// RN-139: fotos e arquivos do pedido.
+  final List<AnexoPedido> anexos;
 
   final String servico;
   final String endereco;

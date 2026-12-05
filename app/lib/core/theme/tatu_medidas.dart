@@ -67,6 +67,7 @@ class TatuMedidas {
   static const alturaFaixaEspera = 44.0;
   static const alturaFaixaEscolha = 56.0; // faixa "Encontramos a Luiza" (RN-307)
   static const avatarFaixa = 32.0; // foto/ícone na faixa do Início (RN-307)
+  static const miniaturaChamado = 74.0; // fotos no Novo chamado (RN-310)
   static const relogioFaixa = 24.0; // anel do relógio na faixa (RN-307) // faixa "Aguardando a Ana" (RN-303)
   static const iconeProfissaoLinha =
       30.0; // círculos sobrepostos na linha do Início (RN-11)

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 import 'package:tatu/features/entrada/ligacao_page.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/features/profissional/chamado/novo_chamado_page.dart';
+import 'package:tatu/shared/widgets/miniatura_anexo.dart';
 
 /// Ditado (RN-137, RN-138), anexos na descrição (RN-139) e ligação
 /// (RN-140).
@@ -180,8 +183,78 @@ void main() {
           ),
         ),
       );
-      expect(find.bySemanticsLabel('Foto anexada'), findsOneWidget);
-      expect(find.bySemanticsLabel('Arquivo PDF'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ver foto 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ver arquivo PDF'), findsOneWidget);
+      // RN-310: um toque abre em tela cheia.
+      await t.tap(find.bySemanticsLabel('Ver arquivo PDF'));
+      await t.pumpAndSettle();
+      expect(find.byType(VerAnexosPage), findsOneWidget);
+      expect(find.text('2 de 2'), findsOneWidget);
+      expect(find.text('orcamento.pdf'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Fechar'));
+      await t.pumpAndSettle();
+      expect(find.byType(VerAnexosPage), findsNothing);
+    });
+
+    testWidgets('RN-310: mais de 3 anexos: 2 miniaturas e "+N"', (t) async {
+      await _abrir(
+        t,
+        const NovoChamadoPage(
+          chamado: ChamadoNovo(
+            anexos: [
+              AnexoPedido('1.jpg'),
+              AnexoPedido('2.jpg'),
+              AnexoPedido('3.jpg'),
+              AnexoPedido('4.jpg'),
+              AnexoPedido('5.jpg'),
+            ],
+          ),
+        ),
+      );
+      expect(find.text('+3'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ver foto 3'), findsNothing);
+      await t.tap(find.text('+3'));
+      await t.pumpAndSettle();
+      expect(find.text('3 de 5'), findsOneWidget);
+      // O tempo acaba com a foto aberta: a foto fecha junto (aqui o
+      // chamado é a 1ª tela, então ele fica).
+      await t.pump(const Duration(seconds: 31));
+      await t.pumpAndSettle();
+      expect(find.byType(VerAnexosPage), findsNothing);
+    });
+
+    test('RN-310: descrição e fotos chegam inteiras no pedido', () {
+      final fotos = [
+        AnexoPedido('a.jpg', imagem: Uint8List.fromList([1, 2, 3])),
+        AnexoPedido('b.jpg', imagem: Uint8List.fromList([4, 5])),
+      ];
+      // O recado passa por JSON (como entre as duas janelas).
+      final recado = jsonDecode(
+        jsonEncode({
+          'tipo': 'chamado',
+          'servico': 'Encanador',
+          'descricao': 'O cano da pia está vazando. Já fechei o registro.',
+          'cliente': 'Ana Martins',
+          'endereco': 'Rua das Flores, 120',
+          'bairro': 'Pinheiros',
+          'anexos': [for (final a in fotos) a.paraRecado()],
+          'nota': 4.8,
+          'pedidos': 12,
+          'urgente': true,
+        }),
+      ) as Map<String, dynamic>;
+      final c = ChamadoNovo.deRecado(recado);
+      expect(c.titulo, 'O cano da pia está vazando');
+      expect(c.descricao, 'O cano da pia está vazando. Já fechei o registro.');
+      expect(c.anexos.map((a) => a.nome), ['a.jpg', 'b.jpg']);
+      expect(c.anexos.first.imagem, [1, 2, 3]);
+      expect(c.bairro, 'Pinheiros');
+      expect(c.pedidosCliente, 12);
+      expect(c.primeiroNome, 'Ana');
+      // Sem descrição: o título é a profissão e a descrição fica vazia.
+      final vazio = ChamadoNovo.deRecado({...recado, 'descricao': ''});
+      expect(vazio.titulo, 'Encanador');
+      expect(vazio.descricao, '');
     });
   });
 
@@ -247,7 +320,10 @@ void main() {
       await _falar(t);
       await t.tap(find.bySemanticsLabel('Usar o texto'));
       await t.pumpAndSettle();
-      expect(find.text('Minha pia da cozinha tá vazando embaixo.'), findsOneWidget);
+      expect(
+        find.text('Minha pia da cozinha tá vazando embaixo.'),
+        findsOneWidget,
+      );
       expect(find.text('Transcrito do áudio · confira'), findsOneWidget);
       expect(find.text('Chamar encanador'), findsOneWidget);
       // Editou: já conferiu.

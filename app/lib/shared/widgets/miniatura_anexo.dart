@@ -163,3 +163,214 @@ class FolhaAnexar extends StatelessWidget {
     );
   }
 }
+
+/// P22 · RN-310: fotos e arquivos do pedido no Novo chamado. Até 3
+/// miniaturas; com mais, as 2 primeiras e "+N". Um toque abre em tela
+/// cheia (RN-139).
+class MiniaturasPedido extends StatelessWidget {
+  const MiniaturasPedido({super.key, required this.anexos});
+
+  final List<AnexoPedido> anexos;
+
+  static const _maximo = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final mais = anexos.length > _maximo;
+    final visiveis = mais ? anexos.take(_maximo - 1).toList() : anexos;
+    return Row(
+      children: [
+        for (final (i, a) in visiveis.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          _Quadro(
+            rotulo: a.foto ? 'Ver foto ${i + 1}' : 'Ver arquivo ${a.etiqueta}',
+            onTap: () => verAnexos(context, anexos, i),
+            child: _conteudo(a),
+          ),
+        ],
+        if (mais) ...[
+          const SizedBox(width: 8),
+          _Quadro(
+            rotulo: 'Ver mais ${anexos.length - visiveis.length} anexos',
+            cor: TatuColors.maisAnexos,
+            onTap: () => verAnexos(context, anexos, visiveis.length),
+            child: Text(
+              '+${anexos.length - visiveis.length}',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: TatuColors.onAction,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _conteudo(AnexoPedido a) {
+    if (a.foto && a.imagem != null) {
+      return Image.memory(
+        a.imagem!,
+        width: TatuMedidas.miniaturaChamado,
+        height: TatuMedidas.miniaturaChamado,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+      );
+    }
+    if (a.foto) {
+      return const Icon(
+        TablerIcons.photo,
+        size: 26,
+        color: TatuColors.textSecondary,
+      );
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(TablerIcons.file_text, size: 24),
+        const SizedBox(height: 2),
+        Text(a.etiqueta, style: TatuTexto.nota),
+      ],
+    );
+  }
+}
+
+class _Quadro extends StatelessWidget {
+  const _Quadro({
+    required this.rotulo,
+    required this.onTap,
+    required this.child,
+    this.cor = TatuColors.circle,
+  });
+
+  final String rotulo;
+  final VoidCallback onTap;
+  final Widget child;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: rotulo,
+    excludeSemantics: true,
+    child: Material(
+      color: cor,
+      borderRadius: BorderRadius.circular(TatuMedidas.raioCaixa),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: TatuMedidas.miniaturaChamado,
+          child: Center(child: child),
+        ),
+      ),
+    ),
+  );
+}
+
+/// RN-139/RN-310: anexos do pedido em tela cheia, deslizando entre eles.
+Future<void> verAnexos(
+  BuildContext context,
+  List<AnexoPedido> anexos,
+  int inicial,
+) => Navigator.of(context).push(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => VerAnexosPage(anexos: anexos, inicial: inicial),
+  ),
+);
+
+class VerAnexosPage extends StatefulWidget {
+  const VerAnexosPage({super.key, required this.anexos, this.inicial = 0});
+
+  final List<AnexoPedido> anexos;
+  final int inicial;
+
+  @override
+  State<VerAnexosPage> createState() => _VerAnexosPageState();
+}
+
+class _VerAnexosPageState extends State<VerAnexosPage> {
+  late int _atual = widget.inicial;
+  late final _paginas = PageController(initialPage: widget.inicial);
+
+  @override
+  void dispose() {
+    _paginas.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: TatuColors.action,
+    body: SafeArea(
+      child: Stack(
+        children: [
+          PageView(
+            controller: _paginas,
+            onPageChanged: (i) => setState(() => _atual = i),
+            children: [
+              for (final a in widget.anexos)
+                Center(
+                  child: a.foto && a.imagem != null
+                      ? InteractiveViewer(child: Image.memory(a.imagem!))
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              a.foto
+                                  ? TablerIcons.photo
+                                  : TablerIcons.file_text,
+                              size: 64,
+                              color: TatuColors.onAction,
+                            ),
+                            const SizedBox(height: TatuMedidas.entreItens),
+                            Text(
+                              a.nome,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                color: TatuColors.onAction,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+            ],
+          ),
+          Positioned(
+            left: TatuMedidas.margem,
+            right: TatuMedidas.margem,
+            top: TatuMedidas.topo,
+            child: Row(
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Fechar',
+                  excludeSemantics: true,
+                  child: IconButton(
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    style: IconButton.styleFrom(
+                      backgroundColor: TatuColors.ligacaoBotao,
+                    ),
+                    icon: const Icon(TablerIcons.x, color: TatuColors.onAction),
+                  ),
+                ),
+                const Spacer(),
+                if (widget.anexos.length > 1)
+                  Text(
+                    '${_atual + 1} de ${widget.anexos.length}',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: TatuColors.onAction,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

@@ -15,6 +15,7 @@ class TatuColors {
   static const contornoClaro = Color(0xFFD1D1D6); // contorno das propostas encolhidas (RN-212)
   static const textDisabled = Color(0xFFB0B0B5);
   static const circle = Color(0xFFE4E4E7); // avatar e botões redondos
+  static const maisAnexos = Color(0xFF6E6E73); // "+2" nas fotos do Novo chamado (RN-310)
   static const tabBar = Color(0xFFF9F9F9);
   static const tabBarLine = Color(0xFFD9D9DC);
   static const action = Color(0xFF1C1C1E);

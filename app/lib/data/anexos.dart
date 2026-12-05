@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import 'arquivos_seguros.dart';
@@ -22,6 +24,20 @@ class AnexoPedido {
 
   /// "PDF", para a miniatura do arquivo.
   String get etiqueta => extensaoDe(nome).toUpperCase();
+
+  /// RN-310: vai junto com o pedido (modo duas telas; depois, backend).
+  Map<String, Object?> paraRecado() => {
+    'nome': nome,
+    if (imagem case final i?) 'imagem': base64Encode(i),
+  };
+
+  factory AnexoPedido.deRecado(Map<String, dynamic> r) => AnexoPedido(
+    r['nome'] as String,
+    imagem: switch (r['imagem']) {
+      final String b => base64Decode(b),
+      _ => null,
+    },
+  );
 }
 
 /// O que aconteceu ao tentar anexar.

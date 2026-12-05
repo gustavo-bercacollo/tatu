@@ -5,6 +5,7 @@ import 'base_tecnica.dart';
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import 'anexos.dart';
 import 'codigo_porta.dart';
 import 'conta.dart';
 import 'notificacoes.dart';
@@ -100,7 +101,11 @@ class PedidoAndamento {
     this.iniciadoEm,
     this.concluidoEm,
     this.valorRetido = false,
+    this.anexos = const [],
   });
+
+  /// RN-139/RN-310: fotos e arquivos que a pessoa anexou ao pedido.
+  final List<AnexoPedido> anexos;
 
   /// RN-169: quando o código foi digitado (o serviço começou).
   final DateTime? iniciadoEm;
@@ -315,6 +320,7 @@ class PedidoAndamento {
     iniciadoEm: iniciadoEm ?? this.iniciadoEm,
     concluidoEm: concluidoEm ?? this.concluidoEm,
     valorRetido: valorRetido ?? this.valorRetido,
+    anexos: anexos,
   );
 
   /// "A Luiza", "O Carlos".
@@ -354,11 +360,15 @@ class BuscaSegundoPlano {
     required this.servico,
     required this.endereco,
     this.descricao = '',
+    this.anexos = const [],
     DateTime? desde,
   }) : desde = desde ?? DateTime.now();
 
   final String servico;
   final String endereco;
+
+  /// RN-139: anexos do pedido (a busca continua com eles).
+  final List<AnexoPedido> anexos;
 
   /// O que a pessoa escreveu (ex.: "tomada da sala sem energia").
   final String descricao;

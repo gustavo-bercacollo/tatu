@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 05/12/2026 (v62)
+Atualizado em 05/12/2026 (v63)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -92,6 +92,7 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-307 | Com a tela fechada, o Início mostra uma faixa preta no topo: foto, "Encontramos a [nome]", "Escolha em m:ss" e o relógio. Um toque reabre a tela. O relógio continua correndo e o profissional continua esperando (RN-302). |
 | RN-308 | **O tempo para escolher acabou** (RN-21). O profissional é liberado (RN-305) e o pedido fica salvo. A cliente recebe notificação e vê a tela "O tempo para escolher acabou" ("A [nome] foi liberada para outros chamados. Seu pedido continua salvo."), com "Buscar de novo" e "Cancelar pedido" (grátis, ninguém saiu de casa). Se ela não abrir, o Início mostra uma faixa laranja, "Tempo para escolher acabou · [profissão] · pedido salvo ›", que leva a essa tela. |
 | RN-309 | "Buscar de novo" conta como uma das 3 trocas do pedido (RN-239). Sem trocas sobrando, a tela mostra só "Cancelar pedido". |
+| RN-310 | **O que o profissional vê no Novo chamado:** profissão e título curto do pedido; a descrição da cliente inteira, como ela escreveu (ou o texto do áudio); as fotos e arquivos em miniatura (toque abre em tela cheia; RN-139); tempo e km até lá; o bairro; urgência; foto ou inicial, primeiro nome, nota da cliente e número de pedidos no Tatu; "Endereço depois do valor" (RN-28) e a estimativa da região. Nunca mostra o endereço exato, o sobrenome nem o telefone. |
 | RN-23 | Se o cliente já tem um pedido ativo do mesmo serviço, o app pergunta antes de chamar outro. |
 | RN-24 | Fora da área atendida, o app avisa e oferece "Me avise quando chegar". |
 | RN-25 | Sem localização ativa, o cliente usa um endereço salvo. |

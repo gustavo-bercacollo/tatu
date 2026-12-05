@@ -49,9 +49,25 @@ void main() {
   testWidgets('Online: chega um chamado; aceitar abre o chat', (t) async {
     await _home(t);
     expect(find.text('NOVO CHAMADO'), findsOneWidget);
-    expect(find.text('o cano da minha casa quebrou'), findsOneWidget);
+    expect(find.text('Vazamento na pia'), findsOneWidget);
+    expect(
+      find.text(
+        'O cano embaixo da pia da cozinha está vazando e a água não para.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Vila Mariana'), findsOneWidget);
-    expect(find.text('Estimativa na região: R\$ 80 a R\$ 250'), findsOneWidget);
+    expect(
+      find.text('Endereço depois do valor · Estimativa R\$ 80 a R\$ 250'),
+      findsOneWidget,
+    );
+    // RN-310: 4 anexos = 2 miniaturas e "+2"; nada de endereço exato.
+    expect(find.text('+2'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('4,8 ★ · 12 pedidos no Tatu'), findsOneWidget);
+    expect(find.text('Urgente'), findsOneWidget);
+    expect(find.textContaining('Rua das Flores'), findsNothing);
+    expect(find.textContaining('Martins'), findsNothing);
     await t.tap(find.text('Aceitar chamado'));
     await t.pumpAndSettle();
     // RN-302: espera a cliente escolher; na demo, ela escolhe sozinha.

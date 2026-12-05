@@ -298,7 +298,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
       context,
       servico,
       distancia: _distancia,
-      descricao: novo ? _descricao.text : '',
+      // RN-310: a descrição e os anexos vão inteiros para o profissional.
+      descricao: _descricao.text.trim(),
+      anexos: _anexos.itens,
     );
   }
 

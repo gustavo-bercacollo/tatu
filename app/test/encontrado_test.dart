@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/anexos.dart';
 import 'package:tatu/data/encontrados.dart';
 import 'package:tatu/data/escolha_cliente.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
@@ -80,13 +81,21 @@ void main() {
   testWidgets('Aceitar abre o chat e vira o pedido em andamento', (t) async {
     await _abrir(
       t,
-      const EncontradoPage(servico: 'Encanador', endereco: 'Rua A, 1'),
+      const EncontradoPage(
+        servico: 'Encanador',
+        endereco: 'Rua A, 1',
+        descricao: 'O cano da pia está vazando.',
+        anexos: [AnexoPedido('a.jpg'), AnexoPedido('b.jpg')],
+      ),
     );
     await t.tap(find.text('Aceitar Luiza'));
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
     expect(find.byType(ChatPage), findsOneWidget);
     expect(pedidos.andamento?.profissional, 'Luiza Souza');
+    // RN-310: a descrição e as fotos ficam no pedido salvo.
+    expect(pedidos.andamento?.descricao, 'O cano da pia está vazando.');
+    expect(pedidos.andamento?.anexos.map((a) => a.nome), ['a.jpg', 'b.jpg']);
     expect(pedidos.andamento?.etapasFeitas, 1);
     expect(conversas.conversas.first.nome, 'Luiza Souza');
     // RN-87/RN-90: a conversa com a Luiza continua (nada some).

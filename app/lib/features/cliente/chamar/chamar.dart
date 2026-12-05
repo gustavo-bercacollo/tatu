@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/anexos.dart';
 import '../../../data/chamado.dart';
 import '../../../data/conta.dart';
 import '../../../data/enderecos.dart';
@@ -24,6 +25,7 @@ Future<void> chamarProfissional(
   bool distancia = false,
   String? endereco,
   String descricao = '',
+  List<AnexoPedido> anexos = const [],
 }) async {
   final nav = Navigator.of(context);
 
@@ -118,6 +120,7 @@ Future<void> chamarProfissional(
         endereco: distancia ? 'À distância' : endereco ?? enderecos.atual.rua,
         distancia: distancia,
         descricao: descricao,
+        anexos: anexos,
       ),
     ),
   );

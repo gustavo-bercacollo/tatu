@@ -135,26 +135,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final id = r['id'] as String;
     if (!_vistos.add(id)) return;
-    final servico = r['servico'] as String;
-    final descricao = (r['descricao'] as String).isEmpty
-        ? servico
-        : r['descricao'] as String;
+    // RN-310: descrição inteira, anexos e dados da cliente do pedido.
     _abrirChamado(
-      NovoChamadoPage(
-        idRemoto: id,
-        chamado: ChamadoNovo(
-          profissao: servico,
-          titulo: servico,
-          descricao: descricao,
-          resumo: descricao,
-          cliente: r['cliente'] as String,
-          rua: r['endereco'] as String,
-          complemento: '',
-          anexos: const [],
-          urgente: false,
-          distancia: distancia,
-        ),
-      ),
+      NovoChamadoPage(idRemoto: id, chamado: ChamadoNovo.deRecado(r)),
     );
   }
 

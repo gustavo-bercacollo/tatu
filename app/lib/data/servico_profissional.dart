@@ -1,4 +1,5 @@
 import 'anexos.dart';
+
 import 'package:flutter/foundation.dart';
 
 /// Serviço aceito pelo profissional (endereço já revelado, valor
@@ -50,6 +51,7 @@ class ServicoAceito {
   /// Ponto de referência (ex.: "Casa com portão amarelo").
   final String referencia;
   final String descricao;
+
   /// Total combinado (visita + serviço).
   final double valor;
 
@@ -89,7 +91,8 @@ class ChamadoNovo {
   const ChamadoNovo({
     this.profissao = 'Encanador',
     this.titulo = 'Vazamento na pia',
-    this.descricao = 'o cano da minha casa quebrou',
+    this.descricao =
+        'O cano embaixo da pia da cozinha está vazando e a água não para.',
     this.resumo = 'Vazamento na pia da cozinha',
     this.distanciaKm = 1.2,
     this.minutos = 6,
@@ -102,7 +105,13 @@ class ChamadoNovo {
     this.notaCliente = 4.8,
     this.estimativaMin = 80,
     this.estimativaMax = 250,
-    this.anexos = const [AnexoPedido('foto.jpg')],
+    this.anexos = const [
+      AnexoPedido('foto-1.jpg'),
+      AnexoPedido('foto-2.jpg'),
+      AnexoPedido('foto-3.jpg'),
+      AnexoPedido('foto-4.jpg'),
+    ],
+    this.pedidosCliente = 12,
     this.feminino = true,
     this.distancia = false,
     this.pediuDeNovoEm,
@@ -153,7 +162,53 @@ class ChamadoNovo {
 
   /// RN-139: fotos e arquivos que o cliente anexou à descrição.
   final List<AnexoPedido> anexos;
+
+  /// RN-310: quantos pedidos o cliente já fez no Tatu.
+  final int pedidosCliente;
+
+  /// Modo duas telas: o pedido que veio da janela do cliente (RN-310).
+  factory ChamadoNovo.deRecado(Map<String, dynamic> r) {
+    final servico = r['servico'] as String;
+    final descricao = (r['descricao'] as String? ?? '').trim();
+    final titulo = tituloCurto(descricao, servico);
+    final bairro = r['bairro'] as String? ?? '';
+    return ChamadoNovo(
+      profissao: servico,
+      titulo: titulo,
+      // Sem descrição, fica só o título (nunca o nome da profissão
+      // repetido como se fosse o que a pessoa escreveu).
+      descricao: descricao,
+      resumo: descricao.isEmpty ? titulo : descricao,
+      cliente: r['cliente'] as String,
+      rua: r['endereco'] as String,
+      complemento: '',
+      bairro: bairro.isEmpty ? 'Vila Mariana' : bairro,
+      notaCliente: (r['nota'] as num?)?.toDouble() ?? 0,
+      pedidosCliente: r['pedidos'] as int? ?? 0,
+      anexos: [
+        for (final a in r['anexos'] as List? ?? const [])
+          AnexoPedido.deRecado(a as Map<String, dynamic>),
+      ],
+      urgente: r['urgente'] as bool? ?? true,
+      distancia: r['distancia'] == true,
+    );
+  }
 }
+
+/// RN-310: título curto do pedido a partir da descrição ("O cano da pia
+/// está vazando. Já fechei o registro." → "O cano da pia está vazando").
+/// Provisório: depois a IA resume (como no desenho, "Vazamento na pia").
+String tituloCurto(String descricao, String servico) {
+  final frase = descricao.trim().split(RegExp(r'[.!?\n]')).first.trim();
+  if (frase.isEmpty) return servico;
+  final palavras = frase.split(RegExp(r'\s+'));
+  final curto = palavras.length <= _palavrasTitulo
+      ? frase
+      : '${palavras.take(_palavrasTitulo).join(' ')}…';
+  return '${curto[0].toUpperCase()}${curto.substring(1)}';
+}
+
+const _palavrasTitulo = 6;
 
 /// Chamado de exemplo para a demonstração.
 const chamadoExemplo = ChamadoNovo();

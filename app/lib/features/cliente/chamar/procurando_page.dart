@@ -1,4 +1,7 @@
+import '../../../data/anexos.dart';
+import '../../../data/avaliacoes.dart';
 import '../../../data/conta.dart';
+import '../../../data/enderecos.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/duas_telas/ponte.dart';
 
@@ -62,6 +65,7 @@ class ProcurandoPage extends StatefulWidget {
     this.troca = TrocaProfissional.cancelou,
     this.distancia = false,
     this.descricao = '',
+    this.anexos = const [],
     this.deNovo,
     this.trocas = 0,
     this.depoisDe,
@@ -77,6 +81,9 @@ class ProcurandoPage extends StatefulWidget {
   /// O que a pessoa escreveu (RN-176: no "Pedir de novo", a descrição do
   /// pedido anterior).
   final String descricao;
+
+  /// RN-139/RN-310: fotos e arquivos do pedido (vão para o profissional).
+  final List<AnexoPedido> anexos;
 
   /// RN-176/RN-177: "Pedir de novo" com a mesma pessoa: aceito, abre a
   /// mesma conversa com um atendimento novo (RN-179).
@@ -173,6 +180,13 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       'descricao': widget.descricao,
       'endereco': widget.endereco,
       'distancia': widget.distancia,
+      // RN-310: o que o profissional vê no Novo chamado (sem endereço
+      // exato nem telefone; o endereço só vai depois do valor, RN-28).
+      'bairro': widget.distancia ? '' : enderecos.atual.bairro,
+      'anexos': [for (final a in widget.anexos) a.paraRecado()],
+      'nota': double.parse(avaliacoes.media.toStringAsFixed(1)),
+      'pedidos': pedidos.concluidos.length,
+      'urgente': true, // o Tatu é para ajuda na hora
     };
     _recados = p.recados.listen((r) {
       if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;
@@ -202,6 +216,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
         servico: widget.servico,
         endereco: widget.endereco,
         descricao: widget.descricao,
+        anexos: widget.anexos,
       );
       // Depois do quadro atual (a árvore está sendo desmontada).
       Future.microtask(() => pedidos.buscarEmSegundoPlano(busca));
@@ -214,6 +229,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       servico: widget.servico,
       endereco: widget.endereco,
       descricao: widget.descricao,
+      anexos: widget.anexos,
     ),
   );
 
@@ -258,6 +274,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
                     (widget.anterior == null ? 0 : 1),
           distancia: widget.distancia,
           descricao: widget.descricao,
+          anexos: widget.anexos,
         ),
       ),
     );
@@ -306,6 +323,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
           endereco: widget.endereco,
           distancia: widget.distancia,
           descricao: widget.descricao,
+          anexos: widget.anexos,
         ),
       ),
     );

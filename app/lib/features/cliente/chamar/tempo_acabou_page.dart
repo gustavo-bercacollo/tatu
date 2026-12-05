@@ -60,6 +60,7 @@ class TempoAcabouPage extends StatelessWidget {
           endereco: p.endereco,
           distancia: p.distancia,
           descricao: p.descricao,
+          anexos: p.anexos,
           trocas: p.trocas + 1,
           depoisDe: p.indice,
         ),
@@ -183,6 +184,7 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
         trocas: p.trocas,
         distancia: p.distancia,
         descricao: p.descricao,
+        anexos: p.anexos,
       ),
     ),
   );
