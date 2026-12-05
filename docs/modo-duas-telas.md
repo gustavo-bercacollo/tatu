@@ -68,7 +68,7 @@ Mensagem nova com a pessoa no app, mas fora daquela conversa: toca `assets/sons/
 
 ## Problemas conhecidos
 
-- Profissional: se ele sair da conversa (voltar), as mensagens que chegarem depois tocam o som, mas não ficam guardadas para ver (só em memória).
+- Resolvido em 05/12/2026: com o chat do profissional fechado, as mensagens e a negociação do cliente ficam guardadas na conversa (aba Mensagens, com não lidas) e aparecem ao reabrir. Na janela do profissional, a lista de Mensagens começa vazia (sem conversas de exemplo), como no cliente.
 - No chat do profissional, ao aceitar a contraproposta, o total muda mas a linha "Visita · Serviço" continua com os valores antigos (já era assim na demonstração).
 - RN-150 pede caixa de aceite; RN-274 pede só o aviso "Ao continuar, você aceita". Falta decidir.
 

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'core/som/som.dart';
-import 'core/som/som_mensagem.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/cliente/home_page.dart';
 import 'data/catalogo_servicos.dart';
@@ -12,6 +11,7 @@ import 'data/documentos_legais.dart';
 import 'data/duas_telas/lado_cliente.dart';
 import 'data/duas_telas/ponte.dart';
 import 'data/profissional.dart';
+import 'data/conversas_profissional.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
 import 'data/icones_profissoes.dart';
@@ -61,12 +61,9 @@ Future<void> main() async {
       ladoCliente.ligar(p);
     } else {
       profissional.demo();
-      // Mensagem do cliente fora da conversa: som (no app, fora do chat).
-      p.recados.listen((r) {
-        if (r['tipo'] != 'msg') return;
-        if (conversaProfissionalNaTela?.call() ?? false) return;
-        SomMensagem.tocar();
-      });
+      // Sem conversas de exemplo: tudo o que aparecer veio das janelas.
+      conversasProfissional.limpar();
+      ligarLadoProfissional(p);
       simularPagamentoGarantido = null;
       inicio = const HomeProfissionalPage();
     }

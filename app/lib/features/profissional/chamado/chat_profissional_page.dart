@@ -1,3 +1,4 @@
+import '../../../core/som/som_mensagem.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
@@ -61,7 +62,21 @@ import '../../cliente/plano_fixo/plano_fixo.dart' show respostaValorPlano;
 const maxRodadas = 3;
 
 /// Modo duas telas: se a conversa com o cliente está na tela agora.
+/// Nulo = o chat está fechado.
 bool Function()? conversaProfissionalNaTela;
+
+/// Modo duas telas, janela do profissional: com o chat fechado, a
+/// conversa guarda o que o cliente mandou; mensagem fora do chat toca o
+/// som (RN-155).
+StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
+    p.recados.listen((r) {
+      if (conversaProfissionalNaTela == null) {
+        conversasProfissional.receberComChatFechado(r);
+      }
+      if (r['tipo'] != 'msg') return;
+      if (conversaProfissionalNaTela?.call() ?? false) return;
+      SomMensagem.tocar();
+    });
 
 /// Em que ponto está a combinação do valor.
 enum EstadoValor { inicio, aguardando, contraproposta, combinado }
@@ -88,7 +103,12 @@ class ChatProfissionalPage extends StatefulWidget {
     this.diaDepois,
     this.mensagens,
     this.escolheuVoce = false,
+    this.conversa,
   });
+
+  /// Modo duas telas: a conversa guardada (mensagens e recados que
+  /// chegaram com o chat fechado).
+  final ConversaProfissional? conversa;
 
   /// RN-304: abriu porque o cliente escolheu: selo verde
   /// "A [cliente] escolheu você".
@@ -124,23 +144,28 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   StreamSubscription<Recado>? _recados;
 
   /// (texto, minha): conversa de exemplo.
-  late final _mensagens = <(String, bool)>[
-    if (widget.mensagens != null)
-      ...widget.mensagens!
-    // RN-179: "Pedir de novo" aceito: a conversa é a mesma, o pedido é novo.
-    else if (widget.chamado.pediuDeNovo) ...[
-      (
-        'Oi, ${widget.chamado.primeiroNome}! Aceitei, já te mando o valor.',
-        true,
-      ),
-    ] else if (widget.chamado.distancia) ...[
-      ('Oi, ${widget.chamado.primeiroNome}! Que estilo você imagina?', true),
-      ('Algo simples e colorido.', false),
-    ] else ...[
-      ('Oi! A pia não para de vazar.', false),
-      ('Posso ir agora. Já te mando o valor.', true),
-    ],
-  ];
+  late final List<(String, bool)> _mensagens =
+      widget.conversa?.aoVivo ??
+      <(String, bool)>[
+        if (widget.mensagens != null)
+          ...widget.mensagens!
+        // RN-179: "Pedir de novo" aceito: a conversa é a mesma, o pedido é novo.
+        else if (widget.chamado.pediuDeNovo) ...[
+          (
+            'Oi, ${widget.chamado.primeiroNome}! Aceitei, já te mando o valor.',
+            true,
+          ),
+        ] else if (widget.chamado.distancia) ...[
+          (
+            'Oi, ${widget.chamado.primeiroNome}! Que estilo você imagina?',
+            true,
+          ),
+          ('Algo simples e colorido.', false),
+        ] else ...[
+          ('Oi! A pia não para de vazar.', false),
+          ('Posso ir agora. Já te mando o valor.', true),
+        ],
+      ];
 
   EstadoValor _estado = EstadoValor.inicio;
   int _rodada = 0; // quantos valores o profissional já enviou
@@ -196,6 +221,18 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   @override
   void dispose() {
+    // Modo duas telas: a negociação continua de onde parou ao reabrir.
+    widget.conversa?.estadoChat = {
+      'estado': _estado.index,
+      'rodada': _rodada,
+      'meuValor': _meuValor,
+      'meuDetalhe': _meuDetalhe,
+      'minhaVisita': _minhaVisita,
+      'proposta': _proposta,
+      'combinado': _combinado,
+      'garantido': _garantido,
+      'meuSinal': _meuSinal,
+    };
     if (conversaProfissionalNaTela == _naTela) {
       conversaProfissionalNaTela = null;
     }
@@ -221,6 +258,25 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     _antes = _mensagens.length;
     _recados = ponte?.recados.listen(_doCliente);
     conversaProfissionalNaTela = _naTela;
+    // O que chegou com o chat fechado (contraproposta, confirmação…).
+    if (widget.conversa case final c?) {
+      if (c.estadoChat case final e?) {
+        _estado = EstadoValor.values[e['estado']! as int];
+        _rodada = e['rodada']! as int;
+        _meuValor = e['meuValor']! as double;
+        _meuDetalhe = e['meuDetalhe']! as String;
+        _minhaVisita = e['minhaVisita']! as double;
+        _proposta = e['proposta']! as double;
+        _combinado = e['combinado']! as double;
+        _garantido = e['garantido']! as bool;
+        _meuSinal = e['meuSinal']! as double;
+      }
+      final pendentes = [...c.pendentes];
+      c.pendentes.clear();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        pendentes.forEach(_doCliente);
+      });
+    }
     _mensagens.addAll(widget.depois);
     // RN-188: confere os prazos do retorno ao abrir.
     WidgetsBinding.instance.addPostFrameCallback((_) => conferirRetornos());
@@ -464,6 +520,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     if (texto.isEmpty) return;
     setState(() => _mensagens.add((texto, true)));
     ponte?.enviar({'tipo': 'msg', 'texto': texto});
+    conversasProfissional.avisar();
     if (pronto == null) _campo.clear();
   }
 
@@ -503,6 +560,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     switch (r['tipo']) {
       case 'msg':
         setState(() => _mensagens.add((r['texto'] as String, false)));
+        conversasProfissional.avisar();
       case 'contraproposta':
         setState(() {
           _proposta = (r['total'] as num).toDouble();

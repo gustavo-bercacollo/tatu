@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/som/som_mensagem.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conversas.dart';
+import 'package:tatu/data/conversas_profissional.dart';
 import 'package:tatu/data/duas_telas/lado_cliente.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/espera_cliente.dart';
@@ -204,6 +205,75 @@ void main() {
     expect(find.byType(ChatProfissionalPage), findsOneWidget);
     expect(find.text('A Ana escolheu você'), findsOneWidget);
     expect(sons, 1); // RN-304: som de mensagem
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('profissional: mensagem com o chat fechado fica na conversa', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(393, 852);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final escolheEm = EsperaCliente.escolheEm;
+    EsperaCliente.escolheEm = null;
+    addTearDown(() => EsperaCliente.escolheEm = escolheEm);
+    conversasProfissional.limpar();
+    addTearDown(conversasProfissional.restaurar);
+    final escuta = ligarLadoProfissional(daqui);
+    addTearDown(escuta.cancel);
+    profissional
+      ..demo()
+      ..online = true;
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const HomeProfissionalPage()),
+    );
+    esperaCliente.comecar(chamadoExemplo, idRemoto: '1');
+    outra.enviar({'tipo': 'escolheu', 'id': '1'});
+    await t.pumpAndSettle();
+    expect(find.byType(ChatProfissionalPage), findsOneWidget);
+    expect(conversasProfissional.conversas, hasLength(1));
+    sons = 0; // o som do "escolheu"
+    // Envia um valor antes de sair.
+    await t.tap(find.text('Enviar valor'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '190');
+    await t.pump();
+    await t.tap(find.text('Enviar para Ana'));
+    await t.pumpAndSettle();
+
+    // Sai do chat; a cliente escreve.
+    await t.tap(find.bySemanticsLabel('Voltar'));
+    await t.pumpAndSettle();
+    outra.enviar({'tipo': 'msg', 'texto': 'Pode vir às 15h?'});
+    outra.enviar({'tipo': 'contraproposta', 'total': 160});
+    await t.pump();
+    final c = conversasProfissional.conversas.single;
+    expect(c.ultima, 'Pode vir às 15h?');
+    expect(c.naoLidas, 2);
+    expect(sons, 1);
+
+    // Mensagens mostra a conversa; abrir mostra a mensagem e a proposta.
+    await t.tap(find.text('Mensagens'));
+    await t.pumpAndSettle();
+    expect(find.text('Pode vir às 15h?'), findsOneWidget);
+    await t.tap(find.text('Pode vir às 15h?'));
+    await t.pumpAndSettle();
+    expect(find.text('Pode vir às 15h?'), findsOneWidget);
+    expect(
+      find.text('Oi! Aceitei seu pedido. Posso ir agora.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ana propôs outro valor'), findsOneWidget);
+    expect(find.text(r'R$ 190,00'), findsOneWidget);
+    expect(c.naoLidas, 0);
+    expect(c.pendentes, isEmpty);
+
+    // Com o chat aberto, a mensagem não entra duas vezes.
+    outra.enviar({'tipo': 'msg', 'texto': 'Obrigada!'});
+    await t.pump();
+    expect(find.text('Obrigada!'), findsOneWidget);
+    expect(c.aoVivo!.where((m) => m.$1 == 'Obrigada!'), hasLength(1));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(minutes: 1));
   });

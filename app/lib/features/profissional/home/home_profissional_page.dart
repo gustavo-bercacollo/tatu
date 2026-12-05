@@ -29,6 +29,7 @@ import '../abas.dart';
 import 'receber_chamados.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
+import '../../../data/conversas_profissional.dart';
 import '../chamado/chat_profissional_page.dart';
 import '../chamado/novo_chamado_page.dart';
 import '../../../data/espera_cliente.dart';
@@ -88,6 +89,16 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   void _escolheu() {
     if (!mounted || esperaCliente.escolhido == null) return;
     final c = esperaCliente.pegarEscolhido()!;
+    // Modo duas telas: a conversa fica guardada na lista de Mensagens,
+    // com a mesma 1ª mensagem que o cliente vê.
+    final conversa = esperaCliente.idRemoto == null
+        ? null
+        : conversasProfissional.comecarAoVivo(
+            c,
+            mensagens: const [
+              ('Oi! Aceitei seu pedido. Posso ir agora.', true),
+            ],
+          );
     final nav = Navigator.of(context);
     final rota = ModalRoute.of(context);
     nav.popUntil((r) => r == rota);
@@ -96,10 +107,8 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
         builder: (_) => ChatProfissionalPage(
           chamado: c,
           escolheuVoce: true,
-          // Modo duas telas: a mesma 1ª mensagem que o cliente vê.
-          mensagens: esperaCliente.idRemoto == null
-              ? const []
-              : const [('Oi! Aceitei seu pedido. Posso ir agora.', true)],
+          mensagens: const [],
+          conversa: conversa,
         ),
       ),
     );

@@ -10,7 +10,7 @@ enum SeloConversa { nenhum, combinado, proposta }
 class ConversaProfissional {
   ConversaProfissional({
     required this.chamado,
-    required this.ultima,
+    required String ultima,
     required this.quando,
     this.naoLidas = 0,
     this.selo = SeloConversa.nenhum,
@@ -19,7 +19,22 @@ class ConversaProfissional {
     this.concluidaEm,
     this.depois = const [],
     this.diaDepois,
-  });
+    this.aoVivo,
+    // Parâmetro nomeado não pode ser privado (this._ultima).
+    // ignore: prefer_initializing_formals
+  }) : _ultima = ultima;
+
+  /// Modo duas telas: mensagens de verdade desta conversa (texto, minha).
+  /// O chat usa esta mesma lista, então nada se perde ao sair dele.
+  final List<(String, bool)>? aoVivo;
+
+  /// Recados da negociação que chegaram com o chat fechado; o chat
+  /// aplica ao abrir.
+  final pendentes = <Map<String, dynamic>>[];
+
+  /// Como estava a negociação quando o chat fechou (o chat guarda e
+  /// recupera; os dados são dele).
+  Map<String, Object>? estadoChat;
 
   /// Dia em que o serviço foi concluído ("04 nov").
   final String? concluidaEm;
@@ -31,8 +46,18 @@ class ConversaProfissional {
   final String? diaDepois;
 
   final ChamadoNovo chamado;
-  final String ultima;
-  final String quando;
+  final String _ultima;
+  String quando;
+
+  /// Última mensagem de texto (as marcações internas do chat começam
+  /// com ).
+  String get ultima {
+    for (final m in (aoVivo ?? const <(String, bool)>[]).reversed) {
+      if (!m.$1.startsWith('')) return m.$1;
+    }
+    return _ultima;
+  }
+
   int naoLidas;
   final SeloConversa selo;
   final String textoSelo;
@@ -122,6 +147,54 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       ]);
     notifyListeners();
   }
+
+  /// RN-304 (modo duas telas): o cliente escolheu; a conversa entra na
+  /// lista e guarda as mensagens.
+  ConversaProfissional comecarAoVivo(
+    ChamadoNovo chamado, {
+    List<(String, bool)> mensagens = const [],
+  }) {
+    conversas.removeWhere((c) => c.aoVivo != null && !c.concluida);
+    final c = ConversaProfissional(
+      chamado: chamado,
+      ultima: '',
+      quando: 'agora',
+      aoVivo: [...mensagens],
+    );
+    conversas.insert(0, c);
+    notifyListeners();
+    return c;
+  }
+
+  /// Conversa de verdade em andamento (modo duas telas).
+  ConversaProfissional? get aoVivo {
+    for (final c in conversas) {
+      if (c.aoVivo != null && !c.concluida) return c;
+    }
+    return null;
+  }
+
+  /// Recado do cliente com o chat fechado: a mensagem fica guardada e
+  /// conta como não lida (RN-155); a negociação espera o chat abrir.
+  void receberComChatFechado(Map<String, dynamic> r) {
+    final c = aoVivo;
+    if (c == null) return;
+    switch (r['tipo']) {
+      case 'msg':
+        c.aoVivo!.add((r['texto'] as String, false));
+        c.naoLidas++;
+        c.quando = 'agora';
+      case 'contraproposta' || 'confirmado' || 'recusado':
+        c.pendentes.add(r);
+        c.naoLidas++;
+      default:
+        return;
+    }
+    notifyListeners();
+  }
+
+  /// O chat mudou a conversa (ex.: mensagem enviada): a lista atualiza.
+  void avisar() => notifyListeners();
 
   void limpar() {
     conversas.clear();
