@@ -8,6 +8,8 @@ import 'data/canal_tatu.dart';
 import 'data/conta.dart';
 import 'data/conversas.dart';
 import 'data/conversas_profissional.dart';
+import 'data/ditado.dart';
+import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
@@ -59,6 +61,8 @@ void comecarSemExemplos() {
   PedidosRepo.demoCodigo = false;
   PedidosRepo.demoConclusao = false;
   ConclusaoServicoPage.clienteConfirmaEm = null;
+  // RN-137/RN-138: ditado de verdade (sem a frase de exemplo).
+  ditado = DitadoAparelho();
   simularPixPago = null;
   simularPagamentoGarantido = null;
   respostaValorPlano = null;

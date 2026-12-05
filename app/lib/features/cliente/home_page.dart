@@ -435,14 +435,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
   Future<void> _ditar() async {
     // Permissão do microfone só no primeiro toque.
     if (!await ditado.permitir()) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Permita o microfone nas configurações para ditar.'),
-          ),
-        );
+      if (mounted) avisarSemDitado(context);
       return;
     }
     if (!mounted) return;
@@ -456,7 +449,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
       const Duration(seconds: 1),
       (_) => setState(() => _segundos++),
     );
-    _ouvindo = ditado.ouvir().listen((t) => setState(() => _parcial = t));
+    _ouvindo = ditado.ouvir().listen(
+      (t) => setState(() => _parcial = t),
+      onError: (Object e) {
+        // Negou o microfone ou falhou no meio: para sem usar nada.
+        _pararDitado(usar: false);
+        if (mounted) avisarSemDitado(context, e);
+      },
+    );
   }
 
   /// ✓: o texto vai para a descrição (editável) e a IA sugere o serviço.

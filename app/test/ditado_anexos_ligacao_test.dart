@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,22 @@ Future<void> _falar(WidgetTester t) async {
   for (var i = 0; i < 20; i++) {
     await t.pump(const Duration(milliseconds: 20));
   }
+}
+
+/// Ouve e, no meio, a pessoa nega o microfone no navegador.
+class _DitadoQueNega implements Ditado {
+  @override
+  Future<bool> permitir() async => true;
+
+  @override
+  Stream<String> ouvir({String idioma = 'pt-BR'}) {
+    final s = StreamController<String>();
+    scheduleMicrotask(() => s.addError(const DitadoNegado()));
+    return s.stream;
+  }
+
+  @override
+  Future<void> parar() async {}
 }
 
 void main() {
@@ -330,6 +347,38 @@ void main() {
       await t.enterText(find.byType(TextField), 'Pia vazando embaixo.');
       await t.pump();
       expect(find.text('Transcrito do áudio · confira'), findsNothing);
+    });
+      testWidgets('celular sem ditado: avisa, sem frase inventada', (t) async {
+      ditado = const DitadoIndisponivel();
+      await _abrir(t, const HomeClientePage());
+      await t.tap(find.bySemanticsLabel('Ditar'));
+      await t.pump();
+      expect(find.textContaining('Gravando'), findsNothing);
+      expect(
+        find.text('Este celular não faz ditado. Escreva o que precisa.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('negou o microfone durante a escuta: para e avisa', (
+      t,
+    ) async {
+      ditado = _DitadoQueNega();
+      await _abrir(t, ChatPage(conversa: conversas.conversas.first));
+      await t.tap(find.bySemanticsLabel('Ditar'));
+      await t.pump();
+      await t.pump();
+      expect(find.textContaining('Ouvindo'), findsNothing);
+      expect(
+        find.text('Permita o microfone nas configurações para ditar.'),
+        findsOneWidget,
+      );
+    });
+
+    test('escutas seguidas viram um texto só', () {
+      expect(juntarDitado('Minha pia', ' tá vazando'), 'Minha pia tá vazando');
+      expect(juntarDitado('', 'oi'), 'oi');
+      expect(juntarDitado(' ', ''), '');
     });
   });
 }

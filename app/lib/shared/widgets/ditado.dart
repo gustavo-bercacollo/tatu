@@ -1,6 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tatu_colors.dart';
+import '../../data/ditado.dart';
+import '../../data/ditado_aparelho.dart';
+
+/// RN-137/RN-138: o microfone não pôde ouvir (negado, aparelho sem
+/// reconhecimento de fala ou falha no meio da escuta).
+void avisarSemDitado(BuildContext context, [Object? erro]) {
+  final semReconhecimento = switch (ditado) {
+    DitadoIndisponivel() => true,
+    final DitadoAparelho d => d.semReconhecimento,
+    _ => false,
+  };
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(switch (erro) {
+          DitadoFalhou() => 'Não deu para ouvir agora. Tente de novo.',
+          _ when semReconhecimento =>
+            'Este celular não faz ditado. Escreva o que precisa.',
+          _ => 'Permita o microfone nas configurações para ditar.',
+        }),
+      ),
+    );
+}
 
 /// "0:07".
 String tempoDitado(int segundos) =>

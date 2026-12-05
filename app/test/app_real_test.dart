@@ -8,6 +8,8 @@ import 'package:tatu/data/avisos_chegada.dart';
 import 'package:tatu/data/canal_tatu.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
+import 'package:tatu/data/ditado.dart';
+import 'package:tatu/data/ditado_aparelho.dart';
 import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/exemplos.dart';
@@ -36,6 +38,7 @@ void main() {
     // Os outros testes usam os exemplos.
     Exemplos.ligados = true;
     login = LoginEmailSupabase();
+    ditado = DitadoMock();
     AvisosChegadaRepo.salvarNoAparelho = false;
     avisosChegada.restaurar();
     ProcurandoPage.aceitaEm = aceitaEm;
@@ -73,6 +76,8 @@ void main() {
     expect(canalTatu.cliente.mensagens, isEmpty);
     expect(ganhos.servicos, isEmpty);
     expect(ganhos.proximoPix, isNull);
+    // RN-137/RN-138: ditado do aparelho, sem a frase de exemplo.
+    expect(ditado, isA<DitadoAparelho>());
     expect(ganhos.semana.total, 0);
     expect(regiao.totalAtivos, 0);
     expect(regiao.ativos('Encanador'), 0);

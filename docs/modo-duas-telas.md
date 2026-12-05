@@ -13,7 +13,6 @@ O modo de duas telas continua como **modo de teste**: a janela do cliente entra 
 | O que | Onde | Troca por |
 | --- | --- | --- |
 | Busca de endereço (lista fixa de 7 ruas) e localização atual | `cliente/endereco/` | Serviço de mapas/geocodificação |
-| Ditado (texto pronto) | `DitadoMock` | Reconhecimento de voz |
 | Consulta de CPF (inventa um nome) | `ConsultaCpf` | Serviço de CPF |
 | Registro profissional, sugestão do serviço (IA), melhorar texto | `ConsultaRegistro`, `SugestaoServico`, `MelhoriaTexto` | Serviço/IA no servidor |
 | Moderação de arquivos e links | `ModeracaoArquivoMock`, `VerificaLink` | Função no servidor |
@@ -44,6 +43,12 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Provisório:** minutos de chegada = distância do mais perto a ~25 km/h + 5 min; raio do profissional fixo em 10 km (sem tela para mudar no servidor); endereços salvos antes desta fase não têm posição (escolher de novo); sem endereço, a Home diz "O Tatu ainda não chegou aqui".
 - **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
 - **Feito na Fase 3b** (abaixo): o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único.
+
+### Ditado de verdade (05/12/2026)
+
+Ditado na descrição do pedido (RN-137) e no chat (RN-138) com o reconhecimento de fala do próprio aparelho (`DitadoAparelho`, pacote `speech_to_text`): Android e iPhone usam o do sistema; no link, o do navegador. Sem custo e sem chave; o Tatu não guarda nem envia áudio, só o texto. Permissões: `RECORD_AUDIO` no Android, microfone e reconhecimento de fala no iPhone. Celular sem reconhecimento de fala: "Este celular não faz ditado. Escreva o que precisa." O aparelho para de ouvir num silêncio; a escuta recomeça sozinha até a pessoa tocar em parar (no Android pode tocar um bipe a cada recomeço).
+
+- **Não testado num celular de verdade** (o app do Android ainda não foi compilado); no link, funciona no Chrome e no Safari, não no Firefox.
 
 ### Andamento no local pelo servidor (05/12/2026)
 

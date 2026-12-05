@@ -66,5 +66,37 @@ class DitadoMock implements Ditado {
   }
 }
 
-/// Trocado nos testes.
+/// A pessoa negou o microfone durante a escuta (vem como erro na escuta).
+class DitadoNegado implements Exception {
+  const DitadoNegado();
+}
+
+/// O reconhecimento de fala do aparelho falhou no meio (sem internet,
+/// ocupado…).
+class DitadoFalhou implements Exception {
+  const DitadoFalhou();
+}
+
+/// Aparelho sem reconhecimento de fala: o microfone avisa em vez de
+/// ouvir (nunca uma frase inventada).
+class DitadoIndisponivel implements Ditado {
+  const DitadoIndisponivel();
+
+  @override
+  Future<bool> permitir() async => false;
+
+  @override
+  Stream<String> ouvir({String idioma = 'pt-BR'}) => const Stream.empty();
+
+  @override
+  Future<void> parar() async {}
+}
+
+/// "minha pia" + "tá vazando" → "minha pia tá vazando".
+String juntarDitado(String antes, String agora) => [
+  antes.trim(),
+  agora.trim(),
+].where((t) => t.isNotEmpty).join(' ');
+
+/// Trocado nos testes e no app de verdade (`DitadoAparelho`).
 Ditado ditado = DitadoMock();

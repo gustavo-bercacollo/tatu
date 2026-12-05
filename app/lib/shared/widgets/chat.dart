@@ -520,14 +520,7 @@ class _BarraMensagemState extends State<BarraMensagem> {
   Future<void> _ditar() async {
     // Permissão do microfone só no primeiro toque.
     if (!await ditado.permitir()) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Permita o microfone nas configurações para ditar.'),
-          ),
-        );
+      if (mounted) avisarSemDitado(context);
       return;
     }
     if (!mounted) return;
@@ -541,7 +534,13 @@ class _BarraMensagemState extends State<BarraMensagem> {
       const Duration(seconds: 1),
       (_) => setState(() => _segundos++),
     );
-    _fala = ditado.ouvir().listen((t) => _campo.text = t);
+    _fala = ditado.ouvir().listen(
+      (t) => _campo.text = t,
+      onError: (Object e) {
+        _parar();
+        if (mounted) avisarSemDitado(context, e);
+      },
+    );
   }
 
   /// Parar: o texto fica no campo para conferir e enviar como texto.
