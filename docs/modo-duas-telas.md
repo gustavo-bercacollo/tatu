@@ -21,8 +21,8 @@ Abrir **no mesmo navegador**, em duas janelas lado a lado:
 
 1. Profissional: **Ficar online**.
 2. Cliente: escolher o serviço e **Chamar**.
-3. Profissional: **Aceitar chamado** (30 segundos).
-4. Cliente: **Aceitar** o profissional.
+3. Profissional: **Aceitar chamado** (30 segundos). Ele fica em "Aguardando a [cliente]" (RN-302).
+4. Cliente: **Aceitar** o profissional; o chat do profissional abre sozinho (RN-304). "Ver outro" ou o fim dos 3 minutos devolvem o profissional ao online com o aviso "escolheu outro" (RN-305); "Desistir" no profissional faz o cliente voltar a procurar.
 5. Profissional: **Enviar valor**. Cliente: confirmar ou pedir outro.
 
 Para recomeçar, recarregar as duas janelas. Sem `?tela=`, o app é a demonstração de sempre.
@@ -39,6 +39,7 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 | Nome, foto e nota do profissional que o cliente vê são de exemplo (ex.: Luiza), não os da outra janela | fila de `encontrados.dart` | Dados do profissional que aceitou |
 | Bairro, distância, nota do cliente e faixa de preço do chamado são de exemplo | `chamadoExemplo` | Calculados pelo servidor |
 | O pagamento é simulado: confirmou, está garantido | `main.dart` | Empresa de pagamento (RN-222) |
+| Sem a outra janela (demonstração), o cliente "escolhe" o profissional sozinho 6 s depois do aceite | `EsperaCliente.escolheEm` em `data/espera_cliente.dart` | Resposta do cliente pelo servidor |
 | Nada é salvo: recarregou, sumiu | | Banco de dados |
 | Login por e-mail, desligado (`--dart-define=SUPABASE=true`), sessão só em memória | `app/lib/data/login.dart` | Celular (RN-274) |
 
@@ -55,6 +56,8 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 - Recusar chamado, cancelar, "Ver outro profissional", fotos e anexos entre as janelas.
 - Chamado à distância e "Pedir de novo" no modo de duas telas.
 - Dois aparelhos diferentes (celular e computador).
+- RN-304: notificação quando o cliente escolhe com o app fechado (só funciona com o app aberto por enquanto). A vibração só acontece no celular.
+- "Pedir de novo" (RN-178) continua indo direto ao chat, sem a espera da RN-302: o cliente já escolheu aquela pessoa. Confirmar com o Gustavo.
 - Envio do código por e-mail: o Supabase exige um servidor de e-mail próprio (SMTP) para mandar o código.
 - No banco: plano fixo, arquivos e fotos, denúncias, contatos de confiança, notificações, gorjeta, catálogo, linha do tempo, navegação sem conta, código na porta.
 - Funções de servidor: distribuir chamados, enviar e confirmar valor, pagamentos e "Algo errado".
@@ -72,6 +75,7 @@ Mensagem nova com a pessoa no app, mas fora daquela conversa: toca `assets/sons/
 ## Testes automatizados
 
 - `app/test/duas_telas_test.dart`: recados entre as janelas, chamado, aceite e valores.
+- `app/test/espera_cliente_test.dart`: espera do profissional (RN-302 a RN-305): painel, faixa nas outras abas, escolheu, escolheu outro, tempo acabou, desistir.
 - `app/test/login_test.dart`: login desligado por padrão, código certo e errado.
 - Banco: conferido à mão em 04/12/2026 (acesso entre usuários fictícios, desfeito no fim). **Ainda não é um teste automatizado.**
 - O fluxo completo nas duas janelas foi conferido à mão no navegador.

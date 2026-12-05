@@ -11,6 +11,7 @@ Próxima tela: Gustavo envia a referência. Construir **uma tela por vez, junto 
 ## Feito
 - 04/12/2026 — Banco no Supabase (`supabase/migrations`), login por e-mail desligado por padrão e **modo de duas telas** (chamado → aceite → negociação). O que é teste, o que muda e o que ficou para depois: `docs/modo-duas-telas.md`.
 - 04/12/2026 — Regras v60 (RN-11): Início do profissional sem os chips "Receber chamados de"; com 2+ profissões, linha cinza com ícones e nomes (offline e online) que abre a folha P21d (chave por profissão, vale na hora, a última não desliga). Telas 20b, 21c, 21d. Capturas (`tool/capturas_test.dart`) e fluxograma ainda não atualizados.
+- 05/12/2026 — Regras v61 (RN-302 a RN-305): depois de aceitar, o profissional espera o cliente escolher no painel do Início ("Aguardando a [cliente]", relógio de 3 min, rota até o bairro, "Desistir"), sem receber outros chamados; faixa preta nas outras abas; escolheu → chat com "A [cliente] escolheu você"; escolheu outro/tempo acabou → online com aviso. Telas 22b–22e. Pendentes: notificação com app fechado, capturas e fluxograma.
 - 03/11/2026 — Repositório conectado ao GitHub; Python 3.12, Flutter 3.47 e GitHub CLI instalados.
 - 03/11/2026 — Stack decidida (Flutter + FastAPI + MongoDB); projeto Flutter criado em `app/` (app de exemplo roda no Chrome); esqueleto do backend em `backend/` (`/health` ok).
 - 03/11/2026 — Quadro de tarefas "Tatu – MVP" com 21 issues no GitHub.

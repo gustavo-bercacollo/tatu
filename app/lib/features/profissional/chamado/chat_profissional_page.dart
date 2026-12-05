@@ -20,6 +20,8 @@ import '../../../data/prazos.dart';
 
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../shared/widgets/linha_do_tempo.dart' show SeloVerde;
+
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -85,7 +87,12 @@ class ChatProfissionalPage extends StatefulWidget {
     this.depois = const [],
     this.diaDepois,
     this.mensagens,
+    this.escolheuVoce = false,
   });
+
+  /// RN-304: abriu porque o cliente escolheu: selo verde
+  /// "A [cliente] escolheu você".
+  final bool escolheuVoce;
 
   /// Mensagens do começo da conversa (texto, minha); nulo = as de exemplo.
   final List<(String, bool)>? mensagens;
@@ -980,7 +987,16 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           lado: c.distancia ? 'À distância' : '${c.bairro} · $km km',
         ),
         const SizedBox(height: TatuMedidas.entreSecoes),
-        if (fim == null)
+        if (fim == null && widget.escolheuVoce) ...[
+          Center(
+            child: SeloVerde(
+              '${c.feminino ? 'A' : 'O'} ${c.primeiroNome} escolheu você',
+              icone: TablerIcons.check,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const NotaChat('Combinem os detalhes e o valor por aqui.'),
+        ] else if (fim == null)
           const NotaChat('Você aceitou o chamado. Combinem o valor por aqui.'),
         const SizedBox(height: TatuMedidas.entreItens + 4),
         // RN-203: visitas do plano já feitas.

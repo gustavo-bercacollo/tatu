@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
+import 'home/espera_cliente_painel.dart';
 import 'atividade/atividade_profissional_page.dart';
 import 'atividade/ganhos_page.dart';
 import 'mensagens/mensagens_profissional_page.dart';
@@ -21,7 +22,11 @@ void irParaAbaProfissional(BuildContext context, AbaCliente aba) {
   if (tela == null) return;
   nav.push(
     PageRouteBuilder(
-      pageBuilder: (_, _, _) => tela,
+      // RN-303: na espera do cliente, faixa preta que volta ao Início.
+      pageBuilder: (_, _, _) => ComFaixaEspera(
+        onTap: () => nav.popUntil((r) => r.isFirst),
+        child: tela,
+      ),
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
     ),

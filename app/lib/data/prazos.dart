@@ -2,6 +2,10 @@
 /// "Prazos finais" em docs/regras-de-negocio.md). Mudou um prazo, muda
 /// só aqui.
 abstract final class Prazos {
+  /// RN-21/RN-302: tempo do cliente para escolher o profissional que
+  /// aceitou.
+  static const escolhaCliente = Duration(minutes: 3);
+
   /// RN-76: depois de combinar o valor, tempo para tocar
   /// "Estou a caminho" antes do app perguntar "Ainda vai?".
   static const estouACaminho = Duration(minutes: 10);

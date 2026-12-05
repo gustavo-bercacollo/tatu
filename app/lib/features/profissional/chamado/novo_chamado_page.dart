@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../data/atendimento_profissional.dart';
+import '../../../data/espera_cliente.dart';
 
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -90,10 +91,20 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
       return;
     }
     registroAtendimentos.registrar(id, 'aceito', quem: 'profissional');
-    atendimentoProfissional.aceitar(widget.chamado);
     if (widget.idRemoto case final remoto?) {
       ponte?.enviar({'tipo': 'aceito', 'id': remoto});
     }
+    // RN-302: o chat ainda não abre; a Home mostra "Aguardando a [cliente]"
+    // até o cliente escolher. No "Pedir de novo" (RN-178) o cliente já
+    // escolheu esta pessoa: vai direto ao chat.
+    if (!c.pediuDeNovo) {
+      _timer?.cancel();
+      _toque.parar();
+      esperaCliente.comecar(c, idRemoto: widget.idRemoto);
+      Navigator.of(context).maybePop();
+      return;
+    }
+    atendimentoProfissional.aceitar(widget.chamado);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ChatProfissionalPage(

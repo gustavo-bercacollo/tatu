@@ -7,7 +7,23 @@ class LadoCliente {
   Conversa? _conversa;
   final _fila = <Recado>[];
 
+  /// Chamado que a outra janela aceitou e espera a escolha (RN-302).
+  String? idChamado;
+
   void ligar(Ponte p) => p.recados.listen(_receber);
+
+  /// RN-304: escolheu o profissional da outra janela.
+  void escolheu() => _avisar('escolheu');
+
+  /// RN-305: "Ver outro profissional" ou o tempo acabou.
+  void escolheuOutro() => _avisar('escolheu_outro');
+
+  void _avisar(String tipo) {
+    final id = idChamado;
+    if (id == null) return;
+    idChamado = null;
+    ponte?.enviar({'tipo': tipo, 'id': id});
+  }
 
   /// O cliente aceitou o profissional: a conversa começou.
   void comecou(Conversa c) {
@@ -21,13 +37,18 @@ class LadoCliente {
 
   void restaurar() {
     _conversa = null;
+    idChamado = null;
     _fila.clear();
   }
 
   void _receber(Recado r) {
     final tipo = r['tipo'];
     // Chamado novo aceito: o que veio antes era da conversa anterior.
-    if (tipo == 'aceito') return restaurar();
+    if (tipo == 'aceito') {
+      _conversa = null;
+      _fila.clear();
+      return;
+    }
     if (tipo != 'msg' && tipo != 'valor' && tipo != 'aceitou_proposta') return;
     final c = _conversa;
     if (c == null) return _fila.add(r);

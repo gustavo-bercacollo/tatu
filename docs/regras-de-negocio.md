@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 04/12/2026 (v60)
+Atualizado em 05/12/2026 (v61)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -84,6 +84,10 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-20 | A busca continua em segundo plano. O cliente recebe notificação quando alguém aceitar, mesmo com o app fechado. |
 | RN-21 | O cliente tem 3 minutos para aceitar o profissional encontrado. Passou o prazo, o profissional é liberado e o pedido continua salvo. |
 | RN-22 | "Ver outro profissional" libera o atual e chama outro (até 3 vezes por pedido, RN-239). |
+| RN-302 | **Profissional esperando o cliente escolher** (os 3 minutos da RN-21). O chat ainda não abre. O painel do Início mostra "Aguardando a [cliente]" com o relógio, "Ela está vendo seu perfil.", o resumo do pedido (profissão, descrição, bairro, distância e tempo, sem endereço exato), a rota no mapa até o bairro e o botão "Desistir". Desistir nessa hora não tem penalidade e o pedido segue para outro profissional. Enquanto espera, ele não recebe outros chamados. |
+| RN-303 | Na espera, o profissional pode navegar pelo app. Nas outras abas aparece uma faixa preta no topo, "Aguardando a [cliente] · 2:15 ›", que volta para o painel. A faixa some quando o cliente responde. |
+| RN-304 | **Cliente escolheu:** som de mensagem, vibração e o chat abre sozinho com o selo verde "A [cliente] escolheu você" e "Combinem os detalhes e o valor por aqui." Com o app fechado, chega notificação. |
+| RN-305 | **Cliente escolheu outro, recusou ("Ver outro profissional") ou o tempo acabou:** o profissional volta a ficar online sozinho e vê no painel o aviso "A [cliente] escolheu outro profissional. Não conta contra você." (some com o X ou no próximo chamado). Não conta como recusa, cancelamento nem abandono. |
 | RN-23 | Se o cliente já tem um pedido ativo do mesmo serviço, o app pergunta antes de chamar outro. |
 | RN-24 | Fora da área atendida, o app avisa e oferece "Me avise quando chegar". |
 | RN-25 | Sem localização ativa, o cliente usa um endereço salvo. |

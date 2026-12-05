@@ -1,4 +1,5 @@
 import '../../../data/conta.dart';
+import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/duas_telas/ponte.dart';
 
 import 'dart:async';
@@ -167,6 +168,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
     _recados = p.recados.listen((r) {
       if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;
       _recados?.cancel();
+      ladoCliente.idChamado = r['id'] as String;
       _repete?.cancel();
       _encontrou();
     });

@@ -6,10 +6,12 @@ import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/duas_telas/lado_cliente.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
+import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/servico_profissional.dart';
 import 'package:tatu/features/cliente/chamar/procurando_page.dart';
 import 'package:tatu/features/cliente/chamar/som_encontrado.dart';
+import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/features/profissional/chamado/novo_chamado_page.dart';
 import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
 import 'package:tatu/features/profissional/home/home_profissional_page.dart';
@@ -31,7 +33,10 @@ void main() {
     profissional.restaurar();
   });
 
-  tearDown(() => ponte = null);
+  tearDown(() {
+    ponte = null;
+    esperaCliente.restaurar();
+  });
 
   Conversa comecar() => conversas.comecar(
     nome: 'Teste Silva',
@@ -190,6 +195,15 @@ void main() {
     expect(daqui.enviados, [
       {'tipo': 'aceito', 'id': '1'},
     ]);
+    // RN-302: o chat só abre quando a cliente escolhe.
+    expect(find.text('Aguardando a Ana'), findsOneWidget);
+    expect(find.byType(ChatProfissionalPage), findsNothing);
+    outra.enviar({'tipo': 'escolheu', 'id': '1'});
+    await t.pump();
+    await t.pumpAndSettle();
+    expect(find.byType(ChatProfissionalPage), findsOneWidget);
+    expect(find.text('A Ana escolheu você'), findsOneWidget);
+    expect(sons, 1); // RN-304: som de mensagem
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(minutes: 1));
   });

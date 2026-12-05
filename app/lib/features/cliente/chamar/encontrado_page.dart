@@ -13,6 +13,7 @@ import '../../../data/conversas.dart';
 import '../../../data/encontrados.dart';
 import '../../../data/limites.dart';
 import '../../../data/pedidos.dart';
+import '../../../data/prazos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/folha.dart';
@@ -68,7 +69,7 @@ class EncontradoPage extends StatefulWidget {
   /// Desligado nas capturas (sem contagem nem som).
   final bool animar;
 
-  static const prazo = Duration(minutes: 3);
+  static const prazo = Prazos.escolhaCliente;
 
   /// Abaixo disso o anel e o tempo ficam vermelhos.
   static const pouco = 15;
@@ -114,6 +115,11 @@ class _EncontradoPageState extends State<EncontradoPage> {
   @override
   void initState() {
     super.initState();
+    _desistiu = ponte?.recados.listen((r) {
+      if (r['tipo'] != 'desistiu' || r['id'] != ladoCliente.idChamado) return;
+      ladoCliente.idChamado = null;
+      _voltarABuscar();
+    });
     if (widget.animar) {
       _som.tocar();
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -127,9 +133,34 @@ class _EncontradoPageState extends State<EncontradoPage> {
     }
   }
 
+  /// Modo duas telas: o profissional desistiu na espera (RN-302); volta a
+  /// procurar.
+  StreamSubscription<Recado>? _desistiu;
+
+  void _voltarABuscar() {
+    if (!mounted) return;
+    _timer?.cancel();
+    _som.parar();
+    final nav = Navigator.of(context);
+    final rota = ModalRoute.of(context);
+    nav.popUntil((r) => r == rota);
+    nav.pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ProcurandoPage(
+          servico: widget.servico,
+          endereco: widget.endereco,
+          simularAceite: false,
+          distancia: widget.distancia,
+          descricao: widget.descricao,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _timer?.cancel();
+    _desistiu?.cancel();
     _som.parar();
     super.dispose();
   }
@@ -143,6 +174,8 @@ class _EncontradoPageState extends State<EncontradoPage> {
     if (!mounted) return;
     _timer?.cancel();
     _som.parar();
+    // RN-305: o profissional da outra janela volta a ficar online.
+    ladoCliente.escolheuOutro();
     final proximo = widget.indice + 1;
     // Fecha o perfil ou a folha abertos por cima antes de trocar.
     final nav = Navigator.of(context);
@@ -192,6 +225,8 @@ class _EncontradoPageState extends State<EncontradoPage> {
   void _aceitar() {
     _timer?.cancel();
     _som.parar();
+    _desistiu?.cancel();
+    ladoCliente.escolheu(); // RN-304
     final p = _p;
     pedidos.aceitar(
       PedidoAndamento(

@@ -18,9 +18,7 @@ class LinhaDoTempo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Uma etapa pode ter uma linha de detalhe depois de "\n".
-    final altura = etapas.any((e) => e.contains('\n'))
-        ? _alturaDupla
-        : _altura;
+    final altura = etapas.any((e) => e.contains('\n')) ? _alturaDupla : _altura;
     return Column(
       children: [
         for (var i = 0; i < etapas.length; i++)
@@ -61,8 +59,7 @@ class LinhaDoTempo extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: altura == _altura ? 17 : 15,
-                          color: i <= feitas && altura != _altura ||
-                                  i < feitas
+                          color: i <= feitas && altura != _altura || i < feitas
                               ? TatuColors.textPrimary
                               : TatuColors.textSecondary,
                         ),
@@ -120,9 +117,13 @@ class SeloVerde extends StatelessWidget {
     this.aviso = false,
     this.pequeno = false,
     this.cinza = false,
+    this.icone,
   });
 
   final String texto;
+
+  /// Ícone antes do texto (ex.: ✓ em "A Ana escolheu você", RN-304).
+  final IconData? icone;
 
   /// Cinza neutro (ex.: "Por fora").
   final bool cinza;
@@ -132,6 +133,12 @@ class SeloVerde extends StatelessWidget {
 
   /// Menor, para cartões de lista (ex.: "Buscando").
   final bool pequeno;
+
+  Color get _cor => cinza
+      ? TatuColors.textSecondary
+      : aviso
+      ? TatuColors.warningTexto
+      : TatuColors.onlineTexto;
 
   @override
   Widget build(BuildContext context) {
@@ -148,17 +155,24 @@ class SeloVerde extends StatelessWidget {
             : TatuColors.onlineSoft,
         shape: const StadiumBorder(),
       ),
-      child: Text(
-        texto,
-        style: TextStyle(
-          fontSize: pequeno ? 13 : 15,
-          fontWeight: FontWeight.w600,
-          color: cinza
-              ? TatuColors.textSecondary
-              : aviso
-              ? TatuColors.warningTexto
-              : TatuColors.onlineTexto,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icone != null) ...[
+            Icon(icone, size: pequeno ? 14 : 18, color: _cor),
+            const SizedBox(width: 6),
+          ],
+          Flexible(
+            child: Text(
+              texto,
+              style: TextStyle(
+                fontSize: pequeno ? 13 : 15,
+                fontWeight: FontWeight.w600,
+                color: _cor,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

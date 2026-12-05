@@ -29,7 +29,10 @@ import '../abas.dart';
 import 'receber_chamados.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
+import '../chamado/chat_profissional_page.dart';
 import '../chamado/novo_chamado_page.dart';
+import '../../../data/espera_cliente.dart';
+import 'espera_cliente_painel.dart';
 import '../../../data/aceites.dart';
 import '../../entrada/documentos_legais_page.dart';
 
@@ -63,6 +66,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   void initState() {
     super.initState();
     profissional.addListener(_mudou);
+    esperaCliente.addListener(_escolheu);
     _recados = ponte?.recados.listen(_chegou);
     _mudou();
     // RN-151: versão nova dos documentos bloqueia até aceitar.
@@ -74,13 +78,43 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   void dispose() {
     profissional.removeListener(_mudou);
+    esperaCliente.removeListener(_escolheu);
     _recados?.cancel();
     _chamado?.cancel();
     super.dispose();
   }
 
+  /// RN-304: o cliente escolheu: o chat abre sozinho, de qualquer aba.
+  void _escolheu() {
+    if (!mounted || esperaCliente.escolhido == null) return;
+    final c = esperaCliente.pegarEscolhido()!;
+    final nav = Navigator.of(context);
+    final rota = ModalRoute.of(context);
+    nav.popUntil((r) => r == rota);
+    nav.push(
+      MaterialPageRoute(
+        builder: (_) => ChatProfissionalPage(
+          chamado: c,
+          escolheuVoce: true,
+          // Modo duas telas: a mesma 1ª mensagem que o cliente vê.
+          mensagens: esperaCliente.idRemoto == null
+              ? const []
+              : const [('Oi! Aceitei seu pedido. Posso ir agora.', true)],
+        ),
+      ),
+    );
+  }
+
+  /// RN-305: o aviso "escolheu outro" some no próximo chamado.
+  void _abrirChamado(Widget tela) {
+    if (esperaCliente.escolheuOutroDe != null) esperaCliente.fecharAviso();
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+  }
+
   void _chegou(Recado r) {
     if (r['tipo'] != 'chamado' || !mounted) return;
+    // RN-302: esperando o cliente escolher, não chegam outros chamados.
+    if (esperaCliente.aguardando) return;
     final distancia = r['distancia'] == true;
     // Só chega a quem está online naquela profissão e modo (RN-11, RN-93).
     if (!profissional.recebeChamadoDe(
@@ -96,22 +130,20 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     final descricao = (r['descricao'] as String).isEmpty
         ? servico
         : r['descricao'] as String;
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => NovoChamadoPage(
-          idRemoto: id,
-          chamado: ChamadoNovo(
-            profissao: servico,
-            titulo: servico,
-            descricao: descricao,
-            resumo: descricao,
-            cliente: r['cliente'] as String,
-            rua: r['endereco'] as String,
-            complemento: '',
-            anexos: const [],
-            urgente: false,
-            distancia: distancia,
-          ),
+    _abrirChamado(
+      NovoChamadoPage(
+        idRemoto: id,
+        chamado: ChamadoNovo(
+          profissao: servico,
+          titulo: servico,
+          descricao: descricao,
+          resumo: descricao,
+          cliente: r['cliente'] as String,
+          rua: r['endereco'] as String,
+          complemento: '',
+          anexos: const [],
+          urgente: false,
+          distancia: distancia,
         ),
       ),
     );
@@ -126,6 +158,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     if (!_online || ponte != null) return;
     _chamado = Timer(widget.chamadoEm, () {
       if (!mounted || !profissional.online) return;
+      if (esperaCliente.aguardando) return; // RN-302
       if (ModalRoute.of(context)?.isCurrent != true) return;
       // RN-93: chega um chamado à distância só se ele recebe à distância
       // e não está recebendo chamados no local.
@@ -134,15 +167,13 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
       // Protótipo: o 1º chamado é normal; ficando online de novo, o
       // próximo vem de "Pedir de novo" (RN-178), e assim por diante.
       final deNovo = !distancia && (_chamadosNaDemo++).isOdd;
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => NovoChamadoPage(
-            chamado: distancia
-                ? chamadoDistanciaExemplo
-                : deNovo
-                ? chamadoPediuDeNovo
-                : chamadoExemplo,
-          ),
+      _abrirChamado(
+        NovoChamadoPage(
+          chamado: distancia
+              ? chamadoDistanciaExemplo
+              : deNovo
+              ? chamadoPediuDeNovo
+              : chamadoExemplo,
         ),
       );
     });
@@ -151,18 +182,25 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: profissional,
+      listenable: Listenable.merge([profissional, esperaCliente]),
       builder: (context, _) {
         final p = profissional;
         final dica = !p.dicaVista;
+        final esperando = esperaCliente.aguardando;
         return Scaffold(
           bottomNavigationBar: const AbasDoProfissional(
             ativa: AbaCliente.inicio,
           ),
           body: Stack(
             children: [
-              const Positioned.fill(child: CustomPaint(painter: MapaFalso())),
-              Center(child: _Ponto(online: p.online)),
+              // RN-302: na espera, a rota até o bairro do cliente.
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: const MapaFalso(),
+                  foregroundPainter: esperando ? const RotaAteBairro() : null,
+                ),
+              ),
+              if (!esperando) Center(child: _Ponto(online: p.online)),
               if (p.online)
                 SafeArea(
                   child: Padding(
@@ -399,36 +437,45 @@ class _Painel extends StatelessWidget {
             children: [
               const AlcaFolha(),
               const SizedBox(height: 18),
-              Text(
-                p.online ? 'Você está online' : 'Você está offline',
-                style: TatuTexto.tituloFolha,
-              ),
-              const SizedBox(height: 4),
-              // RN-11: com mais de uma profissão, a linha de baixo diz de
-              // quais recebe; o texto não repete as profissões.
-              Text(
-                p.online
-                    ? 'Buscando chamados… Mantenha o app aberto.'
-                    : p.profissoes.length > 1
-                    ? 'Fique online para receber chamados.'
-                    : 'Fique online para receber chamados perto de você.',
-                style: TatuTexto.detalhe,
-              ),
-              // P20b/P21c · RN-11: offline e online; toque abre P21d.
-              if (p.profissoes.length > 1) ...[
+              if (esperaCliente.chamado case final c?)
+                PainelEspera(chamado: c)
+              else ...[
+                // RN-305: o cliente escolheu outro; não conta contra ele.
+                if (esperaCliente.escolheuOutroDe case final c?) ...[
+                  AvisoEscolheuOutro(chamado: c),
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                ],
+                Text(
+                  p.online ? 'Você está online' : 'Você está offline',
+                  style: TatuTexto.tituloFolha,
+                ),
+                const SizedBox(height: 4),
+                // RN-11: com mais de uma profissão, a linha de baixo diz de
+                // quais recebe; o texto não repete as profissões.
+                Text(
+                  p.online
+                      ? 'Buscando chamados… Mantenha o app aberto.'
+                      : p.profissoes.length > 1
+                      ? 'Fique online para receber chamados.'
+                      : 'Fique online para receber chamados perto de você.',
+                  style: TatuTexto.detalhe,
+                ),
+                // P20b/P21c · RN-11: offline e online; toque abre P21d.
+                if (p.profissoes.length > 1) ...[
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                  const LinhaProfissoes(),
+                ],
+                if (!p.temPix) ...[
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                  const _LembretePix(),
+                ],
                 const SizedBox(height: TatuMedidas.entreItens + 4),
-                const LinhaProfissoes(),
+                // Na dica, o botão aparece por cima do escuro.
+                Opacity(
+                  opacity: dica ? 0 : 1,
+                  child: BotaoOnline(online: p.online),
+                ),
               ],
-              if (!p.temPix) ...[
-                const SizedBox(height: TatuMedidas.entreItens + 4),
-                const _LembretePix(),
-              ],
-              const SizedBox(height: TatuMedidas.entreItens + 4),
-              // Na dica, o botão aparece por cima do escuro.
-              Opacity(
-                opacity: dica ? 0 : 1,
-                child: BotaoOnline(online: p.online),
-              ),
             ],
           ),
         ),

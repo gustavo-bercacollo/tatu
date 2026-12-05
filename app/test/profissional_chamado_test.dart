@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/navegacao.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/servico_profissional.dart';
@@ -53,6 +54,11 @@ void main() {
     expect(find.text('Estimativa na região: R\$ 80 a R\$ 250'), findsOneWidget);
     await t.tap(find.text('Aceitar chamado'));
     await t.pumpAndSettle();
+    // RN-302: espera a cliente escolher; na demo, ela escolhe sozinha.
+    expect(find.text('Aguardando a Ana'), findsOneWidget);
+    await t.pump(EsperaCliente.escolheEm!);
+    await t.pumpAndSettle();
+    expect(find.text('A Ana escolheu você'), findsOneWidget);
     expect(find.text('Ana Martins'), findsOneWidget);
     expect(find.text('Vila Mariana · 1,2 km'), findsOneWidget);
     await t.tap(find.text('Estou a caminho'));
