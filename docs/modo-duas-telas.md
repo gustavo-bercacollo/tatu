@@ -29,6 +29,8 @@ Para recomeçar, recarregar as duas janelas. Sem `?tela=`, o app é a demonstra�
 
 ## O que é de teste (provisório)
 
+O chamado só chega se o profissional estiver online **naquela profissão e modo** (no local ou à distância). Na janela do profissional, ele atende Encanador (no local) e Designer (à distância); para outro serviço, o cliente continua procurando até "Ninguém ativo".
+
 | O que | Onde | No app de verdade |
 | --- | --- | --- |
 | As janelas conversam pelo navegador (`BroadcastChannel`), sem servidor. Só no mesmo computador e navegador | `app/lib/data/duas_telas/` | Servidor |

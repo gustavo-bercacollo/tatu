@@ -162,6 +162,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       'servico': widget.servico,
       'descricao': widget.descricao,
       'endereco': widget.endereco,
+      'distancia': widget.distancia,
     };
     _recados = p.recados.listen((r) {
       if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;

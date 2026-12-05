@@ -105,6 +105,27 @@ void main() {
     await t.pump();
   });
 
+  test('chamado só para a profissão e o modo em que está online', () {
+    profissional.demo();
+    expect(
+      profissional.recebeChamadoDe('Encanador', distancia: false),
+      isFalse,
+    );
+    profissional.online = true;
+    expect(profissional.recebeChamadoDe('Encanador', distancia: false), isTrue);
+    expect(
+      profissional.recebeChamadoDe('Eletricista', distancia: false),
+      isFalse,
+    );
+    expect(profissional.recebeChamadoDe('Designer', distancia: true), isTrue);
+    expect(profissional.recebeChamadoDe('Designer', distancia: false), isFalse);
+    profissional.alternarChamadosDe('Encanador');
+    expect(
+      profissional.recebeChamadoDe('Encanador', distancia: false),
+      isFalse,
+    );
+  });
+
   testWidgets('profissional online recebe e aceita o chamado', (t) async {
     t.view.physicalSize = const Size(393, 852);
     t.view.devicePixelRatio = 1;
@@ -123,6 +144,12 @@ void main() {
       'descricao': 'pia vazando',
       'endereco': 'Rua A, 1',
     };
+    // Outra profissão: não chega.
+    outra.enviar({...chamado, 'id': '0', 'servico': 'Eletricista'});
+    // Designer só à distância: no local não chega.
+    outra.enviar({...chamado, 'id': '9', 'servico': 'Designer'});
+    await t.pump();
+    expect(find.byType(NovoChamadoPage), findsNothing);
     outra.enviar(chamado);
     outra.enviar(chamado); // repetido: não abre duas telas
     await t.pump();

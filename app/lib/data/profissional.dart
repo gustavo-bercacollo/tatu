@@ -401,9 +401,10 @@ class ProfissionalRepo extends ChangeNotifier {
   /// com outros profissionais (os que contam para a pausa).
   final List<DateTime> naoApareceuSuspeitos = [];
 
-  int get naoApareceuRecentes => _depois(naoApareceuSuspeitos)
-      .where((d) => clock.now().difference(d) < Limites.janelaNaoApareceu)
-      .length;
+  int get naoApareceuRecentes =>
+      _depois(naoApareceuSuspeitos)
+          .where((d) => clock.now().difference(d) < Limites.janelaNaoApareceu)
+          .length;
 
   /// RN-81/RN-255: tocou em "Cliente não apareceu". [suspeito]: o cliente
   /// não tem ausências com outros profissionais (o servidor sabe).
@@ -911,6 +912,16 @@ class ProfissionalRepo extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  /// RN-11/RN-93: online, com [profissao] ligada e atendendo nesse modo.
+  bool recebeChamadoDe(String profissao, {required bool distancia}) =>
+      online &&
+      profissoes.any(
+        (p) =>
+            p.nome == profissao &&
+            chamadosDe.contains(p.nome) &&
+            (distancia ? p.modo.remoto : p.modo.local),
+      );
 
   /// Profissões ligadas em que atende no local / à distância (RN-93).
   bool get recebeNoLocal =>

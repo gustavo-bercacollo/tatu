@@ -80,7 +80,15 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   }
 
   void _chegou(Recado r) {
-    if (r['tipo'] != 'chamado' || !mounted || !profissional.online) return;
+    if (r['tipo'] != 'chamado' || !mounted) return;
+    final distancia = r['distancia'] == true;
+    // Só chega a quem está online naquela profissão e modo (RN-11, RN-93).
+    if (!profissional.recebeChamadoDe(
+      r['servico'] as String,
+      distancia: distancia,
+    )) {
+      return;
+    }
     if (ModalRoute.of(context)?.isCurrent != true) return;
     final id = r['id'] as String;
     if (!_vistos.add(id)) return;
@@ -102,6 +110,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
             complemento: '',
             anexos: const [],
             urgente: false,
+            distancia: distancia,
           ),
         ),
       ),
