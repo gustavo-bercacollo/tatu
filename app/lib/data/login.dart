@@ -68,6 +68,7 @@ const mensagensDoServidor = {
   'chat_bloqueado': 'Esta conversa está só para leitura.',
   'sem_rodadas': 'Já foram os 3 valores deste pedido.',
   'valor_indisponivel': 'Este valor não vale mais. Peça um novo.',
+  'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
 };
 
 /// Mensagem pronta para mostrar na tela.

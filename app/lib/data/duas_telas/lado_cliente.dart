@@ -1,6 +1,7 @@
 // MODO DE TESTE "duas telas": o que o cliente faz com os recados do
 // profissional. Guarda o que chegar antes de a conversa existir.
 import '../conversas.dart';
+import '../pedidos.dart';
 import 'ponte.dart';
 
 class LadoCliente {
@@ -54,6 +55,19 @@ class LadoCliente {
       _conversa = null;
       _fila.clear();
       return;
+    }
+    // Andamento no local, no pedido aberto.
+    switch (tipo) {
+      case 'codigo_porta':
+        return pedidos.definirCodigo(r['codigo'] as String); // RN-39
+      case 'a_caminho':
+        return pedidos.saiu(); // RN-76
+      case 'cheguei':
+        return pedidos.chegou(); // RN-80
+      case 'codigo_certo':
+        return pedidos.codigoDigitado(); // RN-39
+      case 'concluiu':
+        return pedidos.profissionalConcluiu(); // RN-31
     }
     if (tipo != 'msg' && tipo != 'valor' && tipo != 'aceitou_proposta') return;
     final c = _conversa;

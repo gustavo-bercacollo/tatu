@@ -8,6 +8,7 @@ import '../../../data/ajuda.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/codigo_porta.dart';
 import '../../../data/servico_profissional.dart';
+import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
@@ -37,11 +38,14 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
   String _digitos = '';
   bool _errou = false;
 
+  /// Esperando a resposta do servidor (não aceita outra tecla).
+  bool _conferindo = false;
+
   ConferenciaCodigo? get _conferencia => atendimentoProfissional.codigo;
   bool get _bloqueado => _conferencia?.bloqueado ?? false;
 
   void _tecla(String d) {
-    if (_bloqueado) return;
+    if (_bloqueado || _conferindo) return;
     setState(() {
       // Depois de um erro, o próximo dígito começa de novo.
       if (_errou) {
@@ -54,7 +58,7 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
   }
 
   void _apagar() {
-    if (_bloqueado || _digitos.isEmpty) return;
+    if (_bloqueado || _conferindo || _digitos.isEmpty) return;
     setState(() {
       _errou = false;
       _digitos = _digitos.substring(0, _digitos.length - 1);
@@ -69,8 +73,39 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
         ..irAteCliente(widget.servico)
         ..chegou();
     }
+    final servidor = codigoNoServidor;
+    if (servidor != null) {
+      _conferirNoServidor(servidor).ignore();
+      return;
+    }
     final agora = DateTime.now();
     final r = a.digitarCodigo(_digitos, agora: agora);
+    if (r == ResultadoCodigo.certo) {
+      widget.onIniciou(agora);
+      return;
+    }
+    setState(() => _errou = true);
+  }
+
+  /// RN-39/RN-167: no app de verdade quem confere é o servidor.
+  Future<void> _conferirNoServidor(
+    Future<ResultadoCodigo?> Function(String) servidor,
+  ) async {
+    setState(() => _conferindo = true);
+    final r = await servidor(_digitos);
+    if (!mounted) return;
+    setState(() => _conferindo = false);
+    if (r == null) {
+      setState(() => _digitos = '');
+      mostrarAvisoTopo(
+        context,
+        titulo: 'Sem conexão',
+        texto: 'Não deu para conferir o código. Tente de novo.',
+      );
+      return;
+    }
+    final agora = DateTime.now();
+    atendimentoProfissional.resultadoCodigo(r, agora: agora);
     if (r == ResultadoCodigo.certo) {
       widget.onIniciou(agora);
       return;

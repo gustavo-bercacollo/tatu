@@ -723,6 +723,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       minutos: c.minutos,
     );
     atendimentoProfissional.irAteCliente(s);
+    // RN-76: o cliente vê que ele saiu.
+    ponte?.enviar({'tipo': 'a_caminho'});
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => ACaminhoPage(servico: s)),
     );

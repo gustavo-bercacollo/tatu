@@ -43,4 +43,16 @@ class ConferenciaCodigo {
     erros++;
     return bloqueado ? ResultadoCodigo.bloqueado : ResultadoCodigo.errado;
   }
+
+  /// Guarda o resultado já conferido (no servidor) sem conferir de novo.
+  void marcar(ResultadoCodigo r) {
+    switch (r) {
+      case ResultadoCodigo.certo:
+        conferido = true;
+      case ResultadoCodigo.errado:
+        if (erros < RegrasCodigo.tentativas - 1) erros++;
+      case ResultadoCodigo.bloqueado:
+        erros = RegrasCodigo.tentativas;
+    }
+  }
 }

@@ -45,6 +45,17 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
 - **Feito na Fase 3b** (abaixo): o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único.
 
+### Andamento no local pelo servidor (05/12/2026)
+
+`supabase/migrations/20261205000008_andamento.sql` (aplicada): ao confirmar o valor no local, o servidor gera o código da porta (RN-39), que só o cliente recebe (em `conversa_do_pedido`; ninguém lê direto da tabela). `estou_a_caminho` (RN-76), `cheguei` (RN-80), `conferir_codigo` (certo começa o serviço; 3 erros bloqueiam, RN-167), `concluir_servico` (RN-31/RN-171) e `confirmar_conclusao` (cliente). Cada etapa só vale na ordem; fora dela: "Esta etapa do serviço já passou." A tabela de pedidos deixou de mostrar a posição exata a quem consulta direto (RN-28).
+
+No app, os botões do profissional ("Estou a caminho", "Cheguei", "Concluir serviço") mandam os recados `a_caminho`, `cheguei`, `concluiu`; o código digitado é conferido no servidor (`codigoNoServidor`). O cliente recebe o código e cada etapa (`codigo_porta`, `a_caminho`, `cheguei`, `codigo_certo`, `concluiu`) e o "Sim, confirmar" vai ao profissional (`conclusao_confirmada`), que vê o valor confirmado. Os mesmos recados também passam no modo duas telas.
+
+- **Conferido no banco** com cliente e profissional simulados (transação desfeita): código só para o cliente, endereço só depois do valor, código errado e certo, conclusão confirmada.
+- **Provisório:** sem Realtime (consulta a cada 3 s); fechar e abrir o app no meio do serviço perde a etapa na tela (o servidor guarda).
+- **Pendente:** à distância (RN-95) pelo servidor; cobrar de verdade ao confirmar (fase de pagamentos); prazos automáticos no servidor (RN-76 a RN-82: "ainda vai?", atraso, cliente ausente) e a confirmação sozinha em 2 h (RN-31; hoje só o relógio do app do cliente); "Algo errado" / contestar e avaliações pelo servidor; posição do profissional no mapa do cliente; "Cliente não apareceu" e "só a visita" pelo servidor.
+- **Não testado com duas pessoas de verdade** (falta o e-mail próprio, SMTP): testes com servidor falso em `test/pedido_servidor_test.dart` (grupo "andamento no local") e `test/acompanhar_codigo_test.dart`.
+
 ### Fase 4 (05/12/2026): chat e valor pelo servidor
 
 `supabase/migrations/20261205000005_conversa.sql` (aplicada): `enviar_mensagem` (link é recusado, RN-124; conta suspensa deixa só leitura, RN-132), `enviar_valor` (visita + serviço, até 3 valores, RN-26/RN-27; o anterior pendente é substituído), `pedir_outro_valor` (não no 3º valor, RN-300), `confirmar_valor` (o cliente confirma o valor do profissional ou o profissional aceita o valor pedido pelo cliente), `recusar_valor` (sem acordo, nada cobrado, RN-301) e `conversa_do_pedido` (mensagens do outro lado, os valores e, ao profissional, o endereço exato só com o valor confirmado, RN-28). O valor vale 30 min no chamado imediato e 24 h à distância (RN-229).
@@ -52,7 +63,7 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 No app, o mesmo `PonteServidor` leva os recados do chat (`msg`, `valor`, `contraproposta`, `confirmado`, `aceitou_proposta`, `recusado`) para essas funções e consulta a conversa do pedido a cada 3 s. As telas do chat não mudaram; o card "Endereço liberado" do profissional usa o endereço que veio do servidor.
 
 - **Provisório:** sem Realtime (consulta a cada 3 s); uma conversa por vez por aparelho (a do último pedido escolhido); fechar e abrir o app perde o chat na tela (as mensagens ficam no servidor, mas o app ainda não lê a conversa ao abrir). Erro do servidor no chat (ex.: só leitura) não aparece na tela ainda (recado `erro_chat`).
-- **Pendente:** reservar o valor no cartão ao confirmar (RN-30, fase de pagamentos: hoje o pagamento aparece como garantido); "A caminho", chegada, código e conclusão pelo servidor (o pedido fica em `valor_confirmado`); validade do valor vencendo sozinha no servidor (hoje só é conferida ao confirmar); novo valor durante o serviço (RN-32/RN-240); fotos e arquivos no chat (Fase 5); lista de Mensagens lida do servidor.
+- **Pendente:** reservar o valor no cartão ao confirmar (RN-30, fase de pagamentos: hoje o pagamento aparece como garantido); validade do valor vencendo sozinha no servidor (hoje só é conferida ao confirmar); novo valor durante o serviço (RN-32/RN-240); fotos e arquivos no chat (Fase 5); lista de Mensagens lida do servidor.
 - **Não testado com duas pessoas de verdade:** só com servidor falso (`test/pedido_servidor_test.dart`, grupo "chat").
 
 ### Fase 3b (05/12/2026): pedido ao mesmo tempo e aceite único

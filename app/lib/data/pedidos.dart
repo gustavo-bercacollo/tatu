@@ -11,6 +11,7 @@ import 'conta.dart';
 import 'notificacoes.dart';
 import 'prazos.dart';
 import 'conversas.dart';
+import 'duas_telas/ponte.dart';
 import 'pagamentos.dart';
 import 'retorno.dart';
 import '../shared/formatadores.dart';
@@ -791,6 +792,15 @@ class PedidosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-39: o código da porta que o servidor gerou ao confirmar o valor
+  /// (no lugar do sorteado aqui).
+  void definirCodigo(String codigo) {
+    final p = andamento;
+    if (p == null || p.distancia || p.codigo == codigo) return;
+    andamento = p.copiar(codigo: codigo);
+    notifyListeners();
+  }
+
   /// O profissional tocou em "Estou a caminho" (ou "Sim, estou saindo").
   void saiu() {
     final p = andamento;
@@ -1004,6 +1014,8 @@ class PedidosRepo extends ChangeNotifier {
     final p = andamento;
     if (p == null || !p.aguardandoConfirmacao) return null;
     _pararRelogios();
+    // RN-31: o profissional fica sabendo (no app de verdade, pelo servidor).
+    ponte?.enviar({'tipo': 'conclusao_confirmada'});
     final feito = _concluido(p, valor: p.valor, pagamento: p.pagamento);
     concluidos = [feito, ...concluidos];
     // RN-226: cobra a reserva; se as novas tentativas falharem, fica a

@@ -7,6 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../data/duas_telas/ponte.dart';
 import '../../../data/prazos.dart';
 import '../../../data/profissional.dart';
 import '../../../data/servico_profissional.dart';
@@ -44,11 +45,16 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
   final _concluidoEm = clock.now();
   Timer? _relogio;
   Timer? _cliente;
+  StreamSubscription<Recado>? _recados;
 
   @override
   void initState() {
     super.initState();
     if (_confirmado) return;
+    // RN-31: o cliente tocou em "Sim, confirmar".
+    _recados = ponte?.recados.listen((r) {
+      if (r['tipo'] == 'conclusao_confirmada') _confirmar();
+    });
     _relogio = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
       // RN-31: 2 horas sem resposta, confirma sozinho.
@@ -63,6 +69,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
   void dispose() {
     _relogio?.cancel();
     _cliente?.cancel();
+    _recados?.cancel();
     super.dispose();
   }
 

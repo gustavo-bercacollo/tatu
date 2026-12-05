@@ -7,6 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/deslocamento.dart';
+import '../../../data/duas_telas/ponte.dart';
 import '../../../data/limites.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
@@ -428,6 +429,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                           onPressed: perto
                               ? () {
                                   atendimentoProfissional.chegou();
+                                  // RN-80: o cliente vê a porta.
+                                  ponte?.enviar({'tipo': 'cheguei'});
                                   _comecarEspera();
                                   setState(() => _chegou = true);
                                 }
@@ -670,6 +673,8 @@ class EmAndamentoPage extends StatelessWidget {
     }
     profissional.registrarVisita(semServico: false);
     atendimentoProfissional.encerrar();
+    // RN-31: o cliente recebe para confirmar.
+    ponte?.enviar({'tipo': 'concluiu'});
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => ConclusaoServicoPage(servico: servico)),
     );

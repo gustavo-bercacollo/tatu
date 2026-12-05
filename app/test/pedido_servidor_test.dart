@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/atendimento_profissional.dart';
+import 'package:tatu/data/codigo_porta.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/espera_cliente.dart';
@@ -531,6 +533,110 @@ void main() {
         'tipo': 'erro_chat',
         'mensagem': 'Esta conversa está só para leitura.',
       });
+    });
+  });
+
+  group('andamento no local', () {
+    Map<String, Object?> conversa(String situacao, {String? codigo}) => {
+      'situacao': situacao,
+      'mensagens': [],
+      'propostas': [],
+      'codigo': ?codigo,
+    };
+
+    Future<void> clienteEscolheu() async {
+      servidor.respostas['criar_pedido'] = 'ped1';
+      servidor.respostas['acompanhar_pedido'] = _aceitou;
+      servidor.respostas['conversa_do_pedido'] = conversa('negociando');
+      p.enviar({
+        'tipo': 'chamado',
+        'id': 'r1',
+        'servico': 'Encanador',
+        'descricao': 'Pia vazando',
+      });
+      await _passar();
+      p.enviar({'tipo': 'escolheu', 'id': 'r1'});
+      await _passar();
+      recebidos.clear();
+    }
+
+    test('cliente: código uma vez e cada etapa na ordem (RN-39, RN-76, '
+        'RN-80, RN-31)', () async {
+      await clienteEscolheu();
+      servidor.respostas['conversa_do_pedido'] = conversa(
+        'valor_confirmado',
+        codigo: '7855',
+      );
+      await _passar();
+      servidor.respostas['conversa_do_pedido'] = conversa(
+        'a_caminho',
+        codigo: '7855',
+      );
+      await _passar();
+      // Uma consulta pulou "chegou": os dois avisos chegam na ordem.
+      servidor.respostas['conversa_do_pedido'] = conversa('em_servico');
+      await _passar();
+      servidor.respostas['conversa_do_pedido'] = conversa(
+        'aguardando_confirmacao',
+      );
+      await _passar();
+      expect(recebidos, [
+        {'tipo': 'codigo_porta', 'codigo': '7855'},
+        {'tipo': 'a_caminho'},
+        {'tipo': 'cheguei'},
+        {'tipo': 'codigo_certo'},
+        {'tipo': 'concluiu'},
+      ]);
+      p.enviar({'tipo': 'conclusao_confirmada'});
+      await _passar();
+      expect(servidor.dadosDe('confirmar_conclusao'), {'p_pedido': 'ped1'});
+    });
+
+    test('profissional: etapas vão ao servidor e a confirmação volta', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = conversa('valor_confirmado');
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      p.enviar({'tipo': 'a_caminho'});
+      p.enviar({'tipo': 'cheguei'});
+      p.enviar({'tipo': 'concluiu'});
+      await _passar();
+      for (final f in ['estou_a_caminho', 'cheguei', 'concluir_servico']) {
+        expect(servidor.dadosDe(f), {'p_pedido': 'ped1'});
+      }
+      servidor.respostas['conversa_do_pedido'] = conversa('concluido');
+      await _passar();
+      expect(
+        recebidos.where((r) => r['tipo'] == 'conclusao_confirmada'),
+        hasLength(1),
+      );
+    });
+
+    test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = conversa('chegou');
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      final conferir = codigoNoServidor!;
+      servidor.respostas['conferir_codigo'] = 'errado';
+      expect(await conferir('1111'), ResultadoCodigo.errado);
+      expect(servidor.dadosDe('conferir_codigo'), {
+        'p_pedido': 'ped1',
+        'p_codigo': '1111',
+      });
+      servidor.respostas['conferir_codigo'] = 'certo';
+      expect(await conferir('7855'), ResultadoCodigo.certo);
+      servidor.respostas['conferir_codigo'] = 'bloqueado';
+      expect(await conferir('0000'), ResultadoCodigo.bloqueado);
+      servidor.respostas['conferir_codigo'] = '!etapa_invalida';
+      expect(await conferir('0000'), isNull);
+    });
+
+    test('fechar a ponte solta a conferência no servidor', () {
+      expect(codigoNoServidor, isNotNull);
+      p.fechar();
+      expect(codigoNoServidor, isNull);
+      p = PonteServidor(ouvirProfissional: false);
     });
   });
 }

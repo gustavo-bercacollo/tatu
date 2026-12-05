@@ -129,7 +129,17 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   ResultadoCodigo digitarCodigo(String digitado, {DateTime? agora}) {
     final c = codigo;
     if (c == null) return ResultadoCodigo.bloqueado;
-    final r = c.conferir(digitado);
+    return _depoisDoCodigo(c.conferir(digitado), agora);
+  }
+
+  /// RN-39/RN-167: resultado do código conferido no servidor
+  /// ([codigoNoServidor]): o mesmo efeito de [digitarCodigo].
+  ResultadoCodigo resultadoCodigo(ResultadoCodigo r, {DateTime? agora}) {
+    codigo?.marcar(r);
+    return _depoisDoCodigo(r, agora);
+  }
+
+  ResultadoCodigo _depoisDoCodigo(ResultadoCodigo r, DateTime? agora) {
     if (r == ResultadoCodigo.certo) {
       iniciar(agora ?? clock.now());
       // RN-246: o código na porta entra na linha do tempo.
@@ -298,3 +308,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 }
 
 final atendimentoProfissional = AtendimentoProfissionalRepo();
+
+/// RN-39/RN-167: no app de verdade o código é conferido no servidor (o
+/// profissional nunca o recebe). Nulo = conferido aqui mesmo (modo duas
+/// telas e testes). A resposta nula é falta de internet.
+Future<ResultadoCodigo?> Function(String digitado)? codigoNoServidor;

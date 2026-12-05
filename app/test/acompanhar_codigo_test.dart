@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/codigo_porta.dart';
+import 'package:tatu/data/duas_telas/lado_cliente.dart';
+import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/navegacao.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
@@ -235,5 +237,72 @@ void main() {
     expect(pedidos.andamento?.chegouEm, isNotNull);
     await t.pump(const Duration(seconds: 11));
     expect(pedidos.ausente, isNotNull);
+  });
+
+  group('Andamento pelo servidor (recados)', () {
+    tearDown(() {
+      ponte = null;
+      codigoNoServidor = null;
+    });
+
+    testWidgets('RN-80/RN-39: "Cheguei" avisa e o servidor confere o código', (
+      t,
+    ) async {
+      final (daqui, _) = PonteMemoria.par();
+      ponte = daqui;
+      codigoNoServidor = (d) async =>
+          d == '7855' ? ResultadoCodigo.certo : ResultadoCodigo.errado;
+      await _abrir(t, const ACaminhoPage(perto: true));
+      await t.tap(find.text('Cheguei'));
+      await t.pump();
+      expect(daqui.enviados, [
+        {'tipo': 'cheguei'},
+      ]);
+      // O código do aparelho ("4821") não vale: quem confere é o servidor.
+      await _digitar(t, '4821');
+      await t.pump();
+      expect(
+        find.text('Código incorreto. Confira com a Ana · restam 2 tentativas.'),
+        findsOneWidget,
+      );
+      await _digitar(t, '7855');
+      await t.pumpAndSettle();
+      expect(find.text('Em serviço'), findsOneWidget);
+      expect(atendimentoProfissional.etapa, EtapaAtendimento.emServico);
+    });
+
+    testWidgets('sem internet: avisa e não conta erro', (t) async {
+      codigoNoServidor = (_) async => null;
+      await _abrir(t, const ACaminhoPage(perto: true));
+      await t.tap(find.text('Cheguei'));
+      await t.pump();
+      await _digitar(t, '1234');
+      await t.pump();
+      expect(find.text('Sem conexão'), findsOneWidget);
+      expect(atendimentoProfissional.codigo!.erros, 0);
+      await t.pump(const Duration(seconds: 4));
+      await t.pumpAndSettle();
+    });
+
+    test('cliente: cada etapa do profissional muda o pedido aberto', () {
+      final (daqui, la) = PonteMemoria.par();
+      ladoCliente.ligar(la);
+      ponte = la;
+      pedidos.aceitar(_combinado);
+      daqui.enviar({'tipo': 'codigo_porta', 'codigo': '7855'});
+      expect(pedidos.andamento!.codigo, '7855');
+      daqui.enviar({'tipo': 'a_caminho'});
+      expect(pedidos.andamento!.saiuEm, isNotNull);
+      daqui.enviar({'tipo': 'cheguei'});
+      expect(pedidos.andamento!.chegouEm, isNotNull);
+      daqui.enviar({'tipo': 'codigo_certo'});
+      expect(pedidos.andamento!.etapasFeitas, 4);
+      daqui.enviar({'tipo': 'concluiu'});
+      expect(pedidos.andamento!.aguardandoConfirmacao, isTrue);
+      expect(pedidos.confirmarConclusao(), isNotNull);
+      expect(la.enviados, [
+        {'tipo': 'conclusao_confirmada'},
+      ]);
+    });
   });
 }

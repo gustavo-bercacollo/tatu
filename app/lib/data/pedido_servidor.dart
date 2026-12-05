@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'atendimento_profissional.dart';
+import 'codigo_porta.dart';
 import 'duas_telas/ponte.dart';
 import 'encontrados.dart';
 import 'enderecos.dart';
@@ -28,8 +30,15 @@ import 'servico_profissional.dart';
 /// profissional manda 'valor' e 'aceitou_proposta'; o cliente,
 /// 'confirmado', 'contraproposta' e 'recusado' (RN-26, RN-27). O que o
 /// outro lado fez chega com os mesmos nomes.
+/// Andamento no local (valor confirmado em diante): o profissional manda
+/// 'a_caminho' (RN-76), 'cheguei' (RN-80) e 'concluiu' (RN-31); o código
+/// da porta é conferido no servidor ([codigoNoServidor], RN-39/RN-167).
+/// O cliente recebe 'codigo_porta', 'a_caminho', 'cheguei',
+/// 'codigo_certo' e 'concluiu', e manda 'conclusao_confirmada', que
+/// chega ao profissional.
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
+    codigoNoServidor = _conferirCodigo;
     if (ouvirProfissional) {
       profissional.addListener(_conferirOnline);
       _conferirOnline();
@@ -79,6 +88,14 @@ class PonteServidor implements Ponte {
         _noChat('confirmar_valor', {});
       case 'recusado':
         _noChat('recusar_valor', {});
+      case 'a_caminho':
+        _noChat('estou_a_caminho', {});
+      case 'cheguei':
+        _noChat('cheguei', {});
+      case 'concluiu':
+        _noChat('concluir_servico', {});
+      case 'conclusao_confirmada':
+        _noChat('confirmar_conclusao', {});
     }
   }
 
@@ -325,6 +342,8 @@ class PonteServidor implements Ponte {
   final _mensagensVistas = <String>{};
   final _propostasVistas = <String, String>{};
   bool _semAcordoAvisado = false;
+  bool _codigoAvisado = false;
+  int _etapa = -1;
   Timer? _conversa;
   bool _lendoConversa = false;
 
@@ -336,6 +355,8 @@ class PonteServidor implements Ponte {
     _mensagensVistas.clear();
     _propostasVistas.clear();
     _semAcordoAvisado = false;
+    _codigoAvisado = false;
+    _etapa = -1;
     _conversa?.cancel();
     _conversa = Timer.periodic(intervaloCliente, (_) => _lerConversa());
     _lerConversa();
@@ -392,6 +413,12 @@ class PonteServidor implements Ponte {
       if (v is Map) _proposta(v);
     }
     final situacao = j['situacao'];
+    // RN-39: o código da porta (só o cliente recebe).
+    if (j['codigo'] case final String codigo when !_codigoAvisado) {
+      _codigoAvisado = true;
+      _emitir({'tipo': 'codigo_porta', 'codigo': codigo});
+    }
+    _andamento(situacao as String?);
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
       _semAcordoAvisado = true;
@@ -401,6 +428,60 @@ class PonteServidor implements Ponte {
         situacao == 'cancelado' ||
         situacao == 'concluido') {
       _fecharConversa();
+    }
+  }
+
+  /// Etapas do atendimento no local, na ordem (situação do servidor).
+  static const _etapas = [
+    'valor_confirmado',
+    'a_caminho',
+    'chegou',
+    'em_servico',
+    'aguardando_confirmacao',
+    'concluido',
+  ];
+
+  /// Avisa cada etapa nova, uma vez, na ordem (mesmo se uma consulta
+  /// pulou alguma).
+  void _andamento(String? situacao) {
+    final i = _etapas.indexOf(situacao ?? '');
+    if (i <= _etapa) return;
+    for (var k = _etapa + 1; k <= i; k++) {
+      final tipo = _souCliente
+          ? switch (_etapas[k]) {
+              'a_caminho' => 'a_caminho',
+              'chegou' => 'cheguei',
+              'em_servico' => 'codigo_certo',
+              'aguardando_confirmacao' => 'concluiu',
+              _ => null,
+            }
+          : switch (_etapas[k]) {
+              'concluido' => 'conclusao_confirmada',
+              _ => null,
+            };
+      if (tipo != null) _emitir({'tipo': tipo});
+    }
+    _etapa = i;
+  }
+
+  /// RN-39/RN-167: o código digitado pelo profissional, conferido no
+  /// servidor. Nulo = sem resposta (sem internet).
+  Future<ResultadoCodigo?> _conferirCodigo(String digitado) async {
+    final p = pedidoEmConversa;
+    if (p == null) return null;
+    try {
+      final r = await login.chamarFuncao('conferir_codigo', {
+        'p_pedido': p,
+        'p_codigo': digitado,
+      });
+      _lerConversa();
+      return switch (r) {
+        'certo' => ResultadoCodigo.certo,
+        'errado' => ResultadoCodigo.errado,
+        _ => ResultadoCodigo.bloqueado,
+      };
+    } on ErroLogin {
+      return null;
     }
   }
 
@@ -432,6 +513,7 @@ class PonteServidor implements Ponte {
   }
 
   void fechar() {
+    if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
     profissional.removeListener(_conferirOnline);
     _fecharConversa();
     _pararDeAcompanhar();
