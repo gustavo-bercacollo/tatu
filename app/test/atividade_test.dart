@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/features/cliente/chamar/procurando_page.dart';
 import 'package:tatu/features/cliente/home_page.dart';
 
 Future<void> _abrirAtividade(WidgetTester t) async {
@@ -21,14 +22,23 @@ void main() {
   testWidgets('Em andamento: pedido e busca em segundo plano', (t) async {
     await _abrirAtividade(t);
     expect(find.text('Encanador · Vazamento na pia'), findsOneWidget);
-    expect(find.text('tomada da sala sem energia'), findsOneWidget);
-    expect(
-      find.text('Procurando em segundo plano · há 12 min'),
-      findsOneWidget,
-    );
-    await t.tap(find.text('Cancelar pedido'));
+    // RN-311: uma linha só, sem botões.
+    expect(find.text('Buscando eletricista'), findsOneWidget);
+    expect(find.text('Avisamos quando alguém aceitar'), findsOneWidget);
+    expect(find.text('Tentar de novo'), findsNothing);
+    expect(find.text('Cancelar pedido'), findsNothing);
+  });
+
+  testWidgets('RN-311: a linha abre a busca, onde se cancela', (t) async {
+    await _abrirAtividade(t);
+    await t.tap(find.text('Buscando eletricista'));
     await t.pump();
-    expect(find.text('tomada da sala sem energia'), findsNothing);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ProcurandoPage), findsOneWidget);
+    await t.tap(find.text('Cancelar pedido'));
+    await t.pumpAndSettle();
+    expect(find.byType(ProcurandoPage), findsNothing);
+    expect(pedidos.buscas, isEmpty);
   });
 
   testWidgets('Cancelar pedido → Pedido cancelado → Ninguém aceitou', (
@@ -49,7 +59,7 @@ void main() {
 
     await t.tap(find.text('Voltar para Atividade'));
     await t.pumpAndSettle();
-    expect(find.text('Ninguém aceitou ainda'), findsOneWidget);
+    expect(find.text('Buscando eletricista'), findsOneWidget);
   });
 
   testWidgets('Concluídos: lista e detalhe', (t) async {

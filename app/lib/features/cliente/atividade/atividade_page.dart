@@ -1,6 +1,7 @@
 import '../plano_fixo/plano_fixo.dart' show tornarFixo;
 import '../../../data/catalogo_servicos.dart';
 import '../plano_fixo/plano_fixo.dart' show PlanoFixoPage;
+import '../../../shared/widgets/ponto_buscando.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
 import '../../../data/retorno.dart';
@@ -14,11 +15,9 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
-import '../../../core/theme/tatu_theme.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
 import '../../../data/profissional.dart' show profissaoNoGenero;
-import '../../../shared/widgets/icone_profissao.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/estado_vazio.dart';
@@ -157,7 +156,7 @@ class _EmAndamento extends StatelessWidget {
                   ? TatuMedidas.entreSecoes - 4
                   : TatuMedidas.entreItens,
             ),
-          lista.isEmpty ? _NinguemAceitou(busca: b) : _BuscaCompacta(busca: b),
+          _LinhaBuscando(busca: b),
         ],
         for (final r in retornosMarcados) ...[
           const SizedBox(height: TatuMedidas.entreItens),
@@ -523,186 +522,71 @@ class _CartaoAndamento extends StatelessWidget {
   }
 }
 
-class _BuscaCompacta extends StatelessWidget {
-  const _BuscaCompacta({required this.busca});
+/// C40 · RN-311: busca em segundo plano numa linha só, sem botões. Um
+/// toque abre a tela da busca (mapa com o raio), onde fica "Cancelar
+/// pedido"; não existe "Tentar de novo" (a busca continua sozinha).
+class _LinhaBuscando extends StatelessWidget {
+  const _LinhaBuscando({required this.busca});
 
   final BuscaSegundoPlano busca;
 
+  void _abrir(BuildContext context) {
+    // A busca volta para a tela; ao sair dela, volta para cá (RN-20).
+    pedidos.cancelarBusca(busca);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProcurandoPage(
+          servico: busca.servico,
+          endereco: busca.endereco,
+          descricao: busca.descricao,
+          anexos: busca.anexos,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return _Cartao(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              // RN-227: 40 px em cards.
-              IconeProfissaoCirculo(busca.servico),
-              const SizedBox(width: TatuMedidas.entreItens),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      busca.servico,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
+    final titulo = 'Buscando ${busca.servico.toLowerCase()}';
+    return Semantics(
+      button: true,
+      label: '$titulo · Avisamos quando alguém aceitar',
+      excludeSemantics: true,
+      child: _Cartao(
+        onTap: () => _abrir(context),
+        child: Row(
+          children: [
+            const PontoBuscando(),
+            const SizedBox(width: TatuMedidas.entreItens),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      busca.descricao.isEmpty
-                          ? busca.endereco
-                          : busca.descricao,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TatuTexto.nota,
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'Avisamos quando alguém aceitar',
+                    style: TatuTexto.nota,
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              const SeloVerde('Buscando', aviso: true, pequeno: true),
-            ],
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          Row(
-            children: [
-              const Icon(
-                TablerIcons.loader_2,
-                size: 16,
-                color: TatuColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Procurando em segundo plano · ${busca.haQuanto}',
-                  style: TatuTexto.nota,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: TatuColors.textSecondary,
-                textStyle: TatuTexto.corpo.copyWith(
-                  fontFamily: 'Inter',
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onPressed: () => pedidos.cancelarBusca(busca),
-              child: const Text('Cancelar pedido'),
             ),
-          ),
-        ],
+            const Icon(
+              TablerIcons.chevron_right,
+              size: 20,
+              color: TatuColors.chevron,
+            ),
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _NinguemAceitou extends StatelessWidget {
-  const _NinguemAceitou({required this.busca});
-
-  final BuscaSegundoPlano busca;
-
-  @override
-  Widget build(BuildContext context) {
-    final pequeno = FilledButton.styleFrom(
-      minimumSize: const Size(0, TatuMedidas.alturaChip),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-    );
-    return _Cartao(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const _CirculoRelogio(),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Ninguém aceitou ainda',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${busca.servico} · ${busca.endereco}',
-                      style: TatuTexto.nota,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          const Divider(height: 0.5),
-          const SizedBox(height: TatuMedidas.entreItens),
-          const Text(
-            'Continuamos buscando em segundo plano.\nAvisamos assim que alguém aceitar.',
-            style: TatuTexto.corpo,
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                style: pequeno,
-                // A busca volta para a tela (e, se sair, para cá de novo).
-                onPressed: () {
-                  pedidos.cancelarBusca(busca);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ProcurandoPage(
-                        servico: busca.servico,
-                        endereco: busca.endereco,
-                      ),
-                    ),
-                  );
-                },
-                child: const Text('Tentar de novo'),
-              ),
-              FilledButton(
-                style: tatuBotaoSecundario()
-                    .merge(pequeno)
-                    .copyWith(
-                      foregroundColor: const WidgetStatePropertyAll(
-                        TatuColors.danger,
-                      ),
-                    ),
-                onPressed: () => pedidos.cancelarBusca(busca),
-                child: const Text('Cancelar'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CirculoRelogio extends StatelessWidget {
-  const _CirculoRelogio();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: const BoxDecoration(
-        color: TatuColors.warningSoft,
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(TablerIcons.clock, size: 22, color: TatuColors.warning),
     );
   }
 }

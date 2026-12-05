@@ -154,7 +154,7 @@ void main() {
     await _abrirAtividade(t);
     expect(find.text('Rafael Lima'), findsOneWidget);
     expect(find.text('Luiza Souza'), findsOneWidget);
-    expect(find.text('parede da sala'), findsOneWidget);
+    expect(find.text('Buscando pintor'), findsOneWidget); // RN-311
 
     // Tocar no da Luiza abre o pedido dela.
     await t.tap(find.text('Luiza Souza'));
