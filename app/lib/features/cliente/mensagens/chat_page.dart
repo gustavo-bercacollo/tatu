@@ -145,9 +145,14 @@ class _ChatPageState extends State<ChatPage> {
   final _campo = TextEditingController();
   Timer? _timer;
 
+  /// Na frente de tudo (sem outra tela por cima).
+  Conversa? _naTela() =>
+      mounted && ModalRoute.of(context)?.isCurrent == true ? _c : null;
+
   @override
   void initState() {
     super.initState();
+    conversas.conversaNaTela = _naTela;
     // RN-100: entregas sem resposta há 48 h já foram aprovadas.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       conversas.aprovarSozinhas();
@@ -177,6 +182,7 @@ class _ChatPageState extends State<ChatPage> {
 
   @override
   void dispose() {
+    if (conversas.conversaNaTela == _naTela) conversas.conversaNaTela = null;
     _timer?.cancel();
     _campo.dispose();
     _prazoPagamento?.cancel();

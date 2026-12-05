@@ -1,3 +1,5 @@
+import '../core/som/som_mensagem.dart';
+
 import 'package:clock/clock.dart';
 
 import '../shared/formatadores.dart';
@@ -879,6 +881,11 @@ class ConversasRepo extends ChangeNotifier {
   /// Modo duas telas: mensagem escrita na outra janela.
   void receberMensagem(Conversa c, String texto) {
     c.mensagens.add(MensagemChat(texto: texto, hora: horaAgora()));
+    // Fora desta conversa: conta como não lida (RN-155) e toca o som.
+    if (vendo != c) {
+      c.naoLidas++;
+      SomMensagem.tocar();
+    }
     notifyListeners();
   }
 
@@ -993,6 +1000,10 @@ class ConversasRepo extends ChangeNotifier {
     _novoValor(c, servico: v.servico, rodada: v.rodada);
     notifyListeners();
   }
+
+  /// A conversa que está na tela agora (nula = nenhuma).
+  Conversa? Function()? conversaNaTela;
+  Conversa? get vendo => conversaNaTela?.call();
 
   void marcarLida(Conversa c) {
     if (c.naoLidas == 0) return;

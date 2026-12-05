@@ -1,6 +1,7 @@
 // Modo de teste "duas telas" (docs/modo-duas-telas.md).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/som/som_mensagem.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/duas_telas/lado_cliente.dart';
@@ -16,8 +17,11 @@ import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 void main() {
   late PonteMemoria daqui;
   late PonteMemoria outra;
+  var sons = 0;
 
   setUp(() {
+    sons = 0;
+    SomMensagem.tocar = () => sons++;
     ToqueChamado.ativo = false;
     SomEncontrado.ativo = false;
     (daqui, outra) = PonteMemoria.par();
@@ -64,6 +68,26 @@ void main() {
       outra.enviar({'tipo': 'msg', 'texto': 'Chego já'});
       expect(c.mensagens.last.texto, 'Chego já');
       expect(c.mensagens.last.minha, isFalse);
+    });
+
+    test('fora da conversa: toca o som e conta como não lida', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      final antes = c.naoLidas;
+      outra.enviar({'tipo': 'msg', 'texto': 'Chego já'});
+      expect(sons, 1);
+      expect(c.naoLidas, antes + 1);
+    });
+
+    test('dentro da conversa: sem som', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      conversas.conversaNaTela = () => c;
+      addTearDown(() => conversas.conversaNaTela = null);
+      final antes = c.naoLidas;
+      outra.enviar({'tipo': 'msg', 'texto': 'Chego já'});
+      expect(sons, 0);
+      expect(c.naoLidas, antes);
     });
 
     test('2º valor sobe a rodada e expira o anterior', () {

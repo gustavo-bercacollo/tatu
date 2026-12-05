@@ -59,8 +59,13 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 - No banco: plano fixo, arquivos e fotos, denúncias, contatos de confiança, notificações, gorjeta, catálogo, linha do tempo, navegação sem conta, código na porta.
 - Funções de servidor: distribuir chamados, enviar e confirmar valor, pagamentos e "Algo errado".
 
+## Som de mensagem
+
+Mensagem nova com a pessoa no app, mas fora daquela conversa: toca `assets/sons/mensagem.wav` (madeira) e, no cliente, conta como não lida (RN-155). Dentro da conversa, não toca. Com o app fechado, o aviso será notificação do celular (depois).
+
 ## Problemas conhecidos
 
+- Profissional: se ele sair da conversa (voltar), as mensagens que chegarem depois tocam o som, mas não ficam guardadas para ver (só em memória).
 - No chat do profissional, ao aceitar a contraproposta, o total muda mas a linha "Visita · Serviço" continua com os valores antigos (já era assim na demonstração).
 - RN-150 pede caixa de aceite; RN-274 pede só o aviso "Ao continuar, você aceita". Falta decidir.
 

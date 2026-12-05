@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/som/som.dart';
+import 'core/som/som_mensagem.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/cliente/home_page.dart';
 import 'data/catalogo_servicos.dart';
@@ -60,6 +61,12 @@ Future<void> main() async {
       ladoCliente.ligar(p);
     } else {
       profissional.demo();
+      // Mensagem do cliente fora da conversa: som (no app, fora do chat).
+      p.recados.listen((r) {
+        if (r['tipo'] != 'msg') return;
+        if (conversaProfissionalNaTela?.call() ?? false) return;
+        SomMensagem.tocar();
+      });
       simularPagamentoGarantido = null;
       inicio = const HomeProfissionalPage();
     }

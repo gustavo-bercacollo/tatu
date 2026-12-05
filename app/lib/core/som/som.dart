@@ -10,6 +10,7 @@ const sonsDoApp = [
   'sons/sino.wav',
   'sons/buzina.wav',
   'sons/padrao.wav',
+  'sons/mensagem.wav',
 ];
 
 /// Chamar dentro de um toque (é o que libera o som no navegador).

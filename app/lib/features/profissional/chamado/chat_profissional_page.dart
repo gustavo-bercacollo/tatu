@@ -58,6 +58,9 @@ import '../../cliente/plano_fixo/plano_fixo.dart' show respostaValorPlano;
 /// Cada lado pode propor até 3 valores.
 const maxRodadas = 3;
 
+/// Modo duas telas: se a conversa com o cliente está na tela agora.
+bool Function()? conversaProfissionalNaTela;
+
 /// Em que ponto está a combinação do valor.
 enum EstadoValor { inicio, aguardando, contraproposta, combinado }
 
@@ -186,6 +189,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   @override
   void dispose() {
+    if (conversaProfissionalNaTela == _naTela) {
+      conversaProfissionalNaTela = null;
+    }
     _recados?.cancel();
     _timerPagamento?.cancel();
     _timerExpira?.cancel();
@@ -207,6 +213,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     super.initState();
     _antes = _mensagens.length;
     _recados = ponte?.recados.listen(_doCliente);
+    conversaProfissionalNaTela = _naTela;
     _mensagens.addAll(widget.depois);
     // RN-188: confere os prazos do retorno ao abrir.
     WidgetsBinding.instance.addPostFrameCallback((_) => conferirRetornos());
@@ -481,6 +488,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     }
     _timer = Timer(widget.resposta, _clienteResponde);
   }
+
+  bool _naTela() => mounted && ModalRoute.of(context)?.isCurrent == true;
 
   void _doCliente(Recado r) {
     if (!mounted) return;
