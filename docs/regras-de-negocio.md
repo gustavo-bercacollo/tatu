@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 05/12/2026 (v64)
+Atualizado em 05/12/2026 (v65)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -94,6 +94,10 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-309 | "Buscar de novo" conta como uma das 3 trocas do pedido (RN-239). Sem trocas sobrando, a tela mostra só "Cancelar pedido". |
 | RN-310 | **O que o profissional vê no Novo chamado:** profissão e título curto do pedido; a descrição da cliente inteira, como ela escreveu (ou o texto do áudio); as fotos e arquivos em miniatura (toque abre em tela cheia; RN-139); tempo e km até lá; o bairro; urgência; foto ou inicial, primeiro nome, nota da cliente e número de pedidos no Tatu; "Endereço depois do valor" (RN-28) e a estimativa da região. Nunca mostra o endereço exato, o sobrenome nem o telefone. |
 | RN-311 | **Busca em segundo plano na Atividade** (RN-20). Em "Em andamento", o pedido aparece como uma linha só: ponto verde pulsando, "Buscando [profissão]", "Avisamos quando alguém aceitar" e ›. Sem botões no card. Um toque abre a tela da busca (mapa com o raio), onde fica "Cancelar pedido". Não existe "Tentar de novo": a busca continua sozinha. |
+| RN-312 | **Card de valor no chat.** Card branco com borda fina, no lugar em que foi enviado (RN-230). Pendente: "VALOR DO SERVIÇO", selo laranja "até [hora]" (RN-229), valor grande com centavos menores, a divisão ("Visita R$ 45 + serviço R$ 400") só quando as duas partes têm valor, uma linha única de pagamento ("Visa •••• 4242 · À vista ›") que abre a folha "Pagamento" (cartão ou Pix e parcelas, RN-91), "Reservamos agora, cobramos no fim", o botão "Confirmar R$ [valor]" e "Pedir outro valor" em preto. Confirmado: o mesmo card mais curto, com o selo verde "Confirmado", o valor, a divisão e "Visa •••• 4242 · cobramos no fim". Sem azul. |
+| RN-313 | **Home sem profissionais ativos** (completa a RN-272). Nunca mostra "0 profissionais ativos". (1) Ninguém ativo agora, mas a região tem profissionais: ponto cinza, "Ninguém ativo neste momento", "[N] profissionais atendem sua região" e "Peça mesmo assim: avisamos quem ficar online". (2) Cidade sem profissionais: "O Tatu ainda não chegou aqui", "Serviços à distância funcionam em qualquer cidade" e o link "Avisar quando chegar". |
+| RN-314 | **Profissão escolhida sem ativos.** (1) A região tem, mas ninguém está ativo: ponto cinza, "Nenhum [profissão] ativo agora" e, no lugar dos cards, as iniciais de alguns, "[N] [profissão] atendem sua região" e "Peça mesmo assim: avisamos quem ficar online". O botão "Chamar [profissão]" continua e o pedido vai para a busca em segundo plano (RN-20). (2) Nenhum na região: "Ainda sem [profissão] na sua região" e o botão vira "Avisar quando chegar". |
+| RN-315 | **"Avisar quando chegar"** guarda a cidade e a profissão (sem cadastro, só no aparelho; com conta, na conta) e manda notificação quando o primeiro profissional começar a atender ali. O total de pedidos por cidade e profissão ajuda a escolher onde recrutar. |
 | RN-23 | Se o cliente já tem um pedido ativo do mesmo serviço, o app pergunta antes de chamar outro. |
 | RN-24 | Fora da área atendida, o app avisa e oferece "Me avise quando chegar". |
 | RN-25 | Sem localização ativa, o cliente usa um endereço salvo. |

@@ -13,55 +13,112 @@ import '../../../shared/widgets/campo_valor.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
+import '../../../shared/widgets/tatu_chip.dart';
 import '../../../data/deslocamento.dart';
+import '../pagamento/pagamento_page.dart';
 
 /// Cada lado pode propor até 3 valores.
 const maxRodadasValor = 3;
 
-/// "Visita R$ 40 · Serviço R$ 150"; à distância, "Serviço · sem visita"
-/// (RN-95); valor novo só de serviço, "Serviço · troca da tubulação".
-String detalheValor(ValorProposta v) {
+/// RN-312: "Visita R$ 45 + serviço R$ 400" só quando as duas partes têm
+/// valor (nunca "Serviço R$ 0"); à distância, "Serviço · sem visita"
+/// (RN-95); valor novo, "Novo serviço · troca da tubulação". Nulo = sem
+/// linha.
+String? detalheValor(ValorProposta v) {
   if (v.distancia) return 'Serviço · sem visita';
   // RN-181: novo valor no chat de um serviço concluído.
   if (v.novo && v.descricao != null) return 'Novo serviço · ${v.descricao}';
-  if (v.visita == 0 && v.descricao != null) return 'Serviço · ${v.descricao}';
-  return [
-    if (v.visita > 0) 'Visita ${reaisInteiros(v.visita)}',
-    'Serviço ${reaisInteiros(v.servico)}',
-  ].join(' · ');
+  if (v.visita > 0 && v.servico > 0) {
+    return 'Visita ${reaisInteiros(v.visita)} + serviço '
+        '${reaisInteiros(v.servico)}';
+  }
+  if (v.descricao != null) return 'Serviço · ${v.descricao}';
+  return null;
 }
 
-/// RN-91: "Em 6x de R$ 200,00" ou "À vista".
-String textoParcelas(double total, int parcelas) =>
-    parcelas <= 1 ? 'À vista' : 'Em ${parcelas}x de ${reais(total / parcelas)}';
+/// RN-312: cartão escolhido no valor (ou o padrão).
+Cartao? cartaoDoValor(ValorProposta v) =>
+    pagamentos.cartoes.where((c) => c.id == v.cartaoId).firstOrNull ??
+    pagamentos.padrao;
 
-/// C127 · Folha "Parcelar R$ 1.200,00": à vista, 3x ou 6x (RN-91).
-/// Devolve o número de parcelas escolhido (null se fechar).
-Future<int?> escolherParcelas(
+/// "Visa •••• 4242".
+String nomeCartao(Cartao c) => '${c.bandeira} •••• ${c.final4}';
+
+/// RN-312: a linha de pagamento: "Visa •••• 4242 · À vista", "Pix".
+String linhaPagamento(ValorProposta v) {
+  if (v.pix) return 'Pix';
+  final c = cartaoDoValor(v);
+  if (c == null) return 'Escolha como pagar';
+  return '${nomeCartao(c)} · ${v.parcelas <= 1 ? 'À vista' : '${v.parcelas}x'}';
+}
+
+/// "R$ 445" (sem centavos quando é inteiro), para o botão.
+String reaisBotao(double v) => reaisInteiros(v);
+
+/// O que a folha "Pagamento" devolve.
+class EscolhaPagamento {
+  const EscolhaPagamento({this.cartaoId, this.pix = false, this.parcelas = 1});
+
+  final String? cartaoId;
+  final bool pix;
+  final int parcelas;
+}
+
+/// C17c · RN-312: folha "Pagamento": cartões salvos ou Pix e parcelas
+/// (RN-91). Devolve a escolha (null se fechar).
+Future<EscolhaPagamento?> escolherPagamento(
   BuildContext context, {
-  required double total,
-  required int atual,
-}) => mostrarFolha<int>(
+  required ValorProposta valor,
+}) => mostrarFolha<EscolhaPagamento>(
   context,
-  builder: (_) => _FolhaParcelas(total: total, atual: atual),
+  builder: (_) => _FolhaPagamento(valor: valor),
 );
 
-class _FolhaParcelas extends StatefulWidget {
-  const _FolhaParcelas({required this.total, required this.atual});
+class _FolhaPagamento extends StatefulWidget {
+  const _FolhaPagamento({required this.valor});
 
-  final double total;
-  final int atual;
+  final ValorProposta valor;
 
   @override
-  State<_FolhaParcelas> createState() => _FolhaParcelasState();
+  State<_FolhaPagamento> createState() => _FolhaPagamentoState();
 }
 
-class _FolhaParcelasState extends State<_FolhaParcelas> {
-  late int _n = widget.atual;
+class _FolhaPagamentoState extends State<_FolhaPagamento> {
+  late String? _cartao = cartaoDoValor(widget.valor)?.id;
+  late bool _pix = widget.valor.pix;
+  late int _parcelas = widget.valor.parcelas;
+
+  bool get _podeParcelar => RegrasValor.podeParcelar(widget.valor.total);
+
+  Future<void> _adicionarCartao() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const PagamentoPage()));
+    if (!mounted) return;
+    setState(() => _cartao ??= pagamentos.padrao?.id);
+  }
+
+  Widget _linha(String texto, bool marcada, VoidCallback onTap) => Semantics(
+    button: true,
+    selected: marcada,
+    child: GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        height: TatuMedidas.alturaLinha + 4,
+        child: Row(
+          children: [
+            Expanded(child: Text(texto, style: const TextStyle(fontSize: 17))),
+            BolinhaEscolha(selecionado: marcada),
+          ],
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.total;
+    final cartoes = pagamentos.cartoes;
     return SafeArea(
       top: false,
       child: Padding(
@@ -77,53 +134,96 @@ class _FolhaParcelasState extends State<_FolhaParcelas> {
           children: [
             const AlcaFolha(),
             const SizedBox(height: 22),
-            Text('Parcelar ${reais(t)}', style: TatuTexto.tituloFolha),
+            const Text('Pagamento', style: TatuTexto.tituloFolha),
             const SizedBox(height: TatuMedidas.entreItens + 4),
-            for (final n in RegrasValor.opcoesParcelas) ...[
-              OpcaoSelecionavel(
-                selecionado: _n == n,
-                onTap: () => setState(() => _n = n),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      BolinhaEscolha(selecionado: _n == n),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              n == 1 ? 'À vista' : '${n}x',
-                              style: const TextStyle(fontSize: 17),
-                            ),
-                            Text(
-                              n == 1
-                                  ? reais(t)
-                                  : '$n parcelas de ${reais(t / n)}',
-                              style: TatuTexto.nota,
-                            ),
-                          ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: TatuColors.fill,
+                borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+              ),
+              child: Column(
+                children: [
+                  for (final c in cartoes) ...[
+                    _linha(
+                      nomeCartao(c),
+                      !_pix && _cartao == c.id,
+                      () => setState(() {
+                        _pix = false;
+                        _cartao = c.id;
+                      }),
+                    ),
+                    const Divider(height: 1, color: TatuColors.hairline),
+                  ],
+                  if (cartoes.isEmpty) ...[
+                    Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        onTap: _adicionarCartao,
+                        behavior: HitTestBehavior.opaque,
+                        child: const SizedBox(
+                          height: TatuMedidas.alturaLinha + 4,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Adicionar cartão',
+                                  style: TextStyle(fontSize: 17),
+                                ),
+                              ),
+                              Icon(
+                                TablerIcons.chevron_right,
+                                size: 18,
+                                color: TatuColors.chevron,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                    const Divider(height: 1, color: TatuColors.hairline),
+                  ],
+                  _linha('Pix', _pix, () => setState(() => _pix = true)),
+                ],
               ),
-              const SizedBox(height: 10),
-            ],
-            Text(
-              'Parcelamento a partir de '
-              '${reais(RegrasValor.parcelarAPartirDe)}.',
-              style: TatuTexto.nota,
             ),
-            const SizedBox(height: TatuMedidas.entreItens + 4),
+            if (!_pix) ...[
+              const SizedBox(height: TatuMedidas.entreSecoes),
+              const Text('PARCELAS', style: TatuTexto.secao),
+              const SizedBox(height: TatuMedidas.tituloSecao),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final n in RegrasValor.opcoesParcelas)
+                    TatuChip(
+                      label: n == 1 ? 'À vista' : '${n}x',
+                      selecionado: _parcelas == n,
+                      desabilitado: n > 1 && !_podeParcelar,
+                      onTap: () => setState(() => _parcelas = n),
+                    ),
+                ],
+              ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              Text(
+                'Parcelas a partir de '
+                '${reaisInteiros(RegrasValor.parcelarAPartirDe)}. '
+                'Juros do cartão.',
+                style: TatuTexto.nota,
+              ),
+            ],
+            const SizedBox(height: TatuMedidas.entreSecoes),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(_n),
-              child: Text(_n == 1 ? 'Pagar à vista' : 'Usar ${_n}x'),
+              onPressed: !_pix && _cartao == null
+                  ? null
+                  : () => Navigator.of(context).pop(
+                      EscolhaPagamento(
+                        cartaoId: _cartao,
+                        pix: _pix,
+                        parcelas: _pix || !_podeParcelar ? 1 : _parcelas,
+                      ),
+                    ),
+              child: const Text('Pronto'),
             ),
           ],
         ),
@@ -143,7 +243,6 @@ class CartaoValorRecebido extends StatelessWidget {
     required this.onTrocar,
     required this.onPedirOutro,
     this.onRecusar,
-    this.onParcelas,
     this.nome = '',
     this.onOutroCartao,
     this.onPix,
@@ -165,25 +264,23 @@ class CartaoValorRecebido extends StatelessWidget {
   final VoidCallback onConfirmar;
   final VoidCallback onTrocar;
 
-  /// RN-91: "Mudar" o número de parcelas (só a partir do mínimo).
-  final VoidCallback? onParcelas;
 
   /// null = já usou as 3 rodadas.
   final VoidCallback? onPedirOutro;
 
   @override
   Widget build(BuildContext context) {
-    final cartao = pagamentos.padrao;
     final pag = valor.pagamento;
     // C110 · RN-223: reserva recusada (ou Pix gerado): o card mostra o
     // motivo e as duas saídas; o atendimento fica parado.
     if (pag != null && (pag.pendente || pag.expirado)) {
       return _Cartao(
-        contorno: true,
         children: [
-          Text(detalheValor(valor), style: TatuTexto.detalhe),
-          const SizedBox(height: 4),
           _Total(valor.total),
+          if (detalheValor(valor) case final d?) ...[
+            const SizedBox(height: 6),
+            Text(d, style: TatuTexto.detalhe),
+          ],
           const SizedBox(height: TatuMedidas.entreItens + 4),
           if (pag.expirado)
             const AvisoPagamento(
@@ -220,85 +317,75 @@ class CartaoValorRecebido extends StatelessWidget {
         ],
       );
     }
+    final semCartao = !valor.pix && cartaoDoValor(valor) == null;
     return _Cartao(
-      contorno: true,
       children: [
-        Text(detalheValor(valor), style: TatuTexto.detalhe),
-        const SizedBox(height: 4),
-        _Total(valor.total),
-        // C112 · RN-229: até quando o valor vale.
-        const SizedBox(height: 4),
+        // C17b · RN-312: rótulo e o prazo num selo laranja (RN-229).
         Row(
           children: [
-            const Icon(
-              TablerIcons.clock,
-              size: 14,
-              color: TatuColors.textSecondary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'Vale até ${horaMinuto(valor.valeAte)}',
-              style: TatuTexto.legenda,
+            const Expanded(child: Text('VALOR DO SERVIÇO', style: TatuTexto.secao)),
+            _Selo(
+              icone: TablerIcons.clock,
+              texto: 'até ${horaMinuto(valor.valeAte)}',
+              fundo: TatuColors.warningSoft,
+              cor: TatuColors.warningTexto,
             ),
           ],
         ),
-        const SizedBox(height: TatuMedidas.entreItens + 4),
+        const SizedBox(height: TatuMedidas.entreItens),
+        _Total(valor.total),
+        if (detalheValor(valor) case final d?) ...[
+          const SizedBox(height: 8),
+          Text(d, style: TatuTexto.detalhe),
+        ],
+        const SizedBox(height: TatuMedidas.entreItens + 2),
         // RN-102/RN-103: sinal cobrado agora, restante quando aprovar.
         if (valor.sinal > 0) ...[
           _Sinal(valor: valor),
           const SizedBox(height: 8),
         ],
+        // RN-312: uma linha só, que abre a folha "Pagamento".
         Semantics(
           button: true,
-          label: 'Trocar forma de pagamento',
+          label: 'Forma de pagamento',
           child: GestureDetector(
             onTap: onTrocar,
             behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
                 color: TatuColors.fill,
                 borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
               ),
               child: Row(
                 children: [
-                  const Icon(TablerIcons.credit_card, size: 22),
+                  Icon(
+                    valor.pix ? TablerIcons.qrcode : TablerIcons.credit_card,
+                    size: 22,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      cartao?.titulo ?? 'Escolha como pagar',
+                      linhaPagamento(valor),
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 17),
+                      style: const TextStyle(fontSize: 16),
                     ),
                   ),
-                  Text(
-                    cartao == null ? 'Escolher' : 'Trocar',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: TatuColors.verified,
-                    ),
+                  const Icon(
+                    TablerIcons.chevron_right,
+                    size: 18,
+                    color: TatuColors.chevron,
                   ),
                 ],
               ),
             ),
           ),
         ),
-        if (onParcelas != null && RegrasValor.podeParcelar(valor.total)) ...[
-          const SizedBox(height: 8),
-          _LinhaAcao(
-            texto: textoParcelas(valor.total, valor.parcelas),
-            acao: 'Mudar',
-            rotulo: 'Mudar parcelas',
-            onTap: onParcelas!,
-          ),
-        ],
-        const SizedBox(height: TatuMedidas.entreItens),
-        Text(
+        const SizedBox(height: 10),
+        _Cadeado(
           valor.sinal > 0
               ? 'O sinal paga o tempo ${_daDo(nome)}.'
-              : 'Reservamos agora. Só cobramos no fim.',
-          style: TatuTexto.nota,
+              : 'Reservamos agora, cobramos no fim',
         ),
         // RN-300: avisa antes que este é o último valor.
         if (onPedirOutro == null && onRecusar != null) ...[
@@ -309,14 +396,25 @@ class CartaoValorRecebido extends StatelessWidget {
             style: TatuTexto.nota,
           ),
         ],
-        const SizedBox(height: TatuMedidas.entreItens + 4),
+        const SizedBox(height: TatuMedidas.entreItens),
         FilledButton(
-          onPressed: cartao == null ? onTrocar : onConfirmar,
-          child: const Text('Confirmar valor'),
+          onPressed: semCartao ? onTrocar : onConfirmar,
+          child: Text('Confirmar ${reaisBotao(valor.total)}'),
         ),
         if (onPedirOutro != null) ...[
           const SizedBox(height: 4),
-          Center(child: LinkAzul('Pedir outro valor', onTap: onPedirOutro!)),
+          // RN-312: em preto, sem azul.
+          TextButton(
+            onPressed: onPedirOutro,
+            style: TextButton.styleFrom(
+              foregroundColor: TatuColors.textPrimary,
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            child: const Text('Pedir outro valor'),
+          ),
         ] else if (onRecusar != null) ...[
           const SizedBox(height: 4),
           Center(
@@ -326,6 +424,54 @@ class CartaoValorRecebido extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Selo pequeno do card: "até 13:29" (laranja) ou "Confirmado" (verde).
+class _Selo extends StatelessWidget {
+  const _Selo({
+    required this.icone,
+    required this.texto,
+    required this.fundo,
+    required this.cor,
+  });
+
+  final IconData icone;
+  final String texto;
+  final Color fundo;
+  final Color cor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: fundo,
+      borderRadius: BorderRadius.circular(TatuMedidas.raioSelo),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icone, size: 15, color: cor),
+        const SizedBox(width: 5),
+        Text(texto, style: TatuTexto.selo.copyWith(color: cor)),
+      ],
+    ),
+  );
+}
+
+/// Cadeado e texto pequeno ("Reservamos agora, cobramos no fim").
+class _Cadeado extends StatelessWidget {
+  const _Cadeado(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Icon(TablerIcons.lock, size: 14, color: TatuColors.textSecondary),
+      const SizedBox(width: 5),
+      Expanded(child: Text(texto, style: TatuTexto.nota)),
+    ],
+  );
 }
 
 /// "17:55".
@@ -488,40 +634,33 @@ class CartaoValorConfirmado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cartao = pagamentos.padrao;
+    final cartao = cartaoDoValor(valor);
+    final parcelas = valor.parcelas > 1 ? ' · ${valor.parcelas}x' : '';
+    // C17d · RN-312: card curto com o selo verde.
     return _Cartao(
       children: [
-        Row(
-          children: [
-            const Icon(
-              TablerIcons.circle_check_filled,
-              size: 20,
-              color: TatuColors.online,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              avulso ? 'Valor combinado · avulso' : 'Valor confirmado',
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: TatuColors.onlineTexto,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        _Total(valor.total),
-        Text(detalheValor(valor), style: TatuTexto.detalhe),
-        if (valor.parcelas > 1)
-          Text(
-            textoParcelas(valor.total, valor.parcelas),
-            style: TatuTexto.detalhe,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _Selo(
+            icone: TablerIcons.check,
+            texto: avulso ? 'Confirmado · avulso' : 'Confirmado',
+            fundo: TatuColors.onlineSoft,
+            cor: TatuColors.onlineTexto,
           ),
+        ),
         const SizedBox(height: TatuMedidas.entreItens),
-        Text(
-          'Reservado ${cartao == null ? '' : 'no ${cartao.curto}'}. '
-          'Só cobramos no fim.',
-          style: TatuTexto.nota,
+        _Total(valor.total),
+        if (detalheValor(valor) case final d?) ...[
+          const SizedBox(height: 8),
+          Text(d, style: TatuTexto.detalhe),
+        ],
+        const SizedBox(height: 6),
+        _Cadeado(
+          valor.pix
+              ? 'Pix · pago'
+              : cartao == null
+              ? 'Cobramos no fim'
+              : '${nomeCartao(cartao)}$parcelas · cobramos no fim',
         ),
       ],
     );
@@ -583,13 +722,11 @@ class CartaoValorPedido extends StatelessWidget {
   }
 }
 
+/// RN-312: card branco com borda fina.
 class _Cartao extends StatelessWidget {
-  const _Cartao({required this.children, this.contorno = false});
+  const _Cartao({required this.children});
 
   final List<Widget> children;
-
-  /// Borda preta (valor esperando resposta).
-  final bool contorno;
 
   @override
   Widget build(BuildContext context) {
@@ -598,13 +735,11 @@ class _Cartao extends StatelessWidget {
       child: FractionallySizedBox(
         widthFactor: 0.82,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           decoration: BoxDecoration(
-            color: contorno ? TatuColors.bg : TatuColors.fill,
+            color: TatuColors.bg,
             borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
-            border: contorno
-                ? Border.all(color: TatuColors.textPrimary, width: 1.5)
-                : null,
+            border: Border.all(color: TatuColors.contornoClaro),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -621,19 +756,41 @@ class _Total extends StatelessWidget {
 
   final double valor;
 
+  /// RN-312: "R$" e centavos menores, no alto ("R$ 445,00").
   @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: Alignment.centerLeft,
-    child: Text(
-      reais(valor),
-      style: const TextStyle(
-        fontSize: 36,
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1,
+  Widget build(BuildContext context) {
+    final texto = reais(valor); // "R$ 1.200,00"
+    final semMoeda = texto.replaceFirst(RegExp(r'^R\$\s*'), '');
+    final virgula = semMoeda.lastIndexOf(',');
+    return Semantics(
+      label: texto,
+      excludeSemantics: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 4, right: 4),
+              child: Text('R\$', style: TatuTexto.valorPequeno),
+            ),
+            Text(
+              semMoeda.substring(0, virgula),
+              style: TatuTexto.valorGrande,
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                semMoeda.substring(virgula),
+                style: TatuTexto.valorPequeno,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// C18 · Folha "Quanto você quer pagar?". Devolve o total pedido ou null.
@@ -735,58 +892,6 @@ class _FolhaPedirState extends State<_FolhaPedir> {
       ),
     );
   }
-}
-
-/// Linha cinza com texto e ação azul à direita ("Em 6x de R$ 200,00 ·
-/// Mudar").
-class _LinhaAcao extends StatelessWidget {
-  const _LinhaAcao({
-    required this.texto,
-    required this.acao,
-    required this.rotulo,
-    required this.onTap,
-  });
-
-  final String texto;
-  final String acao;
-  final String rotulo;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: rotulo,
-    child: GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(
-          color: TatuColors.fill,
-          borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                texto,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 15),
-              ),
-            ),
-            Text(
-              acao,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: TatuColors.verified,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// "a Marina" → "da Marina"; "o Tiago" → "do Tiago".

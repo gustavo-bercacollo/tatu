@@ -79,6 +79,22 @@ class TatuTexto {
     height: 1.1,
   );
 
+  /// RN-312: valor no card do chat ("R$ 445,00": moeda e centavos menores).
+  static const valorGrande = TextStyle(
+    fontSize: 44,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -1.5,
+    height: 1,
+  );
+  static const valorPequeno = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1,
+  );
+
+  /// Selo pequeno do card do valor ("até 13:29", "Confirmado").
+  static const selo = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+
   /// Dígito nas caixas e no teclado numérico do profissional.
   static const digito = TextStyle(fontSize: 28, fontWeight: FontWeight.w700);
   static const tecla = TextStyle(fontSize: 26, fontWeight: FontWeight.w400);

@@ -192,13 +192,16 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// RN-91: escolhe em quantas vezes paga.
-  Future<void> _parcelas(ValorProposta v) async {
-    final n = await escolherParcelas(
-      context,
-      total: v.total,
-      atual: v.parcelas,
+  /// C17c · RN-312: folha "Pagamento" (cartão ou Pix e parcelas).
+  Future<void> _escolherPagamento(ValorProposta v) async {
+    final e = await escolherPagamento(context, valor: v);
+    if (e == null || !mounted) return;
+    conversas.escolherPagamento(
+      _c,
+      cartaoId: e.cartaoId,
+      pix: e.pix,
+      parcelas: e.parcelas,
     );
-    if (n != null && mounted) conversas.escolherParcelas(_c, n);
   }
 
   /// RN-222/RN-223: confirma reservando no cartão. Recusado, o card
@@ -206,7 +209,13 @@ class _ChatPageState extends State<ChatPage> {
   void _confirmarValor(ValorProposta v, {bool pix = false}) {
     // RN-181: novo valor no chat de um serviço concluído.
     final peloChat = v.novo && !_c.emAndamento;
-    if (!conversas.confirmarValor(_c, pix: pix)) return _contarPrazoPagamento();
+    if (!conversas.confirmarValor(
+      _c,
+      pix: pix,
+      cartao: pix ? null : cartaoDoValor(v),
+    )) {
+      return _contarPrazoPagamento();
+    }
     ponte?.enviar({'tipo': 'confirmado', 'total': v.total});
     _prazoPagamento?.cancel();
     if (peloChat) return _novoServicoPeloChat(v);
@@ -277,10 +286,6 @@ class _ChatPageState extends State<ChatPage> {
       conversas.conferirPagamento(_c);
     }
   }
-
-  void _trocarPagamento() =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const PagamentoPage()));
 
   Future<void> _pedirOutro() async {
     final v = _c.valor;
@@ -541,12 +546,14 @@ class _ChatPageState extends State<ChatPage> {
               if (!_c.distancia && !await antesDeConfirmar(context, v.total)) {
                 return;
               }
-              if (mounted) _confirmarValor(v);
+              if (!mounted) return;
+              // RN-312: Pix escolhido na folha "Pagamento" paga agora.
+              if (v.pix) return _pagarComPix(v);
+              _confirmarValor(v);
             },
             onOutroCartao: () => _outroCartao(v),
             onPix: () => _pagarComPix(v),
-            onTrocar: _trocarPagamento,
-            onParcelas: () => _parcelas(v),
+            onTrocar: () => _escolherPagamento(v),
             onPedirOutro: v.rodada < maxRodadasValor ? _pedirOutro : null,
             onRecusar: _recusar,
           ),

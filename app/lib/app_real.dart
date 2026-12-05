@@ -1,6 +1,7 @@
 import 'data/aceites.dart';
 import 'data/avaliacoes.dart';
 import 'data/avaliacoes_profissional.dart';
+import 'data/avisos_chegada.dart';
 import 'data/canal_tatu.dart';
 import 'data/conta.dart';
 import 'data/conversas.dart';
@@ -62,6 +63,10 @@ void comecarSemExemplos() {
   // Fase 1: login de verdade por e-mail (RN-02), sessão guardada no
   // aparelho.
   login = LoginEmailSupabase(ativo: true, guarda: GuardaPreferencias());
+
+  // RN-315: "Avisar quando chegar" fica guardado no aparelho.
+  AvisosChegadaRepo.salvarNoAparelho = true;
+  avisosChegada.carregar().ignore();
 }
 
 /// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do

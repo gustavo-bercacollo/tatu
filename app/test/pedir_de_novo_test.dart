@@ -96,12 +96,12 @@ void main() {
   ) async {
     final antes = pedidos.andamentos.length;
     await _abrir(t, ChatPage(conversa: _de('Rafael Lima')));
-    await t.scrollUntilVisible(find.text('Confirmar valor'), 200,
+    await t.scrollUntilVisible(find.textContaining('Confirmar R\$'), 200,
         scrollable: _lista);
     await t.drag(_lista, const Offset(0, -400));
     await t.pumpAndSettle();
     expect(find.text('Novo serviço · troca do quadro de luz'), findsOneWidget);
-    await t.tap(find.text('Confirmar valor'));
+    await t.tap(find.textContaining('Confirmar R\$'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(
       find.text('Ele aparece na sua Atividade.'),

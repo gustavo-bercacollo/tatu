@@ -34,6 +34,11 @@ Future<void> _carregarInter() async {
   await f.load();
 }
 
+/// RN-312: o valor grande é desenhado em partes; o rótulo tem o total.
+Finder _total(String texto) => find.byWidgetPredicate(
+  (w) => w is Semantics && w.properties.label == texto,
+);
+
 void main() {
   setUpAll(_carregarInter);
   setUp(() {
@@ -49,7 +54,7 @@ void main() {
       expect(RegrasValor.podeParcelar(299.99), isFalse);
       expect(RegrasValor.podeParcelar(300), isTrue);
       expect(RegrasValor.maxParcelas, 6);
-      expect(RegrasValor.opcoesParcelas, [1, 3, 6]);
+      expect(RegrasValor.opcoesParcelas, [1, 2, 3, 6]); // RN-312
     });
 
     test('RN-89: valor aberto vence depois de 7 dias', () {
@@ -76,7 +81,7 @@ void main() {
   testWidgets('RN-87 e RN-91: novo valor parcelado em 6x', (t) async {
     await _abrir(t, ChatPage(conversa: _rafael()));
     await t.scrollUntilVisible(
-      find.text('Confirmar valor'),
+      find.textContaining('Confirmar R\$'),
       200,
       scrollable: find
           .descendant(
@@ -87,33 +92,34 @@ void main() {
     );
     expect(find.textContaining('Rafael enviou um novo valor · '), findsOneWidget);
     expect(find.text('Novo serviço · troca do quadro de luz'), findsOneWidget);
-    expect(find.text('R\$ 1.200,00'), findsOneWidget);
-    expect(find.text('À vista'), findsOneWidget);
+    expect(_total('R\$ 1.200,00'), findsOneWidget);
 
-    await t.ensureVisible(find.text('Mudar'));
+    // RN-312: a linha do pagamento abre a folha "Pagamento".
+    await t.ensureVisible(find.text('Visa •••• 4242 · À vista'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Mudar'));
+    await t.tap(find.text('Visa •••• 4242 · À vista'));
     await t.pumpAndSettle();
-    expect(find.text('Parcelar R\$ 1.200,00'), findsOneWidget);
-    expect(find.text('6 parcelas de R\$ 200,00'), findsOneWidget);
-    expect(find.text('Parcelamento a partir de R\$ 300,00.'), findsOneWidget);
+    expect(
+      find.text('Parcelas a partir de R\$ 300. Juros do cartão.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('6x'));
     await t.pump();
-    await t.tap(find.text('Usar 6x'));
+    await t.tap(find.text('Pronto'));
     await t.pumpAndSettle();
-    expect(find.text('Em 6x de R\$ 200,00'), findsOneWidget);
+    expect(find.text('Visa •••• 4242 · 6x'), findsOneWidget);
     expect(_rafael().valor?.parcelas, 6);
 
-    await t.tap(find.text('Confirmar valor'));
+    await t.tap(find.textContaining('Confirmar R\$'));
     await t.pumpAndSettle();
-    expect(find.text('Valor confirmado'), findsOneWidget);
-    expect(find.text('Em 6x de R\$ 200,00'), findsOneWidget);
+    expect(find.text('Confirmado'), findsOneWidget);
+    expect(find.text('Visa •••• 4242 · 6x · cobramos no fim'), findsOneWidget);
   });
 
   testWidgets('RN-91: abaixo de R\$ 300 não parcela', (t) async {
     await _abrir(t, ChatPage(conversa: conversas.emAndamento.first));
     await t.scrollUntilVisible(
-      find.text('Confirmar valor'),
+      find.textContaining('Confirmar R\$'),
       200,
       scrollable: find
           .descendant(
@@ -122,7 +128,15 @@ void main() {
           )
           .first,
     );
-    expect(find.text('Mudar'), findsNothing);
+    await t.ensureVisible(find.text('Visa •••• 4242 · À vista'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Visa •••• 4242 · À vista'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('3x'));
+    await t.pump();
+    await t.tap(find.text('Pronto'));
+    await t.pumpAndSettle();
+    expect(conversas.emAndamento.first.valor?.parcelas, 1);
   });
 
   testWidgets('RN-87 e RN-88: profissional envia novo valor com a taxa', (

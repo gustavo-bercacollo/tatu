@@ -34,6 +34,11 @@ Pendente da Fase 1:
 - **Trocar e-mail/celular no Perfil:** ainda simulado.
 - RN-02 (5 códigos errados bloqueiam 15 min) e RN-248 (limite de envios): hoje valem os limites do próprio Supabase e o contador do app.
 
+### Regras v65 (05/12/2026): sem ativos e "Avisar quando chegar"
+
+- **Provisório:** sem profissionais no servidor, o app de verdade sempre mostra "O Tatu ainda não chegou aqui" (RN-313) e "Ainda sem [profissão] na sua região" (RN-314). As contagens da região (`regiao.totalAtivos`, `atendemRegiao`, `atendem`) só existem nos exemplos até a Fase 2/3.
+- **RN-315, provisório:** o aviso fica só no aparelho (`data/avisos_chegada.dart`, `shared_preferences`) e guarda o bairro, não a cidade (o endereço ainda não tem cidade). **Pendente:** guardar na conta (servidor), a notificação quando o primeiro profissional começar a atender ali (Fase 8) e o total por cidade e profissão.
+
 Fases seguintes: 1 login e conta · 2 profissional · 3 pedido ao vivo (Realtime, PostGIS, aceite único) · 4 chat e valor · 5 arquivos (Storage) · 6 Atividade, histórico e avaliações · 7 pagamento · 8 notificações.
 
 ## Como usar o modo de duas telas

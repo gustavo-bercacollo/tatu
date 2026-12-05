@@ -56,6 +56,7 @@ class TatuMedidas {
   static const seloPequeno = 16.0; // selos no card de quem aceitou (RN-219)
   static const seloCartao = 36.0; // selo no card do perfil (RN-219)
   static const seloGrande = 40.0; // "Seus selos" do profissional (RN-219)
+  static const raioSelo = 10.0; // selos "até 13:29" e "Confirmado" (RN-312)
   static const qrPix = 190.0; // QR code da folha "Pagar com Pix" (RN-224)
   static const iconeProfissaoSelecao =
       52.0; // quadrado cinza na seleção (RN-227)

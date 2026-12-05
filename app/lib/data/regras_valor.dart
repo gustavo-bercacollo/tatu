@@ -22,8 +22,9 @@ abstract final class RegrasValor {
   /// …em até tantas vezes.
   static const maxParcelas = 6;
 
-  /// Opções da folha "Parcelar": à vista, 3x e o máximo.
-  static List<int> get opcoesParcelas => {1, 3, maxParcelas}.toList();
+  /// Opções de parcelas (folha "Pagamento", RN-312): à vista, 2x, 3x e o
+  /// máximo.
+  static List<int> get opcoesParcelas => {1, 2, 3, maxParcelas}.toList();
 
   /// RN-91: o total pode ser parcelado?
   static bool podeParcelar(double total) => total >= parcelarAPartirDe;

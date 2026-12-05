@@ -152,10 +152,15 @@ void main() {
     expect(pedidos.andamento?.distancia, isTrue);
     // RN-95: só o serviço.
     expect(find.text('Serviço · sem visita'), findsOneWidget);
-    expect(find.text(r'R$ 250,00'), findsOneWidget);
-    await t.ensureVisible(find.text('Confirmar valor'));
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == r'R$ 250,00',
+      ),
+      findsOneWidget,
+    );
+    await t.ensureVisible(find.textContaining('Confirmar R\$'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Confirmar valor'));
+    await t.tap(find.textContaining('Confirmar R\$'));
     await t.pump();
     // RN-95: direto para Em andamento; RN-103: o sinal é cobrado agora.
     expect(pedidos.andamento?.situacao, 'Em andamento');

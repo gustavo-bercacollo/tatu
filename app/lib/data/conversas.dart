@@ -273,6 +273,11 @@ class ValorProposta {
   /// RN-91: em quantas vezes o cliente vai pagar (1 = à vista).
   int parcelas;
 
+  /// RN-312: forma escolhida na folha "Pagamento": um cartão salvo (nulo
+  /// = o padrão) ou Pix.
+  String? cartaoId;
+  bool pix = false;
+
   double visita;
   double servico;
   int rodada;
@@ -859,6 +864,23 @@ class ConversasRepo extends ChangeNotifier {
   }
 
   /// RN-91: o cliente escolhe em quantas vezes paga.
+  /// RN-312: folha "Pagamento" (cartão ou Pix e parcelas, RN-91). Pix
+  /// é à vista.
+  void escolherPagamento(
+    Conversa c, {
+    String? cartaoId,
+    bool pix = false,
+    int parcelas = 1,
+  }) {
+    final v = c.valor;
+    if (v == null) return;
+    v
+      ..pix = pix
+      ..cartaoId = pix ? null : cartaoId
+      ..parcelas = pix ? 1 : parcelas.clamp(1, RegrasValor.maxParcelas);
+    notifyListeners();
+  }
+
   void escolherParcelas(Conversa c, int parcelas) {
     final v = c.valor;
     if (v == null) return;

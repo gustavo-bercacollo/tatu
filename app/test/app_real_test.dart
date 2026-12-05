@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/app_real.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/avaliacoes.dart';
+import 'package:tatu/data/avisos_chegada.dart';
 import 'package:tatu/data/canal_tatu.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
@@ -35,6 +36,8 @@ void main() {
     // Os outros testes usam os exemplos.
     Exemplos.ligados = true;
     login = LoginEmailSupabase();
+    AvisosChegadaRepo.salvarNoAparelho = false;
+    avisosChegada.restaurar();
     ProcurandoPage.aceitaEm = aceitaEm;
     Prazos.aceleracao = aceleracao;
     for (final r in [
@@ -103,6 +106,9 @@ void main() {
     await t.pump();
     expect(find.textContaining('encanadores ativos'), findsNothing);
     expect(find.text('Luiza Souza'), findsNothing);
-    expect(find.text('Chamar encanador'), findsOneWidget);
+    // RN-313 e RN-314: sem profissionais no servidor = região sem cobertura.
+    expect(find.text('Ainda sem encanador na sua região'), findsOneWidget);
+    expect(find.text('Chamar encanador'), findsNothing);
+    expect(find.text('Avisar quando chegar'), findsWidgets);
   });
 }

@@ -171,7 +171,7 @@ void main() {
       PagamentosRepo.recusarReservas = true;
       final c = conversas.conversas.first;
       await _abrir(t, ChatPage(conversa: c));
-      await t.tap(find.text('Confirmar valor'));
+      await t.tap(find.textContaining('Confirmar R\$'));
       await t.pump();
       expect(find.text('Cartão recusado'), findsOneWidget);
       expect(find.text('Visa final 4242 · nada foi cobrado'), findsOneWidget);

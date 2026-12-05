@@ -4,7 +4,8 @@ import '../suporte/painel_mediacao_page.dart';
 import '../profissional/cadastro/quanto_ganhar_page.dart';
 import '../entrada/celular_page.dart';
 import '../../shared/widgets/perto_de_voce.dart';
-import '../../data/exemplos.dart';
+import '../../data/avisos_chegada.dart';
+import '../../shared/widgets/aviso_topo.dart';
 import '../../data/regiao.dart';
 import '../../shared/widgets/selo_plano_fixo.dart';
 import '../../data/plano_fixo.dart';
@@ -282,6 +283,12 @@ class _HomeClientePageState extends State<HomeClientePage> {
   });
 
   /// RN-124: a descrição do pedido passa pelo filtro de palavras.
+  /// RN-314 (2): ninguém do [servico] na região (no local).
+  bool _semCobertura(String servico) =>
+      !_distancia &&
+      regiao.ativos(servico) == 0 &&
+      regiao.atendem(servico) == 0;
+
   Future<void> _chamar(String servico) async {
     if (FiltroPalavras.barrada(_descricao.text) != null) {
       ScaffoldMessenger.of(context)
@@ -830,6 +837,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
                         const EspacoAnuncio(),
                         const SizedBox(height: 8),
                       ],
+                      if (servico != null && _semCobertura(servico))
+                        _BotaoAvisar(servico: servico)
+                      else
                       FilledButton(
                         // RN-82: conta pausada não chama ninguém.
                         onPressed: conta.pausadaPorAusencias
@@ -841,10 +851,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             : null,
                         child: Text(
                           // RN-16: o botão nunca diz "Chamar profissional".
-                          // Fase real: sem contagem do servidor, nada de
-                          // "mesmo assim".
+                          // RN-275: poucos ativos, "mesmo assim"; nenhum
+                          // ativo, "Chamar [profissão]" (RN-314).
                           servico != null &&
-                                  Exemplos.ligados &&
+                                  regiao.ativos(servico) > 0 &&
                                   regiao.ativos(servico) <
                                       RegiaoRepo.poucosProfissionais
                               ? 'Chamar mesmo assim'
@@ -1281,4 +1291,37 @@ class FaixaPagamentoPendente extends StatelessWidget {
 abstract final class RegrasHome {
   /// A chave No local / À distância fica destacada por 1 segundo.
   static const destaqueModo = Duration(seconds: 1);
+}
+
+/// RN-314/RN-315: sem [servico] na região, o botão vira "Avisar quando
+/// chegar" (guarda a região e a profissão).
+class _BotaoAvisar extends StatelessWidget {
+  const _BotaoAvisar({required this.servico});
+
+  final String servico;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: avisosChegada,
+    builder: (context, _) {
+      final r = regiaoDoAviso();
+      final avisado = avisosChegada.pediu(regiao: r, profissao: servico);
+      return FilledButton(
+        style: tatuBotaoSecundario(),
+        onPressed: avisado
+            ? null
+            : () {
+                avisosChegada.pedir(regiao: r, profissao: servico);
+                mostrarAvisoTopo(
+                  context,
+                  titulo: 'Vamos te avisar',
+                  texto:
+                      'Quando o primeiro ${servico.toLowerCase()} começar a '
+                      'atender perto de você.',
+                );
+              },
+        child: Text(avisado ? 'Vamos te avisar' : 'Avisar quando chegar'),
+      );
+    },
+  );
 }

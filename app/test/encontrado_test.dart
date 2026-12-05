@@ -104,7 +104,7 @@ void main() {
       findsOneWidget,
     );
     // RN-26: o chat já chega com o valor (visita + serviço).
-    expect(find.text('Visita R\$ 40 · Serviço R\$ 150'), findsOneWidget);
+    expect(find.text('Visita R\$ 40 + serviço R\$ 150'), findsOneWidget);
     expect(conversas.conversas.first.valor?.total, 190);
   });
 

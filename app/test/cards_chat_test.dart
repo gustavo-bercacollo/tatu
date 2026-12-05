@@ -101,7 +101,7 @@ void main() {
     testWidgets('C112: "Vale até" no card e a hora do envio', (t) async {
       await _abrir(t, _luiza);
       final v = _luiza.valor!;
-      expect(find.text('Vale até ${horaMinuto(v.valeAte)}'), findsOneWidget);
+      expect(find.text('até ${horaMinuto(v.valeAte)}'), findsOneWidget);
       expect(
         find.text('Luiza enviou um valor · ${horaMinuto(v.enviadoEm)}'),
         findsOneWidget,
@@ -119,7 +119,7 @@ void main() {
       await _abrir(t, c);
       expect(find.byType(CartaoValorExpirado), findsOneWidget);
       expect(find.textContaining('Valor expirado · '), findsOneWidget);
-      expect(find.text('Confirmar valor'), findsNothing);
+      expect(find.textContaining('Confirmar R\$'), findsNothing);
       await t.tap(find.text('Pedir de novo'));
       await t.pump();
       expect(c.mensagens.last.marcador, 'Você pediu um novo valor à Luiza');
@@ -136,12 +136,12 @@ void main() {
       }
       // As mensagens novas vêm depois do card (não abaixo dele preso).
       expect(find.text('Mensagem 11'), findsOneWidget);
-      expect(find.text('Confirmar valor'), findsNothing);
+      expect(find.textContaining('Confirmar R\$'), findsNothing);
       await t.pump();
       expect(find.textContaining('Valor pendente · '), findsOneWidget);
       await t.tap(find.textContaining('Valor pendente · '));
       await t.pumpAndSettle();
-      expect(find.text('Confirmar valor'), findsOneWidget);
+      expect(find.textContaining('Confirmar R\$'), findsOneWidget);
       await t.pump();
       expect(find.textContaining('Valor pendente · '), findsNothing);
     });

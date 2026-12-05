@@ -54,7 +54,25 @@ class RegiaoRepo extends ChangeNotifier {
   // Fase real: sem servidor ainda, nenhum número nem nome inventado
   // (zero ativos mostra "Ainda estamos chegando aqui", RN-275).
   String get bairro => Exemplos.ligados ? 'Botafogo' : '';
-  int get totalAtivos => Exemplos.ligados ? 38 : 0;
+  int get totalAtivos => ativosForcados ?? (Exemplos.ligados ? 38 : 0);
+
+  /// RN-313/RN-314 (testes e capturas): força quantos estão ativos e
+  /// quantos atendem a região, em qualquer profissão. Nulo = os números
+  /// normais.
+  int? ativosForcados;
+  int? atendemForcados;
+
+  /// RN-313: quantos profissionais atendem a região (ativos ou não).
+  int get atendemRegiao =>
+      atendemForcados ?? (Exemplos.ligados ? 42 : 0);
+
+  /// RN-314: quantos do [servico] atendem a região (ativos ou não).
+  int atendem(String servico) =>
+      atendemForcados ?? (Exemplos.ligados ? ativos(servico) + 4 : 0);
+
+  /// RN-314: nomes de alguns que atendem (para as iniciais).
+  List<String> quemAtende(String servico) =>
+      atendem(servico) == 0 ? const [] : _fotos.take(3).toList();
   final minutos = 15;
 
   /// Profissionais cujas fotos aparecem no card (RN-272).
@@ -76,9 +94,9 @@ class RegiaoRepo extends ChangeNotifier {
   static const _poucos = {'Serralheiro': 2, 'Impermeabilizador': 2};
   static const _contagem = {'Eletricista': 12, 'Encanador': 8, 'Diarista': 9};
 
-  int ativos(String servico) => Exemplos.ligados
-      ? _poucos[servico] ?? _contagem[servico] ?? 5
-      : 0;
+  int ativos(String servico) =>
+      ativosForcados ??
+      (Exemplos.ligados ? _poucos[servico] ?? _contagem[servico] ?? 5 : 0);
 
   int minutosDe(String servico) => servico == 'Encanador' ? 12 : minutos;
 
@@ -129,7 +147,11 @@ class RegiaoRepo extends ChangeNotifier {
     _ => const DemandaProfissao(pedidosSemana: 2),
   };
 
-  void restaurar() => avisar.clear();
+  void restaurar() {
+    avisar.clear();
+    ativosForcados = null;
+    atendemForcados = null;
+  }
 }
 
 final regiao = RegiaoRepo();

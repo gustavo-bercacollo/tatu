@@ -175,7 +175,7 @@ void main() {
       distancia: true,
     );
     await _abrir(t, ChatPage(conversa: c));
-    await _rolar(t, find.text('Confirmar valor'));
+    await _rolar(t, find.textContaining('Confirmar R\$'));
     expect(find.text('Sinal · cobrado agora'), findsOneWidget);
     expect(find.text(r'R$ 75,00'), findsOneWidget);
     expect(find.text('Restante · quando aprovar'), findsOneWidget);
