@@ -64,7 +64,10 @@ class TatuMedidas {
   static const iconeProfissaoTexto = 16.0; // junto de texto (RN-227)
   static const relogioEspera = 52.0; // relógio dos 3 min no painel (RN-302)
   static const relogioEsperaPequeno = 20.0; // relógio na faixa preta (RN-303)
-  static const alturaFaixaEspera = 44.0; // faixa "Aguardando a Ana" (RN-303)
+  static const alturaFaixaEspera = 44.0;
+  static const alturaFaixaEscolha = 56.0; // faixa "Encontramos a Luiza" (RN-307)
+  static const avatarFaixa = 32.0; // foto/ícone na faixa do Início (RN-307)
+  static const relogioFaixa = 24.0; // anel do relógio na faixa (RN-307) // faixa "Aguardando a Ana" (RN-303)
   static const iconeProfissaoLinha =
       30.0; // círculos sobrepostos na linha do Início (RN-11)
   static const alturaOpcaoLista = 46.0; // motivos de denúncia (RN-133)

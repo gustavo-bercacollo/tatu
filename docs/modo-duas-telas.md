@@ -56,6 +56,8 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 - Recusar chamado, cancelar, "Ver outro profissional", fotos e anexos entre as janelas.
 - Chamado à distância e "Pedir de novo" no modo de duas telas.
 - Dois aparelhos diferentes (celular e computador).
+- RN-308: notificação ao cliente quando o tempo para escolher acaba (por enquanto só a faixa laranja no Início e a tela, com o app aberto).
+- RN-306/RN-307: se o profissional desistir com a tela "Encontramos…" do cliente fechada, a faixa preta continua até o fim do prazo (a janela do cliente só ouve o "desistiu" com essa tela aberta).
 - RN-304: notificação quando o cliente escolhe com o app fechado (só funciona com o app aberto por enquanto). A vibração só acontece no celular.
 - "Pedir de novo" (RN-178) continua indo direto ao chat, sem a espera da RN-302: o cliente já escolheu aquela pessoa. Confirmar com o Gustavo.
 - Envio do código por e-mail: o Supabase exige um servidor de e-mail próprio (SMTP) para mandar o código.
@@ -75,6 +77,7 @@ Mensagem nova com a pessoa no app, mas fora daquela conversa: toca `assets/sons/
 ## Testes automatizados
 
 - `app/test/duas_telas_test.dart`: recados entre as janelas, chamado, aceite e valores.
+- `app/test/escolha_cliente_test.dart`: X só fecha, faixa preta reabre no mesmo tempo, tempo acaba com a tela fechada (faixa laranja), "Buscar de novo" conta troca, sem trocas só "Cancelar pedido" (RN-306 a RN-309).
 - `app/test/espera_cliente_test.dart`: espera do profissional (RN-302 a RN-305): painel, faixa nas outras abas, escolheu, escolheu outro, tempo acabou, desistir.
 - `app/test/login_test.dart`: login desligado por padrão, código certo e errado.
 - Banco: conferido à mão em 04/12/2026 (acesso entre usuários fictícios, desfeito no fim). **Ainda não é um teste automatizado.**

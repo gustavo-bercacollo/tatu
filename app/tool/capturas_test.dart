@@ -1,3 +1,5 @@
+import 'package:tatu/data/escolha_cliente.dart';
+import 'package:tatu/features/cliente/chamar/tempo_acabou_page.dart';
 import 'package:tatu/features/entrada/dicas/dicas_page.dart';
 // Gera as imagens das telas do app para o fluxograma (docs/fluxo/app/).
 // Uso (dentro de app/):
@@ -1584,6 +1586,55 @@ void main() {
         animar: false,
       ),
     );
+  });
+
+  // RN-306 a RN-309: a cliente fechou "Encontramos…" (C13b–C13d).
+  const escolha = PedidoEscolha(
+    servico: 'Encanador',
+    endereco: 'Rua Bruno Lobo, 29',
+    descricao: 'Vazamento na pia',
+    distancia: false,
+    indice: 0,
+    inicio: 0,
+    trocas: 0,
+    nome: 'Luiza Souza',
+    feminino: true,
+  );
+
+  testWidgets('home-faixa-encontrado', (t) async {
+    await _capturar(
+      t,
+      'home-faixa-encontrado',
+      const HomeClientePage(),
+      preparar: () async {
+        escolhaCliente.comecar(escolha);
+        await t.pump(const Duration(seconds: 19));
+      },
+    );
+    escolhaCliente.limpar();
+  });
+
+  testWidgets('tempo-para-escolher-acabou', (t) async {
+    escolhaCliente
+      ..comecar(escolha)
+      ..acabou();
+    await _capturar(t, 'tempo-para-escolher-acabou', const TempoAcabouPage());
+    escolhaCliente.limpar();
+  });
+
+  testWidgets('home-faixa-tempo-acabou', (t) async {
+    await _capturar(
+      t,
+      'home-faixa-tempo-acabou',
+      const HomeClientePage(),
+      preparar: () async {
+        escolhaCliente
+          ..comecar(escolha)
+          ..acabou();
+        await t.pump();
+      },
+    );
+    escolhaCliente.limpar();
   });
 
   testWidgets('encontrado-acabando', (t) async {

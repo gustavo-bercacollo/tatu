@@ -11,6 +11,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/conversas.dart';
 import '../../../data/encontrados.dart';
+import '../../../data/escolha_cliente.dart';
 import '../../../data/limites.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
@@ -25,6 +26,7 @@ import '../mensagens/chat_page.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/selo.dart';
 import 'procurando_page.dart';
+import 'tempo_acabou_page.dart';
 import 'som_encontrado.dart';
 
 /// Alguém aceitou o pedido: mapa com a rota até você, quem é, nota,
@@ -83,7 +85,13 @@ String _profissao(String servico, bool feminino) =>
     feminino && servico.endsWith('or') ? '${servico}a' : servico;
 
 class _EncontradoPageState extends State<EncontradoPage> {
-  late int _restante = widget.restante ?? EncontradoPage.prazo.inSeconds;
+  /// RN-307: o relógio continua com a tela fechada (vive em
+  /// [escolhaCliente]); nas capturas, [EncontradoPage.restante] fixo.
+  int get _restante =>
+      widget.restante ??
+      (widget.animar
+          ? (escolhaCliente.restante.inMilliseconds / 1000).ceil()
+          : EncontradoPage.prazo.inSeconds);
   Timer? _timer;
   final _som = SomEncontrado();
 
@@ -121,16 +129,43 @@ class _EncontradoPageState extends State<EncontradoPage> {
       _voltarABuscar();
     });
     if (widget.animar) {
-      _som.tocar();
+      final base = _base;
+      // Reaberta pela faixa do Início: o relógio segue e o som não repete.
+      final nova = escolhaCliente.comecar(
+        PedidoEscolha(
+          servico: widget.servico,
+          endereco: widget.endereco,
+          descricao: widget.descricao,
+          distancia: widget.distancia,
+          indice: widget.indice,
+          inicio: _inicio,
+          trocas: widget.trocas,
+          nome: base.nome,
+          feminino: base.feminino,
+        ),
+      );
+      if (nova) _som.tocar();
+      escolhaCliente.addListener(_mudouEscolha);
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_restante <= 1) {
-          _timer?.cancel();
-          _proximo();
-          return;
-        }
-        setState(() => _restante--);
+        escolhaCliente.conferir();
+        if (mounted) setState(() {});
       });
     }
+  }
+
+  /// RN-308: acabou o tempo com a tela aberta: "O tempo para escolher
+  /// acabou" (não chama mais o próximo sozinho).
+  void _mudouEscolha() {
+    if (!mounted || !escolhaCliente.tempoAcabou) return;
+    escolhaCliente.removeListener(_mudouEscolha);
+    _timer?.cancel();
+    _som.parar();
+    final nav = Navigator.of(context);
+    final rota = ModalRoute.of(context);
+    nav.popUntil((r) => r == rota);
+    nav.pushReplacement(
+      MaterialPageRoute(builder: (_) => const TempoAcabouPage()),
+    );
   }
 
   /// Modo duas telas: o profissional desistiu na espera (RN-302); volta a
@@ -139,6 +174,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
 
   void _voltarABuscar() {
     if (!mounted) return;
+    escolhaCliente.limpar();
     _timer?.cancel();
     _som.parar();
     final nav = Navigator.of(context);
@@ -159,6 +195,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
 
   @override
   void dispose() {
+    escolhaCliente.removeListener(_mudouEscolha);
     _timer?.cancel();
     _desistiu?.cancel();
     _som.parar();
@@ -174,6 +211,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
     if (!mounted) return;
     _timer?.cancel();
     _som.parar();
+    escolhaCliente.limpar();
     // RN-305: o profissional da outra janela volta a ficar online.
     ladoCliente.escolheuOutro();
     final proximo = widget.indice + 1;
@@ -226,6 +264,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
     _timer?.cancel();
     _som.parar();
     _desistiu?.cancel();
+    escolhaCliente.limpar();
     ladoCliente.escolheu(); // RN-304
     final p = _p;
     pedidos.aceitar(
@@ -312,6 +351,8 @@ class _EncontradoPageState extends State<EncontradoPage> {
                     shape: const CircleBorder(),
                     child: InkWell(
                       customBorder: const CircleBorder(),
+                      // RN-306: só fecha. Não cancela nem troca; a faixa
+                      // do Início reabre (RN-307).
                       onTap: () {
                         _som.parar();
                         Navigator.of(context).maybePop();

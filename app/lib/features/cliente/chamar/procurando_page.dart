@@ -63,7 +63,16 @@ class ProcurandoPage extends StatefulWidget {
     this.distancia = false,
     this.descricao = '',
     this.deNovo,
+    this.trocas = 0,
+    this.depoisDe,
   });
+
+  /// RN-239/RN-309: trocas já usadas neste pedido ("Buscar de novo"
+  /// conta uma).
+  final int trocas;
+
+  /// RN-309: buscar de novo começa depois de quem foi liberado.
+  final int? depoisDe;
 
   /// O que a pessoa escreveu (RN-176: no "Pedir de novo", a descrição do
   /// pedido anterior).
@@ -231,20 +240,22 @@ class _ProcurandoPageState extends State<ProcurandoPage>
         builder: (_) => EncontradoPage(
           servico: widget.servico,
           endereco: widget.endereco,
+          trocas: widget.trocas,
           // RN-90: cada chamada começa em outra pessoa.
-          indice:
-              inicioDaFila(
-                fila: filaPara(
-                  soMulheres: seguranca.preferirMulheres,
-                  distancia: widget.distancia,
-                ),
-                ocupados: {
-                  for (final p in pedidos.andamentos) p.profissional,
-                  // RN-301: quem ficou sem acordo não volta.
-                  ...pedidos.recusados,
-                },
-              ) +
-              (widget.anterior == null ? 0 : 1),
+          indice: widget.depoisDe != null
+              ? widget.depoisDe! + 1
+              : inicioDaFila(
+                      fila: filaPara(
+                        soMulheres: seguranca.preferirMulheres,
+                        distancia: widget.distancia,
+                      ),
+                      ocupados: {
+                        for (final p in pedidos.andamentos) p.profissional,
+                        // RN-301: quem ficou sem acordo não volta.
+                        ...pedidos.recusados,
+                      },
+                    ) +
+                    (widget.anterior == null ? 0 : 1),
           distancia: widget.distancia,
           descricao: widget.descricao,
         ),

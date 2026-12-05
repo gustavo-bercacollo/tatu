@@ -50,6 +50,7 @@ import 'abas.dart';
 import 'atividade/acompanhar.dart';
 import 'atividade/pedido_andamento_page.dart';
 import 'chamar/chamar.dart';
+import 'chamar/tempo_acabou_page.dart' show FaixaEscolha;
 import 'foto/camera_desativada_page.dart';
 import 'outros/outros_servicos_sheet.dart';
 import 'endereco/onde_sheet.dart';
@@ -498,6 +499,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // RN-307/RN-308: escolha pendente do profissional.
+                        const FaixaEscolha(),
                         _cabecalho(),
                         // RN-82: ausências demais pausam a conta.
                         ListenableBuilder(

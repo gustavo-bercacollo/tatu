@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 05/12/2026 (v61)
+Atualizado em 05/12/2026 (v62)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -88,6 +88,10 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-303 | Na espera, o profissional pode navegar pelo app. Nas outras abas aparece uma faixa preta no topo, "Aguardando a [cliente] · 2:15 ›", que volta para o painel. A faixa some quando o cliente responde. |
 | RN-304 | **Cliente escolheu:** som de mensagem, vibração e o chat abre sozinho com o selo verde "A [cliente] escolheu você" e "Combinem os detalhes e o valor por aqui." Com o app fechado, chega notificação. |
 | RN-305 | **Cliente escolheu outro, recusou ("Ver outro profissional") ou o tempo acabou:** o profissional volta a ficar online sozinho e vê no painel o aviso "A [cliente] escolheu outro profissional. Não conta contra você." (some com o X ou no próximo chamado). Não conta como recusa, cancelamento nem abandono. |
+| RN-306 | **X na tela "Encontramos um(a) [profissão]".** O X só fecha a tela: não cancela, não recusa e não troca de profissional. A cliente volta ao Início. |
+| RN-307 | Com a tela fechada, o Início mostra uma faixa preta no topo: foto, "Encontramos a [nome]", "Escolha em m:ss" e o relógio. Um toque reabre a tela. O relógio continua correndo e o profissional continua esperando (RN-302). |
+| RN-308 | **O tempo para escolher acabou** (RN-21). O profissional é liberado (RN-305) e o pedido fica salvo. A cliente recebe notificação e vê a tela "O tempo para escolher acabou" ("A [nome] foi liberada para outros chamados. Seu pedido continua salvo."), com "Buscar de novo" e "Cancelar pedido" (grátis, ninguém saiu de casa). Se ela não abrir, o Início mostra uma faixa laranja, "Tempo para escolher acabou · [profissão] · pedido salvo ›", que leva a essa tela. |
+| RN-309 | "Buscar de novo" conta como uma das 3 trocas do pedido (RN-239). Sem trocas sobrando, a tela mostra só "Cancelar pedido". |
 | RN-23 | Se o cliente já tem um pedido ativo do mesmo serviço, o app pergunta antes de chamar outro. |
 | RN-24 | Fora da área atendida, o app avisa e oferece "Me avise quando chegar". |
 | RN-25 | Sem localização ativa, o cliente usa um endereço salvo. |
@@ -374,7 +378,7 @@ Todo processo do app tem fim. Os limites valem para o processo do app, nunca par
 | --- | --- |
 | RN-237 | **"Pedir de novo" no valor expirado** (RN-229) funciona uma vez por card. Tocado, vira "Pedido enviado à [nome]" e não avisa de novo. |
 | RN-238 | **Depois de "Sem acordo"** no valor (RN-27), "Chamar a [nome]" fica desativado por 24 horas, com "Vocês não chegaram a um valor. Você pode chamar a [nome] de novo a partir de [dia], [hora]." "Chamar qualquer [profissão]" continua. No plano fixo (RN-210), nova proposta para a mesma pessoa só depois de 7 dias ("Você pode propor de novo a partir de [data]"); serviços avulsos com ela continuam. |
-| RN-239 | **Trocas de profissional:** "Ver outro profissional" (RN-22) vale até 3 vezes por pedido. Depois, o botão some e o cliente aceita o profissional atual ou cancela o pedido. |
+| RN-239 | **Trocas de profissional:** "Ver outro profissional" (RN-22) vale até 3 vezes por pedido. Depois, o botão some e o cliente aceita o profissional atual ou cancela o pedido. "Buscar de novo" depois do tempo acabar também conta (RN-309). |
 | RN-240 | **Novo valor durante o serviço** (RN-32 e RN-87): só um novo valor pendente por vez. Com 2 novos valores recusados no mesmo atendimento, o botão "Novo valor" fica desativado nele, com "A [cliente] recusou 2 valores. Conclua o combinado ou encerre cobrando a visita." Não vale para serviço novo depois de concluído (RN-181). |
 | RN-241 | **Um pedido por decisão.** Cada avaliação pode ser contestada uma vez (RN-48). Cada decisão automática tem uma revisão (RN-198). Denúncias repetidas da mesma pessoa sobre o mesmo atendimento ou a mesma mensagem viram uma só ("Você já denunciou isto · em análise"). |
 | RN-242 | **Plano fixo sem visitas.** Com "Não vou nesta semana" (RN-147) em 2 semanas seguidas, o cliente recebe no chat "A [nome] não vem há 2 semanas", com "Pausar plano" e "Encerrar plano". Na 3ª semana seguida, o plano pausa sozinho e os dois são avisados. **Pausa:** no máximo 60 dias; 7 dias antes do fim, os dois recebem "O plano pausado termina em [data]"; sem retomar, o plano encerra. |

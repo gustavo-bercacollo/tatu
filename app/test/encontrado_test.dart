@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/data/encontrados.dart';
+import 'package:tatu/data/escolha_cliente.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/pedidos.dart';
@@ -22,6 +23,7 @@ void main() {
     pedidos.restaurar();
     conversas.restaurar();
     reiniciarFila();
+    escolhaCliente.limpar();
     ProcurandoPage.aceitaEm = const Duration(seconds: 8);
   });
   tearDown(() => ProcurandoPage.aceitaEm = null);
@@ -59,7 +61,9 @@ void main() {
     expect(find.text('Aceitar Carlos'), findsOneWidget);
   });
 
-  testWidgets('O prazo acaba: chama o próximo da fila', (t) async {
+  testWidgets('RN-308: o prazo acaba: "O tempo para escolher acabou"', (
+    t,
+  ) async {
     await _abrir(
       t,
       const EncontradoPage(servico: 'Encanador', endereco: 'Rua A, 1'),
@@ -67,9 +71,10 @@ void main() {
     await t.pump(const Duration(seconds: 165));
     expect(find.text('0:15'), findsOneWidget);
     await t.pump(const Duration(seconds: 15));
-    await t.pump(const Duration(milliseconds: 600));
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Carlos Pereira'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.text('O tempo para escolher acabou'), findsOneWidget);
+    expect(find.text('Buscar de novo'), findsOneWidget);
+    expect(find.text('Carlos Pereira'), findsNothing);
   });
 
   testWidgets('Aceitar abre o chat e vira o pedido em andamento', (t) async {
