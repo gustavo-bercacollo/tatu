@@ -4,6 +4,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/tela_permissao.dart';
@@ -28,6 +29,7 @@ class NinguemAtivoPage extends StatelessWidget {
       alternativa: 'Cancelar pedido',
       onAlternativa: () {
         pedidos.cancelarBusca();
+        ladoCliente.cancelou();
         irParaAba(context, AbaCliente.inicio);
       },
       abas: const AbasDoCliente(ativa: AbaCliente.inicio),

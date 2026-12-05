@@ -18,6 +18,12 @@ class LadoCliente {
   /// RN-305: "Ver outro profissional" ou o tempo acabou.
   void escolheuOutro() => _avisar('escolheu_outro');
 
+  /// O cliente cancelou a busca (no servidor, o pedido é cancelado).
+  void cancelou() {
+    idChamado = null;
+    ponte?.enviar({'tipo': 'cancelou'});
+  }
+
   void _avisar(String tipo) {
     final id = idChamado;
     if (id == null) return;

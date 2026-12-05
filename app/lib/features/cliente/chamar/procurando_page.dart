@@ -20,6 +20,7 @@ import '../../../data/pedidos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/abas_cliente.dart';
+import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/espaco_anuncio.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
@@ -189,6 +190,10 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       'urgente': true, // o Tatu é para ajuda na hora
     };
     _recados = p.recados.listen((r) {
+      // Fase 3b: o servidor não aceitou o pedido (ex.: sem CPF).
+      if (r['tipo'] == 'erro' && r['id'] == recado['id']) {
+        return _naoDeu(r['mensagem'] as String? ?? '');
+      }
       if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;
       _recados?.cancel();
       ladoCliente.idChamado = r['id'] as String;
@@ -200,6 +205,15 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       const Duration(seconds: 2),
       (_) => p.enviar(recado),
     );
+  }
+
+  void _naoDeu(String mensagem) {
+    if (!mounted) return;
+    _saiu = true;
+    _repete?.cancel();
+    _recados?.cancel();
+    irParaAba(context, AbaCliente.inicio);
+    mostrarAvisoTopo(context, titulo: 'Não deu para chamar', texto: mensagem);
   }
 
   @override
@@ -334,6 +348,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
 
   void _cancelar() {
     _saiu = true;
+    ladoCliente.cancelou();
     if (widget.anterior != null) pedidos.cancelarAndamento();
     irParaAba(context, AbaCliente.inicio);
   }

@@ -225,8 +225,14 @@ class _Pedido extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = chamado;
     final km = c.distanciaKm.toStringAsFixed(1).replaceAll('.', ',');
-    final estimativa =
-        'Estimativa R\$ ${c.estimativaMin} a R\$ ${c.estimativaMax}';
+    // Fase 3b: sem estimativa da plataforma ainda (0), não aparece.
+    final estimativa = c.estimativaMax == 0
+        ? ''
+        : 'Estimativa R\$ ${c.estimativaMin} a R\$ ${c.estimativaMax}';
+    final rodape = [
+      if (!c.distancia) 'Endereço depois do valor',
+      if (estimativa.isNotEmpty) estimativa,
+    ].join(' · ');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -313,11 +319,8 @@ class _Pedido extends StatelessWidget {
         const SizedBox(height: TatuMedidas.entreItens + 4),
         _Cliente(chamado: c),
         const SizedBox(height: TatuMedidas.entreSecoes),
-        Text(
-          c.distancia ? estimativa : 'Endereço depois do valor · $estimativa',
-          textAlign: TextAlign.center,
-          style: TatuTexto.nota,
-        ),
+        if (rodape.isNotEmpty)
+          Text(rodape, textAlign: TextAlign.center, style: TatuTexto.nota),
       ],
     );
   }

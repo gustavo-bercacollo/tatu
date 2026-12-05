@@ -6,7 +6,7 @@ Atualizado em 05/12/2026. Objetivo atual: **no computador**, o cliente numa jane
 
 Sem `?tela=`, o app abre vazio: nenhuma pessoa, pedido, valor ou contagem inventados e nenhuma simulação automática (`comecarSemExemplos()` em `app/lib/app_real.dart`). O que ainda não tem servidor fica vazio. Os dados de exemplo só existem nos testes e capturas (`Exemplos.ligados`).
 
-O modo de duas telas continua como **modo de teste**: a janela do cliente entra com conta de exemplo (`conta.restaurar()`) e a do profissional com `profissional.demo()`. Some na Fase 3 (pedido ao vivo pelo servidor).
+O modo de duas telas continua como **modo de teste**: a janela do cliente entra com conta de exemplo (`conta.restaurar()`) e a do profissional com `profissional.demo()`. Desde a Fase 3b o app de verdade usa o servidor no lugar da outra janela (`PonteServidor`).
 
 **Ainda simulado** (depende de serviço externo, troca por fase):
 
@@ -43,7 +43,18 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Pendente (Gustavo):** criar a chave no Google Cloud (projeto, faturamento, ativar "Places API (New)" e "Geocoding API", chave presa ao site `gustavo-bercacollo.github.io/*` e a essas duas APIs) e colar em `app/chaves.json`. Sem a chave, só "Usar minha localização atual" funciona (sem o nome da rua).
 - **Provisório:** minutos de chegada = distância do mais perto a ~25 km/h + 5 min; raio do profissional fixo em 10 km (sem tela para mudar no servidor); endereços salvos antes desta fase não têm posição (escolher de novo); sem endereço, a Home diz "O Tatu ainda não chegou aqui".
 - **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
-- **Pendente:** Fase 3b (o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único).
+- **Feito na Fase 3b** (abaixo): o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único.
+
+### Fase 3b (05/12/2026): pedido ao mesmo tempo e aceite único
+
+`supabase/migrations/20261205000004_pedido.sql` (aplicada): `criar_pedido` (endereço do topo, RN-17; o endereço exato fica à parte, RN-28), `acompanhar_pedido`, `escolher_profissional`, `ver_outro`, `cancelar_pedido` (cliente) e `meus_chamados`, `aceitar_chamado` (só o 1º vale, RN-20), `recusar_chamado`, `desistir_chamado`, `meu_aceite` (profissional). O pedido vai ao mesmo tempo a todos os ativos da profissão no raio (RN-18); o raio cresce sozinho: 1 km até 30 s, 2 km até 60 s, 3 km depois (RN-19). Quem aceitou espera a escolha por 3 minutos (RN-21); depois, o pedido volta a buscar. Ocupado (esperando ou atendendo) não recebe outros. `perto_de_mim` passou a contar no raio de 3 km e sem os ocupados.
+
+No app, `PonteServidor` (`app/lib/data/pedido_servidor.dart`) faz o papel da outra janela do modo duas telas: as telas mandam e ouvem os mesmos recados, que viram chamadas ao banco. Sem `?tela=`, o app usa o servidor. "Profissional encontrado" mostra quem aceitou de verdade (nota "Novo" sem avaliações; chegada pela distância); "Ver outro" volta a buscar no mesmo pedido. O Novo chamado do profissional não mostra estimativa (ainda sem servidor) nem endereço.
+
+- **Provisório:** sem Realtime: o cliente consulta o pedido a cada 3 s e o profissional online consulta os chamados a cada 4 s (essas consultas também distribuem e expiram). Um chamado vale 45 s para aceitar. Com o app do cliente fechado, a busca continua quando um profissional abre o app (até 1 dia).
+- **Provisório:** "Outro profissional aceitou antes" aparece como "escolheu outro profissional" no painel do profissional. Recusar no Novo chamado não avisa o servidor (o chamado só vence).
+- **Pendente:** aviso quando alguém aceitar com a busca em segundo plano (Fase 8, notificações; hoje aparece ao abrir a busca de novo); anexos do pedido (Fase 5, Storage); estimativa de preço da plataforma no servidor; chat e valor pelo servidor (Fase 4: o chat abre, mas as mensagens ainda não chegam ao outro lado); "Pedir de novo" ao mesmo profissional (RN-177) pelo servidor; preferência por mulheres (RN-90) e limite de trocas (RN-239) conferidos no servidor.
+- **Não testado com duas pessoas de verdade:** só com servidor falso nos testes (`test/pedido_servidor_test.dart`, `test/pedido_servidor_telas_test.dart`). Para testar: duas contas, uma de profissional aprovada e online, a outra chamando perto.
 
 ### Fase 2 (05/12/2026): cadastro do profissional no servidor
 

@@ -9,6 +9,7 @@ import 'data/conta.dart';
 import 'data/documentos_legais.dart';
 import 'data/duas_telas/lado_cliente.dart';
 import 'data/duas_telas/ponte.dart';
+import 'data/pedido_servidor.dart';
 import 'data/profissional.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
@@ -30,9 +31,15 @@ Future<void> main() async {
   // MODO DE TESTE (docs/modo-duas-telas.md): ?tela=cliente numa janela e
   // ?tela=profissional na outra.
   final tela = Uri.base.queryParameters['tela'];
-  if (tela == 'cliente' || tela == 'profissional') ponte = criarPonte();
+  final duasTelas = tela == 'cliente' || tela == 'profissional';
+  if (duasTelas) ponte = criarPonte();
   Widget? inicio;
-  if (ponte case final p?) {
+  if (!duasTelas) {
+    // Fase 3b: pedido e aceite pelo servidor.
+    final p = PonteServidor();
+    ponte = p;
+    ladoCliente.ligar(p);
+  } else if (ponte case final p?) {
     if (tela == 'cliente') {
       // Modo de teste: conta de exemplo, sem cadastro (some na fase 3).
       conta.restaurar();
@@ -47,7 +54,7 @@ Future<void> main() async {
   }
   runApp(TatuApp(inicio: inicio));
   // Fase 1: só no app de verdade (o modo de duas telas segue de teste).
-  if (ponte == null) retomarSessao().ignore();
+  if (!duasTelas) retomarSessao().ignore();
 }
 
 class TatuApp extends StatelessWidget {

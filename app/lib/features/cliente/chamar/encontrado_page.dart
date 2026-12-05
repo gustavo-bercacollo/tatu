@@ -1,6 +1,7 @@
 import '../../../data/anexos.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/pedido_servidor.dart';
 
 import 'dart:async';
 
@@ -103,7 +104,11 @@ class _EncontradoPageState extends State<EncontradoPage> {
   /// Onde a fila começou (para "Ver outro" passar por todos uma vez).
   int get _inicio => widget.inicio ?? widget.indice;
 
-  ProfissionalEncontrado get _base => _fila[widget.indice % _fila.length];
+  /// Fase 3b: quem aceitou no servidor (nulo = fila de exemplo).
+  final _servidor = ladoClienteEncontrado;
+
+  ProfissionalEncontrado get _base =>
+      _servidor ?? _fila[widget.indice % _fila.length];
 
   List<ProfissionalEncontrado> get _fila => filaPara(
     soMulheres: seguranca.preferirMulheres,
@@ -181,6 +186,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
   void _voltarABuscar() {
     if (!mounted) return;
     escolhaCliente.limpar();
+    ladoClienteEncontrado = null;
     _timer?.cancel();
     _som.parar();
     final nav = Navigator.of(context);
@@ -221,14 +227,17 @@ class _EncontradoPageState extends State<EncontradoPage> {
     escolhaCliente.limpar();
     // RN-305: o profissional da outra janela volta a ficar online.
     ladoCliente.escolheuOutro();
+    ladoClienteEncontrado = null;
     final proximo = widget.indice + 1;
+    // Fase 3b: no servidor não há fila pronta: o pedido volta a buscar.
+    final buscar = _servidor != null || proximo >= _inicio + _fila.length;
     // Fecha o perfil ou a folha abertos por cima antes de trocar.
     final nav = Navigator.of(context);
     final rota = ModalRoute.of(context);
     nav.popUntil((r) => r == rota);
     nav.pushReplacement(
       MaterialPageRoute(
-        builder: (_) => proximo < _inicio + _fila.length
+        builder: (_) => !buscar
             ? EncontradoPage(
                 servico: widget.servico,
                 endereco: widget.endereco,
@@ -275,6 +284,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
     _desistiu?.cancel();
     escolhaCliente.limpar();
     ladoCliente.escolheu(); // RN-304
+    ladoClienteEncontrado = null;
     final p = _p;
     pedidos.aceitar(
       PedidoAndamento(

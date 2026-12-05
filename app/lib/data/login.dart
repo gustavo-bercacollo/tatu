@@ -59,6 +59,11 @@ const mensagensDoServidor = {
       'Seu cadastro ainda está em análise. Avisamos quando for aprovado.',
   'conta_pausada': 'Sua conta está pausada.',
   'sem_localizacao': 'Permita a localização para ficar online.',
+  // Fase 3b: pedido e aceite.
+  'endereco_sem_posicao': 'Escolha o endereço de novo para chamar.',
+  'tempo_acabou': 'O tempo para escolher acabou.',
+  'chamado_indisponivel': 'Outro profissional aceitou antes.',
+  'pedido_nao_encontrado': 'Este pedido não está mais disponível.',
 };
 
 /// Mensagem pronta para mostrar na tela.

@@ -182,7 +182,7 @@ class ChamadoNovo {
       cliente: r['cliente'] as String,
       rua: r['endereco'] as String,
       complemento: '',
-      bairro: bairro.isEmpty ? 'Vila Mariana' : bairro,
+      bairro: bairro,
       notaCliente: (r['nota'] as num?)?.toDouble() ?? 0,
       pedidosCliente: r['pedidos'] as int? ?? 0,
       anexos: [
@@ -191,6 +191,13 @@ class ChamadoNovo {
       ],
       urgente: r['urgente'] as bool? ?? true,
       distancia: r['distancia'] == true,
+      // Fase 3b: distância e estimativa do servidor (sem elas, as do
+      // modo duas telas).
+      distanciaKm: (r['km'] as num?)?.toDouble() ?? 1.2,
+      minutos: (r['minutos'] as num?)?.toInt() ?? 6,
+      estimativaMin: (r['estimativa_min'] as num?)?.toInt() ?? 80,
+      estimativaMax: (r['estimativa_max'] as num?)?.toInt() ?? 250,
+      cidade: r['cidade'] as String? ?? '',
     );
   }
 }
