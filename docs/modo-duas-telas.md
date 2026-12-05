@@ -29,10 +29,18 @@ Pendente da Fase 1:
 - **Celular (SMS):** precisa de um serviço de SMS no Supabase (ex.: Twilio). Até lá, "Continuar" no celular mostra "Por enquanto, entre pelo e-mail." e não aceita código falso.
 - **E-mail (provisório, 05/12/2026):** o código sai do Gmail do Gustavo (SMTP do Gmail com senha de app, no painel do Supabase; até 500 por dia; limite do Supabase: 30 por hora). Modelos "Confirm sign up" e "Magic link or OTP" trocados para "Seu código do Tatu" com o código (`{{ .Token }}`); código com 6 números (o padrão do Supabase era 8). Testado de verdade pelo Gustavo: entrou. Antes de publicar: trocar por um serviço de e-mail com domínio do Tatu (ex.: Resend).
 - **Cadastro no 1º "Chamar" (RN-274), feito:** "Falta pouco" pede o e-mail e o código de verdade; "Quase lá" grava CPF e nascimento no servidor (`salvar_meus_dados`, `supabase/migrations/20261205000001_conta.sql`). Quem já tem CPF só entra. CPF de outra conta: "Este CPF já tem uma conta. Entre com o e-mail dela." (RN-01).
-- **Nome e CPF, provisório:** sem a Receita (RN-111, Serpro), o servidor guarda o que a pessoa digitou. Pelo "Chamar" o nome fica vazio (a Home diz só "Oi!"); pela tela "Seus dados" (C09) vai o nome digitado, mas sem data de nascimento, então a idade não é conferida. **Contradição para o Gustavo decidir:** a C09 pede o nome e não pede a data; a RN-111/RN-274 dizem que o nome vem da Receita e que se pede CPF e data.
+- **Nome e CPF, provisório:** sem a Receita (RN-111, Serpro), o servidor guarda o que a pessoa digitou. Pelo "Chamar" o nome fica vazio (a Home diz só "Oi!"); pela tela "Seus dados" (C09) vai o nome digitado, mas sem data de nascimento, então a idade não é conferida. **Decidido com o Gustavo (05/12/2026), provisório:** por enquanto a C09 continua pedindo o nome (a RN-111/RN-274 dizem que o nome vem da Receita); quando a consulta à Receita existir, voltar a seguir a regra.
 - **Excluir conta, feito:** apaga a pessoa e o login no servidor (`excluir_minha_conta`, RN-15). Com pedido em andamento, recusa. **Pendente:** conta com histórico (pedidos) é recusada até existir a regra de guardar só o que a lei exige (LGPD art. 16).
 - **Trocar e-mail/celular no Perfil:** ainda simulado.
 - RN-02 (5 códigos errados bloqueiam 15 min) e RN-248 (limite de envios): hoje valem os limites do próprio Supabase e o contador do app.
+
+### Fase 2 (05/12/2026): cadastro do profissional no servidor
+
+Funções em `supabase/migrations/20261205000002_profissional.sql` (aplicadas pelo SQL Editor): `salvar_cadastro_profissional` (Pix e profissões, vai para análise), `meu_cadastro_profissional` (lido ao entrar e ao abrir o app) e `ficar_online` (só com cadastro aprovado, RN-06/RN-10). "Seus dados" (P02) grava nome e CPF na conta; sem conta logada, entra pelo código do e-mail.
+
+- **Aprovar à mão (provisório, sem painel de análise):** no SQL Editor, `update public.profissionais set verificacao = 'aprovada' where pessoa_id = (select id from public.pessoas where email = 'EMAIL');`. O app vê a aprovação ao abrir de novo. Reprovar: `recusada_corrigivel` ou `recusada_definitiva`.
+- **Provisório:** sem SMS, o celular do P02 fica guardado sem código; sem conta, o P02 mostra um campo de e-mail.
+- **Pendente:** fotos do documento e selfie (Fase 5, Storage: hoje a análise é sem as fotos); conferir o registro do conselho no servidor (RN-157); trocar profissões, Pix e "Sobre" no Perfil depois do cadastro (só no aparelho); posição e raio para receber chamados (Fase 3); nota, serviços feitos e avaliações do profissional ainda são os de exemplo; aviso quando o cadastro for aprovado (Fase 8).
 
 ### Regras v65 (05/12/2026): sem ativos e "Avisar quando chegar"
 

@@ -8,6 +8,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../data/conta.dart';
 import '../../data/limites_uso.dart';
 import '../../data/login.dart';
+import '../../data/profissional.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
 import '../cliente/home_page.dart';
 import 'dados_cliente_page.dart';
@@ -149,6 +150,13 @@ class _CodigoPageState extends State<CodigoPage> {
         final pessoa = await login.minhaPessoa();
         if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
         conta.entrouPeloServidor(pessoa);
+        // Fase 2: quem já é profissional volta com o cadastro. Falhou?
+        // Entra mesmo assim; o cadastro volta ao abrir o app de novo.
+        try {
+          await profissional.carregarDoServidor();
+        } on ErroLogin {
+          // segue
+        }
       } on ErroLogin catch (e) {
         return _avisar(e.mensagem);
       } finally {

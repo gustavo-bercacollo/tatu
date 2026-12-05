@@ -41,6 +41,7 @@ class ExcluirContaPage extends StatelessWidget {
     }
     // Volta para a Home sem conta (RN-271).
     conta.semConta();
+    profissional.restaurar();
     login.sair().ignore();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const HomeClientePage()),

@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/features/profissional/cadastro/dados_page.dart';
+import 'package:tatu/data/conta.dart';
+import 'package:tatu/data/login.dart';
+import 'package:tatu/data/profissional.dart';
+
+/// Fase 2: cadastro do profissional no servidor (RN-06, RN-07, RN-08,
+/// RN-10, RN-97), com um login falso (sem rede).
+class _LoginFalso implements Login {
+  final chamadas = <String, Map<String, Object?>>{};
+
+  /// Resposta de `meu_cadastro_profissional`.
+  Map<String, Object?>? cadastro;
+
+  /// Erro que `ficar_online` devolve (código do banco).
+  String? erroOnline;
+
+  @override
+  bool get ativo => true;
+
+  @override
+  Future<Object?> chamarFuncao(
+    String nome, [
+    Map<String, Object?> dados = const {},
+  ]) async {
+    chamadas[nome] = dados;
+    if (nome == 'ficar_online' && erroOnline != null) {
+      throw ErroLogin(mensagensDoServidor[erroOnline]!);
+    }
+    if (nome == 'meu_cadastro_profissional') return cadastro;
+    return null;
+  }
+
+  @override
+  Future<void> confirmar(String destino, String codigo) async {}
+
+  @override
+  Future<void> enviarCodigo(String destino) async {}
+
+  @override
+  Future<PessoaServidor?> minhaPessoa() async => null;
+
+  @override
+  Future<bool> retomar() async => true;
+
+  @override
+  Future<void> sair() async {}
+}
+
+void main() {
+  late _LoginFalso falso;
+  late Login original;
+
+  setUp(() {
+    original = login;
+    falso = _LoginFalso();
+    login = falso;
+    conta.limpar();
+    conta.entrouPeloServidor(
+      const PessoaServidor(
+        id: 'p1',
+        email: 'luiza@teste.invalid',
+        nome: 'Luiza Vilela',
+        cpf: '12345678909',
+      ),
+    );
+    profissional.restaurar();
+  });
+
+  tearDown(() {
+    login = original;
+    conta.restaurar();
+    profissional.restaurar();
+  });
+
+  test('envia profissões, especialidades, modo e Pix', () async {
+    profissional
+      ..definirProfissoes(const [
+        ProfissaoEscolhida('Encanador', ['Reparos', 'Esgoto']),
+        ProfissaoEscolhida('Designer', ['Logos'], ModoAtendimento.distancia),
+      ])
+      ..salvarPix(TipoPix.email, 'luiza@pix.invalid');
+    await profissional.enviarAoServidor();
+    final d = falso.chamadas['salvar_cadastro_profissional']!;
+    expect(d['p_pix_tipo'], 'email');
+    expect(d['p_pix_chave'], 'luiza@pix.invalid');
+    final p = d['p_profissoes']! as List;
+    expect(p, hasLength(2));
+    expect((p.first as Map)['profissao'], 'Encanador');
+    expect((p.first as Map)['especialidades'], ['Reparos', 'Esgoto']);
+    expect((p.last as Map)['modo'], 'distancia');
+  });
+
+  test('sem login de verdade, nada vai para o servidor', () async {
+    conta.limpar();
+    profissional.definirProfissoes(const [ProfissaoEscolhida('Encanador')]);
+    await profissional.enviarAoServidor();
+    expect(falso.chamadas, isEmpty);
+  });
+
+  test('volta com o cadastro do servidor, sempre offline', () async {
+    falso.cadastro = {
+      'verificacao': 'aprovada',
+      'pix_tipo': 'cpf',
+      'chave_pix': '12345678909',
+      'sobre': null,
+      'online': true,
+      'profissoes': [
+        {
+          'profissao': 'Eletricista',
+          'especialidades': ['Tomadas'],
+          'modo': 'local',
+          'registro_conselho': null,
+        },
+      ],
+    };
+    await profissional.carregarDoServidor();
+    expect(profissional.verificacao, Verificacao.aprovada);
+    expect(profissional.nome, 'Luiza Vilela');
+    expect(profissional.cpf, '12345678909');
+    expect(profissional.pixTipo, TipoPix.cpf);
+    expect(profissional.profissoes.single.nome, 'Eletricista');
+    expect(profissional.profissoes.single.especialidades, ['Tomadas']);
+    expect(profissional.sobre, '');
+    expect(profissional.online, isFalse);
+    // RN-10: o app abre offline, e o servidor também.
+    expect(falso.chamadas['ficar_online'], {'p_online': false});
+  });
+
+  test('quem ainda não é profissional continua sem cadastro', () async {
+    await profissional.carregarDoServidor();
+    expect(profissional.verificacao, Verificacao.naoEnviada);
+    expect(profissional.profissoes, isEmpty);
+  });
+
+  test('situações da análise (RN-06)', () {
+    for (final (servidor, app) in [
+      ('em_analise', Verificacao.emAnalise),
+      ('recusada_corrigivel', Verificacao.refazer),
+      ('recusada_definitiva', Verificacao.reprovada),
+    ]) {
+      profissional.lerDoServidor({'verificacao': servidor, 'profissoes': []});
+      expect(profissional.verificacao, app);
+    }
+  });
+
+  test('RN-10: em análise, o servidor não deixa ficar online', () async {
+    falso.erroOnline = 'cadastro_em_analise';
+    final erro = await profissional.entrarOnline();
+    expect(erro, contains('em análise'));
+    expect(profissional.online, isFalse);
+
+    falso.erroOnline = null;
+    expect(await profissional.entrarOnline(), isNull);
+    expect(profissional.online, isTrue);
+    expect(falso.chamadas['ficar_online'], {'p_online': true});
+  });
+
+  testWidgets('Seus dados: sem conta, entra pelo e-mail (provisório)', (
+    t,
+  ) async {
+    conta.limpar();
+    t.view.physicalSize = const Size(430, 932);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const DadosProfissionalPage()),
+    );
+    expect(find.text('E-mail'), findsOneWidget);
+    expect(find.textContaining('código para o e-mail'), findsOneWidget);
+  });
+
+  testWidgets('Seus dados: já logado, sem e-mail nem código', (t) async {
+    t.view.physicalSize = const Size(430, 932);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const DadosProfissionalPage()),
+    );
+    expect(find.text('E-mail'), findsNothing);
+    expect(find.textContaining('SMS'), findsNothing);
+  });
+}

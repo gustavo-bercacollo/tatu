@@ -7,6 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/canal_tatu.dart';
+import '../../../data/login.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/nota_icone.dart';
@@ -217,7 +218,10 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       );
       return;
     }
-    if (widget.refazendo) return _enviarAnalise();
+    if (widget.refazendo) {
+      _enviarAnalise();
+      return;
+    }
     // Próxima foto na mesma tela, com a câmera já ligada.
     setState(() {
       _foto = null;
@@ -227,7 +231,20 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
   }
 
   /// Envia para análise e abre "Em análise".
-  void _enviarAnalise() {
+  Future<void> _enviarAnalise() async {
+    // Fase 2: profissões e Pix vão para o servidor (RN-06). PENDENTE: as
+    // fotos (Fase 5, Storage).
+    try {
+      await profissional.enviarAoServidor();
+    } on ErroLogin catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+      return;
+    }
+    if (!mounted) return;
     profissional.enviarVerificacao();
     // RN-115/RN-116: cadastro concluído: o canal do Tatu dá as
     // boas-vindas (só na primeira vez).

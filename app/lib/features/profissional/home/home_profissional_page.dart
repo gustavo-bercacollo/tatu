@@ -499,10 +499,14 @@ class BotaoOnline extends StatelessWidget {
         : FilledButton.icon(
             onPressed: profissional.pausada
                 ? null
-                : () {
-                    profissional
-                      ..verDica()
-                      ..ficarOnline(true);
+                : () async {
+                    profissional.verDica();
+                    // RN-10: com o servidor, só fica online se ele aceitar.
+                    final erro = await profissional.entrarOnline();
+                    if (erro == null || !context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(erro)));
                   },
             icon: const Icon(TablerIcons.power, size: 20),
             label: const Text('Ficar online'),

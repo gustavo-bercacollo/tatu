@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../shared/formatadores.dart';
 import 'consulta_registro.dart';
+import 'conta.dart';
+import 'login.dart';
 import 'limites.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
@@ -981,6 +983,127 @@ class ProfissionalRepo extends ChangeNotifier {
   void ficarOnline(bool v) {
     if (v && pausada) return;
     online = v;
+    notifyListeners();
+    // Fase 2: avisa o servidor sem esperar; se ele recusar o online,
+    // volta para offline.
+    if (!noServidor) return;
+    login.chamarFuncao('ficar_online', {'p_online': v}).then((_) {}, onError: (_) {
+      if (v && online) {
+        online = false;
+        notifyListeners();
+      }
+    });
+  }
+
+  /// RN-10: "Ficar online" pelo botão. Com o servidor, só fica online
+  /// depois que ele aceita (cadastro aprovado, RN-06). Devolve o erro.
+  Future<String?> entrarOnline() async {
+    if (pausada) return null;
+    if (noServidor) {
+      try {
+        await login.chamarFuncao('ficar_online', {'p_online': true});
+      } on ErroLogin catch (e) {
+        return e.mensagem;
+      }
+    }
+    online = true;
+    notifyListeners();
+    return null;
+  }
+
+  // ---------- Servidor (Fase 2) ----------
+
+  /// Logado pelo login de verdade: o cadastro vai para o servidor.
+  bool get noServidor => login.ativo && conta.pessoaId != null;
+
+  static const _verificacaoDoServidor = {
+    'em_analise': Verificacao.emAnalise,
+    'aprovada': Verificacao.aprovada,
+    'recusada_corrigivel': Verificacao.refazer,
+    'recusada_definitiva': Verificacao.reprovada,
+  };
+
+  /// O que vai para `salvar_cadastro_profissional`.
+  Map<String, Object?> cadastroParaServidor() => {
+    'p_pix_tipo': pixTipo?.name,
+    'p_pix_chave': pixChave,
+    'p_profissoes': [
+      for (final p in profissoes)
+        {
+          'profissao': p.nome,
+          'especialidades': p.especialidades,
+          'modo': p.modo.name,
+          'registro_conselho': registros[p.nome]?.conselho,
+          'registro_uf': registros[p.nome]?.uf,
+          'registro_numero': registros[p.nome]?.numero,
+        },
+    ],
+  };
+
+  /// Envia o cadastro para análise (RN-06). Sem servidor, nada a fazer.
+  Future<void> enviarAoServidor() async {
+    if (!noServidor) return;
+    await login.chamarFuncao(
+      'salvar_cadastro_profissional',
+      cadastroParaServidor(),
+    );
+  }
+
+  /// Ao entrar ou abrir o app: o cadastro guardado no servidor (nada se
+  /// a pessoa ainda não é profissional). Nome, CPF e celular vêm da conta.
+  Future<void> carregarDoServidor() async {
+    if (!noServidor) return;
+    final j = await login.chamarFuncao('meu_cadastro_profissional');
+    if (j is! Map) return;
+    lerDoServidor(Map<String, dynamic>.from(j));
+    // O app sempre abre offline (RN-10): o servidor também.
+    if (j['online'] == true) {
+      login.chamarFuncao('ficar_online', {'p_online': false}).ignore();
+    }
+  }
+
+  /// Preenche o cadastro com o JSON de `meu_cadastro_profissional`.
+  void lerDoServidor(Map<String, dynamic> j) {
+    nome = [conta.nome, conta.sobrenome].where((s) => s.isNotEmpty).join(' ');
+    cpf = conta.cpf ?? '';
+    celular = conta.celular ?? '';
+    verificacao =
+        _verificacaoDoServidor[j['verificacao']] ?? Verificacao.emAnalise;
+    final tipo = j['pix_tipo'] as String?;
+    pixTipo = tipo == null
+        ? null
+        : TipoPix.values.firstWhere(
+            (t) => t.name == tipo,
+            orElse: () => TipoPix.cpf,
+          );
+    pixChave = j['chave_pix'] as String?;
+    sobre = (j['sobre'] as String?) ?? '';
+    registros.clear();
+    profissoes = [
+      for (final p in (j['profissoes'] as List? ?? const []))
+        ProfissaoEscolhida(
+          (p as Map)['profissao'] as String,
+          [for (final e in (p['especialidades'] as List? ?? const [])) '$e'],
+          ModoAtendimento.values.firstWhere(
+            (m) => m.name == p['modo'],
+            orElse: () => ModoAtendimento.local,
+          ),
+        ),
+    ];
+    for (final p in (j['profissoes'] as List? ?? const [])) {
+      final m = p as Map;
+      if (m['registro_conselho'] == null) continue;
+      registros[m['profissao'] as String] = RegistroProfissional(
+        profissao: m['profissao'] as String,
+        conselho: m['registro_conselho'] as String,
+        uf: (m['registro_uf'] as String?) ?? '',
+        numero: (m['registro_numero'] as String?) ?? '',
+      )..status = m['situacao'] == 'liberada'
+          ? StatusRegistro.conferido
+          : StatusRegistro.emAnalise;
+    }
+    _chamadosDe = null;
+    online = false;
     notifyListeners();
   }
 

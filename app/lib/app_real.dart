@@ -14,6 +14,7 @@ import 'data/login.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/prazos.dart';
+import 'data/profissional.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
 import 'features/cliente/chamar/procurando_page.dart';
@@ -75,7 +76,10 @@ Future<void> retomarSessao() async {
   try {
     if (!await login.retomar()) return;
     final p = await login.minhaPessoa();
-    if (p != null) conta.entrouPeloServidor(p);
+    if (p == null) return;
+    conta.entrouPeloServidor(p);
+    // Fase 2: quem já é profissional volta com o cadastro do servidor.
+    await profissional.carregarDoServidor();
   } on ErroLogin {
     // Sem conexão: abre sem conta; a sessão continua guardada.
   }

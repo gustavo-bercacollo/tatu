@@ -28,9 +28,10 @@ abstract class Login {
   /// Sai da conta neste aparelho.
   Future<void> sair();
 
-  /// Função do banco (`supabase/migrations`), com a sessão. Erro do
-  /// servidor vira [ErroLogin] com a mensagem em português.
-  Future<void> chamarFuncao(String nome, [Map<String, Object?> dados]);
+  /// Função do banco (`supabase/migrations`), com a sessão. Devolve o
+  /// JSON da resposta (nulo se vazia). Erro do servidor vira [ErroLogin]
+  /// com a mensagem em português.
+  Future<Object?> chamarFuncao(String nome, [Map<String, Object?> dados]);
 }
 
 /// Códigos de erro das funções do banco → texto da tela.
@@ -45,6 +46,14 @@ const mensagensDoServidor = {
       'Você tem um pedido em andamento. Dá para excluir quando ele terminar.',
   'tem_historico': 'Ainda não dá para excluir pelo app uma conta com pedidos.',
   'sem_conta': 'Entre na sua conta de novo.',
+  // Fase 2: cadastro do profissional.
+  'sem_cpf': 'Falta o CPF da sua conta.',
+  'profissoes_invalidas': 'Escolha de 1 a 3 profissões.',
+  'cadastro_reprovado': 'Seu cadastro não foi aprovado.',
+  'sem_cadastro': 'Termine o cadastro de profissional.',
+  'cadastro_em_analise':
+      'Seu cadastro ainda está em análise. Avisamos quando for aprovado.',
+  'conta_pausada': 'Sua conta está pausada.',
 };
 
 /// Mensagem pronta para mostrar na tela.
@@ -192,12 +201,14 @@ class LoginEmailSupabase implements Login {
   }
 
   @override
-  Future<void> chamarFuncao(
+  Future<Object?> chamarFuncao(
     String nome, [
     Map<String, Object?> dados = const {},
   ]) async {
     final r = await _rest('rpc/$nome', corpo: dados);
     if (r == null) throw ErroLogin(mensagensDoServidor['sem_conta']!);
+    if (r.body.trim().isEmpty) return null;
+    return jsonDecode(r.body);
   }
 
   /// API do banco com a sessão (GET; POST com [corpo]); renova uma vez se
