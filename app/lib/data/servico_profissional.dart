@@ -118,6 +118,36 @@ class ChamadoNovo {
     this.valorAnterior,
   });
 
+  /// RN-28: o mesmo chamado com o endereço exato (liberado com o valor
+  /// confirmado).
+  ChamadoNovo comEndereco({
+    required String rua,
+    required String complemento,
+    required String cidade,
+  }) => ChamadoNovo(
+    profissao: profissao,
+    titulo: titulo,
+    descricao: descricao,
+    resumo: resumo,
+    distanciaKm: distanciaKm,
+    minutos: minutos,
+    urgente: urgente,
+    bairro: bairro,
+    cliente: cliente,
+    rua: rua,
+    complemento: complemento,
+    cidade: cidade,
+    notaCliente: notaCliente,
+    estimativaMin: estimativaMin,
+    estimativaMax: estimativaMax,
+    anexos: anexos,
+    pedidosCliente: pedidosCliente,
+    feminino: feminino,
+    distancia: distancia,
+    pediuDeNovoEm: pediuDeNovoEm,
+    valorAnterior: valorAnterior,
+  );
+
   /// RN-178: veio de "Pedir de novo": dia em que o profissional atendeu
   /// este cliente ("12 nov"). Nulo = chamado normal.
   final String? pediuDeNovoEm;

@@ -1,5 +1,6 @@
 import '../../../core/som/som_mensagem.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
 import 'dart:async';
@@ -709,7 +710,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   void _irAteOCliente() {
     _prazoSaida?.cancel();
-    final c = widget.chamado;
+    final c = comEnderecoLiberado(widget.chamado);
     final s = ServicoAceito(
       cliente: c.cliente,
       notaCliente: c.notaCliente,
@@ -1091,7 +1092,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
               // garantido, quando ele pode ir).
               if (_garantido) ...[
                 const SizedBox(height: TatuMedidas.entreItens),
-                _EnderecoLiberado(chamado: c),
+                _EnderecoLiberado(chamado: comEnderecoLiberado(c)),
               ],
             ],
           };
@@ -1616,7 +1617,10 @@ class _EnderecoLiberado extends StatelessWidget {
                 const Text('Endereço liberado', style: TatuTexto.nota),
                 const SizedBox(height: 2),
                 Text(
-                  '${chamado.rua} · ${chamado.complemento}',
+                  [
+                    chamado.rua,
+                    chamado.complemento,
+                  ].where((s) => s.isNotEmpty).join(' · '),
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
@@ -1624,7 +1628,10 @@ class _EnderecoLiberado extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${chamado.bairro}, ${chamado.cidade}',
+                  [
+                    chamado.bairro,
+                    chamado.cidade,
+                  ].where((s) => s.isNotEmpty).join(', '),
                   style: TatuTexto.nota,
                 ),
               ],

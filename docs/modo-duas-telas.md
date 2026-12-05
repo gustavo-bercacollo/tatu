@@ -45,6 +45,16 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
 - **Feito na Fase 3b** (abaixo): o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único.
 
+### Fase 4 (05/12/2026): chat e valor pelo servidor
+
+`supabase/migrations/20261205000005_conversa.sql` (aplicada): `enviar_mensagem` (link é recusado, RN-124; conta suspensa deixa só leitura, RN-132), `enviar_valor` (visita + serviço, até 3 valores, RN-26/RN-27; o anterior pendente é substituído), `pedir_outro_valor` (não no 3º valor, RN-300), `confirmar_valor` (o cliente confirma o valor do profissional ou o profissional aceita o valor pedido pelo cliente), `recusar_valor` (sem acordo, nada cobrado, RN-301) e `conversa_do_pedido` (mensagens do outro lado, os valores e, ao profissional, o endereço exato só com o valor confirmado, RN-28). O valor vale 30 min no chamado imediato e 24 h à distância (RN-229).
+
+No app, o mesmo `PonteServidor` leva os recados do chat (`msg`, `valor`, `contraproposta`, `confirmado`, `aceitou_proposta`, `recusado`) para essas funções e consulta a conversa do pedido a cada 3 s. As telas do chat não mudaram; o card "Endereço liberado" do profissional usa o endereço que veio do servidor.
+
+- **Provisório:** sem Realtime (consulta a cada 3 s); uma conversa por vez por aparelho (a do último pedido escolhido); fechar e abrir o app perde o chat na tela (as mensagens ficam no servidor, mas o app ainda não lê a conversa ao abrir). Erro do servidor no chat (ex.: só leitura) não aparece na tela ainda (recado `erro_chat`).
+- **Pendente:** reservar o valor no cartão ao confirmar (RN-30, fase de pagamentos: hoje o pagamento aparece como garantido); "A caminho", chegada, código e conclusão pelo servidor (o pedido fica em `valor_confirmado`); validade do valor vencendo sozinha no servidor (hoje só é conferida ao confirmar); novo valor durante o serviço (RN-32/RN-240); fotos e arquivos no chat (Fase 5); lista de Mensagens lida do servidor.
+- **Não testado com duas pessoas de verdade:** só com servidor falso (`test/pedido_servidor_test.dart`, grupo "chat").
+
 ### Fase 3b (05/12/2026): pedido ao mesmo tempo e aceite único
 
 `supabase/migrations/20261205000004_pedido.sql` (aplicada): `criar_pedido` (endereço do topo, RN-17; o endereço exato fica à parte, RN-28), `acompanhar_pedido`, `escolher_profissional`, `ver_outro`, `cancelar_pedido` (cliente) e `meus_chamados`, `aceitar_chamado` (só o 1º vale, RN-20), `recusar_chamado`, `desistir_chamado`, `meu_aceite` (profissional). O pedido vai ao mesmo tempo a todos os ativos da profissão no raio (RN-18); o raio cresce sozinho: 1 km até 30 s, 2 km até 60 s, 3 km depois (RN-19). Quem aceitou espera a escolha por 3 minutos (RN-21); depois, o pedido volta a buscar. Ocupado (esperando ou atendendo) não recebe outros. `perto_de_mim` passou a contar no raio de 3 km e sem os ocupados.
@@ -53,7 +63,7 @@ No app, `PonteServidor` (`app/lib/data/pedido_servidor.dart`) faz o papel da out
 
 - **Provisório:** sem Realtime: o cliente consulta o pedido a cada 3 s e o profissional online consulta os chamados a cada 4 s (essas consultas também distribuem e expiram). Um chamado vale 45 s para aceitar. Com o app do cliente fechado, a busca continua quando um profissional abre o app (até 1 dia).
 - **Provisório:** "Outro profissional aceitou antes" aparece como "escolheu outro profissional" no painel do profissional. Recusar no Novo chamado não avisa o servidor (o chamado só vence).
-- **Pendente:** aviso quando alguém aceitar com a busca em segundo plano (Fase 8, notificações; hoje aparece ao abrir a busca de novo); anexos do pedido (Fase 5, Storage); estimativa de preço da plataforma no servidor; chat e valor pelo servidor (Fase 4: o chat abre, mas as mensagens ainda não chegam ao outro lado); "Pedir de novo" ao mesmo profissional (RN-177) pelo servidor; preferência por mulheres (RN-90) e limite de trocas (RN-239) conferidos no servidor.
+- **Pendente:** aviso quando alguém aceitar com a busca em segundo plano (Fase 8, notificações; hoje aparece ao abrir a busca de novo); anexos do pedido (Fase 5, Storage); estimativa de preço da plataforma no servidor; "Pedir de novo" ao mesmo profissional (RN-177) pelo servidor; preferência por mulheres (RN-90) e limite de trocas (RN-239) conferidos no servidor.
 - **Não testado com duas pessoas de verdade:** só com servidor falso nos testes (`test/pedido_servidor_test.dart`, `test/pedido_servidor_telas_test.dart`). Para testar: duas contas, uma de profissional aprovada e online, a outra chamando perto.
 
 ### Fase 2 (05/12/2026): cadastro do profissional no servidor

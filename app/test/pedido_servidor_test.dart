@@ -112,6 +112,7 @@ void main() {
     login = original;
     ladoClienteEncontrado = null;
     pedidoEmConversa = null;
+    enderecoLiberado = null;
     profissional.online = false;
     esperaCliente.restaurar();
     enderecos.restaurar();
@@ -159,12 +160,9 @@ void main() {
       servidor.respostas['acompanhar_pedido'] = _aceitou;
       p.enviar(chamado('r1'));
       await _passar();
-      expect(
-        recebidos.where((r) => r['tipo'] == 'aceito').toList(),
-        [
-          {'tipo': 'aceito', 'id': 'r1'},
-        ],
-      );
+      expect(recebidos.where((r) => r['tipo'] == 'aceito').toList(), [
+        {'tipo': 'aceito', 'id': 'r1'},
+      ]);
       final f = ladoClienteEncontrado!;
       expect(f.nome, 'Carla Souza');
       expect(f.feminino, isTrue);
@@ -194,9 +192,13 @@ void main() {
       expect(servidor.dadosDe('escolher_profissional'), {'p_pedido': 'ped1'});
       expect(pedidoEmConversa, 'ped1');
       expect(p.pedido, isNull);
-      final antes = servidor.chamadas.length;
+      int acompanhou() =>
+          servidor.nomes.where((n) => n == 'acompanhar_pedido').length;
+      final antes = acompanhou();
       await _passar();
-      expect(servidor.chamadas.length, antes);
+      expect(acompanhou(), antes);
+      // Fase 4: agora acompanha o chat do pedido.
+      expect(servidor.nomes, contains('conversa_do_pedido'));
     });
 
     test('ver outro: ver_outro, sem "desistiu" e reaproveita o pedido '
@@ -310,6 +312,225 @@ void main() {
       final antes = servidor.chamadas.length;
       await _passar();
       expect(servidor.chamadas.length, antes);
+    });
+  });
+
+  group('chat (Fase 4)', () {
+    Map<String, Object?> proposta(
+      String id, {
+      required bool minha,
+      required String tipo,
+      required String situacao,
+      int visita = 0,
+      int servico = 0,
+    }) => {
+      'id': id,
+      'minha': minha,
+      'tipo': tipo,
+      'situacao': situacao,
+      'rodada': 1,
+      'visita_centavos': visita,
+      'servico_centavos': servico,
+    };
+
+    Future<void> clienteEscolheu() async {
+      servidor.respostas['criar_pedido'] = 'ped1';
+      servidor.respostas['acompanhar_pedido'] = _aceitou;
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [],
+      };
+      p.enviar(chamado('r1'));
+      await _passar();
+      p.enviar({'tipo': 'escolheu', 'id': 'r1'});
+      await _passar();
+      recebidos.clear();
+    }
+
+    test('cliente: mensagem vai e a do profissional chega uma vez', () async {
+      await clienteEscolheu();
+      p.enviar({'tipo': 'msg', 'texto': 'Oi'});
+      await _passar();
+      expect(servidor.dadosDe('enviar_mensagem'), {
+        'p_pedido': 'ped1',
+        'p_texto': 'Oi',
+      });
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [
+          {'id': 'm1', 'texto': 'Chego em 10 min', 'criada_em': 't1'},
+        ],
+        'propostas': [],
+      };
+      await _passar();
+      expect(recebidos.where((r) => r['tipo'] == 'msg').toList(), [
+        {'tipo': 'msg', 'texto': 'Chego em 10 min'},
+      ]);
+      expect(servidor.dadosDe('conversa_do_pedido')['p_desde'], 't1');
+    });
+
+    test(
+      'cliente: valor chega; pedir outro e confirmar (RN-26, RN-27)',
+      () async {
+        await clienteEscolheu();
+        servidor.respostas['conversa_do_pedido'] = {
+          'situacao': 'negociando',
+          'mensagens': [],
+          'propostas': [
+            proposta(
+              'v1',
+              minha: false,
+              tipo: 'valor',
+              situacao: 'pendente',
+              visita: 5000,
+              servico: 15000,
+            ),
+          ],
+        };
+        await _passar();
+        expect(recebidos, [
+          {'tipo': 'valor', 'visita': 50.0, 'servico': 150.0},
+        ]);
+        p.enviar({'tipo': 'contraproposta', 'total': 180});
+        await _passar();
+        expect(servidor.dadosDe('pedir_outro_valor'), {
+          'p_pedido': 'ped1',
+          'p_total_centavos': 18000,
+        });
+        p.enviar({'tipo': 'confirmado', 'total': 200});
+        await _passar();
+        expect(servidor.dadosDe('confirmar_valor'), {'p_pedido': 'ped1'});
+      },
+    );
+
+    test('cliente: o profissional aceitou o valor pedido', () async {
+      await clienteEscolheu();
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'valor_confirmado',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'c1',
+            minha: true,
+            tipo: 'contraproposta',
+            situacao: 'confirmada',
+            servico: 18000,
+          ),
+        ],
+      };
+      await _passar();
+      expect(recebidos, [
+        {'tipo': 'aceitou_proposta', 'total': 180.0},
+      ]);
+    });
+
+    test('profissional: valor, contraproposta, confirmado com endereço '
+        '(RN-28)', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [],
+      };
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      expect(pedidoEmConversa, 'ped1');
+      recebidos.clear();
+
+      p.enviar({'tipo': 'valor', 'visita': 50, 'servico': 150});
+      await _passar();
+      expect(servidor.dadosDe('enviar_valor'), {
+        'p_pedido': 'ped1',
+        'p_visita_centavos': 5000,
+        'p_servico_centavos': 15000,
+      });
+
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'v1',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'recusada',
+            visita: 5000,
+            servico: 15000,
+          ),
+          proposta(
+            'c1',
+            minha: false,
+            tipo: 'contraproposta',
+            situacao: 'pendente',
+            servico: 18000,
+          ),
+        ],
+      };
+      await _passar();
+      expect(recebidos, [
+        {'tipo': 'contraproposta', 'total': 180.0},
+      ]);
+      expect(enderecoLiberado, isNull);
+
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'valor_confirmado',
+        'mensagens': [],
+        'propostas': [
+          proposta('v1', minha: true, tipo: 'valor', situacao: 'recusada'),
+          proposta(
+            'c1',
+            minha: false,
+            tipo: 'contraproposta',
+            situacao: 'recusada',
+            servico: 18000,
+          ),
+          proposta(
+            'v2',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'confirmada',
+            visita: 5000,
+            servico: 14000,
+          ),
+        ],
+        'endereco': {
+          'rua': 'Rua A, 10',
+          'complemento': 'apto 2',
+          'cidade': 'São Paulo',
+        },
+      };
+      await _passar();
+      expect(recebidos.last, {'tipo': 'confirmado', 'total': 190.0});
+      final c = comEnderecoLiberado(
+        const ChamadoNovo(rua: '', bairro: 'Centro'),
+      );
+      expect(c.rua, 'Rua A, 10');
+      expect(c.complemento, 'apto 2');
+      expect(c.bairro, 'Centro');
+    });
+
+    test('profissional: o cliente recusou: "recusado" uma vez', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'sem_acordo',
+        'mensagens': [],
+        'propostas': [],
+      };
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar(120);
+      expect(recebidos.where((r) => r['tipo'] == 'recusado'), hasLength(1));
+    });
+
+    test('erro do servidor no chat vira "erro_chat"', () async {
+      await clienteEscolheu();
+      servidor.respostas['enviar_mensagem'] = '!chat_bloqueado';
+      p.enviar({'tipo': 'msg', 'texto': 'Oi'});
+      await _passar();
+      expect(recebidos.first, {
+        'tipo': 'erro_chat',
+        'mensagem': 'Esta conversa está só para leitura.',
+      });
     });
   });
 }

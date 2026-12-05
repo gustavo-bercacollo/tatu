@@ -64,6 +64,10 @@ const mensagensDoServidor = {
   'tempo_acabou': 'O tempo para escolher acabou.',
   'chamado_indisponivel': 'Outro profissional aceitou antes.',
   'pedido_nao_encontrado': 'Este pedido não está mais disponível.',
+  // Fase 4: chat e valor.
+  'chat_bloqueado': 'Esta conversa está só para leitura.',
+  'sem_rodadas': 'Já foram os 3 valores deste pedido.',
+  'valor_indisponivel': 'Este valor não vale mais. Peça um novo.',
 };
 
 /// Mensagem pronta para mostrar na tela.

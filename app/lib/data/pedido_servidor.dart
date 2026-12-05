@@ -6,6 +6,7 @@ import 'enderecos.dart';
 import 'espera_cliente.dart';
 import 'login.dart';
 import 'profissional.dart';
+import 'servico_profissional.dart';
 
 /// Fase 3b: o pedido pelo servidor (Supabase), no lugar da outra janela
 /// do modo duas telas. As telas continuam mandando e ouvindo os mesmos
@@ -23,7 +24,10 @@ import 'profissional.dart';
 /// Profissional → servidor: 'aceito' (RN-20: só o 1º vale), 'desistiu'
 /// (RN-302). Servidor → profissional: 'chamado', 'escolheu',
 /// 'escolheu_outro'.
-/// O chat e o valor (Fase 4) ainda não passam por aqui.
+/// Fase 4, chat do pedido escolhido (os dois lados): 'msg'; o
+/// profissional manda 'valor' e 'aceitou_proposta'; o cliente,
+/// 'confirmado', 'contraproposta' e 'recusado' (RN-26, RN-27). O que o
+/// outro lado fez chega com os mesmos nomes.
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     if (ouvirProfissional) {
@@ -60,8 +64,25 @@ class PonteServidor implements Ponte {
         _aceitar(id).ignore();
       case 'desistiu' when id != null:
         _desistir(id).ignore();
+      case 'msg':
+        _noChat('enviar_mensagem', {'p_texto': r['texto']});
+      case 'valor':
+        _noChat('enviar_valor', {
+          'p_visita_centavos': _centavos(r['visita']),
+          'p_servico_centavos': _centavos(r['servico']),
+        });
+      case 'contraproposta':
+        _noChat('pedir_outro_valor', {
+          'p_total_centavos': _centavos(r['total']),
+        });
+      case 'confirmado' || 'aceitou_proposta':
+        _noChat('confirmar_valor', {});
+      case 'recusado':
+        _noChat('recusar_valor', {});
     }
   }
+
+  static int _centavos(Object? v) => ((v as num? ?? 0) * 100).round();
 
   // ------------------------------------------------------------------
   // Cliente
@@ -191,9 +212,8 @@ class PonteServidor implements Ponte {
     _pararDeAcompanhar();
     try {
       await login.chamarFuncao('escolher_profissional', {'p_pedido': p});
-      // Fase 4: o chat usa este pedido.
-      pedidoEmConversa = p;
       _encerrarBusca();
+      _abrirConversa(p, cliente: true);
     } on ErroLogin catch (e) {
       _emitir({'tipo': 'erro', 'mensagem': e.mensagem});
       _acompanhar();
@@ -270,10 +290,7 @@ class PonteServidor implements Ponte {
       return;
     }
     _esperas[id]?.cancel();
-    _esperas[id] = Timer.periodic(
-      intervaloCliente,
-      (_) => _lerAceite(id),
-    );
+    _esperas[id] = Timer.periodic(intervaloCliente, (_) => _lerAceite(id));
   }
 
   Future<void> _lerAceite(String id) async {
@@ -281,6 +298,7 @@ class PonteServidor implements Ponte {
       final r = await login.chamarFuncao('meu_aceite', {'p_pedido': id});
       if (r == 'esperando' || !_esperas.containsKey(id)) return;
       _esperas.remove(id)?.cancel();
+      if (r == 'escolheu') _abrirConversa(id, cliente: false);
       _emitir({
         'tipo': r == 'escolheu' ? 'escolheu' : 'escolheu_outro',
         'id': id,
@@ -299,8 +317,123 @@ class PonteServidor implements Ponte {
     }
   }
 
+  // ------------------------------------------------------------------
+  // Chat do pedido (Fase 4)
+
+  bool _souCliente = true;
+  String? _desde;
+  final _mensagensVistas = <String>{};
+  final _propostasVistas = <String, String>{};
+  bool _semAcordoAvisado = false;
+  Timer? _conversa;
+  bool _lendoConversa = false;
+
+  void _abrirConversa(String p, {required bool cliente}) {
+    pedidoEmConversa = p;
+    enderecoLiberado = null;
+    _souCliente = cliente;
+    _desde = null;
+    _mensagensVistas.clear();
+    _propostasVistas.clear();
+    _semAcordoAvisado = false;
+    _conversa?.cancel();
+    _conversa = Timer.periodic(intervaloCliente, (_) => _lerConversa());
+    _lerConversa();
+  }
+
+  void _fecharConversa() {
+    _conversa?.cancel();
+    _conversa = null;
+  }
+
+  Future<void> _noChat(String funcao, Map<String, Object?> dados) async {
+    final p = pedidoEmConversa;
+    if (p == null) return;
+    try {
+      await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});
+    } on ErroLogin catch (e) {
+      _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
+    }
+    _lerConversa();
+  }
+
+  Future<void> _lerConversa() async {
+    final p = pedidoEmConversa;
+    if (p == null || _lendoConversa) return;
+    _lendoConversa = true;
+    try {
+      final j = await login.chamarFuncao('conversa_do_pedido', {
+        'p_pedido': p,
+        'p_desde': _desde,
+      });
+      if (pedidoEmConversa == p && j is Map) _novidades(j);
+    } on ErroLogin {
+      // Sem internet: tenta de novo na próxima.
+    } finally {
+      _lendoConversa = false;
+    }
+  }
+
+  void _novidades(Map j) {
+    // RN-28: o endereço exato chega antes do aviso de valor confirmado.
+    if (j['endereco'] case final Map e) {
+      enderecoLiberado = (
+        rua: e['rua'] as String? ?? '',
+        complemento: e['complemento'] as String? ?? '',
+        cidade: e['cidade'] as String? ?? '',
+      );
+    }
+    for (final m in j['mensagens'] as List? ?? const []) {
+      if (m is! Map || !_mensagensVistas.add(m['id'] as String)) continue;
+      _desde = m['criada_em'] as String?;
+      _emitir({'tipo': 'msg', 'texto': m['texto'] as String});
+    }
+    for (final v in j['propostas'] as List? ?? const []) {
+      if (v is Map) _proposta(v);
+    }
+    final situacao = j['situacao'];
+    // RN-27/RN-301: o cliente recusou: sem acordo.
+    if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
+      _semAcordoAvisado = true;
+      _emitir({'tipo': 'recusado'});
+    }
+    if (situacao == 'sem_acordo' ||
+        situacao == 'cancelado' ||
+        situacao == 'concluido') {
+      _fecharConversa();
+    }
+  }
+
+  void _proposta(Map v) {
+    final id = v['id'] as String;
+    final situacao = v['situacao'] as String;
+    final antes = _propostasVistas[id];
+    if (antes == situacao) return;
+    _propostasVistas[id] = situacao;
+    final minha = v['minha'] == true;
+    final tipo = v['tipo'];
+    final visita = ((v['visita_centavos'] as num?) ?? 0) / 100;
+    final servico = ((v['servico_centavos'] as num?) ?? 0) / 100;
+    if (_souCliente) {
+      if (!minha && tipo == 'valor' && situacao == 'pendente') {
+        _emitir({'tipo': 'valor', 'visita': visita, 'servico': servico});
+      } else if (minha &&
+          tipo == 'contraproposta' &&
+          situacao == 'confirmada') {
+        _emitir({'tipo': 'aceitou_proposta', 'total': servico});
+      }
+    } else {
+      if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
+        _emitir({'tipo': 'contraproposta', 'total': servico});
+      } else if (minha && tipo == 'valor' && situacao == 'confirmada') {
+        _emitir({'tipo': 'confirmado', 'total': visita + servico});
+      }
+    }
+  }
+
   void fechar() {
     profissional.removeListener(_conferirOnline);
+    _fecharConversa();
     _pararDeAcompanhar();
     _chamados?.cancel();
     for (final t in _esperas.values) {
@@ -317,6 +450,20 @@ ProfissionalEncontrado? ladoClienteEncontrado;
 
 /// Fase 4: o pedido da conversa em andamento.
 String? pedidoEmConversa;
+
+/// RN-28: endereço exato do pedido, só com o valor confirmado (ao
+/// profissional). Nulo = ainda não liberado.
+({String rua, String complemento, String cidade})? enderecoLiberado;
+
+/// O chamado com o endereço liberado pelo servidor (sem ele, como veio).
+ChamadoNovo comEnderecoLiberado(ChamadoNovo c) => switch (enderecoLiberado) {
+  final e? => c.comEndereco(
+    rua: e.rua,
+    complemento: e.complemento,
+    cidade: e.cidade,
+  ),
+  null => c,
+};
 
 /// Minutos até chegar: a mesma conta do servidor (25 km/h + 5 min).
 int minutosAte(double km) => (km * 60 / 25).round() + 5;

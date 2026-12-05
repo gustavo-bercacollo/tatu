@@ -39,6 +39,8 @@ Future<void> main() async {
     final p = PonteServidor();
     ponte = p;
     ladoCliente.ligar(p);
+    // Fase 4: o chat do profissional guarda o que chega com ele fechado.
+    ligarLadoProfissional(p);
   } else if (ponte case final p?) {
     if (tela == 'cliente') {
       // Modo de teste: conta de exemplo, sem cadastro (some na fase 3).
