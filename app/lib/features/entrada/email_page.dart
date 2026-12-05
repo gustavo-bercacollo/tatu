@@ -32,8 +32,8 @@ class _EmailPageState extends State<EmailPage> {
 
   Future<void> _continuar() async {
     if (!_valido || _enviando) return;
-    // Só o "Entrar" usa o login de verdade; o resto segue simulado.
-    if (widget.entrar && login.ativo) {
+    // Fase 1: entrar e cadastrar mandam o código de verdade (RN-02).
+    if (login.ativo) {
       setState(() => _enviando = true);
       try {
         await login.enviarCodigo(_controller.text.trim());

@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../data/login.dart';
+
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
@@ -46,6 +48,18 @@ class _CelularPageState extends State<CelularPage> {
 
   void _continuar() {
     if (!_valido) return;
+    // Fase 1: o código por SMS ainda não existe (decidido em 05/12/2026:
+    // e-mail agora, SMS antes de publicar). Nunca aceitar código falso.
+    if (login.ativo) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Por enquanto, entre pelo e-mail.'),
+          ),
+        );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>

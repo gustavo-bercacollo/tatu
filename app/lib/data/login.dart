@@ -1,19 +1,32 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Login por código (RN-02), numa camada separada: o e-mail é provisório e
 /// pode ser trocado por celular (RN-274) sem mexer nas telas.
 ///
-/// Desligado por padrão (a demonstração continua simulada). Para ligar:
-/// `flutter run -d chrome --dart-define=SUPABASE=true`.
+/// Fase 1 (05/12/2026): no app de verdade (`comecarSemExemplos`) o login
+/// é o do Supabase, por e-mail. Nos testes fica desligado (qualquer código
+/// de 6 dígitos é aceito), para as telas poderem ser testadas sem rede.
 abstract class Login {
-  /// Falso = demonstração: qualquer código de 6 dígitos é aceito.
+  /// Falso = testes e capturas: qualquer código de 6 dígitos é aceito.
   bool get ativo;
 
   Future<void> enviarCodigo(String destino);
 
+  /// Confere o código e guarda a sessão no aparelho.
   Future<void> confirmar(String destino, String codigo);
+
+  /// Ao abrir o app: volta a sessão guardada. Falso = ninguém logado.
+  Future<bool> retomar();
+
+  /// A pessoa logada, lida do servidor (tabela `pessoas`, só a própria
+  /// pelo RLS). Nulo sem sessão.
+  Future<PessoaServidor?> minhaPessoa();
+
+  /// Sai da conta neste aparelho.
+  Future<void> sair();
 }
 
 /// Mensagem pronta para mostrar na tela.
@@ -22,21 +35,86 @@ class ErroLogin implements Exception {
   final String mensagem;
 }
 
+/// Linha de `pessoas` (RN-01). Nome vem do CPF (RN-111): vazio até lá.
+class PessoaServidor {
+  const PessoaServidor({
+    required this.id,
+    this.email,
+    this.celular,
+    this.nome,
+  });
+
+  factory PessoaServidor.deJson(Map<String, dynamic> j) => PessoaServidor(
+    id: j['id'] as String,
+    email: j['email'] as String?,
+    celular: j['celular'] as String?,
+    nome: j['nome'] as String?,
+  );
+
+  final String id;
+  final String? email;
+  final String? celular;
+  final String? nome;
+}
+
+/// Onde a sessão fica guardada no aparelho (trocado nos testes).
+abstract class GuardaSessao {
+  Future<String?> ler();
+  Future<void> gravar(String valor);
+  Future<void> apagar();
+}
+
+class GuardaPreferencias implements GuardaSessao {
+  static const _chave = 'tatu.sessao';
+
+  @override
+  Future<String?> ler() async =>
+      (await SharedPreferences.getInstance()).getString(_chave);
+
+  @override
+  Future<void> gravar(String valor) async =>
+      (await SharedPreferences.getInstance()).setString(_chave, valor);
+
+  @override
+  Future<void> apagar() async =>
+      (await SharedPreferences.getInstance()).remove(_chave);
+}
+
+/// Só em memória (testes).
+class GuardaMemoria implements GuardaSessao {
+  String? valor;
+
+  @override
+  Future<String?> ler() async => valor;
+
+  @override
+  Future<void> gravar(String v) async => valor = v;
+
+  @override
+  Future<void> apagar() async => valor = null;
+}
+
 class LoginEmailSupabase implements Login {
-  LoginEmailSupabase({http.Client? cliente, this.ativo = false})
-    : _cliente = cliente ?? http.Client();
+  LoginEmailSupabase({
+    http.Client? cliente,
+    GuardaSessao? guarda,
+    this.ativo = false,
+  }) : _cliente = cliente ?? http.Client(),
+       _guarda = guarda ?? GuardaMemoria();
 
   static const _url = 'https://qtnbnzkitctrywskjlcj.supabase.co';
   // Chave pública: pode ficar no app, quem protege os dados é o RLS.
   static const _chave = 'sb_publishable_LdRGHlC3u4rbhHtT9-CCdQ_eOq1tIJA';
 
   final http.Client _cliente;
+  final GuardaSessao _guarda;
 
   @override
   final bool ativo;
 
-  /// Só em memória: fechou o app, entra de novo.
+  /// Vale ~1 hora; renovado com [_renovacao].
   String? token;
+  String? _renovacao;
 
   @override
   Future<void> enviarCodigo(String destino) async {
@@ -50,8 +128,105 @@ class LoginEmailSupabase implements Login {
       'email': destino,
       'token': codigo,
     });
-    token = (jsonDecode(resposta.body) as Map)['access_token'] as String?;
+    await _guardar(resposta);
     if (token == null) throw const ErroLogin('Não deu para entrar.');
+  }
+
+  @override
+  Future<bool> retomar() async {
+    final salvo = await _guarda.ler();
+    if (salvo == null) return false;
+    _renovacao = salvo;
+    return _renovar();
+  }
+
+  @override
+  Future<PessoaServidor?> minhaPessoa() async {
+    final r = await _rest('pessoas?select=id,email,celular,nome');
+    if (r == null) return null;
+    final lista = jsonDecode(r.body) as List;
+    if (lista.isEmpty) return null;
+    return PessoaServidor.deJson(lista.first as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> sair() async {
+    final t = token;
+    token = null;
+    _renovacao = null;
+    await _guarda.apagar();
+    if (t == null) return;
+    try {
+      await _cliente
+          .post(
+            Uri.parse('$_url/auth/v1/logout'),
+            headers: {'apikey': _chave, 'Authorization': 'Bearer $t'},
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Sem conexão: a sessão já saiu do aparelho; o token vence sozinho.
+    }
+  }
+
+  /// GET na API do banco com a sessão; renova uma vez se venceu.
+  Future<http.Response?> _rest(String caminho) async {
+    for (var tentativa = 0; tentativa < 2; tentativa++) {
+      final t = token;
+      if (t == null) return null;
+      final http.Response r;
+      try {
+        r = await _cliente
+            .get(
+              Uri.parse('$_url/rest/v1/$caminho'),
+              headers: {'apikey': _chave, 'Authorization': 'Bearer $t'},
+            )
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {
+        throw const ErroLogin('Sem conexão. Tente de novo.');
+      }
+      if (r.statusCode == 401 && tentativa == 0 && await _renovar()) {
+        continue;
+      }
+      if (r.statusCode >= 400) {
+        throw const ErroLogin('Não deu para carregar sua conta.');
+      }
+      return r;
+    }
+    return null;
+  }
+
+  Future<bool> _renovar() async {
+    final r = _renovacao;
+    if (r == null) return false;
+    final http.Response resposta;
+    try {
+      resposta = await _cliente
+          .post(
+            Uri.parse('$_url/auth/v1/token?grant_type=refresh_token'),
+            headers: {'apikey': _chave, 'Content-Type': 'application/json'},
+            body: jsonEncode({'refresh_token': r}),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // Sem conexão: a sessão continua guardada para a próxima vez.
+      return false;
+    }
+    if (resposta.statusCode >= 400) {
+      // Sessão vencida ou encerrada em outro lugar: entra de novo.
+      token = null;
+      _renovacao = null;
+      await _guarda.apagar();
+      return false;
+    }
+    await _guardar(resposta);
+    return token != null;
+  }
+
+  Future<void> _guardar(http.Response resposta) async {
+    final corpo = jsonDecode(resposta.body) as Map;
+    token = corpo['access_token'] as String?;
+    _renovacao = corpo['refresh_token'] as String?;
+    if (_renovacao != null) await _guarda.gravar(_renovacao!);
   }
 
   Future<http.Response> _post(String caminho, Map<String, Object> corpo) async {
@@ -81,5 +256,5 @@ class LoginEmailSupabase implements Login {
   }
 }
 
-/// Trocado nos testes.
-Login login = LoginEmailSupabase(ativo: const bool.fromEnvironment('SUPABASE'));
+/// Trocado no app de verdade (`comecarSemExemplos`) e nos testes.
+Login login = LoginEmailSupabase();

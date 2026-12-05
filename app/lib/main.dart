@@ -46,6 +46,8 @@ Future<void> main() async {
     }
   }
   runApp(TatuApp(inicio: inicio));
+  // Fase 1: só no app de verdade (o modo de duas telas segue de teste).
+  if (ponte == null) retomarSessao().ignore();
 }
 
 class TatuApp extends StatelessWidget {

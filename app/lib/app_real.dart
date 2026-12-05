@@ -9,6 +9,7 @@ import 'data/enderecos.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
 import 'data/fotos_trabalho.dart';
+import 'data/login.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/prazos.dart';
@@ -57,4 +58,20 @@ void comecarSemExemplos() {
   respostaValorPlano = null;
   simularAceiteRetorno = null;
   Prazos.aceleracao = 1;
+
+  // Fase 1: login de verdade por e-mail (RN-02), sessão guardada no
+  // aparelho.
+  login = LoginEmailSupabase(ativo: true, guarda: GuardaPreferencias());
+}
+
+/// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do
+/// servidor. Sem sessão ou sem internet, segue sem conta (RN-271).
+Future<void> retomarSessao() async {
+  try {
+    if (!await login.retomar()) return;
+    final p = await login.minhaPessoa();
+    if (p != null) conta.entrouPeloServidor(p);
+  } on ErroLogin {
+    // Sem conexão: abre sem conta; a sessão continua guardada.
+  }
 }

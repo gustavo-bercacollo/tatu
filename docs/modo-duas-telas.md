@@ -20,6 +20,20 @@ O modo de duas telas continua como **modo de teste**: a janela do cliente entra 
 | Resposta pronta do suporte | chat de suporte | Atendimento de verdade |
 | Esperas da página do Pix e análise das fotos de trabalho | `pagar_pix_sheet.dart`, `fotos_trabalho.dart` | Empresa de pagamento / revisão |
 
+### Fase 1 (05/12/2026): login e conta de verdade
+
+Entrar e cadastrar pelo **e-mail** usam o Supabase: o código vai por e-mail, a conta (`pessoas`) é criada no 1º código e lida do servidor, e a sessão fica guardada no aparelho (`shared_preferences`): fechou e abriu, continua logado. "Sair da conta" encerra a sessão. Decidido com o Gustavo: **e-mail agora, SMS antes de publicar**.
+
+Pendente da Fase 1:
+
+- **Celular (SMS):** precisa de um serviço de SMS no Supabase (ex.: Twilio). Até lá, "Continuar" no celular mostra "Por enquanto, entre pelo e-mail." e não aceita código falso.
+- **E-mail (provisório, 05/12/2026):** o código sai do Gmail do Gustavo (SMTP do Gmail com senha de app, no painel do Supabase; até 500 por dia; limite do Supabase: 30 por hora). Modelos "Confirm sign up" e "Magic link or OTP" trocados para "Seu código do Tatu" com o código (`{{ .Token }}`); código com 6 números (o padrão do Supabase era 8). Testado de verdade pelo Gustavo: entrou. Antes de publicar: trocar por um serviço de e-mail com domínio do Tatu (ex.: Resend).
+- **Cadastro no 1º "Chamar" (RN-274):** a folha "Falta pouco" ainda usa celular com código simulado e não cria a conta no servidor.
+- **Nome e CPF (RN-111):** ficam só no aparelho; no servidor vêm da Receita por uma função (ainda não existe).
+- **Excluir conta:** só sai da conta; apagar no servidor precisa de uma função no Supabase.
+- **Trocar e-mail/celular no Perfil:** ainda simulado.
+- RN-02 (5 códigos errados bloqueiam 15 min) e RN-248 (limite de envios): hoje valem os limites do próprio Supabase e o contador do app.
+
 Fases seguintes: 1 login e conta · 2 profissional · 3 pedido ao vivo (Realtime, PostGIS, aceite único) · 4 chat e valor · 5 arquivos (Storage) · 6 Atividade, histórico e avaliações · 7 pagamento · 8 notificações.
 
 ## Como usar o modo de duas telas
@@ -61,7 +75,7 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 | O pagamento é simulado: confirmou, está garantido | `main.dart` | Empresa de pagamento (RN-222) |
 | Sem a outra janela (demonstração), o cliente "escolhe" o profissional sozinho 6 s depois do aceite | `EsperaCliente.escolheEm` em `data/espera_cliente.dart` | Resposta do cliente pelo servidor |
 | Nada é salvo: recarregou, sumiu | | Banco de dados |
-| Login por e-mail, desligado (`--dart-define=SUPABASE=true`), sessão só em memória | `app/lib/data/login.dart` | Celular (RN-274) |
+| Login por e-mail de verdade desde a Fase 1; nos testes fica desligado | `app/lib/data/login.dart` | Celular (RN-274) |
 
 ## O que vamos mudar depois
 

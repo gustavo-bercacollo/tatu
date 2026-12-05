@@ -15,6 +15,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/conta.dart';
+import '../../data/login.dart';
 import '../../data/enderecos.dart';
 import '../../data/notificacoes.dart';
 import '../../data/pagamentos.dart';
@@ -276,6 +277,8 @@ class PerfilClientePage extends StatelessWidget {
                   // RN-271: volta para a Home, sem conta.
                   onTap: () {
                     conta.semConta();
+                    // Fase 1: encerra a sessão guardada no aparelho.
+                    login.sair().ignore();
                     Navigator.of(context).pushAndRemoveUntil(
                       MaterialPageRoute(
                         builder: (_) => const HomeClientePage(),

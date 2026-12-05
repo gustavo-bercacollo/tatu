@@ -59,12 +59,10 @@ class _CodigoPageState extends State<CodigoPage> {
   int _segundos = _espera;
   bool _conferindo = false;
 
-  /// Login de verdade: só no "Entrar" por e-mail.
+  /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. Trocar
+  /// e-mail no Perfil ([onConfirmado]) e o SMS ainda são simulados.
   bool get _real =>
-      login.ativo &&
-      widget.entrar &&
-      widget.porEmail &&
-      widget.onConfirmado == null;
+      login.ativo && widget.porEmail && widget.onConfirmado == null;
 
   void _avisar(String texto) {
     if (!mounted) return;
@@ -138,15 +136,24 @@ class _CodigoPageState extends State<CodigoPage> {
       setState(() => _conferindo = true);
       try {
         await login.confirmar(widget.destino, _controller.text);
+        // A conta vem do servidor (criada no 1º código, RN-01).
+        final pessoa = await login.minhaPessoa();
+        if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
+        conta.entrouPeloServidor(pessoa);
       } on ErroLogin catch (e) {
         return _avisar(e.mensagem);
       } finally {
         if (mounted) setState(() => _conferindo = false);
       }
       if (!mounted) return;
-      conta.email = widget.destino;
+      // Conta que já tem nome (CPF, RN-111) não refaz o cadastro.
+      if (widget.entrar || conta.nome.isNotEmpty) return _irParaHome();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const DadosClientePage()),
+      );
+      return;
     }
-    // Demonstração: qualquer código de 6 dígitos é aceito.
+    // Testes: qualquer código de 6 dígitos é aceito.
     if (widget.onConfirmado != null) {
       widget.onConfirmado!(context);
       return;
@@ -154,11 +161,7 @@ class _CodigoPageState extends State<CodigoPage> {
     if (widget.entrar) {
       // Conta que já existe: vai direto para a Home (nome de exemplo).
       conta.entrar();
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HomeClientePage()),
-        (_) => false,
-      );
-      return;
+      return _irParaHome();
     }
     conta.cadastrou(
       celular: widget.porEmail ? null : widget.destino,
@@ -168,6 +171,11 @@ class _CodigoPageState extends State<CodigoPage> {
       MaterialPageRoute(builder: (_) => const DadosClientePage()),
     );
   }
+
+  void _irParaHome() => Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const HomeClientePage()),
+    (_) => false,
+  );
 
   String get _tempo =>
       '${_segundos ~/ 60}:${(_segundos % 60).toString().padLeft(2, '0')}';

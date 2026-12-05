@@ -11,6 +11,7 @@ import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/exemplos.dart';
 import 'package:tatu/data/ganhos.dart';
+import 'package:tatu/data/login.dart';
 import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
@@ -33,6 +34,7 @@ void main() {
   tearDown(() {
     // Os outros testes usam os exemplos.
     Exemplos.ligados = true;
+    login = LoginEmailSupabase();
     ProcurandoPage.aceitaEm = aceitaEm;
     Prazos.aceleracao = aceleracao;
     for (final r in [
@@ -52,6 +54,7 @@ void main() {
 
   test('nada inventado: conta, pedidos, conversas, dinheiro, região', () {
     expect(conta.logada, isFalse);
+    expect(login.ativo, isTrue); // Fase 1: código de verdade
     expect(conta.nome, isEmpty);
     expect(conta.celular, isNull);
     expect(pedidos.andamentos, isEmpty);

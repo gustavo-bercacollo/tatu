@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../shared/formatadores.dart';
+import 'login.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
 
@@ -29,6 +30,7 @@ class ContaRepo extends ChangeNotifier {
   /// RN-271: sai para a Home sem conta.
   void semConta() {
     logada = false;
+    pessoaId = null;
     notifyListeners();
   }
 
@@ -149,6 +151,7 @@ class ContaRepo extends ChangeNotifier {
     viuAvisoDeslocamento = true;
     pausas.limpar();
     cpf = null;
+    pessoaId = null;
     notifyListeners();
   }
 
@@ -161,6 +164,25 @@ class ContaRepo extends ChangeNotifier {
     celular = null;
     email = null;
     viuAvisoDeslocamento = false;
+    notifyListeners();
+  }
+
+  /// Fase 1: id da pessoa no servidor (`pessoas.id`). Nulo = conta só
+  /// neste aparelho (testes ou cadastro ainda simulado pelo celular).
+  String? pessoaId;
+
+  /// Fase 1: entrou pelo login de verdade; os dados vêm do servidor.
+  /// Nome só existe depois do CPF (RN-111); até lá fica o digitado aqui.
+  void entrouPeloServidor(PessoaServidor p) {
+    pessoaId = p.id;
+    logada = true;
+    email = p.email;
+    celular = p.celular == null ? null : soDigitos(p.celular!);
+    final partes = (p.nome ?? '').trim().split(RegExp(r'\s+'));
+    if (partes.first.isNotEmpty) {
+      nome = partes.first;
+      sobrenome = partes.skip(1).join(' ');
+    }
     notifyListeners();
   }
 

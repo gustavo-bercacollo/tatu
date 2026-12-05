@@ -3,6 +3,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../home_page.dart';
 import '../../../data/conta.dart';
+import '../../../data/login.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/formatadores.dart';
@@ -24,8 +25,11 @@ class ExcluirContaPage extends StatelessWidget {
       perigo: true,
     );
     if (!sim || !context.mounted) return;
-    // Sem backend ainda: só volta para a Home sem conta (RN-271).
+    // PENDENTE (Fase 1): apagar a conta no servidor precisa de uma função
+    // no Supabase. Por enquanto só sai da conta e volta para a Home sem
+    // conta (RN-271). Ver docs/modo-duas-telas.md.
     conta.semConta();
+    login.sair().ignore();
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const HomeClientePage()),
       (_) => false,
