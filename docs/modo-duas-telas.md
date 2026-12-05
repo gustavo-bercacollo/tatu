@@ -34,6 +34,17 @@ Pendente da Fase 1:
 - **Trocar e-mail/celular no Perfil:** ainda simulado.
 - RN-02 (5 códigos errados bloqueiam 15 min) e RN-248 (limite de envios): hoje valem os limites do próprio Supabase e o contador do app.
 
+### Fase 3a (05/12/2026): posição e quem está perto
+
+`supabase/migrations/20261205000003_perto.sql` (aplicada): PostGIS; `profissionais` ganhou `posicao`, `posicao_em` e `raio_km` (10 km); `ficar_online` agora recebe a posição do aparelho; `perto_de_mim(lat, lng)` (aberta também a quem não tem conta, RN-271) devolve só números por profissão: ativos perto, quantos atendem a região, à distância e minutos. O app manda a posição ao ficar online e de novo a cada 5 min; o servidor só conta quem mandou há menos de 15 min. A Home lê os números ao trocar de endereço e a cada minuto.
+
+Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New), posição do lugar escolhido e o endereço da localização atual (Geocoding). A chave vem de `app/chaves.json` (fora do git) no build.
+
+- **Pendente (Gustavo):** criar a chave no Google Cloud (projeto, faturamento, ativar "Places API (New)" e "Geocoding API", chave presa ao site `gustavo-bercacollo.github.io/*` e a essas duas APIs) e colar em `app/chaves.json`. Sem a chave, só "Usar minha localização atual" funciona (sem o nome da rua).
+- **Provisório:** minutos de chegada = distância do mais perto a ~25 km/h + 5 min; raio do profissional fixo em 10 km (sem tela para mudar no servidor); endereços salvos antes desta fase não têm posição (escolher de novo); sem endereço, a Home diz "O Tatu ainda não chegou aqui".
+- **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
+- **Pendente:** Fase 3b (o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único).
+
 ### Fase 2 (05/12/2026): cadastro do profissional no servidor
 
 Funções em `supabase/migrations/20261205000002_profissional.sql` (aplicadas pelo SQL Editor): `salvar_cadastro_profissional` (Pix e profissões, vai para análise), `meu_cadastro_profissional` (lido ao entrar e ao abrir o app) e `ficar_online` (só com cadastro aprovado, RN-06/RN-10). "Seus dados" (P02) grava nome e CPF na conta; sem conta logada, entra pelo código do e-mail.

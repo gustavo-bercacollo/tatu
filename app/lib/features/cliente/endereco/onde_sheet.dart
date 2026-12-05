@@ -5,6 +5,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/exemplos.dart';
 import '../../../shared/widgets/botao_tracejado.dart';
 import '../../../shared/widgets/campo_busca.dart';
 import '../../../shared/widgets/folha.dart';
@@ -97,12 +98,16 @@ class _OndeServico extends StatelessWidget {
               child: LinhaIcone(
                 icone: TablerIcons.navigation,
                 titulo: 'Usar minha localização atual',
-                detalhe: '${local.rua} · ${local.bairro}',
+                // Fase 3: no app de verdade o endereço só se sabe
+                // depois do GPS.
+                detalhe: Exemplos.ligados
+                    ? '${local.rua} · ${local.bairro}'
+                    : '',
                 fundoIcone: TatuColors.bg,
                 corTitulo: TatuColors.verified,
-                onTap: () {
-                  if (enderecos.usarLocalizacao()) {
-                    fechar();
+                onTap: () async {
+                  if (await enderecos.usarLocalizacao()) {
+                    if (context.mounted) fechar();
                   } else {
                     ir(const LocalizacaoDesativadaPage());
                   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'data/aceites.dart';
 import 'data/avaliacoes.dart';
 import 'data/avaliacoes_profissional.dart';
@@ -11,10 +13,12 @@ import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
 import 'data/fotos_trabalho.dart';
 import 'data/login.dart';
+import 'data/mapas.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/prazos.dart';
 import 'data/profissional.dart';
+import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
 import 'features/cliente/chamar/procurando_page.dart';
@@ -68,6 +72,19 @@ void comecarSemExemplos() {
   // RN-315: "Avisar quando chegar" fica guardado no aparelho.
   AvisosChegadaRepo.salvarNoAparelho = true;
   avisosChegada.carregar().ignore();
+
+  // Fase 3: endereço pelo Google Maps e quem está perto pelo servidor
+  // (ao trocar de endereço e a cada minuto).
+  mapas = MapasGoogle();
+  enderecos.addListener(atualizarRegiao);
+  Timer.periodic(const Duration(minutes: 1), (_) => atualizarRegiao());
+}
+
+/// Fase 3: o que há perto do endereço em uso.
+void atualizarRegiao() {
+  final a = enderecos.atual;
+  if (a?.lat == null || a?.lng == null) return regiao.semPosicao();
+  regiao.carregar(a!.lat!, a.lng!).ignore();
 }
 
 /// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do

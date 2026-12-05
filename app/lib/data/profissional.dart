@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'catalogo_servicos.dart';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../core/localizacao.dart';
 import '../shared/formatadores.dart';
 import 'consulta_registro.dart';
 import 'conta.dart';
@@ -691,6 +694,7 @@ class ProfissionalRepo extends ChangeNotifier {
     selfie = null;
     tirarFoto = _tirarComCamera;
     online = false;
+    _posicao?.cancel();
     dicaVista = false;
     raioKm = 10;
     visitas.clear();
@@ -982,32 +986,54 @@ class ProfissionalRepo extends ChangeNotifier {
 
   void ficarOnline(bool v) {
     if (v && pausada) return;
+    // Fase 3: online no servidor precisa da posição (entrarOnline).
+    if (v && noServidor) {
+      entrarOnline().ignore();
+      return;
+    }
     online = v;
     notifyListeners();
-    // Fase 2: avisa o servidor sem esperar; se ele recusar o online,
-    // volta para offline.
-    if (!noServidor) return;
-    login.chamarFuncao('ficar_online', {'p_online': v}).then((_) {}, onError: (_) {
-      if (v && online) {
-        online = false;
-        notifyListeners();
-      }
-    });
+    if (v || !noServidor) return;
+    _posicao?.cancel();
+    login.chamarFuncao('ficar_online', {'p_online': false}).ignore();
   }
 
+  /// Fase 3: enquanto online, manda a posição de novo de tempos em tempos
+  /// (o servidor só conta quem mandou há pouco).
+  Timer? _posicao;
+  static const reenviarPosicao = Duration(minutes: 5);
+
   /// RN-10: "Ficar online" pelo botão. Com o servidor, só fica online
-  /// depois que ele aceita (cadastro aprovado, RN-06). Devolve o erro.
+  /// depois que ele aceita (cadastro aprovado, RN-06) e com a posição do
+  /// aparelho (Fase 3). Devolve o erro.
   Future<String?> entrarOnline() async {
     if (pausada) return null;
     if (noServidor) {
-      try {
-        await login.chamarFuncao('ficar_online', {'p_online': true});
-      } on ErroLogin catch (e) {
-        return e.mensagem;
-      }
+      final erro = await _mandarPosicao();
+      if (erro != null) return erro;
+      _posicao?.cancel();
+      _posicao = Timer.periodic(reenviarPosicao, (t) {
+        if (!online) return t.cancel();
+        _mandarPosicao().ignore();
+      });
     }
     online = true;
     notifyListeners();
+    return null;
+  }
+
+  Future<String?> _mandarPosicao() async {
+    final p = await pegarPosicao();
+    if (p == null) return mensagensDoServidor['sem_localizacao'];
+    try {
+      await login.chamarFuncao('ficar_online', {
+        'p_online': true,
+        'p_lat': p.lat,
+        'p_lng': p.lng,
+      });
+    } on ErroLogin catch (e) {
+      return e.mensagem;
+    }
     return null;
   }
 

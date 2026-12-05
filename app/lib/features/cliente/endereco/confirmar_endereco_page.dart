@@ -4,6 +4,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/mapas.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_chip.dart';
@@ -31,9 +32,27 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
     super.dispose();
   }
 
-  void _confirmar() {
+  bool _salvando = false;
+
+  Future<void> _confirmar() async {
+    if (_salvando) return;
+    // Fase 3: a posição do lugar, para saber quem está perto.
+    setState(() => _salvando = true);
+    final r = await mapas.detalhar(widget.resultado);
+    if (!mounted) return;
+    setState(() => _salvando = false);
+    if (r == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Não deu para achar esse endereço. Tente de novo.'),
+          ),
+        );
+      return;
+    }
     enderecos.salvarNovo(
-      resultado: widget.resultado,
+      resultado: r,
       complemento: _complemento.text,
       tipo: _tipo,
     );

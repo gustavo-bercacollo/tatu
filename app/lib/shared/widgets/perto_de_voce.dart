@@ -178,7 +178,7 @@ class CartaoAgoraPerto extends StatelessWidget {
   Widget _comAtivos() {
     final resumo = [
       for (final (nome, n) in regiao.resumo) '$nome $n',
-      '+${regiao.outrasProfissoes}',
+      if (regiao.outrasProfissoes > 0) '+${regiao.outrasProfissoes}',
     ].join(' · ');
     return Container(
       padding: const EdgeInsets.all(16),
@@ -204,6 +204,8 @@ class CartaoAgoraPerto extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
+              // Fase 3: do servidor só vêm números (RN-272), sem fotos.
+              if (regiao.fotos.isNotEmpty) ...[
               SizedBox(
                 width: 36 + 24.0 * (regiao.fotos.length - 1),
                 height: 36,
@@ -224,16 +226,19 @@ class CartaoAgoraPerto extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: TatuMedidas.entreItens),
+              ],
               Expanded(
                 child: Text(
-                  'chegam em ~${regiao.minutos} min',
+                  'chegam em ~${regiao.minutosAgora} min',
                   style: TatuTexto.detalhe,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(resumo, style: TatuTexto.nota),
+          if (resumo.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(resumo, style: TatuTexto.nota),
+          ],
         ],
       ),
     );
@@ -254,7 +259,10 @@ class QuemAtende extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: regiao,
     builder: (context, _) {
-      final n = regiao.ativos(servico);
+      // RN-97: à distância conta quem atende de qualquer cidade.
+      final n = distancia
+          ? regiao.ativosDistancia(servico)
+          : regiao.ativos(servico);
       if (n == 0) {
         // RN-314: nunca "0 ativos". À distância vale qualquer cidade.
         final atendem = regiao.atendem(servico);

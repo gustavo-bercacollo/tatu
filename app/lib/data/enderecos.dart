@@ -1,5 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/localizacao.dart';
+import 'exemplos.dart';
+import 'mapas.dart';
+
 enum TipoEndereco {
   casa('Casa'),
   trabalho('Trabalho'),
@@ -18,9 +22,16 @@ class Endereco {
     required this.rua,
     required this.bairro,
     this.complemento = '',
+    this.lat,
+    this.lng,
   });
 
   final String id;
+
+  /// Fase 3: posição no mapa (para saber quem está perto). Nula nos
+  /// endereços de exemplo.
+  final double? lat;
+  final double? lng;
   final String nome;
   final TipoEndereco tipo;
 
@@ -42,16 +53,31 @@ class Endereco {
     rua: rua ?? this.rua,
     bairro: bairro ?? this.bairro,
     complemento: complemento ?? this.complemento,
+    lat: lat,
+    lng: lng,
   );
 }
 
 /// Resultado da busca de endereço.
 @immutable
 class ResultadoEndereco {
-  const ResultadoEndereco(this.rua, this.bairro, this.cidade);
+  const ResultadoEndereco(
+    this.rua,
+    this.bairro,
+    this.cidade, {
+    this.idMapa,
+    this.lat,
+    this.lng,
+  });
   final String rua;
   final String bairro;
   final String cidade;
+
+  /// Fase 3: id do lugar no serviço de mapas e a posição (nula até
+  /// pedir os detalhes do lugar).
+  final String? idMapa;
+  final double? lat;
+  final double? lng;
 }
 
 /// Endereços do cliente. Versão simulada (sem backend): dados em memória,
@@ -72,16 +98,6 @@ class EnderecosRepo extends ChangeNotifier {
   /// Endereço em uso no pedido (mostrado no topo da Home). Nulo = a
   /// pessoa ainda não escolheu nenhum (app novo, sem exemplos).
   Endereco? get atual => _atual;
-
-  static const _base = [
-    ResultadoEndereco('Rua Bruno Lobo, 29', 'Centro', 'São Paulo'),
-    ResultadoEndereco('Rua Bruno Lobo, 120', 'Centro', 'São Paulo'),
-    ResultadoEndereco('Rua Bruno Lobo, 300', 'Vila Nova', 'São Paulo'),
-    ResultadoEndereco('Rua das Flores, 120', 'Jardim Primavera', 'São Paulo'),
-    ResultadoEndereco('Rua das Flores, 45', 'Centro', 'São Paulo'),
-    ResultadoEndereco('Av. Paulista, 1000', 'Bela Vista', 'São Paulo'),
-    ResultadoEndereco('Av. Paulista, 1500', 'Bela Vista', 'São Paulo'),
-  ];
 
   static const localAtual = ResultadoEndereco(
     'Rua Bruno Lobo, 29',
@@ -114,20 +130,8 @@ class EnderecosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _sem(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp('[áàâã]'), 'a')
-      .replaceAll(RegExp('[éê]'), 'e')
-      .replaceAll('í', 'i')
-      .replaceAll(RegExp('[óôõ]'), 'o')
-      .replaceAll('ú', 'u')
-      .replaceAll('ç', 'c');
-
-  List<ResultadoEndereco> buscar(String texto) {
-    final q = _sem(texto.trim());
-    if (q.length < 3) return const [];
-    return _base.where((r) => _sem(r.rua).contains(q)).take(3).toList();
-  }
+  /// Fase 3: pelo serviço de mapas (Google no app de verdade).
+  Future<List<ResultadoEndereco>> buscar(String texto) => mapas.buscar(texto);
 
   void usar(Endereco e) {
     _atual = e;
@@ -135,8 +139,26 @@ class EnderecosRepo extends ChangeNotifier {
   }
 
   /// Usa a localização atual; `false` se a permissão estiver negada.
-  bool usarLocalizacao() {
+  /// Fase 3: no app de verdade, o GPS do aparelho e o endereço dele pelo
+  /// serviço de mapas (sem endereço, "Localização atual").
+  Future<bool> usarLocalizacao() async {
     if (!localizacaoPermitida) return false;
+    if (!Exemplos.ligados) {
+      final p = await pegarPosicao();
+      if (p == null) return false;
+      final r = await mapas.enderecoDe(p.lat, p.lng);
+      _atual = Endereco(
+        id: 'local',
+        nome: 'Localização atual',
+        tipo: TipoEndereco.outro,
+        rua: r?.rua ?? 'Localização atual',
+        bairro: r?.bairro ?? '',
+        lat: p.lat,
+        lng: p.lng,
+      );
+      notifyListeners();
+      return true;
+    }
     final salvo = _salvos.where((e) => e.rua == localAtual.rua);
     _atual = salvo.isNotEmpty
         ? salvo.first
@@ -167,6 +189,8 @@ class EnderecosRepo extends ChangeNotifier {
       rua: resultado.rua,
       bairro: resultado.bairro,
       complemento: complemento.trim(),
+      lat: resultado.lat,
+      lng: resultado.lng,
     );
     if (existente != null) {
       _salvos[_salvos.indexOf(existente)] = novo;

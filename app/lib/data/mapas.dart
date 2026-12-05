@@ -1,0 +1,243 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+import 'enderecos.dart';
+
+/// Fase 3: busca de endereço e endereço de uma posição, numa camada
+/// separada (trocar de serviço não mexe nas telas). Decidido com o
+/// Gustavo em 05/12/2026: Google Maps.
+abstract class ServicoMapas {
+  /// Endereços parecidos com o texto digitado (rua e número).
+  Future<List<ResultadoEndereco>> buscar(String texto);
+
+  /// O lugar escolhido com a posição (nulo se não deu).
+  Future<ResultadoEndereco?> detalhar(ResultadoEndereco r);
+
+  /// O endereço de uma posição (ex.: a localização atual).
+  Future<ResultadoEndereco?> enderecoDe(double lat, double lng);
+}
+
+/// Testes e capturas: a lista fixa de antes, sem posição.
+class MapasExemplo implements ServicoMapas {
+  static const _base = [
+    ResultadoEndereco('Rua Bruno Lobo, 29', 'Centro', 'São Paulo'),
+    ResultadoEndereco('Rua Bruno Lobo, 120', 'Centro', 'São Paulo'),
+    ResultadoEndereco('Rua Bruno Lobo, 300', 'Vila Nova', 'São Paulo'),
+    ResultadoEndereco('Rua das Flores, 120', 'Jardim Primavera', 'São Paulo'),
+    ResultadoEndereco('Rua das Flores, 45', 'Centro', 'São Paulo'),
+    ResultadoEndereco('Av. Paulista, 1000', 'Bela Vista', 'São Paulo'),
+    ResultadoEndereco('Av. Paulista, 1500', 'Bela Vista', 'São Paulo'),
+  ];
+
+  static String _sem(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[áàâã]'), 'a')
+      .replaceAll(RegExp('[éê]'), 'e')
+      .replaceAll('í', 'i')
+      .replaceAll(RegExp('[óôõ]'), 'o')
+      .replaceAll('ú', 'u')
+      .replaceAll('ç', 'c');
+
+  @override
+  Future<List<ResultadoEndereco>> buscar(String texto) async {
+    final q = _sem(texto.trim());
+    if (q.length < 3) return const [];
+    return _base.where((r) => _sem(r.rua).contains(q)).take(3).toList();
+  }
+
+  @override
+  Future<ResultadoEndereco?> detalhar(ResultadoEndereco r) async => r;
+
+  @override
+  Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async =>
+      null;
+}
+
+/// Google Maps: Places API (New) para buscar e Geocoding para a
+/// localização atual. A chave vem do build
+/// (`--dart-define=GOOGLE_MAPS_KEY=...`), presa ao site do app no Google
+/// Cloud; sem chave, a busca não acha nada.
+class MapasGoogle implements ServicoMapas {
+  MapasGoogle({http.Client? cliente, String? chave})
+    : _cliente = cliente ?? http.Client(),
+      _chave = chave ?? const String.fromEnvironment('GOOGLE_MAPS_KEY');
+
+  final http.Client _cliente;
+  final String _chave;
+
+  bool get temChave => _chave.isNotEmpty;
+
+  /// Agrupa a busca e o detalhe numa cobrança só (sessão do Google).
+  String _sessao = _novaSessao();
+
+  static String _novaSessao() {
+    final r = Random.secure();
+    return List.generate(32, (_) => r.nextInt(16).toRadixString(16)).join();
+  }
+
+  @override
+  Future<List<ResultadoEndereco>> buscar(String texto) async {
+    final t = texto.trim();
+    if (!temChave || t.length < 3) return const [];
+    final http.Response r;
+    try {
+      r = await _cliente
+          .post(
+            Uri.parse('https://places.googleapis.com/v1/places:autocomplete'),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': _chave,
+            },
+            body: jsonEncode({
+              'input': t,
+              'includedRegionCodes': ['br'],
+              'languageCode': 'pt-BR',
+              'sessionToken': _sessao,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return const [];
+    }
+    if (r.statusCode >= 400) return const [];
+    final lista = (jsonDecode(r.body) as Map)['suggestions'] as List? ?? [];
+    return [
+      for (final s in lista)
+        if ((s as Map)['placePrediction'] case final Map p)
+          _daSugestao(p),
+    ].take(5).toList();
+  }
+
+  static ResultadoEndereco _daSugestao(Map p) {
+    final f = p['structuredFormat'] as Map? ?? const {};
+    final principal = ((f['mainText'] as Map?)?['text'] as String?) ??
+        ((p['text'] as Map?)?['text'] as String? ?? '');
+    final resto = ((f['secondaryText'] as Map?)?['text'] as String?) ?? '';
+    // "Centro, São Paulo - SP, Brasil" → bairro e cidade.
+    final partes = resto.split(',').map((s) => s.trim()).toList();
+    final bairro = partes.length >= 3 ? partes[0] : '';
+    final cidade = partes.length >= 3
+        ? partes[1].split(' - ').first
+        : partes.first.split(' - ').first;
+    return ResultadoEndereco(
+      principal,
+      bairro,
+      cidade,
+      idMapa: p['placeId'] as String?,
+    );
+  }
+
+  @override
+  Future<ResultadoEndereco?> detalhar(ResultadoEndereco res) async {
+    if (res.lat != null) return res;
+    final id = res.idMapa;
+    if (!temChave || id == null) return null;
+    final http.Response r;
+    try {
+      r = await _cliente
+          .get(
+            Uri.parse(
+              'https://places.googleapis.com/v1/places/$id'
+              '?languageCode=pt-BR&sessionToken=$_sessao',
+            ),
+            headers: {
+              'X-Goog-Api-Key': _chave,
+              'X-Goog-FieldMask': 'location,addressComponents',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return null;
+    }
+    _sessao = _novaSessao();
+    if (r.statusCode >= 400) return null;
+    final j = jsonDecode(r.body) as Map;
+    final local = j['location'] as Map?;
+    if (local == null) return null;
+    final partes = _Partes.places(j['addressComponents'] as List? ?? []);
+    return ResultadoEndereco(
+      partes.rua.isEmpty ? res.rua : partes.rua,
+      partes.bairro.isEmpty ? res.bairro : partes.bairro,
+      partes.cidade.isEmpty ? res.cidade : partes.cidade,
+      idMapa: id,
+      lat: (local['latitude'] as num).toDouble(),
+      lng: (local['longitude'] as num).toDouble(),
+    );
+  }
+
+  @override
+  Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async {
+    if (!temChave) return null;
+    final http.Response r;
+    try {
+      r = await _cliente
+          .get(
+            Uri.parse(
+              'https://maps.googleapis.com/maps/api/geocode/json'
+              '?latlng=$lat,$lng&language=pt-BR'
+              '&result_type=street_address|premise&key=$_chave',
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {
+      return null;
+    }
+    if (r.statusCode >= 400) return null;
+    final lista = (jsonDecode(r.body) as Map)['results'] as List? ?? [];
+    if (lista.isEmpty) return null;
+    final partes = _Partes.geocoding(
+      (lista.first as Map)['address_components'] as List? ?? [],
+    );
+    if (partes.rua.isEmpty) return null;
+    return ResultadoEndereco(
+      partes.rua,
+      partes.bairro,
+      partes.cidade,
+      lat: lat,
+      lng: lng,
+    );
+  }
+}
+
+/// Rua com número, bairro e cidade a partir das partes do endereço.
+class _Partes {
+  _Partes(this.rua, this.bairro, this.cidade);
+
+  final String rua;
+  final String bairro;
+  final String cidade;
+
+  static _Partes _de(Iterable<(List, String)> partes) {
+    String achar(List<String> tipos) {
+      for (final t in tipos) {
+        for (final (ts, nome) in partes) {
+          if (ts.contains(t)) return nome;
+        }
+      }
+      return '';
+    }
+
+    final via = achar(['route']);
+    final numero = achar(['street_number']);
+    return _Partes(
+      [via, numero].where((s) => s.isNotEmpty).join(', '),
+      achar(['sublocality_level_1', 'sublocality', 'neighborhood']),
+      achar(['administrative_area_level_2', 'locality']),
+    );
+  }
+
+  static _Partes places(List c) => _de([
+    for (final p in c)
+      ((p as Map)['types'] as List? ?? [], p['longText'] as String? ?? ''),
+  ]);
+
+  static _Partes geocoding(List c) => _de([
+    for (final p in c)
+      ((p as Map)['types'] as List? ?? [], p['long_name'] as String? ?? ''),
+  ]);
+}
+
+/// Trocado no app de verdade (`comecarSemExemplos`) e nos testes.
+ServicoMapas mapas = MapasExemplo();

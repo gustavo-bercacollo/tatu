@@ -64,12 +64,15 @@ class LinhaIcone extends StatelessWidget {
                       color: corTitulo ?? TatuColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    detalhe,
-                    overflow: TextOverflow.ellipsis,
-                    style: TatuTexto.detalhe,
-                  ),
+                  // Detalhe vazio: só o título.
+                  if (detalhe.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detalhe,
+                      overflow: TextOverflow.ellipsis,
+                      style: TatuTexto.detalhe,
+                    ),
+                  ],
                 ],
               ),
             ),

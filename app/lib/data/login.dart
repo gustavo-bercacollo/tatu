@@ -32,6 +32,10 @@ abstract class Login {
   /// JSON da resposta (nulo se vazia). Erro do servidor vira [ErroLogin]
   /// com a mensagem em português.
   Future<Object?> chamarFuncao(String nome, [Map<String, Object?> dados]);
+
+  /// Função do banco aberta a quem não tem conta (RN-271, ex.:
+  /// `perto_de_mim`). Erro vira [ErroLogin].
+  Future<Object?> chamarPublica(String nome, [Map<String, Object?> dados]);
 }
 
 /// Códigos de erro das funções do banco → texto da tela.
@@ -54,6 +58,7 @@ const mensagensDoServidor = {
   'cadastro_em_analise':
       'Seu cadastro ainda está em análise. Avisamos quando for aprovado.',
   'conta_pausada': 'Sua conta está pausada.',
+  'sem_localizacao': 'Permita a localização para ficar online.',
 };
 
 /// Mensagem pronta para mostrar na tela.
@@ -207,6 +212,33 @@ class LoginEmailSupabase implements Login {
   ]) async {
     final r = await _rest('rpc/$nome', corpo: dados);
     if (r == null) throw ErroLogin(mensagensDoServidor['sem_conta']!);
+    if (r.body.trim().isEmpty) return null;
+    return jsonDecode(r.body);
+  }
+
+  @override
+  Future<Object?> chamarPublica(
+    String nome, [
+    Map<String, Object?> dados = const {},
+  ]) async {
+    final http.Response r;
+    try {
+      r = await _cliente
+          .post(
+            Uri.parse('$_url/rest/v1/rpc/$nome'),
+            headers: {
+              'apikey': _chave,
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(dados),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw const ErroLogin('Sem conexão. Tente de novo.');
+    }
+    if (r.statusCode >= 400) {
+      throw const ErroLogin('Não deu para carregar. Tente de novo.');
+    }
     if (r.body.trim().isEmpty) return null;
     return jsonDecode(r.body);
   }

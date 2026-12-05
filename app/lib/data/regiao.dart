@@ -1,4 +1,5 @@
 import 'exemplos.dart';
+import 'login.dart';
 import 'package:flutter/foundation.dart';
 
 /// RN-272, RN-273, RN-275, RN-276 e RN-278: números da região. No app de
@@ -54,7 +55,41 @@ class RegiaoRepo extends ChangeNotifier {
   // Fase real: sem servidor ainda, nenhum número nem nome inventado
   // (zero ativos mostra "Ainda estamos chegando aqui", RN-275).
   String get bairro => Exemplos.ligados ? 'Botafogo' : '';
-  int get totalAtivos => ativosForcados ?? (Exemplos.ligados ? 38 : 0);
+  int get totalAtivos =>
+      ativosForcados ??
+      (Exemplos.ligados ? 38 : _numero(_servidor?['total_ativos']));
+
+  /// Fase 3: o que o servidor contou perto do endereço atual
+  /// (`perto_de_mim`). Nulo = sem endereço com posição.
+  Map<String, dynamic>? _servidor;
+
+  static int _numero(Object? v) => v is num ? v.toInt() : 0;
+
+  Map<String, dynamic>? _daProfissao(String servico) =>
+      (_servidor?['profissoes'] as Map?)?[servico] as Map<String, dynamic>?;
+
+  /// Fase 3: lê do servidor o que há perto do ponto (sem conta também,
+  /// RN-271). Sem conexão, mantém o que tinha.
+  Future<void> carregar(double lat, double lng) async {
+    try {
+      final j = await login.chamarPublica('perto_de_mim', {
+        'p_lat': lat,
+        'p_lng': lng,
+      });
+      if (j is! Map) return;
+      _servidor = Map<String, dynamic>.from(j);
+      notifyListeners();
+    } on ErroLogin {
+      // Sem conexão: continua com o último resultado.
+    }
+  }
+
+  /// Endereço sem posição (ou nenhum): nada contado.
+  void semPosicao() {
+    if (_servidor == null) return;
+    _servidor = null;
+    notifyListeners();
+  }
 
   /// RN-313/RN-314 (testes e capturas): força quantos estão ativos e
   /// quantos atendem a região, em qualquer profissão. Nulo = os números
@@ -64,15 +99,22 @@ class RegiaoRepo extends ChangeNotifier {
 
   /// RN-313: quantos profissionais atendem a região (ativos ou não).
   int get atendemRegiao =>
-      atendemForcados ?? (Exemplos.ligados ? 42 : 0);
+      atendemForcados ??
+      (Exemplos.ligados ? 42 : _numero(_servidor?['total_atendem']));
 
   /// RN-314: quantos do [servico] atendem a região (ativos ou não).
   int atendem(String servico) =>
-      atendemForcados ?? (Exemplos.ligados ? ativos(servico) + 4 : 0);
+      atendemForcados ??
+      (Exemplos.ligados
+          ? ativos(servico) + 4
+          : _numero(_daProfissao(servico)?['atendem']));
 
-  /// RN-314: nomes de alguns que atendem (para as iniciais).
+  /// RN-314: nomes de alguns que atendem (para as iniciais). Do servidor
+  /// só vêm números (RN-272).
   List<String> quemAtende(String servico) =>
-      atendem(servico) == 0 ? const [] : _fotos.take(3).toList();
+      !Exemplos.ligados || atendem(servico) == 0
+      ? const []
+      : _fotos.take(3).toList();
   final minutos = 15;
 
   /// Profissionais cujas fotos aparecem no card (RN-272).
@@ -88,17 +130,53 @@ class RegiaoRepo extends ChangeNotifier {
   /// Quantos há de cada profissão, para o resumo do card.
   List<(String, int)> get resumo => Exemplos.ligados
       ? const [('Eletricista', 12), ('Encanador', 8), ('Diarista', 9)]
-      : const [];
-  int get outrasProfissoes => Exemplos.ligados ? 9 : 0;
+      : _comAtivosNoServidor.take(3).toList();
+  int get outrasProfissoes => Exemplos.ligados
+      ? 9
+      : (_comAtivosNoServidor.length - 3).clamp(0, 999);
+
+  /// Fase 3: profissões com gente ativa perto, da que tem mais.
+  List<(String, int)> get _comAtivosNoServidor {
+    final p = (_servidor?['profissoes'] as Map?) ?? const {};
+    return [
+      for (final MapEntry(:key, :value) in p.entries)
+        if (_numero((value as Map)['ativos']) > 0)
+          (key as String, _numero(value['ativos'])),
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+  }
+
+  /// "chegam em ~N min": o mais rápido entre os ativos perto.
+  int get minutosAgora {
+    if (Exemplos.ligados) return minutos;
+    final p = (_servidor?['profissoes'] as Map?) ?? const {};
+    final m = [
+      for (final v in p.values)
+        if ((v as Map)['minutos'] is num) (v['minutos'] as num).toInt(),
+    ];
+    return m.isEmpty ? minutos : m.reduce((a, b) => a < b ? a : b);
+  }
 
   static const _poucos = {'Serralheiro': 2, 'Impermeabilizador': 2};
   static const _contagem = {'Eletricista': 12, 'Encanador': 8, 'Diarista': 9};
 
   int ativos(String servico) =>
       ativosForcados ??
-      (Exemplos.ligados ? _poucos[servico] ?? _contagem[servico] ?? 5 : 0);
+      (Exemplos.ligados
+          ? _poucos[servico] ?? _contagem[servico] ?? 5
+          : _numero(_daProfissao(servico)?['ativos']));
 
-  int minutosDe(String servico) => servico == 'Encanador' ? 12 : minutos;
+  /// RN-97: online à distância, em qualquer cidade.
+  int ativosDistancia(String servico) =>
+      ativosForcados ??
+      (Exemplos.ligados
+          ? ativos(servico)
+          : _numero(_daProfissao(servico)?['distancia']));
+
+  int minutosDe(String servico) => !Exemplos.ligados
+      ? _numero(_daProfissao(servico)?['minutos'] ?? minutos)
+      : servico == 'Encanador'
+      ? 12
+      : minutos;
 
   /// Quem avisar quando tiver mais profissionais (RN-275).
   final avisar = <String>{};
@@ -108,7 +186,9 @@ class RegiaoRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<ProfissionalPerto> perto(String servico) => const [
+  List<ProfissionalPerto> perto(String servico) => !Exemplos.ligados
+      ? const []
+      : const [
     ProfissionalPerto('Luiza Souza', 4.9, 1.2),
     ProfissionalPerto('Rafael Lima', 4.8, 2),
     ProfissionalPerto('Marcos Alves', 5, 2.4),
@@ -151,6 +231,7 @@ class RegiaoRepo extends ChangeNotifier {
     avisar.clear();
     ativosForcados = null;
     atendemForcados = null;
+    _servidor = null;
   }
 }
 

@@ -49,3 +49,6 @@ app.*.map.json
 
 # Certificado local para servir o app em HTTPS no celular
 /tool/certificado/
+
+# Chave do Google Maps (Fase 3): o Gustavo cola aqui; nunca no git
+/chaves.json

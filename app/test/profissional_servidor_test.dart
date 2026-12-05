@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/features/profissional/cadastro/dados_page.dart';
 import 'package:tatu/data/conta.dart';
@@ -32,6 +33,12 @@ class _LoginFalso implements Login {
     if (nome == 'meu_cadastro_profissional') return cadastro;
     return null;
   }
+
+  @override
+  Future<Object?> chamarPublica(
+    String nome, [
+    Map<String, Object?> dados = const {},
+  ]) async => chamarFuncao(nome, dados);
 
   @override
   Future<void> confirmar(String destino, String codigo) async {}
@@ -67,6 +74,7 @@ void main() {
       ),
     );
     profissional.restaurar();
+    pegarPosicao = () async => const Posicao(-23.55, -46.63);
   });
 
   tearDown(() {
@@ -155,7 +163,22 @@ void main() {
     falso.erroOnline = null;
     expect(await profissional.entrarOnline(), isNull);
     expect(profissional.online, isTrue);
-    expect(falso.chamadas['ficar_online'], {'p_online': true});
+    // Fase 3: online vai com a posição do aparelho.
+    expect(falso.chamadas['ficar_online'], {
+      'p_online': true,
+      'p_lat': -23.55,
+      'p_lng': -46.63,
+    });
+    profissional.ficarOnline(false);
+    expect(falso.chamadas['ficar_online'], {'p_online': false});
+  });
+
+  test('Fase 3: sem permissão de localização, não fica online', () async {
+    pegarPosicao = () async => null;
+    final erro = await profissional.entrarOnline();
+    expect(erro, 'Permita a localização para ficar online.');
+    expect(profissional.online, isFalse);
+    expect(falso.chamadas, isEmpty);
   });
 
   testWidgets('Seus dados: sem conta, entra pelo e-mail (provisório)', (
