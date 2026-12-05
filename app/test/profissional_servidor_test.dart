@@ -101,6 +101,14 @@ void main() {
     expect((p.last as Map)['modo'], 'distancia');
   });
 
+  test('modo de teste do servidor: aprovado ao enviar', () async {
+    profissional.definirProfissoes(const [ProfissaoEscolhida('Encanador')]);
+    falso.cadastro = {'verificacao': 'em_analise'};
+    expect(await profissional.enviarAoServidor(), isFalse);
+    falso.cadastro = {'verificacao': 'aprovada'};
+    expect(await profissional.enviarAoServidor(), isTrue);
+  });
+
   test('sem login de verdade, nada vai para o servidor', () async {
     conta.limpar();
     profissional.definirProfissoes(const [ProfissaoEscolhida('Encanador')]);

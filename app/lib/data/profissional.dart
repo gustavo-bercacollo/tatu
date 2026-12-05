@@ -1067,12 +1067,18 @@ class ProfissionalRepo extends ChangeNotifier {
   };
 
   /// Envia o cadastro para análise (RN-06). Sem servidor, nada a fazer.
-  Future<void> enviarAoServidor() async {
-    if (!noServidor) return;
+  /// Verdadeiro se o servidor já aprovou (modo de teste "aprovar
+  /// sozinho", `20261205000006_aprovar_sozinho.sql`).
+  Future<bool> enviarAoServidor() async {
+    if (!noServidor) return false;
     await login.chamarFuncao(
       'salvar_cadastro_profissional',
       cadastroParaServidor(),
     );
+    // A situação que o servidor deu (no modo de teste, já aprovada).
+    final j = await login.chamarFuncao('meu_cadastro_profissional');
+    return j is Map &&
+        _verificacaoDoServidor[j['verificacao']] == Verificacao.aprovada;
   }
 
   /// Ao entrar ou abrir o app: o cadastro guardado no servidor (nada se

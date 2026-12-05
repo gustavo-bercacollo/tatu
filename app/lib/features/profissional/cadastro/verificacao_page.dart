@@ -234,8 +234,9 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
   Future<void> _enviarAnalise() async {
     // Fase 2: profissões e Pix vão para o servidor (RN-06). PENDENTE: as
     // fotos (Fase 5, Storage).
+    final bool aprovado;
     try {
-      await profissional.enviarAoServidor();
+      aprovado = await profissional.enviarAoServidor();
     } on ErroLogin catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -245,7 +246,12 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       return;
     }
     if (!mounted) return;
-    profissional.enviarVerificacao();
+    // Modo de teste do servidor: aprovado na hora (sem análise).
+    if (aprovado) {
+      profissional.definirVerificacao(Verificacao.aprovada);
+    } else {
+      profissional.enviarVerificacao();
+    }
     // RN-115/RN-116: cadastro concluído: o canal do Tatu dá as
     // boas-vindas (só na primeira vez).
     if (!widget.refazendo) {
@@ -254,7 +260,10 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       );
     }
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const EmAnalisePage()),
+      MaterialPageRoute(
+        builder: (_) =>
+            aprovado ? const AprovadoPage() : const EmAnalisePage(),
+      ),
       (r) => r.isFirst,
     );
   }
