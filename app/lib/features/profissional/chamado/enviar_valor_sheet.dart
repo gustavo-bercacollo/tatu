@@ -124,6 +124,9 @@ class _FolhaValorState extends State<_FolhaValor> {
     final total = valor.total;
     // RN-254: o primeiro valor do atendimento tem mínimo (R$ 30).
     final abaixo = RegrasDeslocamento.abaixoDoMinimo(total);
+    // O aviso só aparece depois do Serviço digitado: enquanto é só a Visita,
+    // pareceria que o mínimo é dela. O envio continua bloqueado.
+    final avisar = abaixo && _servico.text.isNotEmpty;
     final taxa = total * taxaTatu;
     final pct = (taxaTatu * 100).round();
     return Padding(
@@ -172,10 +175,10 @@ class _FolhaValorState extends State<_FolhaValor> {
                     foco: _focoServico,
                     autofocus: true,
                     onMudar: () => setState(() {}),
-                    erro: abaixo,
+                    erro: avisar,
                   ),
                   const SizedBox(height: TatuMedidas.entreItens),
-                  if (abaixo) ...[
+                  if (avisar) ...[
                     const AvisoValorMinimo(),
                     const SizedBox(height: TatuMedidas.entreItens),
                   ],
@@ -237,7 +240,6 @@ class _FolhaValorState extends State<_FolhaValor> {
                         foco: _focoVisita,
                         autofocus: true,
                         onMudar: () => setState(() {}),
-                        erro: abaixo && _focoVisita.hasFocus,
                       ),
                     ),
                     const SizedBox(width: TatuMedidas.entreItens),
@@ -247,14 +249,14 @@ class _FolhaValorState extends State<_FolhaValor> {
                         controller: _servico,
                         foco: _focoServico,
                         onMudar: () => setState(() {}),
-                        erro: abaixo && !_focoVisita.hasFocus,
+                        erro: avisar,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: TatuMedidas.entreItens),
                 // RN-254: abaixo do mínimo, aviso vermelho e envio bloqueado.
-                if (abaixo) ...[
+                if (avisar) ...[
                   const AvisoValorMinimo(),
                   const SizedBox(height: TatuMedidas.entreItens),
                 ],

@@ -876,6 +876,37 @@ class ConversasRepo extends ChangeNotifier {
 
   /// Resposta simulada do profissional: um novo valor no meio do caminho
   /// (a visita continua a mesma).
+  /// Modo duas telas: mensagem escrita na outra janela.
+  void receberMensagem(Conversa c, String texto) {
+    c.mensagens.add(MensagemChat(texto: texto, hora: horaAgora()));
+    notifyListeners();
+  }
+
+  /// Modo duas telas: valor enviado pelo profissional na outra janela.
+  void receberValor(
+    Conversa c, {
+    required double visita,
+    required double servico,
+  }) {
+    final antes = c.valor;
+    if (antes != null) {
+      c.valoresExpirados.add(
+        ValorExpirado(
+          total: antes.total,
+          em: clock.now(),
+          ancora: antes.ancora,
+        ),
+      );
+    }
+    c.valor = ValorProposta(
+      visita: visita,
+      servico: servico,
+      rodada: (antes?.rodada ?? 0) + 1,
+      ancora: c.mensagens.length,
+    );
+    notifyListeners();
+  }
+
   void profissionalResponde(Conversa c) {
     final v = c.valor;
     if (v == null || v.situacao != SituacaoValor.pediuOutro) return;

@@ -1,3 +1,5 @@
+import '../../../data/duas_telas/ponte.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -51,12 +53,17 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   int _chamadosNaDemo = 0;
 
   Timer? _chamado;
+
+  // Modo duas telas: chamados vindos da janela do cliente.
+  StreamSubscription<Recado>? _recados;
+  final _vistos = <String>{};
   bool _online = false;
 
   @override
   void initState() {
     super.initState();
     profissional.addListener(_mudou);
+    _recados = ponte?.recados.listen(_chegou);
     _mudou();
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -67,8 +74,38 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   void dispose() {
     profissional.removeListener(_mudou);
+    _recados?.cancel();
     _chamado?.cancel();
     super.dispose();
+  }
+
+  void _chegou(Recado r) {
+    if (r['tipo'] != 'chamado' || !mounted || !profissional.online) return;
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final id = r['id'] as String;
+    if (!_vistos.add(id)) return;
+    final servico = r['servico'] as String;
+    final descricao = (r['descricao'] as String).isEmpty
+        ? servico
+        : r['descricao'] as String;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => NovoChamadoPage(
+          idRemoto: id,
+          chamado: ChamadoNovo(
+            profissao: servico,
+            titulo: servico,
+            descricao: descricao,
+            resumo: descricao,
+            cliente: r['cliente'] as String,
+            rua: r['endereco'] as String,
+            complemento: '',
+            anexos: const [],
+            urgente: false,
+          ),
+        ),
+      ),
+    );
   }
 
   /// Ao ficar online, um chamado chega depois de alguns segundos
@@ -77,7 +114,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     if (profissional.online == _online) return;
     _online = profissional.online;
     _chamado?.cancel();
-    if (!_online) return;
+    if (!_online || ponte != null) return;
     _chamado = Timer(widget.chamadoEm, () {
       if (!mounted || !profissional.online) return;
       if (ModalRoute.of(context)?.isCurrent != true) return;

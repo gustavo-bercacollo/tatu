@@ -7,6 +7,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/conta.dart';
 import '../../data/limites_uso.dart';
+import '../../data/login.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
 import '../cliente/home_page.dart';
 import 'dados_cliente_page.dart';
@@ -56,6 +57,21 @@ class _CodigoPageState extends State<CodigoPage> {
   final _focus = FocusNode();
   Timer? _timer;
   int _segundos = _espera;
+  bool _conferindo = false;
+
+  /// Login de verdade: só no "Entrar" por e-mail.
+  bool get _real =>
+      login.ativo &&
+      widget.entrar &&
+      widget.porEmail &&
+      widget.onConfirmado == null;
+
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
 
   bool get _completo => _controller.text.length == _tamanho;
 
@@ -84,7 +100,7 @@ class _CodigoPageState extends State<CodigoPage> {
     });
   }
 
-  void _reenviar() {
+  Future<void> _reenviar() async {
     // RN-248: até 3 envios a cada 15 min e 10 por dia (número e aparelho).
     final libera = limitesUso.codigoLiberadoEm(widget.destino);
     if (libera != null) {
@@ -102,16 +118,35 @@ class _CodigoPageState extends State<CodigoPage> {
       return;
     }
     limitesUso.enviarCodigo(widget.destino);
-    // Sem backend ainda: só reinicia a contagem.
+    if (_real) {
+      try {
+        await login.enviarCodigo(widget.destino);
+      } on ErroLogin catch (e) {
+        return _avisar(e.mensagem);
+      }
+      if (!mounted) return;
+    }
     _iniciarContagem();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('Código reenviado')));
   }
 
-  void _continuar() {
-    if (!_completo) return;
-    // Sem backend ainda: qualquer código de 6 dígitos é aceito.
+  Future<void> _continuar() async {
+    if (!_completo || _conferindo) return;
+    if (_real) {
+      setState(() => _conferindo = true);
+      try {
+        await login.confirmar(widget.destino, _controller.text);
+      } on ErroLogin catch (e) {
+        return _avisar(e.mensagem);
+      } finally {
+        if (mounted) setState(() => _conferindo = false);
+      }
+      if (!mounted) return;
+      conta.email = widget.destino;
+    }
+    // Demonstração: qualquer código de 6 dígitos é aceito.
     if (widget.onConfirmado != null) {
       widget.onConfirmado!(context);
       return;
@@ -145,7 +180,7 @@ class _CodigoPageState extends State<CodigoPage> {
           ? 'Enviamos um e-mail para\n${widget.destino}'
           : 'Enviamos um SMS para\n+55 ${widget.destino}',
       botao: widget.botao,
-      onBotao: _completo ? _continuar : null,
+      onBotao: _completo && !_conferindo ? _continuar : null,
       children: [
         const SizedBox(height: 18),
         _CaixasCodigo(

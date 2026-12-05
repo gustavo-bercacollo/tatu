@@ -102,7 +102,19 @@ void main() {
       find.text('Se a Ana não estiver, você recebe o deslocamento.'),
       findsOneWidget,
     );
-    await t.enterText(find.byType(TextField).last, '20');
+    // Só a visita digitada: sem aviso, mas ainda não envia.
+    await t.enterText(find.byType(TextField).first, '20');
+    await t.pump();
+    expect(find.text(r'O valor mínimo no Tatu é R$ 30,00.'), findsNothing);
+    expect(
+      t
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Enviar para Ana'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await t.enterText(find.byType(TextField).last, '5');
     await t.pump();
     expect(find.text(r'O valor mínimo no Tatu é R$ 30,00.'), findsOneWidget);
     final b = t.widget<FilledButton>(

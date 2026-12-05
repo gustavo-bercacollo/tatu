@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/login.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
 import '../../shared/widgets/tatu_field.dart';
 import 'codigo_page.dart';
@@ -18,6 +19,8 @@ class EmailPage extends StatefulWidget {
 class _EmailPageState extends State<EmailPage> {
   final _controller = TextEditingController();
 
+  bool _enviando = false;
+
   bool get _valido =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_controller.text.trim());
 
@@ -27,8 +30,24 @@ class _EmailPageState extends State<EmailPage> {
     super.dispose();
   }
 
-  void _continuar() {
-    if (!_valido) return;
+  Future<void> _continuar() async {
+    if (!_valido || _enviando) return;
+    // Só o "Entrar" usa o login de verdade; o resto segue simulado.
+    if (widget.entrar && login.ativo) {
+      setState(() => _enviando = true);
+      try {
+        await login.enviarCodigo(_controller.text.trim());
+      } on ErroLogin catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(e.mensagem)));
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _enviando = false);
+      }
+      if (!mounted) return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CodigoPage.email(
@@ -45,7 +64,7 @@ class _EmailPageState extends State<EmailPage> {
       titulo: 'Qual é o seu e-mail?',
       subtitulo: 'Vamos enviar um código para ele.\nSem senha para decorar.',
       botao: 'Continuar',
-      onBotao: _valido ? _continuar : null,
+      onBotao: _valido && !_enviando ? _continuar : null,
       botaoSecundario: 'Usar celular',
       onSecundario: () => Navigator.of(context).maybePop(),
       children: [

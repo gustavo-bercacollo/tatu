@@ -1,0 +1,145 @@
+// Modo de teste "duas telas" (docs/modo-duas-telas.md).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/conversas.dart';
+import 'package:tatu/data/duas_telas/lado_cliente.dart';
+import 'package:tatu/data/duas_telas/ponte.dart';
+import 'package:tatu/data/profissional.dart';
+import 'package:tatu/data/servico_profissional.dart';
+import 'package:tatu/features/cliente/chamar/procurando_page.dart';
+import 'package:tatu/features/cliente/chamar/som_encontrado.dart';
+import 'package:tatu/features/profissional/chamado/novo_chamado_page.dart';
+import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
+import 'package:tatu/features/profissional/home/home_profissional_page.dart';
+
+void main() {
+  late PonteMemoria daqui;
+  late PonteMemoria outra;
+
+  setUp(() {
+    ToqueChamado.ativo = false;
+    SomEncontrado.ativo = false;
+    (daqui, outra) = PonteMemoria.par();
+    ponte = daqui;
+    ladoCliente.restaurar();
+    conversas.restaurar();
+    profissional.restaurar();
+  });
+
+  tearDown(() => ponte = null);
+
+  Conversa comecar() => conversas.comecar(
+    nome: 'Teste Silva',
+    profissao: 'Encanador',
+    feminino: false,
+    servico: 'Encanador',
+    rua: 'Rua A, 1',
+  );
+
+  test('sem o parâmetro, a demonstração continua sem ponte', () {
+    expect(criarPonte(), isNull);
+  });
+
+  group('lado do cliente', () {
+    setUp(() => ladoCliente.ligar(daqui));
+
+    test('começa sem o valor de exemplo', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      expect(c.valor, isNull);
+    });
+
+    test('guarda o que chega antes de a conversa existir', () {
+      outra.enviar({'tipo': 'valor', 'visita': 40, 'servico': 150});
+      final c = comecar();
+      ladoCliente.comecou(c);
+      expect(c.valor!.total, 190);
+      expect(c.valor!.rodada, 1);
+    });
+
+    test('mensagem do profissional entra na conversa', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      outra.enviar({'tipo': 'msg', 'texto': 'Chego já'});
+      expect(c.mensagens.last.texto, 'Chego já');
+      expect(c.mensagens.last.minha, isFalse);
+    });
+
+    test('2º valor sobe a rodada e expira o anterior', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      outra.enviar({'tipo': 'valor', 'visita': 40, 'servico': 150});
+      outra.enviar({'tipo': 'valor', 'visita': 40, 'servico': 120});
+      expect(c.valor!.rodada, 2);
+      expect(c.valor!.total, 160);
+      expect(c.valoresExpirados.single.total, 190);
+    });
+
+    test('profissional aceita a proposta: fica confirmado', () {
+      final c = comecar();
+      ladoCliente.comecou(c);
+      outra.enviar({'tipo': 'valor', 'visita': 40, 'servico': 150});
+      outra.enviar({'tipo': 'aceitou_proposta', 'total': 160});
+      expect(c.valor!.total, 160);
+      expect(c.valor!.situacao, SituacaoValor.confirmado);
+    });
+  });
+
+  testWidgets('cliente repete o chamado até a outra janela', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: const ProcurandoPage(
+          servico: 'Encanador',
+          endereco: 'Rua A, 1',
+          descricao: 'pia vazando',
+        ),
+      ),
+    );
+    await t.pump(const Duration(seconds: 5));
+    expect(daqui.enviados.length, 3);
+    expect(daqui.enviados.first['tipo'], 'chamado');
+    expect(daqui.enviados.first['descricao'], 'pia vazando');
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+  });
+
+  testWidgets('profissional online recebe e aceita o chamado', (t) async {
+    t.view.physicalSize = const Size(393, 852);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    profissional
+      ..demo()
+      ..online = true;
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const HomeProfissionalPage()),
+    );
+    final chamado = <String, dynamic>{
+      'tipo': 'chamado',
+      'id': '1',
+      'cliente': 'Ana Martins',
+      'servico': 'Encanador',
+      'descricao': 'pia vazando',
+      'endereco': 'Rua A, 1',
+    };
+    outra.enviar(chamado);
+    outra.enviar(chamado); // repetido: não abre duas telas
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(NovoChamadoPage), findsOneWidget);
+    final tela = t.widget<NovoChamadoPage>(find.byType(NovoChamadoPage));
+    expect(tela.idRemoto, '1');
+    expect(tela.chamado, isA<ChamadoNovo>());
+    expect(tela.chamado.descricao, 'pia vazando');
+
+    await t.tap(find.textContaining('Aceitar'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(daqui.enviados, [
+      {'tipo': 'aceito', 'id': '1'},
+    ]);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+}

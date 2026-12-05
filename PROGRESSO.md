@@ -9,6 +9,7 @@ Boas-vindas → Preciso de um serviço → Celular (ou Usar e-mail → E-mail) �
 Próxima tela: Gustavo envia a referência. Construir **uma tela por vez, junto com ele** (não adiantar outras telas). Hoje: "Preciso de um serviço" → Celular → Código SMS → Nome. "Quero trabalhar", "Entrar" e o Continuar do Nome mostram "em breve". Sem backend: qualquer código de 6 dígitos é aceito e "Reenviar" só reinicia a contagem.
 
 ## Feito
+- 04/12/2026 — Banco no Supabase (`supabase/migrations`), login por e-mail desligado por padrão e **modo de duas telas** (chamado → aceite → negociação). O que é teste, o que muda e o que ficou para depois: `docs/modo-duas-telas.md`.
 - 03/11/2026 — Repositório conectado ao GitHub; Python 3.12, Flutter 3.47 e GitHub CLI instalados.
 - 03/11/2026 — Stack decidida (Flutter + FastAPI + MongoDB); projeto Flutter criado em `app/` (app de exemplo roda no Chrome); esqueleto do backend em `backend/` (`/health` ok).
 - 03/11/2026 — Quadro de tarefas "Tatu – MVP" com 21 issues no GitHub.

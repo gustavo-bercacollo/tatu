@@ -1,3 +1,4 @@
+import '../../../data/duas_telas/ponte.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
 import 'dart:async';
@@ -109,6 +110,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   /// RN-76: prazo para tocar "Estou a caminho" depois de combinar.
   Timer? _prazoSaida;
 
+  // Modo duas telas: recados da janela do cliente.
+  StreamSubscription<Recado>? _recados;
+
   /// (texto, minha): conversa de exemplo.
   late final _mensagens = <(String, bool)>[
     if (widget.mensagens != null)
@@ -182,6 +186,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   @override
   void dispose() {
+    _recados?.cancel();
     _timerPagamento?.cancel();
     _timerExpira?.cancel();
     _timer?.cancel();
@@ -201,6 +206,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void initState() {
     super.initState();
     _antes = _mensagens.length;
+    _recados = ponte?.recados.listen(_doCliente);
     _mensagens.addAll(widget.depois);
     // RN-188: confere os prazos do retorno ao abrir.
     WidgetsBinding.instance.addPostFrameCallback((_) => conferirRetornos());
@@ -443,6 +449,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final texto = (pronto ?? _campo.text).trim();
     if (texto.isEmpty) return;
     setState(() => _mensagens.add((texto, true)));
+    ponte?.enviar({'tipo': 'msg', 'texto': texto});
     if (pronto == null) _campo.clear();
   }
 
@@ -465,7 +472,47 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       _estado = EstadoValor.aguardando;
     });
     _timer?.cancel();
+    if (ponte case final p?) {
+      return p.enviar({
+        'tipo': 'valor',
+        'visita': v.visita,
+        'servico': v.total - v.visita,
+      });
+    }
     _timer = Timer(widget.resposta, _clienteResponde);
+  }
+
+  void _doCliente(Recado r) {
+    if (!mounted) return;
+    switch (r['tipo']) {
+      case 'msg':
+        setState(() => _mensagens.add((r['texto'] as String, false)));
+      case 'contraproposta':
+        setState(() {
+          _proposta = (r['total'] as num).toDouble();
+          _estado = EstadoValor.contraproposta;
+        });
+      case 'confirmado':
+        setState(() {
+          _combinado = (r['total'] as num).toDouble();
+          _estado = EstadoValor.combinado;
+        });
+        atendimentoProfissional.aceitar(widget.chamado);
+        _aguardarPagamento();
+      case 'recusado':
+        _semAcordo();
+    }
+  }
+
+  void _semAcordo() {
+    atendimentoProfissional.encerrar();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => SemAcordoPage(
+          cliente: '${widget.chamado.feminino ? 'A' : 'O'} $_nome',
+        ),
+      ),
+    );
   }
 
   /// Resposta simulada do cliente.
@@ -482,14 +529,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       if (_concluida) atendimentoProfissional.aceitar(widget.chamado);
       _aguardarPagamento();
     } else if (_rodada >= maxRodadas) {
-      atendimentoProfissional.encerrar();
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => SemAcordoPage(
-            cliente: '${widget.chamado.feminino ? 'A' : 'O'} $_nome',
-          ),
-        ),
-      );
+      _semAcordo();
     } else {
       setState(() {
         _proposta = _rodada == 1
@@ -501,6 +541,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   }
 
   void _aceitarProposta() {
+    ponte?.enviar({'tipo': 'aceitou_proposta', 'total': _proposta});
     setState(() {
       _combinado = _proposta;
       _estado = EstadoValor.combinado;

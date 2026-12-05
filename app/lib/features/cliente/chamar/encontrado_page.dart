@@ -1,3 +1,6 @@
+import '../../../data/duas_telas/lado_cliente.dart';
+import '../../../data/duas_telas/ponte.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -214,6 +217,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
       distancia: widget.distancia,
       descricao: widget.descricao.isEmpty ? null : widget.descricao,
     );
+    if (ponte != null) ladoCliente.comecou(c);
     final nav = Navigator.of(context);
     irParaAba(context, AbaCliente.mensagens);
     nav.push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));

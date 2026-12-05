@@ -1,3 +1,5 @@
+import '../../../data/duas_telas/ponte.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -28,7 +30,11 @@ class NovoChamadoPage extends StatefulWidget {
     super.key,
     this.chamado = chamadoExemplo,
     this.restante,
+    this.idRemoto,
   });
+
+  /// Modo duas telas: o chamado veio da janela do cliente.
+  final String? idRemoto;
 
   final ChamadoNovo chamado;
 
@@ -85,9 +91,18 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
     }
     registroAtendimentos.registrar(id, 'aceito', quem: 'profissional');
     atendimentoProfissional.aceitar(widget.chamado);
+    if (widget.idRemoto case final remoto?) {
+      ponte?.enviar({'tipo': 'aceito', 'id': remoto});
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => ChatProfissionalPage(chamado: widget.chamado),
+        builder: (_) => ChatProfissionalPage(
+          chamado: widget.chamado,
+          // A mesma 1ª mensagem que o cliente vê.
+          mensagens: widget.idRemoto == null
+              ? null
+              : const [('Oi! Aceitei seu pedido. Posso ir agora.', true)],
+        ),
       ),
     );
   }

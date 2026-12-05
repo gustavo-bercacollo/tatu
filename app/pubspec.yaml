@@ -43,6 +43,7 @@ dependencies:
   clock: ^1.1.3
   screen_protector: ^1.5.3
   flutter_svg: ^2.5.1
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

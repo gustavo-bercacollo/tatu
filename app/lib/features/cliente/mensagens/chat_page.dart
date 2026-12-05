@@ -1,3 +1,4 @@
+import '../../../data/duas_telas/ponte.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
 import 'dart:async';
@@ -200,6 +201,7 @@ class _ChatPageState extends State<ChatPage> {
     // RN-181: novo valor no chat de um serviço concluído.
     final peloChat = v.novo && !_c.emAndamento;
     if (!conversas.confirmarValor(_c, pix: pix)) return _contarPrazoPagamento();
+    ponte?.enviar({'tipo': 'confirmado', 'total': v.total});
     _prazoPagamento?.cancel();
     if (peloChat) return _novoServicoPeloChat(v);
     // RN-76: começa o prazo do profissional para sair.
@@ -286,6 +288,9 @@ class _ChatPageState extends State<ChatPage> {
     if (total == null || !mounted) return;
     conversas.pedirOutroValor(_c, total);
     _timer?.cancel();
+    if (ponte case final p?) {
+      return p.enviar({'tipo': 'contraproposta', 'total': total});
+    }
     _timer = Timer(widget.resposta, () => conversas.profissionalResponde(_c));
   }
 
@@ -726,6 +731,7 @@ class _ChatPageState extends State<ChatPage> {
     if (chamarOutro == null || !mounted) return;
     // RN-301: sem custo; o pedido com ela sai e ela não volta.
     conversas.recusarValor(_c);
+    ponte?.enviar({'tipo': 'recusado'});
     final p = pedidos.semAcordo(_c.nome);
     if (chamarOutro) {
       Navigator.of(context).push(
@@ -815,6 +821,7 @@ class _ChatPageState extends State<ChatPage> {
     final texto = _campo.text.trim();
     if (texto.isEmpty) return;
     conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
+    ponte?.enviar({'tipo': 'msg', 'texto': texto});
     _campo.clear();
   }
 

@@ -1,3 +1,6 @@
+import '../../../data/conta.dart';
+import '../../../data/duas_telas/ponte.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -123,6 +126,10 @@ class _ProcurandoPageState extends State<ProcurandoPage>
   );
   Timer? _fim;
   Timer? _aceite;
+
+  // Modo duas telas: repete o chamado até a outra janela aceitar.
+  Timer? _repete;
+  StreamSubscription<Recado>? _recados;
   bool _saiu = false;
 
   double get _limiteExpandir =>
@@ -139,14 +146,40 @@ class _ProcurandoPageState extends State<ProcurandoPage>
           ? Timer(ProcurandoPage.desisteEm, _ninguemAtivo)
           : Timer(ProcurandoPage.esperaDireto, _chamarOutros);
       final aceita = ProcurandoPage.aceitaEm;
-      if (widget.simularAceite && aceita != null) {
+      if (ponte case final p?) {
+        _chamarOutraJanela(p);
+      } else if (widget.simularAceite && aceita != null) {
         _aceite = Timer(aceita, _encontrou);
       }
     }
   }
 
+  void _chamarOutraJanela(Ponte p) {
+    final recado = <String, dynamic>{
+      'tipo': 'chamado',
+      'id': '${DateTime.now().microsecondsSinceEpoch}',
+      'cliente': '${conta.nome} ${conta.sobrenome}',
+      'servico': widget.servico,
+      'descricao': widget.descricao,
+      'endereco': widget.endereco,
+    };
+    _recados = p.recados.listen((r) {
+      if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;
+      _recados?.cancel();
+      _repete?.cancel();
+      _encontrou();
+    });
+    p.enviar(recado);
+    _repete = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => p.enviar(recado),
+    );
+  }
+
   @override
   void dispose() {
+    _repete?.cancel();
+    _recados?.cancel();
     _fim?.cancel();
     _aceite?.cancel();
     _busca.dispose();
@@ -295,17 +328,17 @@ class _ProcurandoPageState extends State<ProcurandoPage>
                     ),
                   )
                 else ...[
-                const CustomPaint(painter: MapaFalso()),
-                AnimatedBuilder(
-                  animation: Listenable.merge([_pulso, _busca]),
-                  builder: (_, _) => CustomPaint(
-                    painter: _Radar(
-                      pulso: _pulso.value,
-                      expandido: _expandindo,
-                      circulos: widget.direto == null,
+                  const CustomPaint(painter: MapaFalso()),
+                  AnimatedBuilder(
+                    animation: Listenable.merge([_pulso, _busca]),
+                    builder: (_, _) => CustomPaint(
+                      painter: _Radar(
+                        pulso: _pulso.value,
+                        expandido: _expandindo,
+                        circulos: widget.direto == null,
+                      ),
                     ),
                   ),
-                ),
                 ],
                 SafeArea(
                   child: Padding(
