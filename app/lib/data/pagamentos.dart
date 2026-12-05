@@ -119,6 +119,14 @@ class PagamentosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fase real: nenhum cartão até a pessoa cadastrar um.
+  void limpar() {
+    _cartoes = [];
+    _padraoId = null;
+    pendencia = null;
+    notifyListeners();
+  }
+
   static String bandeiraDe(String numero) =>
       switch (numero.isEmpty ? '' : numero[0]) {
         '4' => 'Visa',

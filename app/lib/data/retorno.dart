@@ -711,6 +711,13 @@ class RetornosRepo extends ChangeNotifier {
   /// cliente estão no mesmo aparelho; no backend vai com o serviço).
   FotoProva? fotoServicoPronto;
 
+  /// Fase real: nenhum pedido de retorno de exemplo.
+  void limpar() {
+    restaurar();
+    retornos.clear();
+    notifyListeners();
+  }
+
   void restaurar() {
     retornos
       ..clear()

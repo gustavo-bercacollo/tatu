@@ -177,6 +177,12 @@ class SegurancaRepo extends ChangeNotifier {
   bool soMulheres = false;
   bool soVerificados = false;
 
+  /// Fase real: sem contatos de confiança até a pessoa cadastrar.
+  void limpar() {
+    restaurar();
+    contatos = const [];
+  }
+
   void restaurar() {
     contatos = const [
       ContatoConfianca(

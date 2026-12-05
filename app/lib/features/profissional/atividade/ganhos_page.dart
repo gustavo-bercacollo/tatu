@@ -126,35 +126,36 @@ class _GanhosPageState extends State<GanhosPage> {
                 const SizedBox(height: TatuMedidas.entreSecoes),
                 // P158 · RN-185: repasses presos por retorno aberto.
                 CartaoRepassePreso(profissional: profissional.nome),
-                // RN-35: quando o dinheiro cai.
-                _Caixa(
-                  child: Row(
-                    children: [
-                      const _Circulo(TablerIcons.building_bank),
-                      const SizedBox(width: TatuMedidas.entreItens),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Próximo Pix: ${reais(pix.valor)}',
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
+                // RN-35: quando o dinheiro cai (sem repasse, não aparece).
+                if (pix != null)
+                  _Caixa(
+                    child: Row(
+                      children: [
+                        const _Circulo(TablerIcons.building_bank),
+                        const SizedBox(width: TatuMedidas.entreItens),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Próximo Pix: ${reais(pix.valor)}',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${_maiuscula(pix.quando)}'
-                              '${chave == null ? '' : ' · chave ${chave.rotulo}'}',
-                              style: TatuTexto.nota,
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_maiuscula(pix.quando)}'
+                                '${chave == null ? '' : ' · chave ${chave.rotulo}'}',
+                                style: TatuTexto.nota,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: TatuMedidas.entreItens),
                 Row(
                   children: [

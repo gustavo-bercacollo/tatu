@@ -1,0 +1,105 @@
+// Fase real (05/12/2026): o app abre sem dados de exemplo e sem simulações.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/app_real.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/avaliacoes.dart';
+import 'package:tatu/data/canal_tatu.dart';
+import 'package:tatu/data/conta.dart';
+import 'package:tatu/data/conversas.dart';
+import 'package:tatu/data/enderecos.dart';
+import 'package:tatu/data/espera_cliente.dart';
+import 'package:tatu/data/exemplos.dart';
+import 'package:tatu/data/ganhos.dart';
+import 'package:tatu/data/pagamentos.dart';
+import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/data/prazos.dart';
+import 'package:tatu/data/regiao.dart';
+import 'package:tatu/data/retorno.dart';
+import 'package:tatu/data/seguranca.dart';
+import 'package:tatu/features/cliente/chamar/procurando_page.dart';
+import 'package:tatu/features/cliente/home_page.dart';
+
+void main() {
+  late Duration? aceitaEm;
+  late int aceleracao;
+
+  setUp(() {
+    aceitaEm = ProcurandoPage.aceitaEm;
+    aceleracao = Prazos.aceleracao;
+    comecarSemExemplos();
+  });
+
+  tearDown(() {
+    // Os outros testes usam os exemplos.
+    Exemplos.ligados = true;
+    ProcurandoPage.aceitaEm = aceitaEm;
+    Prazos.aceleracao = aceleracao;
+    for (final r in [
+      conta.restaurar,
+      pedidos.restaurar,
+      conversas.restaurar,
+      avaliacoes.restaurar,
+      pagamentos.restaurar,
+      enderecos.restaurar,
+      seguranca.restaurar,
+      retornos.restaurar,
+      canalTatu.restaurar,
+    ]) {
+      r();
+    }
+  });
+
+  test('nada inventado: conta, pedidos, conversas, dinheiro, região', () {
+    expect(conta.logada, isFalse);
+    expect(conta.nome, isEmpty);
+    expect(conta.celular, isNull);
+    expect(pedidos.andamentos, isEmpty);
+    expect(pedidos.buscas, isEmpty);
+    expect(pedidos.concluidos, isEmpty);
+    expect(conversas.conversas, isEmpty);
+    expect(avaliacoes.recebidas, isEmpty);
+    expect(pagamentos.cartoes, isEmpty);
+    expect(enderecos.atual, isNull);
+    expect(enderecos.salvos, isEmpty);
+    expect(seguranca.contatos, isEmpty);
+    expect(retornos.retornos, isEmpty);
+    expect(canalTatu.cliente.mensagens, isEmpty);
+    expect(ganhos.servicos, isEmpty);
+    expect(ganhos.proximoPix, isNull);
+    expect(ganhos.semana.total, 0);
+    expect(regiao.totalAtivos, 0);
+    expect(regiao.ativos('Encanador'), 0);
+    expect(regiao.perto('Encanador'), isEmpty);
+  });
+
+  test('nada acontece sozinho e os prazos são de verdade', () {
+    expect(ProcurandoPage.aceitaEm, isNull);
+    expect(EsperaCliente.escolheEm, isNull);
+    expect(PedidosRepo.demoSaida, isFalse);
+    expect(PedidosRepo.demoCodigo, isFalse);
+    expect(PedidosRepo.demoConclusao, isFalse);
+    expect(Prazos.aceleracao, 1);
+  });
+
+  testWidgets('Home sem endereço e sem contagem inventada', (t) async {
+    t.view.physicalSize = const Size(393, 852);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const HomeClientePage()),
+    );
+    await t.pump();
+    expect(find.text('Escolha o endereço'), findsOneWidget);
+    expect(find.textContaining('profissionais ativos'), findsNothing);
+    expect(find.text('Oi!'), findsOneWidget);
+    // RN-150: sem conta não há aceite a atualizar.
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Concordo e continuar'), findsNothing);
+    await t.tap(find.text('Encanador'));
+    await t.pump();
+    expect(find.textContaining('encanadores ativos'), findsNothing);
+    expect(find.text('Luiza Souza'), findsNothing);
+    expect(find.text('Chamar encanador'), findsOneWidget);
+  });
+}

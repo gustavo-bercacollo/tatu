@@ -62,15 +62,16 @@ class EnderecosRepo extends ChangeNotifier {
   }
 
   late List<Endereco> _salvos;
-  late Endereco _atual;
+  Endereco? _atual;
 
   /// Simula a permissão de localização do celular.
   bool localizacaoPermitida = true;
 
   List<Endereco> get salvos => List.unmodifiable(_salvos);
 
-  /// Endereço em uso no pedido (mostrado no topo da Home).
-  Endereco get atual => _atual;
+  /// Endereço em uso no pedido (mostrado no topo da Home). Nulo = a
+  /// pessoa ainda não escolheu nenhum (app novo, sem exemplos).
+  Endereco? get atual => _atual;
 
   static const _base = [
     ResultadoEndereco('Rua Bruno Lobo, 29', 'Centro', 'São Paulo'),
@@ -181,14 +182,21 @@ class EnderecosRepo extends ChangeNotifier {
     final i = _salvos.indexWhere((x) => x.id == e.id);
     if (i < 0) return;
     _salvos[i] = e;
-    if (_atual.id == e.id) _atual = e;
+    if (_atual?.id == e.id) _atual = e;
+    notifyListeners();
+  }
+
+  /// Fase real: sem nenhum endereço até a pessoa escolher.
+  void limpar() {
+    _salvos = [];
+    _atual = null;
     notifyListeners();
   }
 
   void excluir(String id) {
     _salvos.removeWhere((e) => e.id == id);
     // Excluiu o endereço em uso: passa a usar o primeiro que sobrou.
-    if (_atual.id == id && _salvos.isNotEmpty) _atual = _salvos.first;
+    if (_atual?.id == id) _atual = _salvos.firstOrNull;
     notifyListeners();
   }
 }

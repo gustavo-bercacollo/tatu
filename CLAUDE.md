@@ -35,9 +35,9 @@ Minimalista, iPhone/Mac. Fundo branco, cinzas translúcidos, texto preto, botão
 
 ## Stack
 - **App:** Flutter / Dart, um app só com modo cliente e modo profissional (decidido). Se precisar separar depois: dois entrypoints no mesmo projeto.
-- **Fase atual: só front-end.** Usar dados falsos (mocks) atrás de repositórios/interfaces, para trocar pelo backend depois.
-- **Backend (depois):** Python / FastAPI + WebSocket; worker ARQ + Redis; MongoDB Atlas via PyMongo (banco `tatu`, busca por raio com `2dsphere`). Esqueleto já existe em `backend/`.
-- Hospedagem inicial gratuita (Atlas M0, Render/Railway, Upstash). Publicar primeiro no Android.
+- **Fase atual (desde 05/12/2026): app de verdade, sem mocks.** Os dados de exemplo saem; cada parte passa a usar o servidor. Parte ainda sem servidor fica vazia, nunca com dado inventado.
+- **Servidor: Supabase** (decidido em 05/12/2026; substitui o FastAPI + MongoDB). Postgres com RLS, Auth (código por e-mail/celular, RN-02), Realtime (chamados, chat, valor), Storage (fotos e arquivos), PostGIS para o raio, Edge Functions para o que não pode ficar no app (distribuir chamados, aceite único, pagamentos). Banco em `supabase/migrations/`; projeto `qtnbnzkitctrywskjlcj`.
+- Hospedagem inicial: plano gratuito do Supabase. Publicar primeiro no Android.
 
 ## Estrutura
 ```
@@ -51,7 +51,7 @@ app/           Flutter (package `tatu`, org `com.tatu`)
   lib/features/cliente/         telas do cliente (C3–C13)
   lib/features/profissional/    telas do profissional (P1–P13)
   assets/fonts/                 Inter 400/500/600/700 (embutida; não usar google_fonts, é incompatível)
-backend/       Python (venv em backend/.venv): app/main.py, config, db, models, routers, services, worker
+supabase/      migrations/ (tabelas, RLS, login)
 ```
 Ícones: `flutter_tabler_icons` (`TablerIcons.*`). Arquivos de tela: `<nome>_page.dart`. Ainda não adotados (decidir quando houver 2+ telas): rotas com `go_router`, estado com Riverpod, mocks em `lib/data/mock`.
 
@@ -81,8 +81,6 @@ Publicado em https://claude.ai/artifact/UbvPYpEqyP5sWj9cbtvT7B. Fonte: `docs/flu
 - App: `cd app` → `flutter run -d chrome` · `flutter analyze` · `flutter test`. Erro estranho de compilação → `flutter clean` e rodar de novo.
 - Celular do Gustavo (mesmo Wi-Fi, http://<IP do PC>:8080 — o IP muda com o Wi-Fi; ver com `Get-NetIPAddress -AddressFamily IPv4`; em 05/11/2026 era 192.168.0.102. Rede "Pública" no Windows bloqueia o acesso: o Gustavo precisa marcar como Privada ou permitir o Python no firewall): `cd app` → `flutter build web --release --no-web-resources-cdn` e servir com `py tool/serve_web.py` (com `app/tool/certificado/`: o http://IP:8080 de sempre abre direto e o HTTPS na porta 8443 é só para a câmera ao vivo; — fora do git, gerar com openssl conforme o próprio script; o celular avisa “não seguro” na 1ª vez: Avançado → continuar; sem HTTPS a câmera ao vivo não abre) (aba de terminal "app celular"; manda `no-store` para o celular não mostrar versão velha; CanvasKit local, sem baixar do Google). Depois de cada mudança, só rodar o build de novo (e `py tool/versionar_web.py`); o servidor continua. **Não usar** `flutter run -d web-server` para o celular: o modo debug fica em branco pela rede e o `--release` dele quebra no Windows.
 - Demo online (repositório público; GitHub Pages pela branch `gh-pages`, só o app compilado): https://gustavo-bercacollo.github.io/tatu/ . Atualizar: `cd app` → `flutter build web --release --no-web-resources-cdn --base-href /tatu/` (no Git Bash, com `MSYS_NO_PATHCONV=1`), rodar `py tool/versionar_web.py` (põe ?v= nos arquivos: o GitHub Pages guarda cache por 10 min), copiar `build/web` + `.nojekyll` para a branch `gh-pages` e dar push; depois refazer o build normal (sem `--base-href`) para o celular.
-- API: `cd backend` → `.venv\Scripts\python -m uvicorn app.main:app --reload` (`/health`)
-- Worker: `cd backend` → `.venv\Scripts\arq app.worker.main.WorkerSettings` (precisa de Redis)
 - Flutter em `C:\src\flutter`; GitHub CLI em `%LOCALAPPDATA%\Programs\gh\bin\gh.exe`. Android Studio não instalado.
 - Tarefas: GitHub Project "Tatu – MVP" (https://github.com/users/gustavo-bercacollo/projects/3), colunas Backlog / A fazer / Fazendo / Feito.
 

@@ -1,3 +1,5 @@
+import '../../data/exemplos.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -20,10 +22,7 @@ const _ponto = SizedBox(
   width: 8,
   height: 8,
   child: DecoratedBox(
-    decoration: BoxDecoration(
-      color: TatuColors.online,
-      shape: BoxShape.circle,
-    ),
+    decoration: BoxDecoration(color: TatuColors.online, shape: BoxShape.circle),
   ),
 );
 
@@ -33,6 +32,8 @@ class CartaoAgoraPerto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Fase real: sem servidor ainda, não mostra contagem inventada.
+    if (!Exemplos.ligados) return const SizedBox.shrink();
     final resumo = [
       for (final (nome, n) in regiao.resumo) '$nome $n',
       '+${regiao.outrasProfissoes}',
@@ -111,6 +112,8 @@ class QuemAtende extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: regiao,
     builder: (context, _) {
+      // Fase real: sem servidor ainda, nenhuma contagem nem nome.
+      if (!Exemplos.ligados) return const SizedBox.shrink();
       final n = regiao.ativos(servico);
       if (n < RegiaoRepo.poucosProfissionais) return _Poucos(servico, n);
       return Column(
@@ -195,7 +198,11 @@ class _Cartao extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Row(
               children: [
-                const Icon(TablerIcons.star, size: 13, color: TatuColors.warning),
+                const Icon(
+                  TablerIcons.star,
+                  size: 13,
+                  color: TatuColors.warning,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   p.nota.toStringAsFixed(1).replaceAll('.', ','),
@@ -257,7 +264,10 @@ class _Poucos extends StatelessWidget {
               shape: const StadiumBorder(),
             ),
             onPressed: avisado ? null : () => regiao.meAvise(servico),
-            icon: Icon(avisado ? TablerIcons.check : TablerIcons.bell, size: 18),
+            icon: Icon(
+              avisado ? TablerIcons.check : TablerIcons.bell,
+              size: 18,
+            ),
             label: Text(
               avisado ? 'Vamos te avisar' : 'Me avise quando tiver mais',
             ),

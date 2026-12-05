@@ -41,7 +41,9 @@ class _QuantoGanharPageState extends State<QuantoGanharPage> {
     ];
     return CadastroScaffold(
       titulo: 'Quanto você pode ganhar no Tatu?',
-      subtitulo: '${regiao.bairro} e arredores',
+      subtitulo: regiao.bairro.isEmpty
+          ? 'Na sua região'
+          : '${regiao.bairro} e arredores',
       botao: 'Quero atender esses pedidos',
       onBotao: () => abrirTresPassos(context),
       children: [
@@ -61,8 +63,10 @@ class _QuantoGanharPageState extends State<QuantoGanharPage> {
         const SizedBox(height: TatuMedidas.entreItens + 4),
         if (d.poucosDados)
           Text(
-            'Seja um dos primeiros ${_profissao.toLowerCase()} de '
-            '${regiao.bairro}',
+            regiao.bairro.isEmpty
+                ? 'Seja um dos primeiros ${_profissao.toLowerCase()} da região'
+                : 'Seja um dos primeiros ${_profissao.toLowerCase()} de '
+                      '${regiao.bairro}',
             style: TatuTexto.tituloFolha,
           )
         else ...[
@@ -115,7 +119,10 @@ class _QuantoGanharPageState extends State<QuantoGanharPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(p.tipo, style: const TextStyle(fontSize: 16)),
+                              Text(
+                                p.tipo,
+                                style: const TextStyle(fontSize: 16),
+                              ),
                               Text(
                                 '${p.bairro} · há ${p.haMinutos} min',
                                 style: TatuTexto.nota,
@@ -219,9 +226,8 @@ Future<void> abrirTresPassos(BuildContext context) async {
     ),
   );
   if (comecar != true || !context.mounted) return;
-  await Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => const DadosProfissionalPage()));
+  await Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => const DadosProfissionalPage()));
 }
 
 class _Passo extends StatelessWidget {

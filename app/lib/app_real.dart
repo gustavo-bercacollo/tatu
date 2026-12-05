@@ -1,0 +1,60 @@
+import 'data/aceites.dart';
+import 'data/avaliacoes.dart';
+import 'data/avaliacoes_profissional.dart';
+import 'data/canal_tatu.dart';
+import 'data/conta.dart';
+import 'data/conversas.dart';
+import 'data/conversas_profissional.dart';
+import 'data/enderecos.dart';
+import 'data/espera_cliente.dart';
+import 'data/exemplos.dart';
+import 'data/fotos_trabalho.dart';
+import 'data/pagamentos.dart';
+import 'data/pedidos.dart';
+import 'data/prazos.dart';
+import 'data/retorno.dart';
+import 'data/seguranca.dart';
+import 'features/cliente/chamar/procurando_page.dart';
+import 'features/cliente/pagamento/pagar_pix_sheet.dart';
+import 'features/cliente/plano_fixo/plano_fixo.dart';
+import 'features/cliente/retorno/retorno_cliente.dart';
+import 'features/profissional/chamado/chat_profissional_page.dart';
+import 'features/profissional/servico/conclusao_page.dart';
+
+/// Fase real (desde 05/12/2026): o app abre vazio, sem dados de exemplo
+/// e sem simulações. O que aparecer veio da pessoa (ou, nas próximas
+/// fases, do servidor). Os testes não chamam isto: lá os exemplos ficam.
+void comecarSemExemplos() {
+  Exemplos.ligados = false;
+
+  // Ninguém inventado: sem conta logada (RN-271), pedidos, conversas,
+  // avaliações, cartões, endereços, contatos nem retornos.
+  conta.limpar();
+  pedidos.limpar();
+  conversas.limpar();
+  conversasProfissional.limpar();
+  avaliacoes.limpar();
+  avaliacoesProfissional.limpar();
+  fotosTrabalho.limpar();
+  pagamentos.limpar();
+  enderecos.limpar();
+  seguranca.limpar();
+  retornos.limpar();
+  canalTatu.cliente.limpar();
+  canalTatu.profissional.limpar();
+  aceites.restaurar(comDemo: false);
+
+  // Nada acontece sozinho: ninguém aceita, sai, chega, digita o código,
+  // confirma, paga nem responde. Prazos no tempo de verdade.
+  ProcurandoPage.aceitaEm = null;
+  EsperaCliente.escolheEm = null;
+  PedidosRepo.demoSaida = false;
+  PedidosRepo.demoCodigo = false;
+  PedidosRepo.demoConclusao = false;
+  ConclusaoServicoPage.clienteConfirmaEm = null;
+  simularPixPago = null;
+  simularPagamentoGarantido = null;
+  respostaValorPlano = null;
+  simularAceiteRetorno = null;
+  Prazos.aceleracao = 1;
+}

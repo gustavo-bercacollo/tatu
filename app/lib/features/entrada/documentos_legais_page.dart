@@ -454,6 +454,8 @@ Future<void> verificarDocumentos(
   BuildContext context, {
   required TipoAceite tipo,
 }) async {
+  // RN-150: sem conta, nada foi aceito ainda; o aceite é no cadastro.
+  if (!conta.logada) return;
   await documentosLegais.carregarTodos();
   final canal = tipo == TipoAceite.cliente ? canalTatu.cliente : canalTatu.profissional;
   for (final d in [documentosLegais.termos!, documentosLegais.politica!]) {

@@ -17,7 +17,7 @@ Future<void> _abrirHome(WidgetTester t) async {
 }
 
 Future<void> _abrirFolha(WidgetTester t) async {
-  await t.tap(find.text(enderecos.atual.rua));
+  await t.tap(find.text(enderecos.atual!.rua));
   await t.pumpAndSettle();
   expect(find.text('Onde é o serviço?'), findsOneWidget);
 }
@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Do que você precisa?'), findsOneWidget);
     expect(find.text('Rua Bruno Lobo, 300'), findsOneWidget);
     expect(enderecos.salvos.length, 3);
-    expect(enderecos.atual.complemento, 'Bloco B');
+    expect(enderecos.atual!.complemento, 'Bloco B');
   });
 
   testWidgets('Sem permissão de localização: tela e "Digitar endereço"', (

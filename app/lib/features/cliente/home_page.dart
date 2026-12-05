@@ -4,6 +4,7 @@ import '../suporte/painel_mediacao_page.dart';
 import '../profissional/cadastro/quanto_ganhar_page.dart';
 import '../entrada/celular_page.dart';
 import '../../shared/widgets/perto_de_voce.dart';
+import '../../data/exemplos.dart';
 import '../../data/regiao.dart';
 import '../../shared/widgets/selo_plano_fixo.dart';
 import '../../data/plano_fixo.dart';
@@ -789,10 +790,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             etapa != _Etapa.pergunta) ...[
                           const SizedBox(height: TatuMedidas.entreSecoes),
                           if (servico != null)
-                            QuemAtende(
-                              servico: servico,
-                              distancia: _distancia,
-                            )
+                            QuemAtende(servico: servico, distancia: _distancia)
                           else if (!_distancia)
                             const CartaoAgoraPerto(),
                         ],
@@ -840,7 +838,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             : null,
                         child: Text(
                           // RN-16: o botão nunca diz "Chamar profissional".
+                          // Fase real: sem contagem do servidor, nada de
+                          // "mesmo assim".
                           servico != null &&
+                                  Exemplos.ligados &&
                                   regiao.ativos(servico) <
                                       RegiaoRepo.poucosProfissionais
                               ? 'Chamar mesmo assim'
@@ -940,7 +941,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                     child: ListenableBuilder(
                       listenable: enderecos,
                       builder: (context, _) => Text(
-                        enderecos.atual.rua,
+                        enderecos.atual?.rua ?? 'Escolha o endereço',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15,
@@ -977,16 +978,16 @@ class _HomeClientePageState extends State<HomeClientePage> {
             child: const Text('Entrar'),
           )
         else
-        Semantics(
-          button: true,
-          label: 'Perfil',
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PerfilClientePage()),
+          Semantics(
+            button: true,
+            label: 'Perfil',
+            child: GestureDetector(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const PerfilClientePage()),
+              ),
+              child: const AvatarUsuario(),
             ),
-            child: const AvatarUsuario(),
           ),
-        ),
       ],
     );
   }

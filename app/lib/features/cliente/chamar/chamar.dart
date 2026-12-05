@@ -54,6 +54,12 @@ Future<void> chamarProfissional(
     return;
   }
 
+  // 1b. Ainda sem endereço (app novo): escolhe antes de procurar.
+  if (!distancia && endereco == null && enderecos.atual == null) {
+    await abrirOndeServico(context);
+    if (enderecos.atual == null || !context.mounted) return;
+  }
+
   // 2. Região ainda não atendida.
   if (!distancia && !chamado.regiaoAtendida) {
     final mudar = await nav.push<bool>(
@@ -117,7 +123,7 @@ Future<void> chamarProfissional(
       builder: (_) => ProcurandoPage(
         servico: servico,
         // RN-176: "Pedir de novo" já vem com o endereço escolhido.
-        endereco: distancia ? 'À distância' : endereco ?? enderecos.atual.rua,
+        endereco: distancia ? 'À distância' : endereco ?? enderecos.atual!.rua,
         distancia: distancia,
         descricao: descricao,
         anexos: anexos,

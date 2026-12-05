@@ -152,6 +152,18 @@ class ContaRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fase real: ninguém logado e nenhum dado de exemplo.
+  void limpar() {
+    restaurar();
+    logada = false;
+    nome = '';
+    sobrenome = '';
+    celular = null;
+    email = null;
+    viuAvisoDeslocamento = false;
+    notifyListeners();
+  }
+
   /// Cadastro novo: guarda só o contato usado para entrar.
   void cadastrou({String? celular, String? email}) {
     logada = true;

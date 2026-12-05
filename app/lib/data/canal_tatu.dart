@@ -234,6 +234,13 @@ class CanalTatu extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fase real: sem mensagens de exemplo.
+  void limpar() {
+    mensagens = [];
+    naoLidas = 0;
+    notifyListeners();
+  }
+
   void marcarLido() {
     if (naoLidas == 0) return;
     naoLidas = 0;

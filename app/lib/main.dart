@@ -1,21 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'app_real.dart';
 import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/cliente/home_page.dart';
 import 'data/catalogo_servicos.dart';
 import 'data/conta.dart';
-import 'data/conversas.dart';
-import 'data/demo_plano_fixo.dart';
 import 'data/documentos_legais.dart';
 import 'data/duas_telas/lado_cliente.dart';
 import 'data/duas_telas/ponte.dart';
 import 'data/profissional.dart';
-import 'data/conversas_profissional.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
 import 'data/icones_profissoes.dart';
-import 'data/pedidos.dart';
 import 'data/profissoes_reguladas.dart';
 
 Future<void> main() async {
@@ -28,43 +25,23 @@ Future<void> main() async {
   catalogoServicos.carregar().ignore();
   // RN-227: o mapa de ícones das profissões (pequeno; antes da 1ª tela).
   await iconesProfissoes.carregar();
-  // RN-200 a RN-205: planos fixos de demonstração (selo "Plano fixo").
-  // O cliente abre sem nada em andamento: a visita da Júlia é amanhã.
-  // Fora do teste de duas telas, que começa com a conversa limpa.
-  if (!Uri.base.queryParameters.containsKey('tela')) {
-    sementeDemoPlanoFixo(visitaHojeDoCliente: false);
-  }
-  // Sem pedido a caminho nem busca: a demonstração (aceite e
-  // deslocamento) começa no primeiro chamado do cliente.
-  pedidos.comecarSemAndamento();
-  // Demo: a profissional sai e chega sozinha. Com "?ausente" no endereço,
-  // ninguém digita o código e aparece "Você não estava no local".
-  PedidosRepo.demoSaida = true;
-  PedidosRepo.demoCodigo = !Uri.base.queryParameters.containsKey('ausente');
-  // RN-251: a demo mostra "Antes de confirmar" na primeira confirmação.
-  conta.viuAvisoDeslocamento = false;
-  // RN-271: a demonstração começa sem conta.
-  conta.semConta();
+  // Fase real: sem dados de exemplo nem simulações (app_real.dart).
+  comecarSemExemplos();
   // MODO DE TESTE (docs/modo-duas-telas.md): ?tela=cliente numa janela e
   // ?tela=profissional na outra.
   final tela = Uri.base.queryParameters['tela'];
   if (tela == 'cliente' || tela == 'profissional') ponte = criarPonte();
   Widget? inicio;
   if (ponte case final p?) {
-    PedidosRepo.demoSaida = false;
-    PedidosRepo.demoCodigo = false;
     if (tela == 'cliente') {
-      // Sem cadastro neste teste.
-      conta.entrar();
-      // Sem conversas de exemplo: tudo o que aparecer veio das janelas.
-      conversas.conversas = [];
+      // Modo de teste: conta de exemplo, sem cadastro (some na fase 3).
+      conta.restaurar();
       ladoCliente.ligar(p);
     } else {
+      // Modo de teste: perfil de profissional aprovado para receber o
+      // chamado da outra janela (some na fase 3, com o servidor).
       profissional.demo();
-      // Sem conversas de exemplo: tudo o que aparecer veio das janelas.
-      conversasProfissional.limpar();
       ligarLadoProfissional(p);
-      simularPagamentoGarantido = null;
       inicio = const HomeProfissionalPage();
     }
   }

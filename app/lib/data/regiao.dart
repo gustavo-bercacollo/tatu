@@ -1,3 +1,4 @@
+import 'exemplos.dart';
 import 'package:flutter/foundation.dart';
 
 /// RN-272, RN-273, RN-275, RN-276 e RN-278: números da região. No app de
@@ -50,12 +51,15 @@ class RegiaoRepo extends ChangeNotifier {
   /// RN-275: abaixo disso, "Ainda estamos chegando aqui" (exemplo).
   static const poucosProfissionais = 3;
 
-  final bairro = 'Botafogo';
-  final totalAtivos = 38;
+  // Fase real: sem servidor ainda, nenhum número nem nome inventado
+  // (zero ativos mostra "Ainda estamos chegando aqui", RN-275).
+  String get bairro => Exemplos.ligados ? 'Botafogo' : '';
+  int get totalAtivos => Exemplos.ligados ? 38 : 0;
   final minutos = 15;
 
   /// Profissionais cujas fotos aparecem no card (RN-272).
-  final fotos = const [
+  List<String> get fotos => Exemplos.ligados ? _fotos : const [];
+  static const _fotos = [
     'Luiza Souza',
     'Rafael Lima',
     'Julia Costa',
@@ -64,13 +68,17 @@ class RegiaoRepo extends ChangeNotifier {
   ];
 
   /// Quantos há de cada profissão, para o resumo do card.
-  final resumo = const [('Eletricista', 12), ('Encanador', 8), ('Diarista', 9)];
-  final outrasProfissoes = 9;
+  List<(String, int)> get resumo => Exemplos.ligados
+      ? const [('Eletricista', 12), ('Encanador', 8), ('Diarista', 9)]
+      : const [];
+  int get outrasProfissoes => Exemplos.ligados ? 9 : 0;
 
   static const _poucos = {'Serralheiro': 2, 'Impermeabilizador': 2};
   static const _contagem = {'Eletricista': 12, 'Encanador': 8, 'Diarista': 9};
 
-  int ativos(String servico) => _poucos[servico] ?? _contagem[servico] ?? 5;
+  int ativos(String servico) => Exemplos.ligados
+      ? _poucos[servico] ?? _contagem[servico] ?? 5
+      : 0;
 
   int minutosDe(String servico) => servico == 'Encanador' ? 12 : minutos;
 
@@ -88,7 +96,9 @@ class RegiaoRepo extends ChangeNotifier {
     ProfissionalPerto('Marcos Alves', 5, 2.4),
   ].take(ativos(servico)).toList();
 
-  DemandaProfissao demanda(String profissao) => switch (profissao) {
+  DemandaProfissao demanda(String profissao) => !Exemplos.ligados
+      ? const DemandaProfissao(pedidosSemana: 0)
+      : switch (profissao) {
     'Encanador' => const DemandaProfissao(
       pedidosSemana: 34,
       valorMedio: 180,

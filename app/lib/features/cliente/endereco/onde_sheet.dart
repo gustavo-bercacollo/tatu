@@ -132,7 +132,7 @@ class _OndeServico extends StatelessWidget {
                         titulo: salvos[i].nome,
                         detalhe: salvos[i].rua,
                         fundoIcone: TatuColors.bg,
-                        direita: salvos[i].id == atual.id
+                        direita: salvos[i].id == atual?.id
                             ? Container(
                                 width: 24,
                                 height: 24,

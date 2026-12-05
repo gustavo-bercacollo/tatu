@@ -1,6 +1,26 @@
 # Registro: o que é teste, o que muda e o que fica para depois
 
-Atualizado em 04/12/2026. Objetivo atual: **no computador**, o cliente numa janela e o profissional na outra, com chamado, aceite e negociação.
+Atualizado em 05/12/2026. Objetivo atual: **no computador**, o cliente numa janela e o profissional na outra, com chamado, aceite e negociação.
+
+## Fase 0 (05/12/2026): app sem dados de exemplo
+
+Sem `?tela=`, o app abre vazio: nenhuma pessoa, pedido, valor ou contagem inventados e nenhuma simulação automática (`comecarSemExemplos()` em `app/lib/app_real.dart`). O que ainda não tem servidor fica vazio. Os dados de exemplo só existem nos testes e capturas (`Exemplos.ligados`).
+
+O modo de duas telas continua como **modo de teste**: a janela do cliente entra com conta de exemplo (`conta.restaurar()`) e a do profissional com `profissional.demo()`. Some na Fase 3 (pedido ao vivo pelo servidor).
+
+**Ainda simulado** (depende de serviço externo, troca por fase):
+
+| O que | Onde | Troca por |
+| --- | --- | --- |
+| Busca de endereço (lista fixa de 7 ruas) e localização atual | `cliente/endereco/` | Serviço de mapas/geocodificação |
+| Ditado (texto pronto) | `DitadoMock` | Reconhecimento de voz |
+| Consulta de CPF (inventa um nome) | `ConsultaCpf` | Serviço de CPF |
+| Registro profissional, sugestão do serviço (IA), melhorar texto | `ConsultaRegistro`, `SugestaoServico`, `MelhoriaTexto` | Serviço/IA no servidor |
+| Moderação de arquivos e links | `ModeracaoArquivoMock`, `VerificaLink` | Função no servidor |
+| Resposta pronta do suporte | chat de suporte | Atendimento de verdade |
+| Esperas da página do Pix e análise das fotos de trabalho | `pagar_pix_sheet.dart`, `fotos_trabalho.dart` | Empresa de pagamento / revisão |
+
+Fases seguintes: 1 login e conta · 2 profissional · 3 pedido ao vivo (Realtime, PostGIS, aceite único) · 4 chat e valor · 5 arquivos (Storage) · 6 Atividade, histórico e avaliações · 7 pagamento · 8 notificações.
 
 ## Como usar o modo de duas telas
 
@@ -25,7 +45,7 @@ Abrir **no mesmo navegador**, em duas janelas lado a lado:
 4. Cliente: **Aceitar** o profissional; o chat do profissional abre sozinho (RN-304). "Ver outro" ou o fim dos 3 minutos devolvem o profissional ao online com o aviso "escolheu outro" (RN-305); "Desistir" no profissional faz o cliente voltar a procurar.
 5. Profissional: **Enviar valor**. Cliente: confirmar ou pedir outro.
 
-Para recomeçar, recarregar as duas janelas. Sem `?tela=`, o app é a demonstração de sempre.
+Para recomeçar, recarregar as duas janelas. Sem `?tela=`, o app abre vazio (Fase 0).
 
 ## O que é de teste (provisório)
 
@@ -48,7 +68,7 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 - Trocar a ponte entre janelas pelo servidor, usando o Supabase (tabelas em `supabase/migrations`).
 - Ligar as telas ao banco, uma parte por vez.
 - Login por celular no lugar do e-mail.
-- Decidir o servidor: `backend/` e `CLAUDE.md` ainda falam em FastAPI + MongoDB; o banco criado é Supabase.
+- Servidor decidido em 05/12/2026: Supabase (`backend/` removido).
 
 ## O que ficou para depois
 

@@ -144,7 +144,7 @@ class PerfilClientePage extends StatelessWidget {
                       texto: 'Endereços',
                       valor: enderecos.salvos.isEmpty
                           ? null
-                          : enderecos.atual.nome,
+                          : enderecos.atual?.nome,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const EnderecosPage(),

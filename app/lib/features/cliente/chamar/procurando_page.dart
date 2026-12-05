@@ -182,7 +182,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       'distancia': widget.distancia,
       // RN-310: o que o profissional vê no Novo chamado (sem endereço
       // exato nem telefone; o endereço só vai depois do valor, RN-28).
-      'bairro': widget.distancia ? '' : enderecos.atual.bairro,
+      'bairro': widget.distancia ? '' : enderecos.atual?.bairro ?? '',
       'anexos': [for (final a in widget.anexos) a.paraRecado()],
       'nota': double.parse(avaliacoes.media.toStringAsFixed(1)),
       'pedidos': pedidos.concluidos.length,

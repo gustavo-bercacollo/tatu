@@ -1,3 +1,4 @@
+import '../../../data/exemplos.dart';
 import '../../../data/duas_telas/ponte.dart';
 
 import 'dart:async';
@@ -147,7 +148,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     if (profissional.online == _online) return;
     _online = profissional.online;
     _chamado?.cancel();
-    if (!_online || ponte != null) return;
+    // Fase real: nenhum chamado inventado (só da outra janela ou, na
+    // fase 3, do servidor).
+    if (!_online || ponte != null || !Exemplos.ligados) return;
     _chamado = Timer(widget.chamadoEm, () {
       if (!mounted || !profissional.online) return;
       if (esperaCliente.aguardando) return; // RN-302

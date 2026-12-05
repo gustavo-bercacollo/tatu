@@ -1,3 +1,4 @@
+import '../../../data/exemplos.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -126,7 +127,9 @@ class _EmAnalisePageState extends State<EmAnalisePage> {
       titulo: 'Avisos ativados',
       texto: 'Avisamos assim que o cadastro for aprovado.',
     );
-    // Protótipo: a aprovação chega alguns segundos depois.
+    // Protótipo: a aprovação chega alguns segundos depois. Fase real: só
+    // a análise de verdade aprova (fase 2).
+    if (!Exemplos.ligados) return;
     _aprovacao = Timer(const Duration(seconds: 3), () {
       if (!mounted) return;
       profissional.definirVerificacao(Verificacao.aprovada);

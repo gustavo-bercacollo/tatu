@@ -279,7 +279,7 @@ class _QuaseLaState extends State<_QuaseLa> {
           const Icon(TablerIcons.map_pin, size: 18),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(enderecos.atual.rua, style: TatuTexto.corpo),
+            child: Text(enderecos.atual?.rua ?? '', style: TatuTexto.corpo),
           ),
         ],
       ),

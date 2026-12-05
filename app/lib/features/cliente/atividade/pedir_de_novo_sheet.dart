@@ -94,7 +94,7 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
 
   Future<void> _trocarEndereco() async {
     await abrirOndeServico(context);
-    if (mounted) setState(() => _endereco = enderecos.atual.rua);
+    if (mounted) setState(() => _endereco = enderecos.atual?.rua ?? _endereco);
   }
 
   @override
