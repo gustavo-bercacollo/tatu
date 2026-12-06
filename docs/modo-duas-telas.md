@@ -44,6 +44,16 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Não testado no aparelho:** o GPS do navegador e as chamadas ao Google (só com servidor falso nos testes). CORS do Geocoding no navegador ainda não conferido.
 - **Feito na Fase 3b** (abaixo): o pedido indo ao mesmo tempo para os ativos perto, o raio que cresce e o aceite único.
 
+### Home à distância (05/12/2026)
+
+`supabase/migrations/20261205000011_a_distancia.sql` (aplicada): `a_distancia_agora(p_profissao)` (aberta também a quem não tem conta, RN-271) conta quem está online à distância de todo o Brasil (RN-93: sem raio) e quantos atendem à distância, por profissão. Com a profissão, devolve também até 3 online (os mais bem avaliados primeiro, RN-94) e alguns que atendem, só com primeiro nome, iniciais, nota e serviços concluídos (RN-317); nunca sobrenome, foto, posição ou contato. "Online" = mesma regra do No local (online, posição de menos de 15 min, livre). A Home lê ao abrir a aba "À distância", ao escolher a profissão e a cada minuto (`aDistancia` em `app/lib/data/a_distancia.dart`).
+
+- **Provisório:** "respondem em ~X min" = mediana do tempo entre criar o pedido à distância e o aceite, nos últimos 30 dias. Sem nenhum pedido medido, não aparece (nunca número inventado). Como o aceite volta a nulo quando o cliente troca de profissional, pedidos trocados ficam fora da conta.
+- **Provisório:** no lugar das fotos, iniciais (as fotos de perfil são privadas no Storage; o app ainda mostra outras pessoas só com iniciais).
+- **Provisório:** "Avisar quando chegar" à distância guarda a profissão com a região "À distância" (só no aparelho, como no No local; RN-315 pendente no servidor).
+- O "+N" do resumo do card soma os online das outras profissões (assim 18 + 12 + 9 + 15 = 54, como na tela 30).
+- **Conferido no banco** (transação desfeita): online × offline × só no local; ordem pela nota; tempo nulo sem pedidos e "~5 min" com um aceite em 4,5 min. Esse teste achou e corrigiu o tempo que vinha "1 min" sem nenhum pedido.
+
 ### Ditado de verdade (05/12/2026)
 
 Ditado na descrição do pedido (RN-137) e no chat (RN-138) com o reconhecimento de fala do próprio aparelho (`DitadoAparelho`, pacote `speech_to_text`): Android e iPhone usam o do sistema; no link, o do navegador. Sem custo e sem chave; o Tatu não guarda nem envia áudio, só o texto. Permissões: `RECORD_AUDIO` no Android, microfone e reconhecimento de fala no iPhone. Celular sem reconhecimento de fala: "Este celular não faz ditado. Escreva o que precisa." O aparelho para de ouvir num silêncio; a escuta recomeça sozinha até a pessoa tocar em parar (no Android pode tocar um bipe a cada recomeço).

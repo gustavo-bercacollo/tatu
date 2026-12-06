@@ -58,3 +58,11 @@ Lista do que só dá para testar com duas pessoas de verdade. Ir marcando. Cada 
 
 ## 8. Ditado
 - [ ] No celular (Chrome ou Safari), microfone na caixa "o que está acontecendo" e no chat: o texto aparece.
+
+## 9. Home à distância (RN-316, RN-317)
+- [ ] B fica online com uma profissão "à distância" ou "os dois" (ex.: Designer). A, sem conta ou com conta, abre a aba "À distância": "Online agora · de todo o Brasil", "1 profissional online", as iniciais de B e "Designer 1".
+- [ ] B fica offline. A abre a aba de novo (ou espera 1 min): "Ninguém online neste momento" e "1 profissional atende à distância." (nunca "0 profissionais").
+- [ ] Com B online, A escreve "preciso de um logo" e escolhe Designer: "1 designer online", o card de B com o primeiro nome, a nota (se tiver) e os serviços feitos, sem km.
+- [ ] Com B offline: "Nenhum designer online agora", "1 designer atende à distância." e o botão "Chamar designer" continua.
+- [ ] A escolhe uma profissão à distância que ninguém tem: "Ainda sem [profissão] no Tatu" e o botão "Avisar quando chegar" (depois "Vamos te avisar").
+- [ ] "respondem em ~X min" só aparece depois de algum pedido à distância aceito nos últimos 30 dias.

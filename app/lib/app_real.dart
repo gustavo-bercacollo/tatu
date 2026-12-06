@@ -24,6 +24,7 @@ import 'data/pedidos.dart';
 import 'data/perfil.dart';
 import 'data/prazos.dart';
 import 'data/profissional.dart';
+import 'data/a_distancia.dart';
 import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
@@ -93,7 +94,13 @@ void comecarSemExemplos() {
   // (ao trocar de endereço e a cada minuto).
   mapas = MapasGoogle();
   enderecos.addListener(atualizarRegiao);
-  Timer.periodic(const Duration(minutes: 1), (_) => atualizarRegiao());
+  // RN-316/RN-317: online à distância, de todo o Brasil (a Home lê ao
+  // abrir a aba e a cada minuto).
+  ADistanciaRepo.doServidor = true;
+  Timer.periodic(const Duration(minutes: 1), (_) {
+    atualizarRegiao();
+    aDistancia.carregar().ignore();
+  });
 }
 
 /// Fase 3: o que há perto do endereço em uso.

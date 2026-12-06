@@ -7,6 +7,7 @@ import '../../shared/widgets/perto_de_voce.dart';
 import '../../data/avisos_chegada.dart';
 import '../../shared/widgets/aviso_topo.dart';
 import '../../data/regiao.dart';
+import '../../data/a_distancia.dart';
 import '../../shared/widgets/selo_plano_fixo.dart';
 import '../../data/plano_fixo.dart';
 
@@ -230,6 +231,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     super.initState();
     _focoDescricao.addListener(() => setState(() {}));
     conta.addListener(_contaMudou);
+    // RN-314/RN-317: o botão vira "Avisar quando chegar" pelos números.
+    regiao.addListener(_contaMudou);
+    aDistancia.addListener(_contaMudou);
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) verificarDocumentos(context, tipo: TipoAceite.cliente);
@@ -249,6 +253,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _anexos.dispose();
     _espera?.cancel();
     conta.removeListener(_contaMudou);
+    regiao.removeListener(_contaMudou);
+    aDistancia.removeListener(_contaMudou);
     _descricao.dispose();
     _focoDescricao.dispose();
     super.dispose();
@@ -283,11 +289,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
   });
 
   /// RN-124: a descrição do pedido passa pelo filtro de palavras.
-  /// RN-314 (2): ninguém do [servico] na região (no local).
-  bool _semCobertura(String servico) =>
-      !_distancia &&
-      regiao.ativos(servico) == 0 &&
-      regiao.atendem(servico) == 0;
+  /// RN-314 (2): ninguém do [servico] na região (no local); RN-317:
+  /// ninguém do [servico] no Tatu (à distância).
+  bool _semCobertura(String servico) => _distancia
+      ? aDistancia.online(servico) == 0 && aDistancia.atendem(servico) == 0
+      : regiao.ativos(servico) == 0 && regiao.atendem(servico) == 0;
 
   Future<void> _chamar(String servico) async {
     if (FiltroPalavras.barrada(_descricao.text) != null) {
@@ -801,7 +807,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
                           const SizedBox(height: TatuMedidas.entreSecoes),
                           if (servico != null)
                             QuemAtende(servico: servico, distancia: _distancia)
-                          else if (!_distancia)
+                          else if (_distancia)
+                            // RN-316: online de todo o Brasil.
+                            const CartaoOnlineDistancia()
+                          else
                             const CartaoAgoraPerto(),
                         ],
                         // RN-271: quem quer trabalhar vê a demanda (RN-276).
@@ -838,33 +847,34 @@ class _HomeClientePageState extends State<HomeClientePage> {
                         const SizedBox(height: 8),
                       ],
                       if (servico != null && _semCobertura(servico))
-                        _BotaoAvisar(servico: servico)
+                        _BotaoAvisar(servico: servico, distancia: _distancia)
                       else
-                      FilledButton(
-                        // RN-82: conta pausada não chama ninguém.
-                        onPressed: conta.pausadaPorAusencias
-                            ? null
-                            : servico != null
-                            ? () => _chamar(servico)
-                            : etapa == _Etapa.incerto
-                            ? () => _escolherNaLista()
-                            : null,
-                        child: Text(
-                          // RN-16: o botão nunca diz "Chamar profissional".
-                          // RN-275: poucos ativos, "mesmo assim"; nenhum
-                          // ativo, "Chamar [profissão]" (RN-314).
-                          servico != null &&
-                                  regiao.ativos(servico) > 0 &&
-                                  regiao.ativos(servico) <
-                                      RegiaoRepo.poucosProfissionais
-                              ? 'Chamar mesmo assim'
+                        FilledButton(
+                          // RN-82: conta pausada não chama ninguém.
+                          onPressed: conta.pausadaPorAusencias
+                              ? null
                               : servico != null
-                              ? 'Chamar ${servico.toLowerCase()}'
-                              : _naoSei && _descricao.text.trim().isEmpty
-                              ? 'Descreva o problema'
-                              : 'Escolha um serviço',
+                              ? () => _chamar(servico)
+                              : etapa == _Etapa.incerto
+                              ? () => _escolherNaLista()
+                              : null,
+                          child: Text(
+                            // RN-16: o botão nunca diz "Chamar profissional".
+                            // RN-275: poucos ativos, "mesmo assim"; nenhum
+                            // ativo, "Chamar [profissão]" (RN-314).
+                            servico != null &&
+                                    !_distancia &&
+                                    regiao.ativos(servico) > 0 &&
+                                    regiao.ativos(servico) <
+                                        RegiaoRepo.poucosProfissionais
+                                ? 'Chamar mesmo assim'
+                                : servico != null
+                                ? 'Chamar ${servico.toLowerCase()}'
+                                : _naoSei && _descricao.text.trim().isEmpty
+                                ? 'Descreva o problema'
+                                : 'Escolha um serviço',
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -1294,17 +1304,19 @@ abstract final class RegrasHome {
 }
 
 /// RN-314/RN-315: sem [servico] na região, o botão vira "Avisar quando
-/// chegar" (guarda a região e a profissão).
+/// chegar" (guarda a região e a profissão). À distância (RN-317), sem
+/// cidade: vale para o Brasil todo.
 class _BotaoAvisar extends StatelessWidget {
-  const _BotaoAvisar({required this.servico});
+  const _BotaoAvisar({required this.servico, this.distancia = false});
 
   final String servico;
+  final bool distancia;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: avisosChegada,
     builder: (context, _) {
-      final r = regiaoDoAviso();
+      final r = distancia ? regiaoDistancia : regiaoDoAviso();
       final avisado = avisosChegada.pediu(regiao: r, profissao: servico);
       return FilledButton(
         style: tatuBotaoSecundario(),
@@ -1317,7 +1329,7 @@ class _BotaoAvisar extends StatelessWidget {
                   titulo: 'Vamos te avisar',
                   texto:
                       'Quando o primeiro ${servico.toLowerCase()} começar a '
-                      'atender perto de você.',
+                      '${distancia ? 'atender à distância' : 'atender perto de você'}.',
                 );
               },
         child: Text(avisado ? 'Vamos te avisar' : 'Avisar quando chegar'),
