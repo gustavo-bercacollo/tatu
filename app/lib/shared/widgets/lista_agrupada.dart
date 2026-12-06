@@ -81,7 +81,11 @@ class ItemLista extends StatelessWidget {
     this.detalhe,
     this.etiqueta,
     this.semIcone = false,
+    this.selo,
   });
+
+  /// Selo à direita, antes da seta (ex.: "Novo" em "Dicas Tatu", RN-326).
+  final Widget? selo;
 
   /// Só o texto (ex.: segmentos em "Escolha o serviço").
   final bool semIcone;
@@ -160,6 +164,7 @@ class ItemLista extends StatelessWidget {
                   ),
                 ),
               ],
+              if (selo != null) ...[const SizedBox(width: 8), selo!],
               if (valor != null) ...[
                 const SizedBox(width: 8),
                 Text(

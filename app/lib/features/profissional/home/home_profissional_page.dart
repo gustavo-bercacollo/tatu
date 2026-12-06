@@ -1,4 +1,8 @@
 import '../../../data/exemplos.dart';
+import '../../../data/dicas.dart' show RegrasDicas;
+import '../../../data/ganhos.dart' show ganhos;
+import '../../../shared/widgets/dica.dart';
+import '../../entrada/dicas/dicas_page.dart' show abrirSecaoDicas;
 import '../../../data/duas_telas/ponte.dart';
 
 import 'dart:async';
@@ -463,6 +467,20 @@ class _Painel extends StatelessWidget {
                 if (!p.temPix) ...[
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   const _LembretePix(),
+                ],
+                // 20c · RN-326: offline, até o primeiro serviço.
+                if (!p.online && ganhos.antesDoPrimeiroServico) ...[
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                  CartaoDica(
+                    titulo: 'Primeiros dias no Tatu?',
+                    detalhe: 'Como receber mais chamados',
+                    cinza: true,
+                    onTap: () => abrirSecaoDicas(
+                      context,
+                      RegrasDicas.secaoPrimeirosDias,
+                      doCliente: false,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 // Na dica, o botão aparece por cima do escuro.

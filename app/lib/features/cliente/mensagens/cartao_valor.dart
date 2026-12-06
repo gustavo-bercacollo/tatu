@@ -5,11 +5,14 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
+import '../../../data/ajuda.dart' show artigoPagamento;
 import '../../../data/conversas.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/regras_valor.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/campo_valor.dart';
+import '../../../shared/widgets/dica.dart';
+import '../ajuda/abrir_ajuda.dart' show abrirArtigo;
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -91,9 +94,8 @@ class _FolhaPagamentoState extends State<_FolhaPagamento> {
   bool get _podeParcelar => RegrasValor.podeParcelar(widget.valor.total);
 
   Future<void> _adicionarCartao() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const PagamentoPage()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const PagamentoPage()));
     if (!mounted) return;
     setState(() => _cartao ??= pagamentos.padrao?.id);
   }
@@ -264,7 +266,6 @@ class CartaoValorRecebido extends StatelessWidget {
   final VoidCallback onConfirmar;
   final VoidCallback onTrocar;
 
-
   /// null = já usou as 3 rodadas.
   final VoidCallback? onPedirOutro;
 
@@ -323,7 +324,9 @@ class CartaoValorRecebido extends StatelessWidget {
         // C17b · RN-312: rótulo e o prazo num selo laranja (RN-229).
         Row(
           children: [
-            const Expanded(child: Text('VALOR DO SERVIÇO', style: TatuTexto.secao)),
+            const Expanded(
+              child: Text('VALOR DO SERVIÇO', style: TatuTexto.secao),
+            ),
             _Selo(
               icone: TablerIcons.clock,
               texto: 'até ${horaMinuto(valor.valeAte)}',
@@ -386,6 +389,11 @@ class CartaoValorRecebido extends StatelessWidget {
           valor.sinal > 0
               ? 'O sinal paga o tempo ${_daDo(nome)}.'
               : 'Reservamos agora, cobramos no fim',
+        ),
+        // RN-326: a dica na hora certa, abre o artigo direto.
+        LinkDica(
+          'Como funciona a reserva?',
+          onTap: () => abrirArtigo(context, artigoPagamento),
         ),
         // RN-300: avisa antes que este é o último valor.
         if (onPedirOutro == null && onRecusar != null) ...[
@@ -775,10 +783,7 @@ class _Total extends StatelessWidget {
               padding: EdgeInsets.only(top: 4, right: 4),
               child: Text('R\$', style: TatuTexto.valorPequeno),
             ),
-            Text(
-              semMoeda.substring(0, virgula),
-              style: TatuTexto.valorGrande,
-            ),
+            Text(semMoeda.substring(0, virgula), style: TatuTexto.valorGrande),
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(

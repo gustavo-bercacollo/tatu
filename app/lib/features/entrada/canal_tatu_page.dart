@@ -1,5 +1,6 @@
 import '../../data/retorno.dart' show DecisaoAutomatica;
 import '../../shared/widgets/retorno.dart' show CartaoDecisaoTatu, PedirRevisao;
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -7,13 +8,30 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../data/ajuda.dart';
 import '../../data/canal_tatu.dart';
 import '../../shared/widgets/back_circle_button.dart';
 import '../../shared/widgets/chat.dart';
+import '../../shared/widgets/menu_contexto.dart';
+import '../cliente/ajuda/abrir_ajuda.dart';
+import '../cliente/ajuda/ajuda_page.dart';
+import '../cliente/notificacoes/notificacoes_page.dart';
+import '../profissional/perfil/notificacoes_profissional_page.dart';
+import 'dicas/dicas_page.dart';
 
 const _meses = [
-  'jan', 'fev', 'mar', 'abr', 'mai', 'jun',
-  'jul', 'ago', 'set', 'out', 'nov', 'dez',
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez',
 ];
 
 bool _mesmoDia(DateTime a, DateTime b) =>
@@ -88,29 +106,96 @@ class _NomeTatu extends StatelessWidget {
 }
 
 /// RN-115: conversa do Tatu fixada no topo de Mensagens (não apaga).
-class LinhaCanalTatu extends StatelessWidget {
-  const LinhaCanalTatu({super.key, required this.canal, required this.onTap});
+class LinhaCanalTatu extends StatefulWidget {
+  const LinhaCanalTatu({
+    super.key,
+    required this.canal,
+    required this.onTap,
+    required this.doCliente,
+  });
 
   final CanalTatu canal;
   final VoidCallback onTap;
 
+  /// Qual perfil: muda as dicas, a ajuda e as notificações do menu.
+  final bool doCliente;
+
+  @override
+  State<LinhaCanalTatu> createState() => _LinhaCanalTatuState();
+}
+
+/// RN-326: o que dá para fazer segurando a conversa do Tatu.
+enum _AcaoTatu { dicas, ajuda, suporte, avisos }
+
+class _LinhaCanalTatuState extends State<LinhaCanalTatu> {
+  final _chave = GlobalKey();
+
+  /// RN-326: segurar a conversa do Tatu abre o menu de contexto (o mesmo
+  /// da RN-208): Ver dicas · Central de ajuda · Falar com o suporte ·
+  /// Avisos do Tatu (abre Notificações).
+  Future<void> _segurar() async {
+    final acao = await mostrarMenuContexto<_AcaoTatu>(
+      context,
+      alvo: _chave,
+      destaque: _linha(segurar: false),
+      iconeADireita: true,
+      itens: const [
+        ItemMenuContexto(_AcaoTatu.dicas, TablerIcons.sparkles, 'Ver dicas'),
+        ItemMenuContexto(
+          _AcaoTatu.ajuda,
+          TablerIcons.help_circle,
+          'Central de ajuda',
+        ),
+        ItemMenuContexto(
+          _AcaoTatu.suporte,
+          TablerIcons.headset,
+          'Falar com o suporte',
+        ),
+        ItemMenuContexto(_AcaoTatu.avisos, TablerIcons.bell, 'Avisos do Tatu'),
+      ],
+    );
+    if (acao == null || !mounted) return;
+    final cliente = widget.doCliente;
+    final conteudo = cliente ? conteudoCliente : conteudoProfissional;
+    final nav = Navigator.of(context);
+    switch (acao) {
+      case _AcaoTatu.dicas:
+        abrirDicas(context, doCliente: cliente);
+      case _AcaoTatu.ajuda:
+        nav.push(
+          MaterialPageRoute(builder: (_) => AjudaPage(conteudo: conteudo)),
+        );
+      case _AcaoTatu.suporte:
+        abrirSuporte(context, conteudo);
+      case _AcaoTatu.avisos:
+        if (cliente) {
+          nav.push(MaterialPageRoute(builder: (_) => const NotificacoesPage()));
+        } else {
+          abrirNotificacoesProfissional(context);
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: canal,
-    builder: (_, _) {
-      final u = canal.ultima;
-      return LinhaConversa(
-        nome: 'Tatu',
-        iniciais: 'Tatu',
-        avatar: const AvatarTatu(),
-        titulo: const _NomeTatu(fixada: true),
-        ultima: u?.resumo ?? '',
-        quando: u == null ? '' : quandoTatu(u.em),
-        naoLidas: canal.naoLidas,
-        onTap: onTap,
-      );
-    },
+    listenable: widget.canal,
+    builder: (_, _) => KeyedSubtree(key: _chave, child: _linha(segurar: true)),
   );
+
+  Widget _linha({required bool segurar}) {
+    final u = widget.canal.ultima;
+    return LinhaConversa(
+      nome: 'Tatu',
+      iniciais: 'Tatu',
+      avatar: const AvatarTatu(),
+      titulo: const _NomeTatu(fixada: true),
+      ultima: u?.resumo ?? '',
+      quando: u == null ? '' : quandoTatu(u.em),
+      naoLidas: widget.canal.naoLidas,
+      onTap: widget.onTap,
+      onLongPress: segurar ? _segurar : null,
+    );
+  }
 }
 
 /// C124/C125/P75 · Canal oficial do Tatu (RN-115 a RN-117): só o Tatu

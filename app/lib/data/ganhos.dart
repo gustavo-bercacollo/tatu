@@ -163,6 +163,15 @@ class ProximoPix {
 class GanhosRepo {
   const GanhosRepo();
 
+  /// RN-326: ainda não fez nenhum serviço (cancelado e deslocamento não
+  /// contam). Enquanto for verdade, o Início offline mostra a dica
+  /// "Primeiros dias no Tatu?".
+  bool get antesDoPrimeiroServico => !servicos.any(
+    (s) =>
+        s.situacao == SituacaoGanho.pago ||
+        s.situacao == SituacaoGanho.aguardando,
+  );
+
   // Fase real: sem servidor ainda, tudo zerado (nada inventado).
   List<ServicoFeito> get servicos => !Exemplos.ligados
       ? const []

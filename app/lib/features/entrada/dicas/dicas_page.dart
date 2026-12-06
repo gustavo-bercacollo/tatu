@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -9,11 +10,59 @@ import '../../../data/dicas.dart';
 import '../../../data/dicas_cliente.dart';
 import '../../../data/dicas_profissional.dart';
 import '../../../data/profissional.dart';
+import '../../../shared/widgets/dica.dart';
+import '../../../shared/widgets/lista_agrupada.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import 'ilustracoes.dart';
 
 void _ir(BuildContext context, Widget tela) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+
+/// RN-326: "Dicas Tatu" do perfil (Perfil e menu da conversa do Tatu).
+void abrirDicas(BuildContext context, {required bool doCliente}) => _ir(
+  context,
+  doCliente ? const DicasPage.cliente() : const DicasPage.profissional(),
+);
+
+/// RN-326: linha "Dicas Tatu" do Perfil (cliente e profissional), logo
+/// acima de "Ajuda", com o selo "Novo" nos primeiros 7 dias.
+ItemLista itemDicasTatu(BuildContext context, {required bool doCliente}) =>
+    ItemLista(
+      icone: TablerIcons.sparkles,
+      texto: 'Dicas Tatu',
+      selo: RegrasDicas.novo(clock.now()) ? const SeloNovo() : null,
+      onTap: () => abrirDicas(context, doCliente: doCliente),
+    );
+
+/// RN-326: link "na hora certa": abre o artigo [id] direto.
+void abrirArtigoDica(
+  BuildContext context,
+  String id, {
+  required bool doCliente,
+}) {
+  final secoes = doCliente ? secoesDicasCliente : secoesDicasProfissional;
+  for (final s in secoes) {
+    for (final a in s.artigos) {
+      if (a.id != id) continue;
+      _ir(context, ArtigoDicaPage(secao: s, artigo: a, doCliente: doCliente));
+      return;
+    }
+  }
+}
+
+/// RN-326: card das telas vazias: abre a seção [nome].
+void abrirSecaoDicas(
+  BuildContext context,
+  String nome, {
+  required bool doCliente,
+}) {
+  final secoes = doCliente ? secoesDicasCliente : secoesDicasProfissional;
+  for (final s in secoes) {
+    if (s.nome != nome) continue;
+    _ir(context, SecaoDicasPage(secao: s, doCliente: doCliente));
+    return;
+  }
+}
 
 /// Tela 00: "Dicas para você" (início → seção → artigo), igual para os
 /// dois perfis (RN-279).

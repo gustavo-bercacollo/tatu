@@ -84,3 +84,25 @@ class VotosDicas extends ChangeNotifier {
 }
 
 final votosDicas = VotosDicas();
+
+/// RN-326: onde as dicas aparecem fora da conversa do Tatu.
+abstract final class RegrasDicas {
+  /// Dia em que a linha "Dicas Tatu" entrou no Perfil. Provisório: conta
+  /// da data de lançamento, igual para todos (o servidor ainda não guarda
+  /// quando cada pessoa viu a linha pela primeira vez).
+  static final lancamento = DateTime(2026, 12, 6);
+
+  /// Selo verde "Novo" na linha "Dicas Tatu" nos primeiros 7 dias.
+  static const diasNovo = 7;
+
+  static bool novo(DateTime agora) =>
+      agora.isBefore(lancamento.add(const Duration(days: diasNovo)));
+
+  /// Na hora certa: no máximo um link por tela, que abre o artigo direto.
+  static const cancelar = 'cliente-cancelar';
+  static const garantido = 'garantido';
+
+  /// Telas vazias: o card abre a seção inteira.
+  static const secaoPrimeiroPedido = 'Pedir e escolher bem';
+  static const secaoPrimeirosDias = 'Ganhar mais chamados';
+}

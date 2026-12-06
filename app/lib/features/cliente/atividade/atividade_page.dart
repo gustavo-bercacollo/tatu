@@ -19,6 +19,9 @@ import '../../../data/profissional.dart' show profissaoNoGenero;
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/estado_vazio.dart';
+import '../../../shared/widgets/dica.dart';
+import '../../../data/dicas.dart' show RegrasDicas;
+import '../../entrada/dicas/dicas_page.dart' show abrirSecaoDicas;
 import '../../../shared/widgets/estrelas.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/abas_deslizantes.dart';
@@ -117,7 +120,7 @@ class _EmAndamento extends StatelessWidget {
     if (pedidos.semNadaEmAndamento &&
         retornosMarcados.isEmpty &&
         visitas.isEmpty) {
-      return EstadoVazio(
+      final vazio = EstadoVazio(
         icone: TablerIcons.clock,
         titulo: 'Nenhum pedido agora',
         texto: 'Quando você pedir um serviço,\nele aparece aqui.',
@@ -129,6 +132,24 @@ class _EmAndamento extends StatelessWidget {
           onPressed: () => voltarParaHome(context),
           child: const Text('Pedir um serviço'),
         ),
+      );
+      // 23b · RN-326: quem ainda não fez nenhum pedido vê a dica embaixo.
+      if (pedidos.concluidos.isNotEmpty) return vazio;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: vazio),
+          CartaoDica(
+            titulo: 'Primeiro pedido?',
+            detalhe: 'Veja como descrever e escolher bem',
+            onTap: () => abrirSecaoDicas(
+              context,
+              RegrasDicas.secaoPrimeiroPedido,
+              doCliente: true,
+            ),
+          ),
+          const SizedBox(height: TatuMedidas.entreSecoes),
+        ],
       );
     }
     // RN-90: todos os pedidos em andamento e todas as buscas.

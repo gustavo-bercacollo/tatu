@@ -18,11 +18,14 @@ class ItemMenuContexto<T> {
 /// Menu ao segurar um item (ex.: uma conversa, RN-208): a tela escurece,
 /// o item fica em destaque no mesmo lugar ([destaque], na posição de
 /// [alvo]) e as opções abrem logo abaixo (ou acima, sem espaço).
+/// [iconeADireita]: texto à esquerda e ícone à direita (ex.: conversa do
+/// Tatu, RN-326).
 Future<T?> mostrarMenuContexto<T>(
   BuildContext context, {
   required GlobalKey alvo,
   required Widget destaque,
   required List<ItemMenuContexto<T>> itens,
+  bool iconeADireita = false,
 }) {
   final caixa = alvo.currentContext?.findRenderObject() as RenderBox?;
   final rect = caixa == null
@@ -57,6 +60,7 @@ Future<T?> mostrarMenuContexto<T>(
             bottom: embaixo ? null : altura - rect.top + 10,
             child: _Menu<T>(
               itens: itens,
+              iconeADireita: iconeADireita,
               onEscolher: (v) => Navigator.of(ctx).pop(v),
             ),
           ),
@@ -67,10 +71,15 @@ Future<T?> mostrarMenuContexto<T>(
 }
 
 class _Menu<T> extends StatelessWidget {
-  const _Menu({required this.itens, required this.onEscolher});
+  const _Menu({
+    required this.itens,
+    required this.onEscolher,
+    this.iconeADireita = false,
+  });
 
   final List<ItemMenuContexto<T>> itens;
   final ValueChanged<T> onEscolher;
+  final bool iconeADireita;
 
   static const largura = 250.0;
 
@@ -100,19 +109,31 @@ class _Menu<T> extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
-                        Icon(
-                          it.icone,
-                          size: 18,
-                          color: it.cor ?? TatuColors.textPrimary,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          it.texto,
-                          style: TextStyle(
-                            fontSize: 16,
+                        if (!iconeADireita) ...[
+                          Icon(
+                            it.icone,
+                            size: 18,
                             color: it.cor ?? TatuColors.textPrimary,
                           ),
+                          const SizedBox(width: 12),
+                        ],
+                        Expanded(
+                          child: Text(
+                            it.texto,
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: it.cor ?? TatuColors.textPrimary,
+                            ),
+                          ),
                         ),
+                        if (iconeADireita) ...[
+                          const SizedBox(width: 12),
+                          Icon(
+                            it.icone,
+                            size: 18,
+                            color: it.cor ?? TatuColors.textPrimary,
+                          ),
+                        ],
                       ],
                     ),
                   ),

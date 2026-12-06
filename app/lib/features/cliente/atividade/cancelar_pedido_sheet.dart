@@ -11,11 +11,14 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/avaliacoes_servidor.dart' show nomesDosMeses;
 import '../../../data/conversas.dart';
 import '../../../data/deslocamento.dart';
+import '../../../data/dicas.dart' show RegrasDicas;
 import '../../../data/duas_telas/ponte.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
+import '../../../shared/widgets/dica.dart';
 import '../../../shared/widgets/folha.dart';
+import '../../entrada/dicas/dicas_page.dart' show abrirArtigoDica;
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../mensagens/cartao_valor.dart' show horaMinuto;
@@ -250,6 +253,16 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
                         ],
                       ),
                     ),
+                  // 16f · RN-326: a dica na hora certa, abre o artigo.
+                  const SizedBox(height: 8),
+                  LinkDica(
+                    'Quanto custa cancelar?',
+                    onTap: () => abrirArtigoDica(
+                      context,
+                      RegrasDicas.cancelar,
+                      doCliente: true,
+                    ),
+                  ),
                 ],
               ),
             ),

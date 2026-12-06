@@ -1,6 +1,7 @@
 import 'home_page.dart';
 import '../../data/sugestoes_tatu.dart' show ModoConta;
 import '../entrada/enviar_sugestao_page.dart';
+import '../entrada/dicas/dicas_page.dart' show itemDicasTatu;
 
 import 'package:flutter/material.dart';
 
@@ -251,6 +252,8 @@ class PerfilClientePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 GrupoLista(
                   itens: [
+                    // RN-326: "Dicas Tatu" logo acima de "Ajuda".
+                    itemDicasTatu(context, doCliente: true),
                     ItemLista(
                       icone: TablerIcons.help_circle,
                       texto: 'Ajuda',

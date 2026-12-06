@@ -2,6 +2,9 @@ import '../../../core/som/som_mensagem.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
+import '../../../data/dicas.dart' show RegrasDicas;
+import '../../../shared/widgets/dica.dart';
+import '../../entrada/dicas/dicas_page.dart' show abrirArtigoDica;
 
 import 'dart:async';
 
@@ -1643,6 +1646,16 @@ class _ValorPagamento extends StatelessWidget {
                       '${RegrasPagamento.prazoPagar.inMinutes} min, o valor '
                       'expira e você fica livre, sem falta.',
                       style: TatuTexto.legenda,
+                    ),
+                    // RN-326: antes de sair, a dica na hora certa.
+                    const SizedBox(height: 4),
+                    LinkDica(
+                      'Só saia com Pagamento garantido',
+                      onTap: () => abrirArtigoDica(
+                        context,
+                        RegrasDicas.garantido,
+                        doCliente: false,
+                      ),
                     ),
                   ],
                 ],

@@ -89,7 +89,11 @@ class _MensagensPageState extends State<MensagensPage> {
     );
     // RN-115: o canal do Tatu fica fixado no topo; Mensagens nunca fica
     // vazia (as telas de vazio ficam para quando não houver canal).
-    final tatu = LinhaCanalTatu(canal: canalTatu.cliente, onTap: _abrirTatu);
+    final tatu = LinhaCanalTatu(
+      canal: canalTatu.cliente,
+      onTap: _abrirTatu,
+      doCliente: true,
+    );
     if (conversas.conversas.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -337,9 +341,7 @@ void abrirDestinoTatuCliente(BuildContext context, String destino) {
   switch (destino) {
     case DestinoTatu.dicas:
       // RN-281: o cliente vê só as dicas dele.
-      nav.push(
-        MaterialPageRoute(builder: (_) => const DicasPage.cliente()),
-      );
+      nav.push(MaterialPageRoute(builder: (_) => const DicasPage.cliente()));
     case DestinoTatu.distancia:
       nav.pushAndRemoveUntil(
         MaterialPageRoute(

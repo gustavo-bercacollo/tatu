@@ -1,5 +1,7 @@
 import '../../../data/sugestoes_tatu.dart' show ModoConta;
 import '../../entrada/enviar_sugestao_page.dart';
+import '../../entrada/dicas/dicas_page.dart' show itemDicasTatu;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -303,6 +305,8 @@ class PerfilProfissionalPage extends StatelessWidget {
                     const SizedBox(height: TatuMedidas.entreSecoes),
                     GrupoLista(
                       itens: [
+                        // RN-326: "Dicas Tatu" logo acima de "Ajuda".
+                        itemDicasTatu(context, doCliente: false),
                         ItemLista(
                           icone: TablerIcons.help_circle,
                           texto: 'Ajuda',
@@ -326,12 +330,11 @@ class PerfilProfissionalPage extends StatelessWidget {
                         ItemLista(
                           icone: TablerIcons.shield_lock,
                           texto: 'Privacidade e termos',
-                          onTap: () =>
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const PrivacidadePage(),
-                                ),
-                              ),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const PrivacidadePage(),
+                            ),
+                          ),
                         ),
                       ],
                     ),

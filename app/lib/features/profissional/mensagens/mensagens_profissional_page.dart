@@ -119,6 +119,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
     final tatu = LinhaCanalTatu(
       canal: canalTatu.profissional,
       onTap: _abrirTatu,
+      doCliente: false,
     );
     if (conversasProfissional.conversas.isEmpty) {
       return Column(

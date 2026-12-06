@@ -242,6 +242,7 @@ class CartaoAcao extends StatelessWidget {
     required this.detalhe,
     required this.onTap,
     this.corTitulo = TatuColors.textPrimary,
+    this.fundo = TatuColors.bg,
   });
 
   /// Normalmente um círculo de 40 px com o ícone.
@@ -251,10 +252,13 @@ class CartaoAcao extends StatelessWidget {
   final VoidCallback onTap;
   final Color corTitulo;
 
+  /// Cinza dentro de um painel branco (ex.: dica no Início, RN-326).
+  final Color fundo;
+
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: TatuColors.bg,
+      color: fundo,
       borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
