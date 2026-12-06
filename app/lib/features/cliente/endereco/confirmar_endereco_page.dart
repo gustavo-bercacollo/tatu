@@ -12,9 +12,17 @@ import '../../../shared/widgets/tatu_field.dart';
 
 /// Confirme o endereço: mapa com o pino, complemento e "Salvar como".
 class ConfirmarEnderecoPage extends StatefulWidget {
-  const ConfirmarEnderecoPage({super.key, required this.resultado});
+  const ConfirmarEnderecoPage({
+    super.key,
+    required this.resultado,
+    this.voltar = 2,
+  });
 
   final ResultadoEndereco resultado;
+
+  /// Quantas telas fecham ao confirmar: 2 vindo da busca (busca + esta),
+  /// 1 vindo da folha "Onde vai ser o serviço?" (RN-327).
+  final int voltar;
 
   @override
   State<ConfirmarEnderecoPage> createState() => _ConfirmarEnderecoPageState();
@@ -57,9 +65,10 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
       tipo: _tipo,
     );
     // Volta para onde a busca começou (Home ou Endereços).
-    Navigator.of(context)
-      ..pop()
-      ..pop();
+    final nav = Navigator.of(context);
+    for (var i = 0; i < widget.voltar; i++) {
+      nav.pop();
+    }
   }
 
   @override

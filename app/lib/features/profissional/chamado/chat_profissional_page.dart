@@ -567,6 +567,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     );
     if (!sim || !mounted) return;
     _timer?.cancel();
+    // RN-44: o cliente é avisado (pelo servidor) e nada é cobrado dele.
+    ponte?.enviar({'tipo': 'profissional_cancelou'});
     conversasProfissional.cancelar(c);
     atendimentoProfissional.encerrar();
     Navigator.of(context).pop();

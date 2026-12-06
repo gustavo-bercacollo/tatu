@@ -19,12 +19,16 @@ Future<void> _abrirHome(WidgetTester t) async {
 Future<void> _abrirFolha(WidgetTester t) async {
   await t.tap(find.text(enderecos.atual!.rua));
   await t.pumpAndSettle();
-  expect(find.text('Onde é o serviço?'), findsOneWidget);
+  expect(find.text('Onde vai ser o serviço?'), findsOneWidget);
 }
 
 void main() {
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
-  setUp(() => pedidos..restaurar()..cancelarAndamento());
+  setUp(
+    () => pedidos
+      ..restaurar()
+      ..cancelarAndamento(),
+  );
 
   testWidgets('Folha: escolher um endereço salvo troca o topo da Home', (
     t,
@@ -36,25 +40,39 @@ void main() {
 
     await t.tap(find.text('Trabalho'));
     await t.pumpAndSettle();
-    expect(find.text('Onde é o serviço?'), findsNothing);
+    expect(find.text('Onde vai ser o serviço?'), findsNothing);
     expect(find.text('Av. Paulista, 1000'), findsOneWidget);
   });
 
-  testWidgets('Buscar → confirmar no mapa → salva e volta para a Home', (
+  // RN-327: a busca fica na própria folha; resultado com bairro e cidade.
+  testWidgets('Folha: buscar e escolher um resultado troca o topo', (t) async {
+    await _abrirHome(t);
+    await _abrirFolha(t);
+    expect(find.text('Usar localização atual'), findsOneWidget);
+    expect(find.text('Rua Bruno Lobo, 29 · Centro'), findsOneWidget);
+    expect(find.text('ENDEREÇOS SALVOS'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, 'bruno lo');
+    await t.pump();
+    expect(find.text('RESULTADOS'), findsOneWidget);
+    expect(find.text('ENDEREÇOS SALVOS'), findsNothing);
+    expect(find.text('Vila Nova · São Paulo'), findsOneWidget);
+    await t.tap(find.text('Rua Bruno Lobo, 300'));
+    await t.pumpAndSettle();
+    expect(find.text('Onde vai ser o serviço?'), findsNothing);
+    expect(find.text('Rua Bruno Lobo, 300'), findsOneWidget);
+    expect(enderecos.atual!.cidade, 'São Paulo');
+    // Usar sem salvar.
+    expect(enderecos.salvos.length, 2);
+  });
+
+  testWidgets('"Não achou?" abre o pino no mapa e volta para a Home', (
     t,
   ) async {
     await _abrirHome(t);
     await _abrirFolha(t);
-    await t.tap(find.text('Buscar rua e número'));
-    await t.pumpAndSettle();
-    expect(find.text('Buscar endereço'), findsOneWidget);
-
-    await t.enterText(find.byType(TextField), 'bruno lo');
+    await t.enterText(find.byType(TextField).last, 'bruno lo');
     await t.pump();
-    expect(find.text('Resultados'), findsOneWidget);
-    expect(find.text('Rua Bruno Lobo, 300'), findsOneWidget);
-
-    await t.tap(find.text('Rua Bruno Lobo, 300'));
+    await t.tap(find.text('Não achou? Ajuste o pino no mapa'));
     await t.pumpAndSettle();
     expect(find.text('Confirme o endereço'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, 'Bloco B');
@@ -62,9 +80,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Confirmar endereço'));
     await t.pumpAndSettle();
-
     expect(find.text('Do que você precisa?'), findsOneWidget);
-    expect(find.text('Rua Bruno Lobo, 300'), findsOneWidget);
     expect(enderecos.salvos.length, 3);
     expect(enderecos.atual!.complemento, 'Bloco B');
   });
@@ -75,7 +91,7 @@ void main() {
     await _abrirHome(t);
     enderecos.localizacaoPermitida = false;
     await _abrirFolha(t);
-    await t.tap(find.text('Usar minha localização atual'));
+    await t.tap(find.text('Usar localização atual'));
     await t.pumpAndSettle();
     expect(find.text('Localização desativada'), findsOneWidget);
 

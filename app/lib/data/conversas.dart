@@ -619,6 +619,22 @@ class ConversasRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-44: o profissional cancelou: nada é cobrado e a reserva (se
+  /// havia valor confirmado) é liberada.
+  void profissionalCancelou(Conversa c, {DateTime? agora}) {
+    if (c.cancelamento != null) return;
+    final v = c.valor;
+    c.cancelamento = CancelamentoPedido(
+      em: agora ?? clock.now(),
+      porVoce: false,
+      reserva: v != null && v.situacao == SituacaoValor.confirmado
+          ? v.total
+          : null,
+    );
+    registroAtendimentos.registrar(c.nome, 'cancelado', quem: 'profissional');
+    notifyListeners();
+  }
+
   /// RN-325: negociação sem valor confirmado e parada há 30 min: o Tatu
   /// encerra, nada é cobrado e não entra em Concluídos.
   void encerrarSemResposta(Conversa c, {DateTime? agora}) {

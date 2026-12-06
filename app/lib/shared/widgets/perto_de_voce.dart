@@ -340,8 +340,9 @@ class _CartaoOnline extends StatelessWidget {
   );
 }
 
-/// RN-273/RN-275: quem atende o [servico] escolhido: a contagem e até 3
-/// cards; com poucos, "Ainda estamos chegando aqui". À distância, RN-317.
+/// RN-273: quem atende o [servico] escolhido: a contagem e os mais perto
+/// (1 card largo, 2 lado a lado ou os 3 mais perto). Nenhum: RN-314.
+/// À distância, RN-317.
 class QuemAtende extends StatelessWidget {
   const QuemAtende({super.key, required this.servico, this.distancia = false});
 
@@ -369,19 +370,18 @@ class QuemAtende extends StatelessWidget {
                 cabecalho: 'Nenhum ${servico.toLowerCase()} ativo agora',
               );
             }
-            if (n < RegiaoRepo.poucosProfissionais) return _Poucos(servico, n);
+            final perto = regiao.perto(servico);
+            final m = regiao.minutosDe(servico);
             return _ComOnline(
-              titulo:
-                  '$n ${plural(servico, n)} ativos · '
-                  'chegam em ~${regiao.minutosDe(servico)} min',
+              titulo: n == 1
+                  ? '1 ${plural(servico, 1)} ativo · chega em ~$m min'
+                  : '$n ${plural(servico, n)} ativos · chegam em ~$m min',
               cartoes: [
-                for (final p in regiao.perto(servico))
-                  _Cartao(
-                    nome: p.primeiroNome,
-                    iniciais: iniciaisDe(p.nome),
-                    nota: p.nota,
-                    km: p.km,
-                  ),
+                if (perto.length == 1)
+                  _CartaoLargo(perto.first, minutos: m)
+                else
+                  for (final p in perto)
+                    perto.length == 2 ? _CartaoMeio(p) : _CartaoAtivo(p),
               ],
             );
           },
@@ -493,179 +493,250 @@ class _ComOnline extends StatelessWidget {
   );
 }
 
-/// Card de um profissional: iniciais com selo de verificado, primeiro
-/// nome e nota; no local, os km (RN-273); à distância, os serviços feitos
-/// na mesma linha da nota (RN-317).
+/// RN-273: iniciais com o selo azul de verificado no canto.
+class _AvatarVerificado extends StatelessWidget {
+  const _AvatarVerificado(this.p, {this.tamanho = 40});
+
+  final ProfissionalPerto p;
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      AvatarIniciais(
+        nome: p.nome,
+        iniciais: p.iniciais ?? iniciaisDe(p.nome),
+        tamanho: tamanho,
+      ),
+      const Positioned(
+        right: -4,
+        top: -4,
+        child: Icon(
+          TablerIcons.rosette_discount_check_filled,
+          size: 18,
+          color: TatuColors.verified,
+          semanticLabel: 'Verificado',
+        ),
+      ),
+    ],
+  );
+}
+
+/// "★ 4,9 · 214 serviços · 3,8 km" numa linha só (a nota nunca fica por
+/// cima da distância, RN-273).
+class _LinhaNota extends StatelessWidget {
+  const _LinhaNota(this.partes, {this.nota});
+
+  final double? nota;
+  final List<String> partes;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (nota != null) ...[
+          const Icon(
+            TablerIcons.star_filled,
+            size: 12,
+            color: TatuColors.textSecondary,
+            semanticLabel: 'Nota',
+          ),
+          const SizedBox(width: 3),
+        ],
+        Text(
+          [if (nota != null) _virgula(nota!), ...partes].join(' · '),
+          maxLines: 1,
+          style: TatuTexto.nota,
+        ),
+      ],
+    ),
+  );
+}
+
+String _virgula(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
+
+String _km(double km) =>
+    '${km == km.roundToDouble() ? '${km.round()}' : _virgula(km)} km';
+
+/// Borda clara e a mesma altura nos 3 jeitos (o botão não pula).
+BoxDecoration get _bordaCard => BoxDecoration(
+  borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+  border: Border.all(color: TatuColors.contornoClaro),
+);
+
+/// RN-273, 1 ativo: card largo com foto, nome, "★ nota · N serviços ·
+/// X km" e o tempo de chegada num selo verde.
+class _CartaoLargo extends StatelessWidget {
+  const _CartaoLargo(this.p, {required this.minutos});
+
+  final ProfissionalPerto p;
+  final int minutos;
+
+  @override
+  Widget build(BuildContext context) {
+    final servicos = p.servicos;
+    return Container(
+      height: TatuMedidas.alturaCardAtivo,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: _bordaCard,
+      child: Row(
+        children: [
+          _AvatarVerificado(p, tamanho: 52),
+          const SizedBox(width: TatuMedidas.entreItens),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.primeiroNome,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TatuTexto.pergunta,
+                ),
+                const SizedBox(height: 4),
+                _LinhaNota(nota: p.nota, [
+                  if (servicos != null)
+                    '$servicos ${servicos == 1 ? 'serviço' : 'serviços'}',
+                  _km(p.km),
+                ]),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: TatuColors.onlineSoft,
+              borderRadius: BorderRadius.circular(TatuMedidas.raioSelo),
+            ),
+            child: Text(
+              '~${p.minutos ?? minutos} min',
+              style: TatuTexto.selo.copyWith(color: TatuColors.onlineTexto),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// RN-273, 2 ativos: foto e nome com a nota ao lado; "X km de você"
+/// embaixo.
+class _CartaoMeio extends StatelessWidget {
+  const _CartaoMeio(this.p);
+
+  final ProfissionalPerto p;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: TatuMedidas.alturaCardAtivo,
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    decoration: _bordaCard,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            _AvatarVerificado(p),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    p.primeiroNome,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TatuTexto.opcao,
+                  ),
+                  if (p.nota != null) _LinhaNota(nota: p.nota, const []),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text('${_km(p.km)} de você', style: TatuTexto.nota),
+      ],
+    ),
+  );
+}
+
+/// RN-273, 3 ou mais: foto em cima, nome e "★ nota · X km" numa linha.
+class _CartaoAtivo extends StatelessWidget {
+  const _CartaoAtivo(this.p);
+
+  final ProfissionalPerto p;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: TatuMedidas.alturaCardAtivo,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: _bordaCard,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _AvatarVerificado(p),
+        const SizedBox(height: 8),
+        Text(
+          p.primeiroNome,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TatuTexto.opcao.copyWith(fontSize: 15),
+        ),
+        const SizedBox(height: 2),
+        Center(child: _LinhaNota(nota: p.nota, [_km(p.km)])),
+      ],
+    ),
+  );
+}
+
+/// RN-317: card de quem está online à distância: iniciais com selo de
+/// verificado, primeiro nome e "★ nota · N serviços" numa linha.
 class _Cartao extends StatelessWidget {
   const _Cartao({
     required this.nome,
     required this.iniciais,
     required this.nota,
-    this.km,
-    this.servicos,
+    required this.servicos,
   });
 
   final String nome;
   final String iniciais;
   final double? nota;
-  final double? km;
-  final int? servicos;
+  final int servicos;
 
   @override
-  Widget build(BuildContext context) {
-    final km = this.km;
-    final servicos = this.servicos;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-        border: Border.all(color: TatuColors.contornoClaro),
-      ),
-      child: Column(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              AvatarIniciais(nome: nome, iniciais: iniciais, tamanho: 40),
-              const Positioned(
-                right: -4,
-                top: -4,
-                child: Icon(
-                  TablerIcons.rosette_discount_check_filled,
-                  size: 18,
-                  color: TatuColors.verified,
-                  semanticLabel: 'Verificado',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            nome,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 2),
-          if (servicos != null)
-            // RN-317: "★ 4,9 · 86 serviços" (sem nota, só os serviços).
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (nota != null) ...[
-                      Icon(
-                        TablerIcons.star_filled,
-                        size: 11,
-                        color: TatuTexto.legenda.color,
-                        semanticLabel: 'Nota',
-                      ),
-                      const SizedBox(width: 3),
-                    ],
-                    Text(
-                      [
-                        if (nota != null) _virgula(nota!),
-                        '$servicos ${servicos == 1 ? 'serviço' : 'serviços'}',
-                      ].join(' · '),
-                      style: TatuTexto.legenda,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            // A nota numa linha e os km na outra: nunca uma sobre a outra.
-            if (nota != null)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    TablerIcons.star_filled,
-                    size: 13,
-                    color: TatuColors.warning,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    _virgula(nota!),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            if (km != null)
-              Text(
-                '${km == km.roundToDouble() ? '${km.round()}' : _virgula(km)} km',
-                style: TatuTexto.nota,
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _virgula(double v) => v.toStringAsFixed(1).replaceAll('.', ',');
-}
-
-class _Poucos extends StatelessWidget {
-  const _Poucos(this.servico, this.n);
-
-  final String servico;
-  final int n;
-
-  @override
-  Widget build(BuildContext context) {
-    final avisado = regiao.avisar.contains(servico);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: TatuColors.warningSoft,
-        borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Ainda estamos chegando aqui',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: TatuColors.warningTexto,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '$n ${plural(servico, n)} ${n == 1 ? 'ativo' : 'ativos'} agora em '
-            '${regiao.bairro}. Pode demorar um pouco mais.',
-            style: const TextStyle(
-              fontSize: 14,
-              color: TatuColors.warningTexto,
-            ),
-          ),
-          const SizedBox(height: TatuMedidas.entreItens),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: TatuColors.warningTexto,
-              side: const BorderSide(color: TatuColors.warningTexto),
-              shape: const StadiumBorder(),
-            ),
-            onPressed: avisado ? null : () => regiao.meAvise(servico),
-            icon: Icon(
-              avisado ? TablerIcons.check : TablerIcons.bell,
-              size: 18,
-            ),
-            label: Text(
-              avisado ? 'Vamos te avisar' : 'Me avise quando tiver mais',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    height: TatuMedidas.alturaCardAtivo,
+    padding: const EdgeInsets.symmetric(horizontal: 6),
+    decoration: _bordaCard,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _AvatarVerificado(ProfissionalPerto(nome, nota, 0, iniciais: iniciais)),
+        const SizedBox(height: 8),
+        Text(
+          nome,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TatuTexto.opcao.copyWith(fontSize: 15),
+        ),
+        const SizedBox(height: 2),
+        Center(
+          child: _LinhaNota(nota: nota, [
+            '$servicos ${servicos == 1 ? 'serviço' : 'serviços'}',
+          ]),
+        ),
+      ],
+    ),
+  );
 }
 
 /// RN-314 (1) e RN-317: há quem atenda o [servico], mas ninguém ativo

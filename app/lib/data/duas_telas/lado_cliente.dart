@@ -72,12 +72,17 @@ class LadoCliente {
     if (tipo != 'msg' &&
         tipo != 'valor' &&
         tipo != 'aceitou_proposta' &&
-        tipo != 'encerrada_sem_resposta') {
+        tipo != 'encerrada_sem_resposta' &&
+        tipo != 'profissional_cancelou') {
       return;
     }
     final c = _conversa;
     if (c == null) return _fila.add(r);
     switch (tipo) {
+      case 'profissional_cancelou':
+        // RN-44: nada cobrado; a reserva é liberada.
+        conversas.profissionalCancelou(c);
+        pedidos.profissionalCancelou(c.nome);
       case 'encerrada_sem_resposta':
         conversas.encerrarSemResposta(c); // RN-325
       case 'msg':

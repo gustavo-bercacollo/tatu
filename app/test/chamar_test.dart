@@ -117,7 +117,7 @@ void main() {
     );
     await t.tap(find.text('Usar um endereço salvo'));
     await t.pumpAndSettle();
-    expect(find.text('Onde é o serviço?'), findsOneWidget);
+    expect(find.text('Onde vai ser o serviço?'), findsOneWidget);
   });
 
   testWidgets('Fora da área → me avise quando chegar', (t) async {

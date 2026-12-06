@@ -81,9 +81,7 @@ void main() {
     expect(find.text('Vamos te avisar'), findsOneWidget);
   });
 
-  testWidgets('RN-314 (1): profissão sem ativos, "Chamar" continua', (
-    t,
-  ) async {
+  testWidgets('RN-314 (1): profissão sem ativos, "Chamar" continua', (t) async {
     regiao
       ..ativosForcados = 0
       ..atendemForcados = 12;
@@ -118,13 +116,13 @@ void main() {
     await t.pump(const Duration(seconds: 4)); // o aviso do topo some
   });
 
-  testWidgets('cards de quem atende: nota e km em linhas separadas', (
-    t,
-  ) async {
+  // RN-273 (v70): "★ nota · X km" numa linha só (a nota nunca fica por
+  // cima da distância).
+  testWidgets('cards de quem atende: nota e km numa linha só', (t) async {
     await _abrir(t, const Scaffold(body: QuemAtende(servico: 'Encanador')));
-    final nota = t.getRect(find.text('4,9'));
-    final km = t.getRect(find.text('1,2 km'));
-    expect(nota.overlaps(km), isFalse);
-    expect(km.top, greaterThanOrEqualTo(nota.bottom));
+    expect(find.text('4,9 · 1,2 km'), findsOneWidget);
+    final nome = t.getRect(find.text('Luiza'));
+    final linha = t.getRect(find.text('4,9 · 1,2 km'));
+    expect(linha.top, greaterThanOrEqualTo(nome.bottom));
   });
 }

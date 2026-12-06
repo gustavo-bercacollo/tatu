@@ -856,15 +856,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
                               : null,
                           child: Text(
                             // RN-16: o botão nunca diz "Chamar profissional".
-                            // RN-275: poucos ativos, "mesmo assim"; nenhum
-                            // ativo, "Chamar [profissão]" (RN-314).
-                            servico != null &&
-                                    !_distancia &&
-                                    regiao.ativos(servico) > 0 &&
-                                    regiao.ativos(servico) <
-                                        RegiaoRepo.poucosProfissionais
-                                ? 'Chamar mesmo assim'
-                                : servico != null
+                            // RN-273/RN-314: sempre "Chamar [profissão]".
+                            servico != null
                                 ? 'Chamar ${servico.toLowerCase()}'
                                 : _naoSei && _descricao.text.trim().isEmpty
                                 ? 'Descreva o problema'
@@ -960,7 +953,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
                     child: ListenableBuilder(
                       listenable: enderecos,
                       builder: (context, _) => Text(
-                        enderecos.atual?.rua ?? 'Escolha o endereço',
+                        // RN-274: sem rua (o GPS não achou), pede para escolher.
+                        (enderecos.atual?.rua ?? '').isEmpty
+                            ? 'Escolha o endereço'
+                            : enderecos.atual!.rua,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 15,

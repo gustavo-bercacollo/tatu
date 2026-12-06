@@ -19,6 +19,8 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/campo_celular.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_field.dart';
+import '../endereco/campo_endereco.dart';
+import '../endereco/onde_sheet.dart';
 import '../../entrada/codigo_page.dart';
 import '../../entrada/documentos_legais_page.dart';
 import '../../entrada/menor_de_idade_page.dart';
@@ -43,7 +45,7 @@ Future<bool> cadastrarParaChamar(BuildContext context, String servico) async {
   if (real && conta.cpf != null) return true;
   final ok = await mostrarFolha<bool>(
     context,
-    builder: (_) => _QuaseLa(servico: servico, celular: real ? null : contato),
+    builder: (_) => QuaseLa(servico: servico, celular: real ? null : contato),
   );
   return ok == true;
 }
@@ -58,7 +60,7 @@ Future<bool> completarCadastroParaChamar(
   if (!login.ativo || conta.cpf != null) return true;
   final ok = await mostrarFolha<bool>(
     context,
-    builder: (_) => _QuaseLa(servico: servico, celular: null),
+    builder: (_) => QuaseLa(servico: servico, celular: null),
   );
   return ok == true;
 }
@@ -257,8 +259,9 @@ DateTime? lerData(String texto) {
   return data.day == dia && data.month == mes && ano > 1900 ? data : null;
 }
 
-class _QuaseLa extends StatefulWidget {
-  const _QuaseLa({required this.servico, required this.celular});
+/// Passo 2 "Quase lá" (público para as capturas).
+class QuaseLa extends StatefulWidget {
+  const QuaseLa({super.key, required this.servico, required this.celular});
 
   final String servico;
 
@@ -266,24 +269,37 @@ class _QuaseLa extends StatefulWidget {
   final String? celular;
 
   @override
-  State<_QuaseLa> createState() => _QuaseLaState();
+  State<QuaseLa> createState() => _QuaseLaState();
 }
 
-class _QuaseLaState extends State<_QuaseLa> {
+class _QuaseLaState extends State<QuaseLa> {
   final _cpf = TextEditingController();
   final _nascimento = TextEditingController();
-  final _complemento = TextEditingController();
+  late final _complemento = TextEditingController(
+    text: enderecos.atual?.complemento ?? '',
+  );
   String? _erro;
   bool _consultando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // RN-274: o endereço vem do GPS (sem endereço ainda, tenta ler).
+    if (enderecos.atual == null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => enderecos.usarLocalizacao().ignore(),
+      );
+    }
+  }
 
   late final _termos = TapGestureRecognizer()
     ..onTap = () => _abrir(TipoDocumento.termos);
   late final _privacidade = TapGestureRecognizer()
     ..onTap = () => _abrir(TipoDocumento.politica);
 
-  void _abrir(TipoDocumento t) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => DocumentoLegalPage(tipo: t)));
+  void _abrir(TipoDocumento t) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => DocumentoLegalPage(tipo: t)));
 
   @override
   void dispose() {
@@ -295,8 +311,20 @@ class _QuaseLaState extends State<_QuaseLa> {
     super.dispose();
   }
 
+  /// RN-327: "Chamar" só libera com rua e número confirmados.
   bool get _completo =>
-      cpfValido(_cpf.text) && lerData(_nascimento.text) != null;
+      cpfValido(_cpf.text) &&
+      lerData(_nascimento.text) != null &&
+      CampoEndereco.pronto(enderecos.atual);
+
+  /// RN-274: o complemento vai junto com o endereço do pedido.
+  void _guardarComplemento() {
+    final a = enderecos.atual;
+    final c = _complemento.text.trim();
+    if (a != null && a.complemento != c) {
+      enderecos.usar(a.copyWith(complemento: c));
+    }
+  }
 
   Future<void> _chamar() async {
     if (!_completo || _consultando) return;
@@ -310,9 +338,8 @@ class _QuaseLaState extends State<_QuaseLa> {
       final nascimento = lerData(_nascimento.text)!;
       // RN-110: a data já diz a idade (o servidor confere de novo).
       if (!RegrasIdade.maiorDeIdade(nascimento)) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
-        );
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
         return;
       }
       setState(() => _consultando = true);
@@ -356,6 +383,7 @@ class _QuaseLaState extends State<_QuaseLa> {
         politica: politica,
       );
     }
+    _guardarComplemento();
     canalTatu.cliente.comecar(boasVindasCliente(primeiroNome));
     if (mounted) Navigator.of(context).pop(true);
   }
@@ -378,9 +406,8 @@ class _QuaseLaState extends State<_QuaseLa> {
     }
     if (!r.maior) {
       // RN-110.
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
       return null;
     }
     final partes = r.nome.split(' ');
@@ -432,25 +459,24 @@ class _QuaseLaState extends State<_QuaseLa> {
         onChanged: (_) => setState(() => _erro = null),
       ),
       const SizedBox(height: TatuMedidas.entreItens),
-      // Endereço do GPS, com complemento opcional.
-      Row(
-        children: [
-          const Icon(TablerIcons.map_pin, size: 18),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(enderecos.atual?.rua ?? '', style: TatuTexto.corpo),
-          ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      TatuField(
-        label: 'Apto, bloco ou referência (opcional)',
-        controller: _complemento,
-      ),
-      const SizedBox(height: TatuMedidas.entreItens + 4),
-      FilledButton(
-        onPressed: _completo && !_consultando ? _chamar : null,
-        child: Text('Chamar ${widget.servico.toLowerCase()}'),
+      // RN-274: endereço do GPS, "Alterar" (RN-327) e complemento.
+      ListenableBuilder(
+        listenable: enderecos,
+        builder: (context, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CampoEndereco(
+              endereco: enderecos.atual,
+              complemento: _complemento,
+              onAlterar: () => abrirOndeServico(context),
+            ),
+            const SizedBox(height: TatuMedidas.entreItens + 4),
+            FilledButton(
+              onPressed: _completo && !_consultando ? _chamar : null,
+              child: Text('Chamar ${widget.servico.toLowerCase()}'),
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: TatuMedidas.entreItens),
       Text.rich(

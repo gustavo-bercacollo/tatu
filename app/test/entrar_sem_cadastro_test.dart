@@ -118,12 +118,55 @@ void main() {
     expect(limitesUso.cpfBloqueado, isTrue);
   });
 
-  testWidgets('RN-275: poucos profissionais', (t) async {
+  // RN-273 (v70): 1 card largo, 2 lado a lado, 3 ou mais = os 3 mais
+  // perto, todos da mesma altura; sem o card laranja da RN-275.
+  testWidgets('RN-273: 1 ativo, card largo com o tempo', (t) async {
+    await _abrir(
+      t,
+      const Scaffold(body: QuemAtende(servico: 'Impermeabilizador')),
+    );
+    expect(
+      find.text('1 impermeabilizador ativo · chega em ~15 min'),
+      findsOneWidget,
+    );
+    expect(find.text('Luiza'), findsOneWidget);
+    expect(find.text('4,9 · 214 serviços · 1,2 km'), findsOneWidget);
+    expect(find.text('~8 min'), findsOneWidget);
+    expect(find.text('Ainda estamos chegando aqui'), findsNothing);
+  });
+
+  testWidgets('RN-273: 2 ativos lado a lado', (t) async {
     await _abrir(t, const Scaffold(body: QuemAtende(servico: 'Serralheiro')));
-    expect(find.text('Ainda estamos chegando aqui'), findsOneWidget);
-    await t.tap(find.text('Me avise quando tiver mais'));
-    await t.pump();
-    expect(regiao.avisar, contains('Serralheiro'));
+    expect(
+      find.text('2 serralheiros ativos · chegam em ~15 min'),
+      findsOneWidget,
+    );
+    expect(find.text('1,2 km de você'), findsOneWidget);
+    expect(find.text('2 km de você'), findsOneWidget);
+    expect(find.text('Ainda estamos chegando aqui'), findsNothing);
+  });
+
+  testWidgets('RN-273: 3 ou mais, nota e km numa linha só', (t) async {
+    await _abrir(t, const Scaffold(body: QuemAtende(servico: 'Eletricista')));
+    expect(
+      find.text('12 eletricistas ativos · chegam em ~15 min'),
+      findsOneWidget,
+    );
+    expect(find.text('4,9 · 1,2 km'), findsOneWidget);
+    expect(find.text('4,8 · 2 km'), findsOneWidget);
+    expect(find.text('5,0 · 2,4 km'), findsOneWidget);
+    // Os três da mesma altura (o botão não pula).
+    final alturas = {
+      for (final n in ['Luiza', 'Rafael', 'Marcos'])
+        t
+            .getSize(
+              find
+                  .ancestor(of: find.text(n), matching: find.byType(Container))
+                  .first,
+            )
+            .height,
+    };
+    expect(alturas, hasLength(1));
   });
 
   testWidgets('RN-276/RN-277: demanda e 3 passos', (t) async {

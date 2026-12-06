@@ -1,5 +1,6 @@
 import 'exemplos.dart';
 import 'login.dart';
+
 import 'package:flutter/foundation.dart';
 
 /// RN-272, RN-273, RN-275, RN-276 e RN-278: números da região. No app de
@@ -9,11 +10,27 @@ import 'package:flutter/foundation.dart';
 /// Um profissional ativo como o cliente sem cadastro vê (RN-273).
 @immutable
 class ProfissionalPerto {
-  const ProfissionalPerto(this.nome, this.nota, this.km);
+  const ProfissionalPerto(
+    this.nome,
+    this.nota,
+    this.km, {
+    this.iniciais,
+    this.servicos,
+    this.minutos,
+  });
 
   /// Nome completo (para as iniciais); a tela mostra só o primeiro.
   final String nome;
-  final double nota;
+
+  /// Nula = ainda sem avaliação.
+  final double? nota;
+
+  /// Do servidor (nulas = tiradas do nome).
+  final String? iniciais;
+
+  /// RN-273: serviços feitos e minutos até chegar (card largo, 1 ativo).
+  final int? servicos;
+  final int? minutos;
 
   /// Distância arredondada.
   final double km;
@@ -49,11 +66,7 @@ class DemandaProfissao {
 }
 
 class RegiaoRepo extends ChangeNotifier {
-  /// RN-275: abaixo disso, "Ainda estamos chegando aqui" (exemplo).
-  static const poucosProfissionais = 3;
-
-  // Fase real: sem servidor ainda, nenhum número nem nome inventado
-  // (zero ativos mostra "Ainda estamos chegando aqui", RN-275).
+  // Fase real: sem servidor ainda, nenhum número nem nome inventado.
   String get bairro => Exemplos.ligados ? 'Botafogo' : '';
   int get totalAtivos =>
       ativosForcados ??
@@ -138,9 +151,8 @@ class RegiaoRepo extends ChangeNotifier {
   List<(String, int)> get resumo => Exemplos.ligados
       ? const [('Eletricista', 12), ('Encanador', 8), ('Diarista', 9)]
       : _comAtivosNoServidor.take(3).toList();
-  int get outrasProfissoes => Exemplos.ligados
-      ? 9
-      : (_comAtivosNoServidor.length - 3).clamp(0, 999);
+  int get outrasProfissoes =>
+      Exemplos.ligados ? 9 : (_comAtivosNoServidor.length - 3).clamp(0, 999);
 
   /// Fase 3: profissões com gente ativa perto, da que tem mais.
   List<(String, int)> get _comAtivosNoServidor {
@@ -163,7 +175,8 @@ class RegiaoRepo extends ChangeNotifier {
     return m.isEmpty ? minutos : m.reduce((a, b) => a < b ? a : b);
   }
 
-  static const _poucos = {'Serralheiro': 2, 'Impermeabilizador': 2};
+  /// RN-273: exemplos com 1 e 2 ativos (card largo e dois lado a lado).
+  static const _poucos = {'Serralheiro': 2, 'Impermeabilizador': 1};
   static const _contagem = {'Eletricista': 12, 'Encanador': 8, 'Diarista': 9};
 
   int ativos(String servico) =>
@@ -185,57 +198,61 @@ class RegiaoRepo extends ChangeNotifier {
       ? 12
       : minutos;
 
-  /// Quem avisar quando tiver mais profissionais (RN-275).
-  final avisar = <String>{};
-
-  void meAvise(String servico) {
-    avisar.add(servico);
-    notifyListeners();
-  }
-
+  /// RN-273: até 3 ativos do [servico], do mais perto ao mais longe.
   List<ProfissionalPerto> perto(String servico) => !Exemplos.ligados
-      ? const []
+      ? [
+          for (final f
+              in (_daProfissao(servico)?['perto'] as List?) ?? const [])
+            if (f is Map)
+              ProfissionalPerto(
+                '${f['nome'] ?? ''}',
+                (f['nota'] as num?)?.toDouble(),
+                (f['km'] as num?)?.toDouble() ?? 0,
+                iniciais: f['iniciais'] as String?,
+                servicos: (f['servicos'] as num?)?.toInt(),
+                minutos: (f['minutos'] as num?)?.toInt(),
+              ),
+        ]
       : const [
-    ProfissionalPerto('Luiza Souza', 4.9, 1.2),
-    ProfissionalPerto('Rafael Lima', 4.8, 2),
-    ProfissionalPerto('Marcos Alves', 5, 2.4),
-  ].take(ativos(servico)).toList();
+          ProfissionalPerto('Luiza Souza', 4.9, 1.2, servicos: 214, minutos: 8),
+          ProfissionalPerto('Rafael Lima', 4.8, 2, servicos: 96, minutos: 10),
+          ProfissionalPerto('Marcos Alves', 5, 2.4, servicos: 58, minutos: 11),
+        ].take(ativos(servico)).toList();
 
   DemandaProfissao demanda(String profissao) => !Exemplos.ligados
       ? const DemandaProfissao(pedidosSemana: 0)
       : switch (profissao) {
-    'Encanador' => const DemandaProfissao(
-      pedidosSemana: 34,
-      valorMedio: 180,
-      agora: [
-        PedidoAgora('Vazamento na pia', 'Botafogo', 5),
-        PedidoAgora('Trocar torneira', 'Flamengo', 12),
-        PedidoAgora('Chuveiro sem água quente', 'Catete', 20),
-      ],
-    ),
-    'Eletricista' => const DemandaProfissao(
-      pedidosSemana: 27,
-      valorMedio: 160,
-      agora: [
-        PedidoAgora('Tomada sem energia', 'Flamengo', 8),
-        PedidoAgora('Disjuntor caindo', 'Botafogo', 15),
-      ],
-    ),
-    'Diarista' => const DemandaProfissao(
-      pedidosSemana: 41,
-      valorMedio: 170,
-      agora: [PedidoAgora('Faxina completa', 'Botafogo', 3)],
-    ),
-    'Pintor' => const DemandaProfissao(
-      pedidosSemana: 11,
-      valorMedio: 420,
-      agora: [PedidoAgora('Pintar um quarto', 'Catete', 31)],
-    ),
-    _ => const DemandaProfissao(pedidosSemana: 2),
-  };
+          'Encanador' => const DemandaProfissao(
+            pedidosSemana: 34,
+            valorMedio: 180,
+            agora: [
+              PedidoAgora('Vazamento na pia', 'Botafogo', 5),
+              PedidoAgora('Trocar torneira', 'Flamengo', 12),
+              PedidoAgora('Chuveiro sem água quente', 'Catete', 20),
+            ],
+          ),
+          'Eletricista' => const DemandaProfissao(
+            pedidosSemana: 27,
+            valorMedio: 160,
+            agora: [
+              PedidoAgora('Tomada sem energia', 'Flamengo', 8),
+              PedidoAgora('Disjuntor caindo', 'Botafogo', 15),
+            ],
+          ),
+          'Diarista' => const DemandaProfissao(
+            pedidosSemana: 41,
+            valorMedio: 170,
+            agora: [PedidoAgora('Faxina completa', 'Botafogo', 3)],
+          ),
+          'Pintor' => const DemandaProfissao(
+            pedidosSemana: 11,
+            valorMedio: 420,
+            agora: [PedidoAgora('Pintar um quarto', 'Catete', 31)],
+          ),
+          _ => const DemandaProfissao(pedidosSemana: 2),
+        };
 
   void restaurar() {
-    avisar.clear();
     ativosForcados = null;
     atendemForcados = null;
     _servidor = null;

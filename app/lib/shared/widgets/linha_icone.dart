@@ -14,6 +14,7 @@ class LinhaIcone extends StatelessWidget {
     required this.onTap,
     this.fundoIcone = TatuColors.fill,
     this.corTitulo,
+    this.corIcone,
     this.direita,
     this.recuo = 14,
   });
@@ -24,6 +25,9 @@ class LinhaIcone extends StatelessWidget {
   final VoidCallback onTap;
   final Color fundoIcone;
   final Color? corTitulo;
+
+  /// Cor só do ícone (nula = a do título).
+  final Color? corIcone;
   final Widget? direita;
 
   /// Espaço antes do ícone (14 dentro de cartão; menor numa lista solta).
@@ -47,7 +51,7 @@ class LinhaIcone extends StatelessWidget {
               child: Icon(
                 icone,
                 size: 18,
-                color: corTitulo ?? TatuColors.textPrimary,
+                color: corIcone ?? corTitulo ?? TatuColors.textPrimary,
               ),
             ),
             const SizedBox(width: 10),

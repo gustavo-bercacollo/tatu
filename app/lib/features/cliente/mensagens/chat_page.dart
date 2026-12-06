@@ -797,7 +797,11 @@ class _ChatPageState extends State<ChatPage> {
     // C113 · RN-230: valor pendente fora da tela: barra laranja (embaixo
     // da barra do plano, quando houver as duas).
     final pendente =
-        v != null && v.situacao == SituacaoValor.aguardandoVoce && _valorFora
+        v != null &&
+            v.situacao == SituacaoValor.aguardandoVoce &&
+            _valorFora &&
+            // RN-321/RN-44: pedido cancelado não tem valor a confirmar.
+            _c.cancelamento == null
         ? BarraPlano(
             'Valor pendente · ${reaisInteiros(v.total)}',
             direita: 'vale até ${horaMinuto(v.valeAte)}',
@@ -1579,7 +1583,10 @@ class _ChatPageState extends State<ChatPage> {
                 : cancelado != null
                 // 16e · RN-321: no lugar do campo, "Pedir de novo".
                 ? RodapeCancelado(
-                    nota: cancelado.semResposta
+                    // RN-44: ele cancelou sem valor reservado: nada a liberar.
+                    nota:
+                        cancelado.semResposta ||
+                            (!cancelado.porVoce && cancelado.reserva == null)
                         ? 'Nada foi cobrado.'
                         : 'Conversa encerrada · o banco pode levar 2 dias',
                     botao: 'Pedir de novo',

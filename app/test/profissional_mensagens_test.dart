@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conversas_profissional.dart';
+import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/features/profissional/mensagens/mensagens_profissional_page.dart';
 
@@ -44,7 +45,10 @@ void main() {
     await _abrir(t);
     await t.tap(find.text('Júlia Costa'));
     await t.pumpAndSettle();
-    expect(find.text('Serviço concluído · R\$ 120,00 · 04 nov'), findsOneWidget);
+    expect(
+      find.text('Serviço concluído · R\$ 120,00 · 04 nov'),
+      findsOneWidget,
+    );
     expect(find.text('12 nov'), findsOneWidget);
     expect(find.text('Esta conversa foi encerrada'), findsNothing);
     expect(find.text('Enviar novo valor'), findsOneWidget);
@@ -73,6 +77,12 @@ void main() {
   });
 
   testWidgets('Opções: cancelar atendimento tira a conversa', (t) async {
+    // RN-44: o cancelamento vai para o cliente (pelo servidor).
+    final (meu, outro) = PonteMemoria.par();
+    final chegou = <Recado>[];
+    outro.recados.listen(chegou.add);
+    ponte = meu;
+    addTearDown(() => ponte = null);
     await _abrir(t);
     await t.tap(find.text('Ana Martins'));
     await t.pumpAndSettle();
@@ -92,5 +102,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Buscar conversa'), findsOneWidget);
     expect(find.text('Ana Martins'), findsNothing);
+    expect(chegou, [
+      {'tipo': 'profissional_cancelou'},
+    ]);
   });
 }

@@ -40,6 +40,8 @@ import 'servico_profissional.dart';
 /// chega ao profissional. O cliente manda 'cancelou_atendimento' (RN-320,
 /// até o código da porta); o profissional recebe o mesmo recado com o
 /// deslocamento calculado no servidor (RN-321), sem o motivo.
+/// O profissional manda 'profissional_cancelou' (RN-44); o cliente recebe
+/// o mesmo recado.
 /// Negociação parada há 30 min: os dois recebem 'encerrada_sem_resposta'
 /// (RN-325; o servidor encerra sozinho).
 class PonteServidor implements Ponte {
@@ -106,6 +108,9 @@ class PonteServidor implements Ponte {
         // RN-320: o servidor calcula o deslocamento e guarda o motivo
         // (só o Tatu vê).
         _noChat('cancelar_atendimento', {'p_motivo': r['motivo']});
+      case 'profissional_cancelou':
+        // RN-44: o profissional cancelou; nada é cobrado do cliente.
+        _noChat('cancelar_atendimento_profissional', {});
     }
   }
 
@@ -527,6 +532,14 @@ class PonteServidor implements Ponte {
         'km': (x['km'] as num?)?.toDouble(),
         'a_caminho': x['a_caminho'] == true,
       });
+    }
+    // RN-44: o profissional cancelou; o cliente vê o imprevisto.
+    if (j['cancelamento'] case final Map x
+        when _souCliente &&
+            !_cancelamentoAvisado &&
+            x['por'] == 'profissional') {
+      _cancelamentoAvisado = true;
+      _emitir({'tipo': 'profissional_cancelou'});
     }
     // RN-325: negociação parada há 30 min, encerrada pelo Tatu (os dois).
     if (j['cancelamento'] case final Map x

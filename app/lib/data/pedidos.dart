@@ -1165,6 +1165,16 @@ class PedidosRepo extends ChangeNotifier {
 
   void consumirImprevisto() => imprevisto = null;
 
+  /// RN-44: o [profissional] cancelou o atendimento: o pedido sai dos em
+  /// andamento sem cobrança e, se era o aberto, o cliente vê o imprevisto.
+  void profissionalCancelou(String profissional) {
+    final p = doProfissional(profissional);
+    if (p == null) return;
+    if (identical(p, andamento)) return profissionalSaiuDoEndereco();
+    _outros.remove(p);
+    notifyListeners();
+  }
+
   /// Ninguém aceitou ainda: o pedido segue buscando em segundo plano.
   /// RN-90: cada pedido sem ninguém ainda tem a sua busca.
   void buscarEmSegundoPlano(BuscaSegundoPlano b) {

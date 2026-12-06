@@ -38,6 +38,7 @@ class TatuMedidas {
   static const alturaBotaoCartao =
       44.0; // botão preto dentro de cartão (RN-130)
   static const alturaLinha = 52.0;
+  static const alturaCardAtivo = 108.0; // RN-273: 1, 2 ou 3 cards, mesma altura
   static const avatarProposta = 32.0; // card do plano no chat (RN-211)
   static const avatarPropostaPequeno = 26.0; // proposta encolhida (RN-212)
   static const diaSemana = 30.0; // bolinhas D S T Q Q S S do plano (RN-211)
@@ -66,10 +67,12 @@ class TatuMedidas {
   static const relogioEspera = 52.0; // relógio dos 3 min no painel (RN-302)
   static const relogioEsperaPequeno = 20.0; // relógio na faixa preta (RN-303)
   static const alturaFaixaEspera = 44.0;
-  static const alturaFaixaEscolha = 56.0; // faixa "Encontramos a Luiza" (RN-307)
+  static const alturaFaixaEscolha =
+      56.0; // faixa "Encontramos a Luiza" (RN-307)
   static const avatarFaixa = 32.0; // foto/ícone na faixa do Início (RN-307)
   static const miniaturaChamado = 74.0; // fotos no Novo chamado (RN-310)
-  static const pontoBuscando = 40.0; // ponto verde da busca na Atividade (RN-311)
+  static const pontoBuscando =
+      40.0; // ponto verde da busca na Atividade (RN-311)
   static const relogioFaixa = 24.0; // anel do relógio na faixa (RN-307) // faixa "Aguardando a Ana" (RN-303)
   static const iconeProfissaoLinha =
       30.0; // círculos sobrepostos na linha do Início (RN-11)

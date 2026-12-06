@@ -22,11 +22,15 @@ class Endereco {
     required this.rua,
     required this.bairro,
     this.complemento = '',
+    this.cidade = '',
     this.lat,
     this.lng,
   });
 
   final String id;
+
+  /// RN-274: "Vila Mariana · São Paulo" embaixo da rua.
+  final String cidade;
 
   /// Fase 3: posição no mapa (para saber quem está perto). Nula nos
   /// endereços de exemplo.
@@ -53,6 +57,7 @@ class Endereco {
     rua: rua ?? this.rua,
     bairro: bairro ?? this.bairro,
     complemento: complemento ?? this.complemento,
+    cidade: cidade,
     lat: lat,
     lng: lng,
   );
@@ -99,6 +104,10 @@ class EnderecosRepo extends ChangeNotifier {
   /// pessoa ainda não escolheu nenhum (app novo, sem exemplos).
   Endereco? get atual => _atual;
 
+  /// RN-274/RN-327: a rua achada pelo GPS (nula = ainda não leu ou o
+  /// GPS não achou a rua).
+  ResultadoEndereco? gps;
+
   static const localAtual = ResultadoEndereco(
     'Rua Bruno Lobo, 29',
     'Centro',
@@ -115,6 +124,7 @@ class EnderecosRepo extends ChangeNotifier {
         rua: 'Rua Bruno Lobo, 29',
         bairro: 'Centro',
         complemento: 'Apto 4',
+        cidade: 'São Paulo',
       ),
       Endereco(
         id: 'trabalho',
@@ -123,9 +133,11 @@ class EnderecosRepo extends ChangeNotifier {
         rua: 'Av. Paulista, 1000',
         bairro: 'Bela Vista',
         complemento: '12º andar',
+        cidade: 'São Paulo',
       ),
     ].toList();
     _atual = _salvos.first;
+    gps = null;
     localizacaoPermitida = true;
     notifyListeners();
   }
@@ -138,27 +150,47 @@ class EnderecosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-327: lê a rua do GPS (para "Usar localização atual") sem trocar
+  /// o endereço em uso. Nulo = sem permissão ou sem posição.
+  Future<({double lat, double lng, ResultadoEndereco? rua})?> lerGps() async {
+    if (!localizacaoPermitida) return null;
+    if (Exemplos.ligados) {
+      gps = localAtual;
+      notifyListeners();
+      return (lat: 0.0, lng: 0.0, rua: localAtual);
+    }
+    final p = await pegarPosicao();
+    if (p == null) return null;
+    final r = await mapas.enderecoDe(p.lat, p.lng);
+    gps = r;
+    notifyListeners();
+    return (lat: p.lat, lng: p.lng, rua: r);
+  }
+
   /// Usa a localização atual; `false` se a permissão estiver negada.
   /// Fase 3: no app de verdade, o GPS do aparelho e o endereço dele pelo
-  /// serviço de mapas (sem endereço, "Localização atual").
+  /// serviço de mapas. RN-274: nunca "Localização atual" no lugar da rua;
+  /// sem rua, ela fica vazia e o cadastro pede "Confirme o endereço".
   Future<bool> usarLocalizacao() async {
     if (!localizacaoPermitida) return false;
     if (!Exemplos.ligados) {
-      final p = await pegarPosicao();
-      if (p == null) return false;
-      final r = await mapas.enderecoDe(p.lat, p.lng);
+      final g = await lerGps();
+      if (g == null) return false;
+      final r = g.rua;
       _atual = Endereco(
         id: 'local',
         nome: 'Localização atual',
         tipo: TipoEndereco.outro,
-        rua: r?.rua ?? 'Localização atual',
+        rua: r?.rua ?? '',
         bairro: r?.bairro ?? '',
-        lat: p.lat,
-        lng: p.lng,
+        cidade: r?.cidade ?? '',
+        lat: g.lat,
+        lng: g.lng,
       );
       notifyListeners();
       return true;
     }
+    gps = localAtual;
     final salvo = _salvos.where((e) => e.rua == localAtual.rua);
     _atual = salvo.isNotEmpty
         ? salvo.first
@@ -168,9 +200,29 @@ class EnderecosRepo extends ChangeNotifier {
             tipo: TipoEndereco.outro,
             rua: localAtual.rua,
             bairro: localAtual.bairro,
+            cidade: localAtual.cidade,
           );
     notifyListeners();
     return true;
+  }
+
+  /// RN-327: usa um resultado da busca (já com a posição), sem salvar.
+  /// Se for um endereço salvo, usa o salvo (com o complemento dele).
+  void usarResultado(ResultadoEndereco r) {
+    final salvo = _salvos.where((e) => e.rua == r.rua).firstOrNull;
+    _atual =
+        salvo ??
+        Endereco(
+          id: 'busca-${r.idMapa ?? r.rua}',
+          nome: r.rua,
+          tipo: TipoEndereco.outro,
+          rua: r.rua,
+          bairro: r.bairro,
+          cidade: r.cidade,
+          lat: r.lat,
+          lng: r.lng,
+        );
+    notifyListeners();
   }
 
   /// Salva um endereço novo. Casa e Trabalho substituem o anterior do mesmo tipo.
@@ -189,6 +241,7 @@ class EnderecosRepo extends ChangeNotifier {
       rua: resultado.rua,
       bairro: resultado.bairro,
       complemento: complemento.trim(),
+      cidade: resultado.cidade,
       lat: resultado.lat,
       lng: resultado.lng,
     );
@@ -214,6 +267,7 @@ class EnderecosRepo extends ChangeNotifier {
   void limpar() {
     _salvos = [];
     _atual = null;
+    gps = null;
     notifyListeners();
   }
 

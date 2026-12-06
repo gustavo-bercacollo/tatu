@@ -559,6 +559,38 @@ void main() {
       );
     });
 
+    // RN-44 (bug de 06/12/2026): o profissional cancelava e o cliente não
+    // via nada.
+    test('RN-44: o profissional cancela no servidor', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [],
+      };
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar(120);
+      p.enviar({'tipo': 'profissional_cancelou'});
+      await _passar();
+      expect(servidor.dadosDe('cancelar_atendimento_profissional'), {
+        'p_pedido': 'ped1',
+      });
+    });
+
+    test('RN-44: o cliente recebe "profissional_cancelou" uma vez', () async {
+      await clienteEscolheu();
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'cancelado',
+        'mensagens': [],
+        'propostas': [],
+        'cancelamento': {'por': 'profissional', 'deslocamento_centavos': 0},
+      };
+      await _passar(120);
+      expect(recebidos, [
+        {'tipo': 'profissional_cancelou'},
+      ]);
+    });
+
     test('erro do servidor no chat vira "erro_chat"', () async {
       await clienteEscolheu();
       servidor.respostas['enviar_mensagem'] = '!chat_bloqueado';
@@ -627,25 +659,28 @@ void main() {
       expect(servidor.dadosDe('confirmar_conclusao'), {'p_pedido': 'ped1'});
     });
 
-    test('profissional: etapas vão ao servidor e a confirmação volta', () async {
-      servidor.respostas['meu_aceite'] = 'escolheu';
-      servidor.respostas['conversa_do_pedido'] = conversa('valor_confirmado');
-      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
-      await _passar();
-      p.enviar({'tipo': 'a_caminho'});
-      p.enviar({'tipo': 'cheguei'});
-      p.enviar({'tipo': 'concluiu'});
-      await _passar();
-      for (final f in ['estou_a_caminho', 'cheguei', 'concluir_servico']) {
-        expect(servidor.dadosDe(f), {'p_pedido': 'ped1'});
-      }
-      servidor.respostas['conversa_do_pedido'] = conversa('concluido');
-      await _passar();
-      expect(
-        recebidos.where((r) => r['tipo'] == 'conclusao_confirmada'),
-        hasLength(1),
-      );
-    });
+    test(
+      'profissional: etapas vão ao servidor e a confirmação volta',
+      () async {
+        servidor.respostas['meu_aceite'] = 'escolheu';
+        servidor.respostas['conversa_do_pedido'] = conversa('valor_confirmado');
+        p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+        await _passar();
+        p.enviar({'tipo': 'a_caminho'});
+        p.enviar({'tipo': 'cheguei'});
+        p.enviar({'tipo': 'concluiu'});
+        await _passar();
+        for (final f in ['estou_a_caminho', 'cheguei', 'concluir_servico']) {
+          expect(servidor.dadosDe(f), {'p_pedido': 'ped1'});
+        }
+        servidor.respostas['conversa_do_pedido'] = conversa('concluido');
+        await _passar();
+        expect(
+          recebidos.where((r) => r['tipo'] == 'conclusao_confirmada'),
+          hasLength(1),
+        );
+      },
+    );
 
     test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
       servidor.respostas['meu_aceite'] = 'escolheu';
