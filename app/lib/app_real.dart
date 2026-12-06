@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
+
 import 'data/aceites.dart';
+import 'data/aceites_servidor.dart';
 import 'data/avaliacoes.dart';
 import 'data/avaliacoes_profissional.dart';
 import 'data/arquivos_servidor.dart';
@@ -29,6 +32,7 @@ import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
 import 'features/cliente/chamar/procurando_page.dart';
+import 'features/entrada/boas_vindas_page.dart';
 import 'features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'features/cliente/plano_fixo/plano_fixo.dart';
 import 'features/cliente/retorno/retorno_cliente.dart';
@@ -57,6 +61,8 @@ void comecarSemExemplos() {
   canalTatu.cliente.limpar();
   canalTatu.profissional.limpar();
   aceites.restaurar(comDemo: false);
+  // RN-150: cada aceite vai para a conta no servidor.
+  ligarAceitesNoServidor();
 
   // Nada acontece sozinho: ninguém aceita, sai, chega, digita o código,
   // confirma, paga nem responde. Prazos no tempo de verdade.
@@ -122,9 +128,17 @@ Future<void> retomarSessao() async {
     carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
     await profissional.carregarDoServidor();
+    // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
+    await carregarAceites();
     // Fase 6: avaliações e histórico (sem esperar).
     carregarFase6().ignore();
   } on ErroLogin {
     // Sem conexão: abre sem conta; a sessão continua guardada.
   }
 }
+
+/// Pedido do Gustavo (06/12/2026, muda a RN-271): quem não tem conta
+/// neste aparelho (nenhuma sessão guardada) abre em "Como você quer usar o
+/// Tatu?"; quem já entrou abre na Home (nulo). Não usa a internet.
+Future<Widget?> telaDeEntrada(GuardaSessao guarda) async =>
+    await guarda.ler() == null ? const BoasVindasPage() : null;

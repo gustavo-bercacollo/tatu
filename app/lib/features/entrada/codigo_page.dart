@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
 import '../../data/conta.dart';
 import '../../data/fotos_servidor.dart';
@@ -161,6 +162,8 @@ class _CodigoPageState extends State<CodigoPage> {
         } on ErroLogin {
           // segue
         }
+        // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
+        await carregarAceites();
         // Fase 6: avaliações e histórico (sem esperar).
         carregarFase6().ignore();
       } on ErroLogin catch (e) {

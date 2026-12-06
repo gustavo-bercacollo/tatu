@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/app_real.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/features/entrada/boas_vindas_page.dart';
 import 'package:tatu/data/avaliacoes.dart';
 import 'package:tatu/data/avisos_chegada.dart';
 import 'package:tatu/data/canal_tatu.dart';
@@ -91,6 +92,13 @@ void main() {
     expect(PedidosRepo.demoCodigo, isFalse);
     expect(PedidosRepo.demoConclusao, isFalse);
     expect(Prazos.aceleracao, 1);
+  });
+
+  // Pedido do Gustavo (06/12/2026): sem conta no aparelho, abre em "Como
+  // você quer usar o Tatu?"; com sessão guardada, na Home.
+  test('primeira tela: boas-vindas sem conta, Home com conta', () async {
+    expect(await telaDeEntrada(GuardaMemoria()), isA<BoasVindasPage>());
+    expect(await telaDeEntrada(GuardaMemoria()..valor = 'sessao'), isNull);
   });
 
   testWidgets('Home sem endereço e sem contagem inventada', (t) async {

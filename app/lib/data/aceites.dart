@@ -86,7 +86,21 @@ class AceitesRepo extends ChangeNotifier {
     );
     _aceites.add(a);
     notifyListeners();
+    aoRegistrar?.call(a);
     return a;
+  }
+
+  /// RN-150: no app de verdade, manda o aceite ao servidor
+  /// (`aceites_servidor.dart`). Nulo nos testes.
+  static void Function(Aceite a)? aoRegistrar;
+
+  /// RN-151: os aceites que o servidor guardou para esta [conta] (ao
+  /// entrar ou abrir o app). Troca os que havia no aparelho.
+  void doServidor(String conta, List<Aceite> lista) {
+    _aceites
+      ..removeWhere((a) => a.conta == conta)
+      ..addAll(lista);
+    notifyListeners();
   }
 
   Aceite? ultimo(String conta, TipoAceite tipo) =>

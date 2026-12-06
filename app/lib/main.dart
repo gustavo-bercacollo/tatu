@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'app_real.dart';
+import 'data/aceites_servidor.dart';
+import 'data/login.dart' show GuardaPreferencias;
 import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/cliente/home_page.dart';
@@ -35,6 +37,8 @@ Future<void> main() async {
   if (duasTelas) ponte = criarPonte();
   Widget? inicio;
   if (!duasTelas) {
+    // Sem conta neste aparelho: "Como você quer usar o Tatu?".
+    inicio = await telaDeEntrada(GuardaPreferencias());
     // Fase 3b: pedido e aceite pelo servidor.
     final p = PonteServidor();
     ponte = p;
@@ -56,7 +60,10 @@ Future<void> main() async {
   }
   runApp(TatuApp(inicio: inicio));
   // Fase 1: só no app de verdade (o modo de duas telas segue de teste).
-  if (!duasTelas) retomarSessao().ignore();
+  // RN-151: a Home confere os Termos só depois disso (aceitesProntos).
+  if (!duasTelas) {
+    aceitesProntos = retomarSessao().catchError((Object _) {});
+  }
 }
 
 class TatuApp extends StatelessWidget {
@@ -71,7 +78,8 @@ class TatuApp extends StatelessWidget {
       title: 'Tatu',
       debugShowCheckedModeBanner: false,
       theme: tatuTheme(),
-      // RN-271: abre direto na Home, sem conta e sem tela de login.
+      // Com conta neste aparelho, abre na Home (sem conta, inicio é a
+      // tela de boas-vindas).
       home: inicio ?? const HomeClientePage(),
       // O 1º toque na tela libera os sons no navegador do celular.
       builder: (_, child) => Listener(

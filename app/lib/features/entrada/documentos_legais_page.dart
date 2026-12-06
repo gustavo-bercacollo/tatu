@@ -7,6 +7,7 @@ import '../../core/theme/tatu_texto.dart';
 import '../../data/aceites.dart';
 import '../../data/canal_tatu.dart';
 import '../../data/conta.dart';
+import '../../data/aceites_servidor.dart' show aceitesProntos;
 import '../../data/documentos_legais.dart';
 import '../../shared/widgets/estado_vazio.dart';
 import '../../shared/widgets/folha.dart';
@@ -15,13 +16,12 @@ import '../../shared/widgets/tela_interna.dart';
 import '../../shared/widgets/texto_markdown.dart';
 
 /// RN-150: a conta (uma por CPF, com os dois perfis).
-String contaDoAceite() => conta.cpf ?? conta.nomeCompleto;
+String contaDoAceite() => conta.chaveDoAceite;
 
 /// Abre a leitura de um documento.
-void abrirDocumento(BuildContext context, TipoDocumento tipo) =>
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => DocumentoLegalPage(tipo: tipo)),
-    );
+void abrirDocumento(BuildContext context, TipoDocumento tipo) => Navigator.of(
+  context,
+).push(MaterialPageRoute(builder: (_) => DocumentoLegalPage(tipo: tipo)));
 
 /// RN-197: abre uma seção pelo número ("11." = termo de garantia).
 Future<void> abrirSecaoDocumento(
@@ -106,7 +106,11 @@ class CartaoEssencial extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = pequeno
         ? TatuTexto.nota
-        : const TextStyle(fontSize: 14, height: 1.4, color: TatuColors.textPrimary);
+        : const TextStyle(
+            fontSize: 14,
+            height: 1.4,
+            color: TatuColors.textPrimary,
+          );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
@@ -188,7 +192,9 @@ class _DocumentoLegalPageState extends State<DocumentoLegalPage> {
   bool _todas = false;
 
   void _abrirSecao(DocumentoLegal d, int i) => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => SecaoDocumentoPage(documento: d, indice: i)),
+    MaterialPageRoute(
+      builder: (_) => SecaoDocumentoPage(documento: d, indice: i),
+    ),
   );
 
   @override
@@ -211,7 +217,10 @@ class _DocumentoLegalPageState extends State<DocumentoLegalPage> {
               style: TatuTexto.nota.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: TatuMedidas.entreSecoes),
-            CartaoEssencial(titulo: 'O essencial em 1 minuto', itens: d.essencial),
+            CartaoEssencial(
+              titulo: 'O essencial em 1 minuto',
+              itens: d.essencial,
+            ),
             const SizedBox(height: TatuMedidas.entreSecoes),
             const Text('ÍNDICE', style: TatuTexto.secao),
             const SizedBox(height: 4),
@@ -291,12 +300,14 @@ class SecaoDocumentoPage extends StatelessWidget {
   final DocumentoLegal documento;
   final int indice;
 
-  void _ir(BuildContext context, int i) => Navigator.of(context).pushReplacement(
-    PageRouteBuilder(
-      pageBuilder: (_, _, _) => SecaoDocumentoPage(documento: documento, indice: i),
-      transitionDuration: Duration.zero,
-    ),
-  );
+  void _ir(BuildContext context, int i) =>
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder(
+          pageBuilder: (_, _, _) =>
+              SecaoDocumentoPage(documento: documento, indice: i),
+          transitionDuration: Duration.zero,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -347,7 +358,11 @@ class SecaoDocumentoPage extends StatelessWidget {
             const Spacer(),
           const SizedBox(width: TatuMedidas.entreItens),
           if (proxima != null)
-            link('${proxima.titulo} ›', () => _ir(context, indice + 1), direita: true)
+            link(
+              '${proxima.titulo} ›',
+              () => _ir(context, indice + 1),
+              direita: true,
+            )
           else
             const Spacer(),
         ],
@@ -377,7 +392,8 @@ class CaixaAceite extends StatelessWidget {
       children: [
         Semantics(
           checked: marcado,
-          label: 'Li e concordo com os Termos de Uso e a Política de Privacidade',
+          label:
+              'Li e concordo com os Termos de Uso e a Política de Privacidade',
           excludeSemantics: true,
           child: GestureDetector(
             onTap: () => onMudar(!marcado),
@@ -393,7 +409,11 @@ class CaixaAceite extends StatelessWidget {
                 ),
               ),
               child: marcado
-                  ? const Icon(TablerIcons.check, size: 18, color: TatuColors.onAction)
+                  ? const Icon(
+                      TablerIcons.check,
+                      size: 18,
+                      color: TatuColors.onAction,
+                    )
                   : null,
             ),
           ),
@@ -454,10 +474,14 @@ Future<void> verificarDocumentos(
   BuildContext context, {
   required TipoAceite tipo,
 }) async {
+  // RN-151: espera a sessão guardada voltar com os aceites da conta.
+  if (aceitesProntos case final f?) await f;
   // RN-150: sem conta, nada foi aceito ainda; o aceite é no cadastro.
   if (!conta.logada) return;
   await documentosLegais.carregarTodos();
-  final canal = tipo == TipoAceite.cliente ? canalTatu.cliente : canalTatu.profissional;
+  final canal = tipo == TipoAceite.cliente
+      ? canalTatu.cliente
+      : canalTatu.profissional;
   for (final d in [documentosLegais.termos!, documentosLegais.politica!]) {
     aceites.avisarVersaoFutura(d, canal: canal);
   }
@@ -558,7 +582,10 @@ class _TermosAtualizadosPageState extends State<TermosAtualizadosPage> {
                           ),
                         ),
                         Expanded(
-                          child: Text(item, style: const TextStyle(fontSize: 15)),
+                          child: Text(
+                            item,
+                            style: const TextStyle(fontSize: 15),
+                          ),
                         ),
                       ],
                     ),

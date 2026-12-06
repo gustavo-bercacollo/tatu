@@ -135,6 +135,10 @@ class ContaRepo extends ChangeNotifier {
 
   String get nomeCompleto => '$nome $sobrenome'.trim();
 
+  /// RN-150: de quem é o aceite dos Termos: a conta do servidor; sem
+  /// servidor, o CPF (ou o nome, enquanto não há CPF).
+  String get chaveDoAceite => pessoaId ?? cpf ?? nomeCompleto;
+
   /// "+55 (11) 98888-7777" (null sem celular).
   String? get celularFormatado =>
       celular == null ? null : '+55 ${formatarCelular(celular!)}';
