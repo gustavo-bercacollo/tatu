@@ -70,11 +70,15 @@ void main() {
     pegarPosicao = () async => null;
   });
 
-  test('contagem do servidor, sem nomes (RN-272)', () async {
+  test('contagem do servidor e iniciais de alguns ativos (RN-272)', () async {
     final falso = _LoginPerto()
       ..perto = {
         'total_ativos': 3,
         'total_atendem': 5,
+        'fotos': [
+          {'nome': 'Marcos', 'iniciais': 'MS'},
+          {'nome': 'Ana', 'iniciais': 'AL'},
+        ],
         'profissoes': {
           'Encanador': {'ativos': 2, 'atendem': 3, 'distancia': 0, 'minutos': 9},
           'Eletricista': {'ativos': 1, 'atendem': 2, 'distancia': 1, 'minutos': 14},
@@ -94,7 +98,7 @@ void main() {
     expect(regiao.minutosAgora, 9);
     expect(regiao.resumo, [('Encanador', 2), ('Eletricista', 1)]);
     expect(regiao.outrasProfissoes, 0);
-    expect(regiao.fotos, isEmpty);
+    expect(regiao.fotos, [('Marcos', 'MS'), ('Ana', 'AL')]);
     expect(regiao.quemAtende('Encanador'), isEmpty);
     expect(regiao.perto('Encanador'), isEmpty);
 

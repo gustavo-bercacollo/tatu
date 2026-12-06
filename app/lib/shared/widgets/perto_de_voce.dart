@@ -191,8 +191,8 @@ class CartaoAgoraPerto extends StatelessWidget {
         ? _CartaoOnline(
             rotulo: 'Agora perto de você',
             titulo: '${regiao.totalAtivos} profissionais ativos',
-            // Fase 3: do servidor só vêm números (RN-272), sem fotos.
-            pessoas: [for (final n in regiao.fotos) (n, null)],
+            // RN-272: iniciais de alguns dos ativos.
+            pessoas: regiao.fotos,
             tempo: 'chegam em ~${regiao.minutosAgora} min',
             resumo: [
               for (final (nome, n) in regiao.resumo) '$nome $n',

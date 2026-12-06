@@ -117,8 +117,15 @@ class RegiaoRepo extends ChangeNotifier {
       : _fotos.take(3).toList();
   final minutos = 15;
 
-  /// Profissionais cujas fotos aparecem no card (RN-272).
-  List<String> get fotos => Exemplos.ligados ? _fotos : const [];
+  /// Profissionais cujas fotos aparecem no card (RN-272): nome e
+  /// iniciais. Do servidor vêm o primeiro nome e as iniciais de até 5
+  /// ativos no raio; nos exemplos, as iniciais saem do nome.
+  List<(String, String?)> get fotos => Exemplos.ligados
+      ? [for (final n in _fotos) (n, null)]
+      : [
+          for (final f in (_servidor?['fotos'] as List?) ?? const [])
+            if (f is Map) ('${f['nome'] ?? ''}', f['iniciais'] as String?),
+        ];
   static const _fotos = [
     'Luiza Souza',
     'Rafael Lima',
