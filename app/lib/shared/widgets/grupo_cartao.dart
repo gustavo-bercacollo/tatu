@@ -327,16 +327,31 @@ class LinhaRotuloValor extends StatelessWidget {
     required this.rotulo,
     required this.valor,
     this.destaque = false,
+    this.compacta = false,
+    this.riscado = false,
+    this.corValor,
   });
 
   final String rotulo;
   final String valor;
   final bool destaque;
 
+  /// RN-322 a RN-324: linha menor dos detalhes do pedido (15 px).
+  final bool compacta;
+
+  /// RN-322/RN-324: valor riscado (serviço que não aconteceu).
+  final bool riscado;
+
+  /// Cor do valor (ex.: verde em "Recebido", RN-324).
+  final Color? corValor;
+
   @override
   Widget build(BuildContext context) {
+    final tamanho = compacta ? 15.0 : 17.0;
     return SizedBox(
-      height: TatuMedidas.alturaLinha,
+      height: compacta
+          ? TatuMedidas.alturaOpcaoLista - 10
+          : TatuMedidas.alturaLinha,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
@@ -344,9 +359,12 @@ class LinhaRotuloValor extends StatelessWidget {
             Text(
               rotulo,
               style: destaque
-                  ? const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)
-                  : const TextStyle(
-                      fontSize: 17,
+                  ? TextStyle(
+                      fontSize: compacta ? 16 : 17,
+                      fontWeight: compacta ? FontWeight.w700 : FontWeight.w600,
+                    )
+                  : TextStyle(
+                      fontSize: tamanho,
                       color: TatuColors.textSecondary,
                     ),
             ),
@@ -357,8 +375,13 @@ class LinhaRotuloValor extends StatelessWidget {
                 textAlign: TextAlign.right,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: destaque ? 20 : 17,
+                  fontSize: destaque ? (compacta ? 16 : 20) : tamanho,
                   fontWeight: destaque ? FontWeight.w700 : FontWeight.w400,
+                  color: riscado
+                      ? TatuColors.textSecondary
+                      : corValor ?? TatuColors.textPrimary,
+                  decoration: riscado ? TextDecoration.lineThrough : null,
+                  decorationColor: TatuColors.textSecondary,
                 ),
               ),
             ),
@@ -433,6 +456,75 @@ class LinhaDado extends StatelessWidget {
               semanticLabel: bloqueado ? 'Do documento' : null,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 143/143b · RN-323: cartão baixo de aviso com ícone solto, título,
+/// detalhe e seta. [verde] = "Pagamento protegido por 24h" (fundo e
+/// textos verdes); senão, branco ("O problema voltou?").
+class CartaoAvisoLinha extends StatelessWidget {
+  const CartaoAvisoLinha({
+    super.key,
+    required this.icone,
+    required this.titulo,
+    required this.detalhe,
+    required this.onTap,
+    this.verde = false,
+  });
+
+  final IconData icone;
+  final String titulo;
+  final String detalhe;
+  final VoidCallback onTap;
+  final bool verde;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = verde ? TatuColors.onlineTexto : TatuColors.textPrimary;
+    return Material(
+      color: verde ? TatuColors.onlineSoft : TatuColors.bg,
+      borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+          child: Row(
+            children: [
+              Icon(icone, size: 22, color: cor),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: cor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detalhe,
+                      style: verde
+                          ? TatuTexto.nota.copyWith(color: cor)
+                          : TatuTexto.nota,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                TablerIcons.chevron_right,
+                size: 20,
+                color: verde ? cor : TatuColors.chevron,
+              ),
+            ],
+          ),
         ),
       ),
     );

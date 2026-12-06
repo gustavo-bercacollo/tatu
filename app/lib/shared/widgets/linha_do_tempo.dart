@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../core/theme/tatu_colors.dart';
+import '../../core/theme/tatu_texto.dart';
 
 /// Etapas de um pedido: as feitas com ✓ verde, as próximas com círculo
 /// vazio ligado por um traço.
@@ -305,4 +306,103 @@ class _Trilho extends CustomPainter {
   @override
   bool shouldRepaint(_Trilho oldDelegate) =>
       oldDelegate.total != total || oldDelegate.atual != atual;
+}
+
+/// Como terminou "O que aconteceu": cancelado (X cinza) ou pago (✓ verde).
+enum FimHistorico { cancelado, pago }
+
+/// RN-322/RN-323/RN-324: "O que aconteceu" no detalhe do pedido. Pontos
+/// pretos ligados por um traço, hora à direita; a última etapa em negrito
+/// com X cinza (cancelado) ou ✓ verde (pago).
+class HistoricoPedido extends StatelessWidget {
+  const HistoricoPedido({super.key, required this.etapas, required this.fim});
+
+  /// Texto e hora ("09:41") de cada etapa, na ordem.
+  final List<(String, String)> etapas;
+  final FimHistorico fim;
+
+  static const _altura = 40.0;
+  static const _coluna = 16.0;
+  static const _ponto = 8.0;
+  static const _icone = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (final (i, (texto, hora)) in etapas.indexed)
+          SizedBox(
+            height: _altura,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: _coluna,
+                  height: _altura,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      if (i < etapas.length - 1)
+                        Positioned(
+                          top: _altura / 2,
+                          bottom: -_altura / 2,
+                          child: Container(
+                            width: 1.5,
+                            color: TatuColors.textPrimary,
+                          ),
+                        ),
+                      if (i < etapas.length - 1)
+                        Container(
+                          width: _ponto,
+                          height: _ponto,
+                          decoration: const BoxDecoration(
+                            color: TatuColors.textPrimary,
+                            shape: BoxShape.circle,
+                          ),
+                        )
+                      else
+                        Container(
+                          width: _icone,
+                          height: _icone,
+                          decoration: BoxDecoration(
+                            color: fim == FimHistorico.pago
+                                ? TatuColors.onlineTexto
+                                : TatuColors.textSecondary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            fim == FimHistorico.pago
+                                ? TablerIcons.check
+                                : TablerIcons.x,
+                            size: 11,
+                            color: TatuColors.onAction,
+                            semanticLabel: fim == FimHistorico.pago
+                                ? 'Pago'
+                                : 'Cancelado',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    texto,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: i == etapas.length - 1
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ),
+                Text(hora, style: TatuTexto.nota),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

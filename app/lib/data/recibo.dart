@@ -37,13 +37,16 @@ GarantiaRecibo garantiaDe(PedidoConcluido p) => GarantiaRecibo(
 List<String> conteudoRecibo(PedidoConcluido p) => [
   'Recibo Tatu · ${p.numero}',
   '${p.servico} · ${p.dia} ${p.ano}, ${p.hora}',
-  'Total: ${p.valor} · Pago · ${p.pagamento}',
-  'Serviço: ${p.descricao}',
+  'Total: ${p.totalCobrado} · Pago · ${p.pagamento}',
+  'Serviço: ${p.descricaoCobrada}',
   'Profissional: ${p.profissional}',
   'Endereço: ${p.endereco}',
   '',
-  ...garantiaDe(p).linhas,
-  'Termo de garantia: seção 11 dos Termos de Uso.',
+  // RN-322: cancelado não teve serviço, então não tem garantia.
+  if (!p.cancelado) ...[
+    ...garantiaDe(p).linhas,
+    'Termo de garantia: seção 11 dos Termos de Uso.',
+  ],
 ];
 
 /// Recibos gerados. Versão simulada: guarda o que iria no PDF e no e-mail.

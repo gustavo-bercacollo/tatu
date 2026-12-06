@@ -33,6 +33,7 @@ import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../data/retorno.dart';
 import '../../entrada/camera_prova_page.dart';
+import 'cliente_cancelou_page.dart';
 import 'codigo_porta.dart';
 import 'conclusao_page.dart';
 import 'rota.dart';
@@ -107,6 +108,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
   @override
   void initState() {
     super.initState();
+    // 23d · RN-321: o cliente cancelou com ele a caminho.
+    atendimentoProfissional.addListener(_clienteCancelou);
     if (widget.longe) atendimentoProfissional.moverPara(300);
     if (widget.chegou) _comecarEspera(widget.esperou);
     _posicao = Timer.periodic(
@@ -129,10 +132,24 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
 
   @override
   void dispose() {
+    atendimentoProfissional.removeListener(_clienteCancelou);
     _timer?.cancel();
     _relogioEspera?.cancel();
     _posicao?.cancel();
     super.dispose();
+  }
+
+  /// 23d · RN-321: abre a tela cheia "A [cliente] cancelou".
+  void _clienteCancelou() {
+    final x = atendimentoProfissional.avisoCancelado;
+    if (x == null || !mounted) return;
+    atendimentoProfissional.consumirAvisoCancelado();
+    _timer?.cancel();
+    _relogioEspera?.cancel();
+    _posicao?.cancel();
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => ClienteCancelouPage(cancelamento: x)),
+    );
   }
 
   /// RN-80: começa a contar a espera pelo cliente. Protótipo: o relógio

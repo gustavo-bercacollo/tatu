@@ -167,6 +167,14 @@ const _mesesCurtos = [
 String dataCurta(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')} ${_mesesCurtos[d.month - 1]}';
 
+/// RN-321/RN-324: "hoje" ou "04 nov".
+String diaDoPedido(DateTime d, [DateTime? agora]) {
+  final h = agora ?? clock.now();
+  return d.year == h.year && d.month == h.month && d.day == h.day
+      ? 'hoje'
+      : dataCurta(d);
+}
+
 /// RN-207: etapas do retorno no card da Atividade (cliente).
 const etapasRetorno = ['Agendado', 'A caminho', 'Retorno', 'Feito'];
 

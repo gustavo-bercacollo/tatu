@@ -37,7 +37,9 @@ import 'servico_profissional.dart';
 /// da porta é conferido no servidor ([codigoNoServidor], RN-39/RN-167).
 /// O cliente recebe 'codigo_porta', 'a_caminho', 'cheguei',
 /// 'codigo_certo' e 'concluiu', e manda 'conclusao_confirmada', que
-/// chega ao profissional.
+/// chega ao profissional. O cliente manda 'cancelou_atendimento' (RN-320,
+/// até o código da porta); o profissional recebe o mesmo recado com o
+/// deslocamento calculado no servidor (RN-321), sem o motivo.
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
@@ -98,6 +100,10 @@ class PonteServidor implements Ponte {
         _noChat('concluir_servico', {});
       case 'conclusao_confirmada':
         _noChat('confirmar_conclusao', {});
+      case 'cancelou_atendimento':
+        // RN-320: o servidor calcula o deslocamento e guarda o motivo
+        // (só o Tatu vê).
+        _noChat('cancelar_atendimento', {'p_motivo': r['motivo']});
     }
   }
 
@@ -425,6 +431,7 @@ class PonteServidor implements Ponte {
   final _mensagensVistas = <String>{};
   final _propostasVistas = <String, String>{};
   bool _semAcordoAvisado = false;
+  bool _cancelamentoAvisado = false;
   bool _codigoAvisado = false;
   int _etapa = -1;
   Timer? _conversa;
@@ -438,6 +445,7 @@ class PonteServidor implements Ponte {
     _mensagensVistas.clear();
     _propostasVistas.clear();
     _semAcordoAvisado = false;
+    _cancelamentoAvisado = false;
     _codigoAvisado = false;
     _etapa = -1;
     _conversa?.cancel();
@@ -506,6 +514,17 @@ class PonteServidor implements Ponte {
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
       _semAcordoAvisado = true;
       _emitir({'tipo': 'recusado'});
+    }
+    // RN-321: o cliente cancelou; o profissional recebe o deslocamento.
+    if (j['cancelamento'] case final Map x
+        when !_souCliente && !_cancelamentoAvisado && x['por'] == 'cliente') {
+      _cancelamentoAvisado = true;
+      _emitir({
+        'tipo': 'cancelou_atendimento',
+        'cobrado': ((x['deslocamento_centavos'] as num?) ?? 0) / 100,
+        'km': (x['km'] as num?)?.toDouble(),
+        'a_caminho': x['a_caminho'] == true,
+      });
     }
     if (situacao == 'sem_acordo' ||
         situacao == 'cancelado' ||

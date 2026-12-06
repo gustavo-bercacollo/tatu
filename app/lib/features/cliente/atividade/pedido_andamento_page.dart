@@ -15,7 +15,6 @@ import '../../../data/seguranca.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
-import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/tela_interna.dart';
@@ -31,7 +30,7 @@ import 'pedido_cancelado_page.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/ligacao.dart';
 import '../chamar/imprevisto_page.dart';
-import 'cancelar_a_caminho.dart';
+import 'cancelar_pedido_sheet.dart';
 
 /// Pedido em andamento: profissional, etapas, dados e "Cancelar pedido".
 /// RN-165: do valor confirmado até o código, vira o acompanhamento no
@@ -170,37 +169,42 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
   }
 
   Future<void> _cancelar(BuildContext context, PedidoAndamento p) async {
-    // C02/C03 · RN-252: a caminho, grátis até 2 min (ou sem se
-    // aproximar); depois, o deslocamento já percorrido.
-    if (p.aCaminho) {
-      final custo = await cancelarACaminho(context, p);
-      if (custo == null || !context.mounted) return;
-      pedidos.cancelarAndamento();
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => PedidoCanceladoPage(
-            profissional: p.primeiroNome,
-            cobrado: custo,
-          ),
-        ),
-      );
-      return;
-    }
-    final sim = await confirmar(
+    // 16c/16d · RN-320: a folha mostra o custo antes de confirmar: grátis
+    // até 2 min depois de "Estou a caminho" (ou sem se aproximar); depois,
+    // o deslocamento já percorrido (RN-43, RN-250, RN-252).
+    final conversa = conversas.conversas
+        .where((c) => c.nome == p.profissional && c.emAndamento)
+        .firstOrNull;
+    final v = conversa?.valor;
+    final reserva = v != null && v.situacao == SituacaoValor.confirmado
+        ? v.total
+        : lerReais(p.valor);
+    final escolha = await mostrarCancelarPedido(
       context,
-      titulo: 'Cancelar pedido?',
-      texto: p.etapasFeitas >= 3
-          ? 'A ${p.primeiroNome} já está a caminho e será avisada.'
-          : 'A ${p.primeiroNome} será avisada.',
-      confirmar: 'Cancelar pedido',
-      cancelar: 'Manter pedido',
-      perigo: true,
+      profissional: p.profissional,
+      servico: p.servico,
+      feminino: p.profissao.endsWith('a'),
+      pedido: p,
+      reserva: reserva > 0 ? reserva : null,
     );
-    if (!sim || !context.mounted) return;
-    pedidos.cancelarAndamento();
+    if (escolha == null || !context.mounted) return;
+    aplicarCancelamentoCliente(
+      escolha: escolha,
+      profissional: p.profissional,
+      profissao: p.profissao,
+      servico: p.servico,
+      descricao: p.descricao,
+      endereco: p.endereco,
+      pedido: p,
+      conversa: conversa,
+      reserva: reserva > 0 ? reserva : null,
+    );
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) => PedidoCanceladoPage(profissional: p.primeiroNome),
+        builder: (_) => PedidoCanceladoPage(
+          profissional: p.primeiroNome,
+          cobrado: escolha.custo,
+        ),
       ),
     );
   }

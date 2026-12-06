@@ -39,6 +39,34 @@ const etapasAtendimento = [
   'Pagamento',
 ];
 
+/// 23c/23d · RN-321: o cliente cancelou. O profissional recebe só o
+/// deslocamento (100% dele, sem taxa do Tatu, RN-250), não conta contra
+/// ele e continua online. O motivo do cliente nunca chega aqui.
+@immutable
+class ClienteCancelou {
+  const ClienteCancelou({
+    required this.cliente,
+    required this.feminino,
+    required this.em,
+    this.recebe = 0,
+    this.km,
+    this.aCaminho = false,
+  });
+
+  final String cliente;
+  final bool feminino;
+  final DateTime em;
+
+  /// Deslocamento que o profissional recebe (zero = nada).
+  final double recebe;
+  final double? km;
+
+  /// Já tinha saído para o endereço (abre a tela cheia, 23d).
+  final bool aCaminho;
+
+  String get primeiroNome => cliente.split(' ').first;
+}
+
 /// Chamado em andamento do profissional (um por vez). Versão simulada.
 class AtendimentoProfissionalRepo extends ChangeNotifier {
   ChamadoNovo? chamado;
@@ -157,6 +185,42 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   /// suspenso, pelo nome do cliente. Só leitura; o histórico fica.
   final encerrados = <String, Encerramento>{};
 
+  /// RN-321: conversas em que o cliente cancelou, pelo nome do cliente.
+  /// Só leitura, com o resumo do que o profissional recebe.
+  final cancelados = <String, ClienteCancelou>{};
+
+  /// 23d · RN-321: cancelamento com o profissional a caminho, esperando a
+  /// tela cheia (a tela de "A caminho" consome com [consumirAvisoCancelado]).
+  ClienteCancelou? avisoCancelado;
+
+  /// RN-321: chegou o cancelamento do cliente (servidor ou outra janela).
+  /// O atendimento acaba e o profissional continua online.
+  void clienteCancelou({
+    required double recebe,
+    double? km,
+    bool aCaminho = false,
+    DateTime? agora,
+  }) {
+    final c = chamado;
+    final cliente = c?.cliente ?? servico?.cliente;
+    if (cliente == null) return;
+    final x = ClienteCancelou(
+      cliente: cliente,
+      feminino: c?.feminino ?? servico?.feminino ?? false,
+      em: agora ?? clock.now(),
+      recebe: recebe,
+      km: km,
+      aCaminho: aCaminho || etapa != EtapaAtendimento.combinando,
+    );
+    registroAtendimentos.registrar(cliente, 'cancelado', quem: 'cliente');
+    _limpar();
+    cancelados[cliente] = x;
+    if (x.aCaminho) avisoCancelado = x;
+    notifyListeners();
+  }
+
+  void consumirAvisoCancelado() => avisoCancelado = null;
+
   /// Ponto do atendimento atual (RN-131: a visita conta a partir do "a
   /// caminho").
   PontoAtendimento get ponto => switch (etapa) {
@@ -223,6 +287,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   void restaurar() {
     encerrados.clear();
+    cancelados.clear();
+    avisoCancelado = null;
     _limpar();
     notifyListeners();
   }
@@ -257,6 +323,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   /// Aceitou o chamado: começa a combinar o valor no chat.
   void aceitar(ChamadoNovo c) {
+    // RN-321: chamado novo com o mesmo cliente: o cancelado anterior sai.
+    cancelados.remove(c.cliente);
     chamado = c;
     servico = null;
     etapa = EtapaAtendimento.combinando;

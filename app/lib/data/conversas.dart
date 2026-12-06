@@ -292,6 +292,33 @@ class ValorProposta {
   double get total => visita + servico;
 }
 
+/// RN-321: o pedido desta conversa foi cancelado (o chat fica só para
+/// leitura, com o resumo do que foi cobrado e do que foi liberado).
+@immutable
+class CancelamentoPedido {
+  const CancelamentoPedido({
+    required this.em,
+    this.porVoce = true,
+    this.cobrado = 0,
+    this.reserva,
+    this.km,
+  });
+
+  final DateTime em;
+
+  /// O cliente cancelou (falso = o profissional, RN-44).
+  final bool porVoce;
+
+  /// RN-43/RN-250/RN-252: deslocamento cobrado (zero = grátis).
+  final double cobrado;
+
+  /// Valor confirmado que estava reservado (nulo = ainda sem valor).
+  final double? reserva;
+
+  /// Km do deslocamento cobrado.
+  final double? km;
+}
+
 class Conversa {
   Conversa({
     required this.nome,
@@ -322,6 +349,9 @@ class Conversa {
   /// para leitura, com "Sem acordo de valor", e sai de "Em andamento".
   bool semAcordo = false;
 
+  /// RN-321: o pedido foi cancelado; a conversa fica só para leitura.
+  CancelamentoPedido? cancelamento;
+
   /// RN-140: o serviço do valor atual terminou (some o ligar).
   bool servicoConcluido = false;
 
@@ -332,7 +362,8 @@ class Conversa {
   bool get podeLigar => RegrasLigacao.disponivel(
     valorConfirmado: valor?.situacao == SituacaoValor.confirmado,
     concluido: servicoConcluido,
-    encerrado: encerrada,
+    // RN-321: cancelado, a conversa fica só para leitura (sem ligar).
+    encerrado: encerrada || cancelamento != null,
   );
 
   /// RN-132: o nome some e vira "Conta indisponível".
@@ -370,7 +401,8 @@ class Conversa {
   bool _emAndamento;
 
   /// RN-129: encerrada pelo Tatu, sai de "Em andamento".
-  bool get emAndamento => _emAndamento && !encerrada && !semAcordo;
+  bool get emAndamento =>
+      _emAndamento && !encerrada && !semAcordo && cancelamento == null;
   final bool online;
   int naoLidas;
 
@@ -572,6 +604,13 @@ class ConversasRepo extends ChangeNotifier {
     c.semAcordo = true;
     registroAtendimentos.registrar(c.nome, 'sem acordo', quem: 'cliente');
     _semAcordoEm[c.nome] = agora ?? clock.now();
+    notifyListeners();
+  }
+
+  /// RN-320/RN-321: o cliente cancelou o pedido desta conversa.
+  void cancelarPedido(Conversa c, CancelamentoPedido cancelamento) {
+    c.cancelamento = cancelamento;
+    registroAtendimentos.registrar(c.nome, 'cancelado', quem: 'cliente');
     notifyListeners();
   }
 

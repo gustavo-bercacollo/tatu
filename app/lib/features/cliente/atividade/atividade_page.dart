@@ -1,5 +1,3 @@
-import '../plano_fixo/plano_fixo.dart' show tornarFixo;
-import '../../../data/catalogo_servicos.dart';
 import '../plano_fixo/plano_fixo.dart' show PlanoFixoPage;
 import '../../../shared/widgets/ponto_buscando.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
@@ -659,15 +657,6 @@ class _Concluidos extends StatelessWidget {
   }
 }
 
-/// RN-209: "Tornar fixa" no card de Concluídos: profissão com Fixo: Sim
-/// no catálogo e ainda sem plano com a pessoa.
-bool _mostraTornarFixo(PedidoConcluido p) =>
-    !p.cancelado &&
-    (catalogoServicos.encontrar(p.servico)?.fixo ??
-        catalogoServicos.encontrar(p.profissao)?.fixo ??
-        false) &&
-    planosFixos.planoCom(p.profissional) == null;
-
 /// C238 · RN-233: o mês do plano fixo em Concluídos. Topo: foto com o
 /// selo do plano, nome, "[profissão] · Plano fixo", total e "N visitas
 /// pagas". Meio: um quadradinho por visita ("07 nov" · "✓ R$ 150"; suspensa
@@ -835,7 +824,12 @@ class _CartaoConcluido extends StatelessWidget {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
     final nota = p.avaliacao;
     return _Cartao(
-      onTap: p.cancelado ? null : () => abrir(PedidoConcluidoPage(pedido: p)),
+      // RN-322: o cancelado também abre o detalhe.
+      onTap: () => abrir(
+        p.cancelado
+            ? PedidoCanceladoDetalhePage(pedido: p)
+            : PedidoConcluidoPage(pedido: p),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -871,7 +865,13 @@ class _CartaoConcluido extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    p.cancelado ? '—' : p.valor,
+                    // RN-322: cancelado sem custo "—"; com deslocamento, o
+                    // valor cobrado.
+                    p.cancelado
+                        ? (p.deslocamento > 0
+                              ? reaisInteiros(p.deslocamento)
+                              : '—')
+                        : reaisInteiros(lerReais(p.valor)),
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
@@ -906,22 +906,9 @@ class _CartaoConcluido extends StatelessWidget {
                         pequeno: true,
                         onTap: () => abrirPedirDeNovo(context, p),
                       ),
-                      // C215 · RN-209: só profissões "Fixo: Sim" no
-                      // catálogo e sem plano com a pessoa.
-                      if (_mostraTornarFixo(p))
-                        TatuChip(
-                          label: 'Tornar ${p.feminino ? 'fixa' : 'fixo'}',
-                          contorno: true,
-                          pequeno: true,
-                          onTap: () => tornarFixo(
-                            context,
-                            profissional: p.profissional,
-                            profissao: p.profissao,
-                            feminino: p.feminino,
-                            endereco: p.endereco,
-                          ),
-                        ),
-                      if (!p.cancelado)
+                      // RN-322 (substitui a RN-209): sem "Tornar fixa";
+                      // recibo só se houve cobrança.
+                      if (p.cobrado)
                         TatuChip(
                           label: 'Recibo',
                           iconeFixo: TablerIcons.receipt,

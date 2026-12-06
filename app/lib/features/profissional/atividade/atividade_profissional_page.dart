@@ -24,6 +24,8 @@ import '../../../shared/widgets/estado_vazio.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/abas_deslizantes.dart';
 import '../abas.dart';
+import '../../../shared/formatadores.dart';
+import 'detalhes_chamado_page.dart';
 
 /// P29 · Atividade do profissional: os serviços (em andamento e
 /// concluídos). Os ganhos ficam na aba Ganhos.
@@ -278,6 +280,8 @@ class _CartaoAtendimento extends StatelessWidget {
   }
 }
 
+/// 29b · RN-324: Concluídos agrupados por mês, com "R$ X recebidos". O
+/// grupo "Aguardando pagamento" continua no topo quando houver.
 class _Concluidos extends StatelessWidget {
   const _Concluidos();
 
@@ -292,6 +296,11 @@ class _Concluidos extends StatelessWidget {
         texto: 'Os serviços que você fizer\naparecem aqui.',
       );
     }
+    // Meses na ordem em que aparecem (o mais recente primeiro).
+    final meses = <String, List<ServicoFeito>>{};
+    for (final s in concluidos) {
+      meses.putIfAbsent(s.mes.isEmpty ? 'Concluídos' : s.mes, () => []).add(s);
+    }
     return ListView(
       padding: const EdgeInsets.only(
         top: TatuMedidas.entreItens + 4,
@@ -301,11 +310,12 @@ class _Concluidos extends StatelessWidget {
         if (aguardando.isNotEmpty) ...[
           const _Grupo('Aguardando pagamento'),
           _Lista(aguardando),
-          const SizedBox(height: TatuMedidas.entreItens + 4),
+          const SizedBox(height: TatuMedidas.entreSecoes),
         ],
-        if (concluidos.isNotEmpty) ...[
-          const _Grupo('Concluídos'),
-          _Lista(concluidos),
+        for (final MapEntry(key: mes, value: itens) in meses.entries) ...[
+          _Grupo(mes, total: itens.fold<double>(0, (t, s) => t + s.recebido)),
+          _Lista(itens),
+          const SizedBox(height: TatuMedidas.entreSecoes),
         ],
       ],
     );
@@ -313,14 +323,31 @@ class _Concluidos extends StatelessWidget {
 }
 
 class _Grupo extends StatelessWidget {
-  const _Grupo(this.texto);
+  const _Grupo(this.texto, {this.total});
 
   final String texto;
 
+  /// RN-324: "R$ 12 recebidos" à direita do mês.
+  final double? total;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, TatuMedidas.tituloSecao),
-    child: Text(texto, style: TatuTexto.grupo),
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, TatuMedidas.tituloSecao + 2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            texto,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        ),
+        if (total != null)
+          Text(
+            '${reaisInteiros(total!)} recebidos',
+            style: TatuTexto.nota.copyWith(fontWeight: FontWeight.w500),
+          ),
+      ],
+    ),
   );
 }
 
@@ -330,15 +357,18 @@ class _Lista extends StatelessWidget {
   final List<ServicoFeito> itens;
 
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: TatuColors.bg,
-      borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-    ),
+  Widget build(BuildContext context) => Material(
+    color: TatuColors.bg,
+    borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao - 2),
+    clipBehavior: Clip.antiAlias,
     child: Column(
       children: [
         for (var i = 0; i < itens.length; i++) ...[
-          if (i > 0) const Divider(height: 1),
+          if (i > 0)
+            const Padding(
+              padding: EdgeInsets.only(left: 78),
+              child: Divider(height: 0.5),
+            ),
           _Linha(itens[i]),
         ],
       ],
@@ -353,56 +383,59 @@ class _Linha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          AvatarIniciais(nome: s.cliente, tamanho: 44),
-          const SizedBox(width: TatuMedidas.entreItens),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final cancelado = s.situacao == SituacaoGanho.cancelado;
+    return InkWell(
+      // RN-324: a linha abre "Detalhes do chamado".
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => DetalhesChamadoPage(servico: s)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+        child: Row(
+          children: [
+            AvatarIniciais(nome: s.cliente, tamanho: 44),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.cliente,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${s.profissao} · ${s.quando}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TatuTexto.nota,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  s.cliente,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
+                  reaisInteiros(s.recebido),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: cancelado
+                        ? TatuColors.textSecondary
+                        : TatuColors.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${s.profissao} · ${s.quando}',
-                  overflow: TextOverflow.ellipsis,
-                  style: TatuTexto.nota,
-                ),
+                const SizedBox(height: 4),
+                SeloGanho(s.situacao),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                'R\$ ${s.valor.round()}',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              switch (s.situacao) {
-                SituacaoGanho.aguardando => const SeloVerde(
-                  'Aguardando',
-                  aviso: true,
-                  pequeno: true,
-                ),
-                SituacaoGanho.pago => const SeloVerde('Pago', pequeno: true),
-              },
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

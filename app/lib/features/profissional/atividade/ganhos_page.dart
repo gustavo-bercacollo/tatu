@@ -43,7 +43,7 @@ class _GanhosPageState extends State<GanhosPage> {
   Widget build(BuildContext context) {
     final r = [ganhos.hoje, ganhos.semana, ganhos.mes][_periodo];
     final pix = ganhos.proximoPix;
-    final recebidos = ganhos.concluidos;
+    final recebidos = ganhos.recebimentos;
     final d = r.diferenca;
     final chave = profissional.pixTipo;
     return Scaffold(
@@ -536,7 +536,7 @@ class RecebimentosPage extends StatelessWidget {
     titulo: 'Recebimentos',
     corpo: ListView(
       padding: const EdgeInsets.only(top: TatuMedidas.entreItens),
-      children: [for (final s in ganhos.concluidos) LinhaRecebimento(s)],
+      children: [for (final s in ganhos.recebimentos) LinhaRecebimento(s)],
     ),
   );
 }

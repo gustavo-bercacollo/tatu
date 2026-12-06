@@ -51,9 +51,9 @@ void main() {
     expect(find.textContaining('Chega em'), findsOneWidget);
     await t.tap(find.text('Cancelar pedido'));
     await t.pumpAndSettle();
-    // C02/C03 · RN-252: a caminho, grátis ou com o deslocamento andado.
+    // 16c/16d · RN-320: a caminho, grátis ou com o deslocamento andado.
     expect(find.text('Manter pedido'), findsOneWidget);
-    await t.tap(find.textContaining(RegExp(r'^Cancelar (sem custo|e pagar)')));
+    await t.tap(find.widgetWithText(TextButton, 'Cancelar pedido').last);
     await t.pumpAndSettle();
     expect(find.text('Pedido cancelado'), findsOneWidget);
 
@@ -72,7 +72,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Pedido concluído'), findsOneWidget);
     expect(find.text('Sua avaliação'), findsNothing); // ainda não avaliou
-    expect(find.text('Vazamento na pia'), findsOneWidget);
+    // 143 · RN-323: "O que aconteceu" com as etapas.
+    expect(find.text('O QUE ACONTECEU'), findsOneWidget);
+    expect(find.text('Você confirmou e pagou'), findsOneWidget);
+    expect(find.text('Pedir de novo'), findsOneWidget);
   });
 
   testWidgets('Vazio: Pedir um serviço volta para a Home', (t) async {

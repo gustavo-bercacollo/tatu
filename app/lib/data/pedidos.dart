@@ -401,6 +401,16 @@ class AvaliacaoEnviada {
   final String comentario;
 }
 
+/// RN-322/RN-323/RN-324: uma etapa de "O que aconteceu" (texto e hora).
+@immutable
+class EtapaFeita {
+  const EtapaFeita(this.texto, this.em);
+
+  /// "Pedido feito", "Valor combinado · R$ 150", "Você cancelou".
+  final String texto;
+  final DateTime em;
+}
+
 /// Pedido concluído (pago) ou cancelado.
 @immutable
 class PedidoConcluido {
@@ -427,7 +437,31 @@ class PedidoConcluido {
     this.valorServico,
     this.deRefazer = false,
     this.idServidor,
+    this.deslocamento = 0,
+    this.kmDeslocamento,
+    this.etapas = const [],
   });
+
+  /// RN-322: deslocamento cobrado ao cancelar (RN-43, RN-250, RN-252);
+  /// zero = cancelado sem custo.
+  final double deslocamento;
+
+  /// Km do deslocamento cobrado ("Deslocamento · 7 km").
+  final double? kmDeslocamento;
+
+  /// RN-322/RN-323: "O que aconteceu", na ordem (vazio = o servidor não
+  /// mandou; a seção não aparece).
+  final List<EtapaFeita> etapas;
+
+  /// RN-322: houve cobrança (recibo só nesse caso).
+  bool get cobrado => !cancelado || deslocamento > 0;
+
+  /// O que foi cobrado (no cancelado, só o deslocamento).
+  String get totalCobrado => cancelado ? reais(deslocamento) : valor;
+
+  /// O que aparece como serviço no recibo.
+  String get descricaoCobrada =>
+      cancelado ? 'Deslocamento · pedido cancelado' : descricao;
 
   /// Fase 6: o pedido no servidor (para avaliar). Nulo nos exemplos e no
   /// modo duas telas.
@@ -481,7 +515,8 @@ class PedidoConcluido {
   /// Até quando dá para editar a avaliação ("09 nov").
   final String? editavelAte;
 
-  /// Cancelado: sem valor, sem recibo e sem avaliação.
+  /// Cancelado: sem serviço e sem avaliação; recibo só se houve
+  /// deslocamento (RN-322). [valor] guarda o que tinha sido combinado.
   final bool cancelado;
 
   /// O profissional está online agora (para "Pedir de novo").
@@ -521,6 +556,9 @@ class PedidoConcluido {
     valorServico: valorServico,
     deRefazer: deRefazer,
     idServidor: idServidor,
+    deslocamento: deslocamento,
+    kmDeslocamento: kmDeslocamento,
+    etapas: etapas,
   );
 }
 
@@ -634,6 +672,15 @@ class PedidosRepo extends ChangeNotifier {
         editavelAte: '11 nov',
         online: true,
         concluidoEm: DateTime(2026, 11, 4, 15, 2),
+        etapas: [
+          EtapaFeita('Pedido feito', DateTime(2026, 11, 4, 14, 10)),
+          EtapaFeita(
+            'Valor combinado · R\$ 150',
+            DateTime(2026, 11, 4, 14, 20),
+          ),
+          EtapaFeita('Serviço feito · 30 min', DateTime(2026, 11, 4, 14, 58)),
+          EtapaFeita('Você confirmou e pagou', DateTime(2026, 11, 4, 15, 2)),
+        ],
       ),
       PedidoConcluido(
         servico: 'Eletricista',
@@ -676,6 +723,13 @@ class PedidosRepo extends ChangeNotifier {
   /// Fase 6: o histórico do servidor (Concluídos).
   void concluidosDoServidor(List<PedidoConcluido> lista) {
     concluidos = [...lista];
+    notifyListeners();
+  }
+
+  /// RN-322: o pedido cancelado agora entra no topo de Concluídos (o
+  /// servidor manda o mesmo na próxima leitura do histórico).
+  void registrarCancelado(PedidoConcluido p) {
+    concluidos = [p, ...concluidos];
     notifyListeners();
   }
 

@@ -2,10 +2,13 @@ import 'exemplos.dart';
 
 import 'package:flutter/foundation.dart';
 
+import 'pedidos.dart' show EtapaFeita;
 import 'profissional.dart' show taxaTatu;
 
-/// Como o serviço foi (ou vai ser) pago.
-enum SituacaoGanho { aguardando, pago }
+/// Como o serviço foi (ou vai ser) pago. RN-324: [deslocamento] = o
+/// cliente cancelou depois que ele saiu (recebe só o deslocamento, sem
+/// taxa); [cancelado] = cancelou sem custo (R$ 0).
+enum SituacaoGanho { aguardando, pago, deslocamento, cancelado }
 
 /// Serviço feito pelo profissional (lista da Atividade e dos Ganhos).
 @immutable
@@ -17,7 +20,47 @@ class ServicoFeito {
     this.valor,
     this.situacao, {
     this.gorjeta = 0,
+    this.mes = '',
+    this.combinado,
+    this.km,
+    this.etapas = const [],
+    this.pix,
+    this.avaliado = true,
+    this.feminino = true,
   });
+
+  /// RN-324: mês do grupo em Concluídos ("Dezembro"; vazio = sem grupo).
+  final String mes;
+
+  /// Valor combinado (serviços antes da taxa). Nulo = o [valor] mais a
+  /// taxa do Tatu.
+  final double? combinado;
+
+  /// RN-250: km do deslocamento recebido.
+  final double? km;
+
+  /// RN-324: "O que aconteceu" (vazio = a seção não aparece).
+  final List<EtapaFeita> etapas;
+
+  /// RN-324: dia do Pix ("04 nov"); nulo = vai no próximo Pix.
+  final String? pix;
+
+  /// RN-324: já avaliou o cliente ("Avaliar cliente" some).
+  final bool avaliado;
+
+  /// "A Ana cancelou".
+  final bool feminino;
+
+  /// O cliente cancelou (com ou sem deslocamento).
+  bool get cancelado =>
+      situacao == SituacaoGanho.deslocamento ||
+      situacao == SituacaoGanho.cancelado;
+
+  /// Serviços antes da taxa (no cancelado, o que tinha sido combinado).
+  double get servicos => combinado ?? valor / (1 - taxaTatu);
+
+  /// RN-35/RN-250: taxa do Tatu (zero no deslocamento e no cancelado).
+  double get taxa => cancelado ? 0 : servicos - valor;
 
   final String cliente;
   final String profissao;
@@ -35,6 +78,8 @@ class ServicoFeito {
 
   /// Serviço + gorjeta.
   double get recebido => valor + gorjeta;
+
+  String get primeiroNome => cliente.split(' ').first;
 }
 
 /// Resumo de um período (Hoje, Semana, Mês).
@@ -121,21 +166,54 @@ class GanhosRepo {
   // Fase real: sem servidor ainda, tudo zerado (nada inventado).
   List<ServicoFeito> get servicos => !Exemplos.ligados
       ? const []
-      : const [
-          ServicoFeito(
+      : [
+          const ServicoFeito(
             'Rafael Gomes',
             'Encanador',
             'hoje, 11:20',
             150,
             SituacaoGanho.aguardando,
+            mes: 'Dezembro',
+            feminino: false,
           ),
-          ServicoFeito(
+          const ServicoFeito(
             'Ana Julia',
             'Encanador',
             'hoje, 14:58',
             135,
             SituacaoGanho.pago,
             gorjeta: 10,
+            mes: 'Dezembro',
+            pix: '06 dez',
+          ),
+          // RN-324: a cliente cancelou com ele a caminho (deslocamento).
+          ServicoFeito(
+            'Ana',
+            'Encanador',
+            'hoje, 13:20',
+            12,
+            SituacaoGanho.deslocamento,
+            mes: 'Dezembro',
+            combinado: 445,
+            km: 7,
+            etapas: [
+              EtapaFeita('Chamado aceito', DateTime(2026, 12, 6, 12, 44)),
+              EtapaFeita(
+                'Valor combinado · R\$ 445',
+                DateTime(2026, 12, 6, 12, 59),
+              ),
+              EtapaFeita('Saiu para o endereço', DateTime(2026, 12, 6, 13, 5)),
+              EtapaFeita('A Ana cancelou', DateTime(2026, 12, 6, 13, 20)),
+            ],
+          ),
+          // RN-324: cancelou antes de ele sair (R$ 0).
+          const ServicoFeito(
+            'Carla',
+            'Encanador',
+            'hoje, 10:05',
+            0,
+            SituacaoGanho.cancelado,
+            mes: 'Dezembro',
           ),
           ServicoFeito(
             'Marcos Lima',
@@ -144,26 +222,58 @@ class GanhosRepo {
             198,
             SituacaoGanho.pago,
             gorjeta: 20,
+            mes: 'Dezembro',
+            combinado: 220,
+            pix: '05 dez',
+            avaliado: false,
+            feminino: false,
+            etapas: [
+              EtapaFeita('Chamado aceito', DateTime(2026, 12, 5, 14, 2)),
+              EtapaFeita(
+                'Valor combinado · R\$ 220',
+                DateTime(2026, 12, 5, 14, 10),
+              ),
+              EtapaFeita(
+                'Serviço feito · 1h 10min',
+                DateTime(2026, 12, 5, 16, 5),
+              ),
+              EtapaFeita(
+                'Cliente confirmou e pagou',
+                DateTime(2026, 12, 5, 16, 7),
+              ),
+            ],
           ),
-          ServicoFeito(
+          const ServicoFeito(
             'Paula Dias',
             'Encanador',
             'seg',
             99,
             SituacaoGanho.pago,
+            mes: 'Dezembro',
+            pix: '02 dez',
           ),
-          ServicoFeito(
+          const ServicoFeito(
             'Joana Reis',
             'Encanador',
             '2 nov',
             81,
             SituacaoGanho.pago,
+            mes: 'Novembro',
+            pix: '03 nov',
           ),
         ];
 
   List<ServicoFeito> get aguardando => [
     for (final s in servicos)
       if (s.situacao == SituacaoGanho.aguardando) s,
+  ];
+
+  /// Ganhos: o que entrou (pago ou deslocamento; sem os cancelados a R$ 0).
+  List<ServicoFeito> get recebimentos => [
+    for (final s in servicos)
+      if (s.situacao == SituacaoGanho.pago ||
+          s.situacao == SituacaoGanho.deslocamento)
+        s,
   ];
 
   List<ServicoFeito> get concluidos => [

@@ -74,6 +74,10 @@ class TatuMedidas {
   static const iconeProfissaoLinha =
       30.0; // círculos sobrepostos na linha do Início (RN-11)
   static const alturaOpcaoLista = 46.0; // motivos de denúncia (RN-133)
+  static const larguraMenu = 244.0; // menu ⋯ do chat (RN-319)
+  static const separadorMenu =
+      8.0; // faixa cinza entre os grupos do menu (RN-319)
+  static const botaoTopo = 36.0; // voltar e ⋯ no topo
   static const alturaSegmento = 36.0;
   static const alturaSegmentoPequeno = 28.0; // "No local | À distância"
   static const larguraSegmentoPequeno = 196.0;

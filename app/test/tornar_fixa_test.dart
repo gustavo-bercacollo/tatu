@@ -57,16 +57,14 @@ void main() {
     expect(catalogoServicos.encontrar('Encanador')!.fixo, isFalse);
   });
 
-  testWidgets('C215 · RN-209: "Tornar fixa" só em profissão Fixo: Sim', (
+  testWidgets('RN-209 (RN-322): card de Concluídos sem "Tornar fixa"', (
     t,
   ) async {
     pedidos.concluidos = [_diarista(), ...pedidos.concluidos];
     await _abrir(t, const AtividadePage(aba: 1));
-    // Júlia (diarista) tem o botão; Luiza (encanadora) não.
-    expect(find.text('Tornar fixa'), findsOneWidget);
-    await t.tap(find.text('Tornar fixa'));
-    await t.pumpAndSettle();
-    expect(find.text('Tornar Júlia fixa'), findsOneWidget);
+    // Nem a diarista tem mais o botão; continua no "Pedir de novo".
+    expect(find.text('Tornar fixa'), findsNothing);
+    expect(find.text('Pedir de novo'), findsWidgets);
   });
 
   testWidgets('RN-209: com plano já existente, o botão some', (t) async {

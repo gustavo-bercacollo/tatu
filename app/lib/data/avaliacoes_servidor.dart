@@ -156,12 +156,39 @@ Future<void> carregarHistorico() async {
 PedidoConcluido pedidoConcluidoDoServidor(Map p) {
   final feminino = p['genero'] == 'mulher';
   final servico = p['profissao'] as String? ?? '';
-  final concluido = _data(p['concluido_em'] ?? p['criado_em']);
+  final cancelado = p['cancelado'] == true;
+  final concluido = _data(
+    p['concluido_em'] ?? p['cancelado_em'] ?? p['criado_em'],
+  );
   final visita = ((p['visita_centavos'] as num?) ?? 0) / 100;
   final total = visita + ((p['servico_centavos'] as num?) ?? 0) / 100;
   final a = p['avaliacao'];
   final avaliadaEm = a is Map ? _data(a['criada_em']) : null;
   String dois(int n) => n.toString().padLeft(2, '0');
+  DateTime? quando(String chave) => p[chave] == null ? null : _data(p[chave]);
+  final deslocamento = ((p['deslocamento_centavos'] as num?) ?? 0) / 100;
+  // RN-322/RN-323: "O que aconteceu" com as horas que o servidor tem.
+  final iniciado = quando('iniciado_em');
+  final feito = quando('profissional_concluiu_em');
+  final etapas = <EtapaFeita>[
+    EtapaFeita('Pedido feito', _data(p['criado_em'])),
+    if (quando('valor_confirmado_em') case final em?)
+      EtapaFeita('Valor combinado · ${reaisInteiros(total)}', em),
+    if (cancelado && quando('saiu_em') != null)
+      EtapaFeita('Saiu para o endereço', quando('saiu_em')!),
+    if (!cancelado && feito != null)
+      EtapaFeita(
+        iniciado == null
+            ? 'Serviço feito'
+            : 'Serviço feito · '
+                  '${duracaoTrabalho(feito.difference(iniciado).inMinutes)}',
+        feito,
+      ),
+    if (cancelado && quando('cancelado_em') != null)
+      EtapaFeita('Você cancelou', quando('cancelado_em')!),
+    if (!cancelado && quando('concluido_em') != null)
+      EtapaFeita('Você confirmou e pagou', quando('concluido_em')!),
+  ];
   return PedidoConcluido(
     idServidor: p['id'] as String?,
     servico: servico,
@@ -173,7 +200,7 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
         : (p['rua'] as String?) ?? (p['bairro'] as String? ?? ''),
     // Pagamento pelo app ainda sem servidor (fase de pagamentos).
     pagamento: '',
-    valor: reais(total),
+    valor: total > 0 ? reais(total) : '',
     dia: dataCurta(concluido),
     hora: '${dois(concluido.hour)}:${dois(concluido.minute)}',
     mes: nomesDosMeses[concluido.month - 1],
@@ -190,8 +217,12 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
     editavelAte: avaliadaEm == null
         ? null
         : dataCurta(avaliadaEm.add(const Duration(days: 7))),
-    concluidoEm: concluido,
+    concluidoEm: cancelado ? null : concluido,
     valorServico: total - visita,
+    cancelado: cancelado,
+    deslocamento: deslocamento,
+    kmDeslocamento: (p['deslocamento_km'] as num?)?.toDouble(),
+    etapas: etapas,
   );
 }
 

@@ -66,3 +66,11 @@ Lista do que só dá para testar com duas pessoas de verdade. Ir marcando. Cada 
 - [ ] Com B offline: "Nenhum designer online agora", "1 designer atende à distância." e o botão "Chamar designer" continua.
 - [ ] A escolhe uma profissão à distância que ninguém tem: "Ainda sem [profissão] no Tatu" e o botão "Avisar quando chegar" (depois "Vamos te avisar").
 - [ ] "respondem em ~X min" só aparece depois de algum pedido à distância aceito nos últimos 30 dias.
+
+## 10. Cancelar pedido (RN-319 a RN-324)
+- [ ] A chama, B aceita e manda o valor. A abre o ⋯ do chat: "Ver perfil", "Ver pedido", "Ajuda", "Cancelar pedido" e "Denunciar" (vermelhos embaixo).
+- [ ] A cancela antes de confirmar o valor: a folha mostra "R$ 0,00 · Grátis". O chat de A fica só para leitura com "Pedido cancelado" e "Pedir de novo"; o de B, com "Você recebe R$ 0,00 · Conta contra você: Não".
+- [ ] De novo, A confirma o valor e B toca "Estou a caminho". A cancela em menos de 2 min: grátis ("Ainda é grátis por m:ss"). B vê a tela cheia "A [nome] cancelou".
+- [ ] De novo, A cancela mais de 2 min depois de B sair: a folha mostra o deslocamento ("Ela já andou N km"). Provisório: os km são a rota inteira.
+- [ ] Em Atividade → Concluídos, A vê o card cancelado; tocar abre "Pedido cancelado" com "O que aconteceu", o serviço riscado e o deslocamento.
+- [ ] No banco (SQL Editor): `select * from motivos_cancelamento` mostra o motivo escolhido.

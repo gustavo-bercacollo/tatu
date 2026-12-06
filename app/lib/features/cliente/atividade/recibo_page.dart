@@ -75,7 +75,7 @@ class ReciboPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  p.valor,
+                  p.totalCobrado,
                   style: const TextStyle(
                     fontSize: 40,
                     fontWeight: FontWeight.w700,
@@ -90,15 +90,17 @@ class ReciboPage extends StatelessWidget {
           const SizedBox(height: TatuMedidas.entreItens + 4),
           GrupoCartao(
             linhas: [
-              LinhaRotuloValor(rotulo: 'Serviço', valor: p.descricao),
+              LinhaRotuloValor(rotulo: 'Serviço', valor: p.descricaoCobrada),
               LinhaRotuloValor(rotulo: 'Profissional', valor: p.profissional),
               LinhaRotuloValor(rotulo: 'Endereço', valor: p.endereco),
               LinhaRotuloValor(rotulo: 'Pedido', valor: p.numero),
             ],
           ),
-          const SizedBox(height: TatuMedidas.entreItens + 4),
-          // C144 · RN-197: termo de garantia.
-          _BlocoGarantia(garantia: garantiaDe(p)),
+          // C144 · RN-197: termo de garantia (RN-322: só com serviço).
+          if (!p.cancelado) ...[
+            const SizedBox(height: TatuMedidas.entreItens + 4),
+            _BlocoGarantia(garantia: garantiaDe(p)),
+          ],
         ],
       ),
       rodape: Column(

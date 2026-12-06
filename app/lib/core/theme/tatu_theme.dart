@@ -15,6 +15,18 @@ ButtonStyle tatuBotaoPerigo() => FilledButton.styleFrom(
   foregroundColor: TatuColors.danger,
 );
 
+/// Texto vermelho sem fundo, embaixo do botão principal ("Cancelar
+/// pedido" na folha da RN-320).
+ButtonStyle tatuBotaoTextoPerigo() => TextButton.styleFrom(
+  foregroundColor: TatuColors.dangerTexto,
+  minimumSize: const Size.fromHeight(TatuMedidas.alturaBotao),
+  textStyle: const TextStyle(
+    fontFamily: 'Inter',
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+  ),
+);
+
 /// Botão vermelho cheio (emergência: ligar 190, sair agora).
 ButtonStyle tatuBotaoVermelho() => FilledButton.styleFrom(
   backgroundColor: TatuColors.danger,

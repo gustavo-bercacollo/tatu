@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 
 import '../../cliente/mensagens/entrega_distancia.dart' show LinhaArquivo;
 import '../../entrada/chat_encerrado.dart';
+import '../../../shared/widgets/menu_contexto.dart';
+import '../../cliente/mensagens/cartao_valor.dart' show horaMinuto;
 import '../../entrada/conta_suspensa_page.dart';
 import 'escolher_entrega.dart';
 import '../../entrada/denunciar_arquivo.dart';
@@ -32,7 +34,6 @@ import '../../../data/ajuda.dart';
 import '../../../data/conversas_profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/folha.dart';
-import '../../../shared/widgets/lista_agrupada.dart';
 import '../../cliente/ajuda/ajuda_page.dart';
 import '../../cliente/mensagens/denunciar_page.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -71,6 +72,10 @@ bool Function()? conversaProfissionalNaTela;
 /// som (RN-155).
 StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
     p.recados.listen((r) {
+      // RN-321: o cliente cancelou (com o chat aberto ou não).
+      if (r['tipo'] == 'cancelou_atendimento') {
+        return receberCancelamentoDoCliente(r);
+      }
       if (conversaProfissionalNaTela == null) {
         conversasProfissional.receberComChatFechado(r);
       }
@@ -78,6 +83,16 @@ StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
       if (conversaProfissionalNaTela?.call() ?? false) return;
       SomMensagem.tocar();
     });
+
+/// RN-321: recado "cancelou_atendimento" (do servidor ou da outra
+/// janela): o profissional recebe o deslocamento, se houve. O motivo do
+/// cliente nunca vem junto.
+void receberCancelamentoDoCliente(Recado r) =>
+    atendimentoProfissional.clienteCancelou(
+      recebe: (r['cobrado'] as num? ?? 0).toDouble(),
+      km: (r['km'] as num?)?.toDouble(),
+      aCaminho: r['a_caminho'] == true,
+    );
 
 /// Em que ponto está a combinação do valor.
 enum EstadoValor { inicio, aguardando, contraproposta, combinado }
@@ -319,36 +334,39 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     });
   }
 
-  /// Toque no nome: ligar, ver chamado, ajuda, cancelar e denunciar.
+  /// RN-319: o ⋯ do topo (o menu abre logo abaixo dele).
+  final _chaveMais = GlobalKey();
+
+  /// 23b · RN-319: menu suspenso do ⋯: ligar, ver chamado, plano, ajuda,
+  /// cancelar e denunciar, com o ícone à direita.
   Future<void> _menu() async {
     final c = widget.chamado;
-    final escolha = await mostrarFolha<String>(
+    ItemMenuContexto<String> item(
+      IconData i,
+      String t, {
+      bool perigo = false,
+    }) =>
+        ItemMenuContexto(t, i, t, cor: perigo ? TatuColors.dangerTexto : null);
+    final escolha = await mostrarMenuSuspenso<String>(
       context,
-      builder: (ctx) {
-        ItemLista item(IconData i, String t, {bool perigo = false}) =>
-            ItemLista(
-              icone: i,
-              texto: t,
-              seta: false,
-              cor: perigo ? TatuColors.danger : null,
-              onTap: () => Navigator.of(ctx).pop(t),
-            );
-        return FolhaOpcoes(
-          fechar: 'Fechar',
-          itens: [
-            // RN-140: ligar só existe durante o atendimento.
-            if (_podeLigar) item(TablerIcons.phone, 'Ligar para $_nome'),
-            item(TablerIcons.file_text, 'Ver chamado'),
-            // RN-144: plano fixo com este cliente.
-            if (_plano != null && _plano!.status != StatusPlano.pendente)
-              item(TablerIcons.calendar_repeat, 'Ver plano fixo'),
-            item(TablerIcons.help_circle, 'Ajuda'),
-            if (!_concluida || _estado != EstadoValor.inicio)
-              item(TablerIcons.x, 'Cancelar atendimento', perigo: true),
-            item(TablerIcons.alert_triangle, 'Denunciar cliente', perigo: true),
-          ],
-        );
-      },
+      alvo: _chaveMais,
+      grupos: [
+        [
+          // RN-140: ligar só existe durante o atendimento.
+          if (_podeLigar) item(TablerIcons.phone, 'Ligar para $_nome'),
+          item(TablerIcons.file_text, 'Ver chamado'),
+          // RN-144: plano fixo com este cliente.
+          if (_plano != null && _plano!.status != StatusPlano.pendente)
+            item(TablerIcons.calendar_repeat, 'Ver plano fixo'),
+          item(TablerIcons.help_circle, 'Ajuda'),
+        ],
+        [
+          if ((!_concluida || _estado != EstadoValor.inicio) &&
+              _cancelado == null)
+            item(TablerIcons.x, 'Cancelar atendimento', perigo: true),
+          item(TablerIcons.flag, 'Denunciar cliente', perigo: true),
+        ],
+      ],
     );
     if (escolha == null || !mounted) return;
     switch (escolha) {
@@ -381,6 +399,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         _emBreve(escolha);
     }
   }
+
+  /// RN-321: o cliente cancelou este atendimento (só leitura).
+  ClienteCancelou? get _cancelado =>
+      atendimentoProfissional.cancelados[widget.chamado.cliente];
 
   /// RN-144: plano fixo pedido por este cliente.
   PlanoFixo? get _plano => planosFixos.planoDoCliente(widget.chamado.cliente);
@@ -506,9 +528,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   bool get _podeLigar => RegrasLigacao.disponivel(
     valorConfirmado: _estado == EstadoValor.combinado,
     concluido: false,
-    encerrado: atendimentoProfissional.encerrados.containsKey(
-      widget.chamado.cliente,
-    ),
+    // RN-321: o cliente cancelou: só leitura, sem ligar.
+    encerrado:
+        atendimentoProfissional.encerrados.containsKey(
+          widget.chamado.cliente,
+        ) ||
+        _cancelado != null,
   );
 
   /// RN-140: o balão aparece uma vez, quando o ligar é liberado.
@@ -604,6 +629,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         _aguardarPagamento();
       case 'recusado':
         _semAcordo();
+      case 'cancelou_atendimento':
+        _timer?.cancel();
+        receberCancelamentoDoCliente(r);
     }
   }
 
@@ -1005,6 +1033,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final km = c.distanciaKm.toStringAsFixed(1).replaceAll('.', ',');
     // RN-131/RN-132: o cliente foi suspenso e o Tatu encerrou.
     final fim = atendimentoProfissional.encerrados[c.cliente];
+    // 23c · RN-321: o cliente cancelou; o card do valor fica, sem ações.
+    final cancelado = _cancelado;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _descerSeChegouMensagem();
     });
@@ -1104,7 +1134,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
     return TelaChat(
       controle: _rolagem,
-      rodapeColado: fim != null,
+      rodapeColado: fim != null || cancelado != null,
       // P31 · RN-140: o ligar acabou de ser liberado.
       sobre: _podeLigar && !_dicaLigarVista
           ? BalaoLigarLiberado(
@@ -1120,10 +1150,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                   Expanded(
                     child: Semantics(
                       container: true,
-                      button: true,
-                      label: 'Opções da conversa',
                       child: GestureDetector(
-                        onTap: _menu,
                         behavior: HitTestBehavior.opaque,
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1159,10 +1186,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                     ),
                   ),
                   // RN-140: o telefone só aparece com o valor confirmado.
-                  if (_podeLigar)
-                    BotaoLigar(onTap: _ligar)
-                  else
-                    const SizedBox(width: 48),
+                  if (_podeLigar) ...[
+                    BotaoLigar(onTap: _ligar),
+                    const SizedBox(width: 8),
+                  ],
+                  // RN-319: as opções ficam no ⋯.
+                  BotaoMais(key: _chaveMais, onTap: _menu),
                 ],
               ),
             ),
@@ -1253,12 +1282,34 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           ],
         ] else if (!cartaoNoMeio)
           ...cartao,
+        if (fim == null && cancelado != null) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          ResumoCancelamento(
+            detalhe:
+                '${cancelado.feminino ? 'Pela' : 'Pelo'} '
+                '${cancelado.primeiroNome} · ${diaDoPedido(cancelado.em)}, '
+                '${horaMinuto(cancelado.em)}',
+            linhas: [
+              ('Você recebe', reais(cancelado.recebe), false),
+              // RN-321: cancelamento do cliente não conta contra ele.
+              ('Conta contra você', 'Não', true),
+            ],
+          ),
+        ],
         const SizedBox(height: TatuMedidas.entreItens),
       ],
       // RN-132: só leitura depois que o Tatu encerra.
       // RN-42: fora isso, a conversa nunca fecha.
       rodape: fim != null
           ? const RodapeConversaEncerrada()
+          : cancelado != null
+          // 23c · RN-321: continua online; volta para o Início.
+          ? RodapeCancelado(
+              nota: 'Conversa encerrada. Você continua online.',
+              botao: 'Voltar ao início',
+              secundario: true,
+              onBotao: () => Navigator.of(context).popUntil((r) => r.isFirst),
+            )
           : Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tatu_medidas.dart';
-import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/pedidos.dart';
-import '../../../shared/widgets/avatar_iniciais.dart';
-import '../../../shared/widgets/estrelas.dart';
+import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/detalhe_pedido.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
+import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../ajuda/chat_suporte_page.dart';
+import '../mensagens/cartao_valor.dart' show horaMinuto;
 import '../retorno/retorno_cliente.dart';
 import 'pedir_de_novo_sheet.dart';
 
-/// Pedido concluído: profissional, sua avaliação, resumo e total.
+/// "O que aconteceu" com as horas ("09:41").
+List<(String, String)> _etapas(PedidoConcluido p) => [
+  for (final e in p.etapas) (e.texto, horaMinuto(e.em)),
+];
+
+/// 143/143b · RN-323: pedido concluído. Foto, nome e sua avaliação; logo
+/// abaixo, o "Algo errado" (verde nas primeiras 24 h, "O problema
+/// voltou?" depois, RN-45); "O que aconteceu", endereço, pagamento e
+/// total.
 class PedidoConcluidoPage extends StatelessWidget {
   const PedidoConcluidoPage({super.key, required this.pedido});
 
@@ -28,97 +37,141 @@ class PedidoConcluidoPage extends StatelessWidget {
       corpo: ListView(
         padding: const EdgeInsets.symmetric(vertical: TatuMedidas.entreSecoes),
         children: [
-          GrupoCartao(
-            linhas: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    AvatarIniciais(nome: p.profissional, tamanho: 44),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.profissional,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${p.profissao} · ${p.dia}, ${p.hora}',
-                            style: TatuTexto.nota,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (p.avaliacao != null)
-                SizedBox(
-                  height: TatuMedidas.alturaLinha,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Sua avaliação',
-                            style: TatuTexto.detalhe,
-                          ),
-                        ),
-                        Estrelas(nota: p.avaliacao!, tamanho: 18),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: TatuMedidas.entreItens + 4),
-          GrupoCartao(
-            linhas: [
-              LinhaRotuloValor(rotulo: 'Serviço', valor: p.descricao),
-              LinhaRotuloValor(rotulo: 'Endereço', valor: p.endereco),
-              LinhaRotuloValor(rotulo: 'Pagamento', valor: p.pagamento),
-              LinhaRotuloValor(rotulo: 'Total', valor: p.valor, destaque: true),
-            ],
+          CartaoPessoaPedido(
+            nome: p.profissional,
+            detalhe: '${p.profissao} · ${p.dia}, ${p.hora}',
+            avaliacao: p.avaliacao,
           ),
           // RN-45/RN-183: "Pagamento protegido" ou "O problema voltou?".
           CartaoAlgoErrado(pedido: p),
+          SecaoOQueAconteceu(etapas: _etapas(p), fim: FimHistorico.pago),
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+          GrupoCartao(
+            linhas: [
+              LinhaRotuloValor(
+                rotulo: 'Endereço',
+                valor: p.endereco,
+                compacta: true,
+              ),
+              if (p.pagamento.isNotEmpty)
+                LinhaRotuloValor(
+                  rotulo: 'Pagamento',
+                  valor: p.pagamento,
+                  compacta: true,
+                ),
+              LinhaRotuloValor(
+                rotulo: 'Total',
+                valor: p.valor,
+                destaque: true,
+                compacta: true,
+              ),
+            ],
+          ),
         ],
       ),
-      rodape: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      rodape: _Botoes(pedido: p),
+    );
+  }
+}
+
+/// 142 · RN-322: pedido cancelado. "O que aconteceu" até "Você cancelou",
+/// serviço riscado, deslocamento (se houve), pagamento e total. Sem
+/// "Algo errado": não houve serviço.
+class PedidoCanceladoDetalhePage extends StatelessWidget {
+  const PedidoCanceladoDetalhePage({super.key, required this.pedido});
+
+  final PedidoConcluido pedido;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pedido;
+    final km = p.kmDeslocamento;
+    return TelaInterna(
+      titulo: 'Pedido cancelado',
+      fundoCinza: true,
+      corpo: ListView(
+        padding: const EdgeInsets.symmetric(vertical: TatuMedidas.entreSecoes),
         children: [
-          FilledButton(
-            // RN-176: abre o pedido já preenchido (mesma pessoa ou qualquer).
-            onPressed: () => abrirPedirDeNovo(context, p),
-            child: const Text('Pedir de novo'),
+          CartaoPessoaPedido(
+            nome: p.profissional,
+            detalhe: '${p.profissao} · ${p.dia}, ${p.hora}',
           ),
-          const SizedBox(height: 10),
-          FilledButton(
-            style: tatuBotaoSecundario(),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatSuportePage(
-                  pedido: PedidoRecente(
-                    servico: p.servico,
-                    profissional: p.profissional.split(' ').first,
-                    resumo: p.descricao,
-                    descricao: p.descricao,
-                    quando: p.dia,
-                  ),
+          SecaoOQueAconteceu(etapas: _etapas(p), fim: FimHistorico.cancelado),
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+          GrupoCartao(
+            linhas: [
+              if (p.valor.isNotEmpty)
+                LinhaRotuloValor(
+                  rotulo: 'Serviço',
+                  valor: p.valor,
+                  riscado: true,
+                  compacta: true,
+                ),
+              if (p.deslocamento > 0)
+                LinhaRotuloValor(
+                  rotulo: km == null
+                      ? 'Deslocamento'
+                      : 'Deslocamento · ${km.round()} km',
+                  valor: reais(p.deslocamento),
+                  compacta: true,
+                ),
+              if (p.deslocamento > 0 && p.pagamento.isNotEmpty)
+                LinhaRotuloValor(
+                  rotulo: 'Pagamento',
+                  valor: p.pagamento,
+                  compacta: true,
+                ),
+              LinhaRotuloValor(
+                rotulo: 'Total',
+                valor: reais(p.deslocamento),
+                destaque: true,
+                compacta: true,
+              ),
+            ],
+          ),
+        ],
+      ),
+      rodape: _Botoes(pedido: p),
+    );
+  }
+}
+
+/// "Pedir de novo" e "Preciso de ajuda com este pedido".
+class _Botoes extends StatelessWidget {
+  const _Botoes({required this.pedido});
+
+  final PedidoConcluido pedido;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pedido;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          // RN-176: abre o pedido já preenchido (mesma pessoa ou qualquer).
+          onPressed: () => abrirPedirDeNovo(context, p),
+          child: const Text('Pedir de novo'),
+        ),
+        const SizedBox(height: 10),
+        FilledButton(
+          style: tatuBotaoSecundario(),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChatSuportePage(
+                pedido: PedidoRecente(
+                  servico: p.servico,
+                  profissional: p.primeiroNome,
+                  resumo: p.descricao,
+                  descricao: p.descricao,
+                  quando: p.dia,
                 ),
               ),
             ),
-            child: const Text('Preciso de ajuda com este pedido'),
           ),
-        ],
-      ),
+          child: const Text('Preciso de ajuda com este pedido'),
+        ),
+      ],
     );
   }
 }

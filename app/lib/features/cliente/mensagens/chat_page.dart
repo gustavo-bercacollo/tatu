@@ -41,6 +41,8 @@ import '../chamar/procurando_page.dart';
 import '../../entrada/denunciar_arquivo.dart';
 import '../atividade/avaliar_page.dart';
 import '../atividade/pedir_de_novo_sheet.dart';
+import '../atividade/cancelar_pedido_sheet.dart';
+import '../../../shared/widgets/menu_contexto.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../abas.dart';
@@ -654,7 +656,11 @@ class _ChatPageState extends State<ChatPage> {
       ]);
     }
     final v = _c.valor;
-    if (v != null) por(v.ancora ??= n, _valor());
+    // RN-321: cancelado, um valor que não chegou a ser confirmado sai
+    // (não sobra "Confirmar" num pedido que acabou).
+    final valorAberto =
+        _c.cancelamento != null && v?.situacao != SituacaoValor.confirmado;
+    if (v != null && !valorAberto) por(v.ancora ??= n, _valor());
     return m;
   }
 
@@ -965,61 +971,71 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  /// RN-319: o ⋯ do topo (o menu abre logo abaixo dele).
+  final _chaveMais = GlobalKey();
+
+  /// RN-319/RN-169: "Cancelar pedido" existe do pedido aceito até o código
+  /// da porta (depois, o serviço já começou).
+  bool get _podeCancelar {
+    if (!_c.emAndamento || _c.cancelamento != null) return false;
+    final p = pedidos.doProfissional(_c.nome);
+    return p == null ||
+        (p.iniciadoEm == null && p.concluidoEm == null && !p.distancia);
+  }
+
+  /// 16b · RN-319: menu suspenso do ⋯, com o ícone à direita.
   Future<void> _menu() async {
-    final escolha = await mostrarFolha<int>(
+    final ela = _c.artigo == 'a' ? 'da' : 'do';
+    final escolha = await mostrarMenuSuspenso<int>(
       context,
-      builder: (ctx) {
-        void ir(int i) => Navigator.of(ctx).pop(i);
-        return FolhaOpcoes(
-          itens: [
-            // RN-136: ver o perfil pelo nome e pela foto do topo.
-            ItemLista(
-              icone: TablerIcons.user,
-              texto:
-                  'Ver perfil ${_c.artigo == 'a' ? 'da' : 'do'} '
-                  '${_c.primeiroNome}',
-              seta: false,
-              onTap: () => ir(4),
+      alvo: _chaveMais,
+      grupos: [
+        [
+          // RN-136: o perfil também abre pelo nome e pela foto do topo.
+          ItemMenuContexto(
+            4,
+            TablerIcons.user,
+            'Ver perfil $ela ${_c.primeiroNome}',
+          ),
+          // RN-144: tornar o profissional fixo (ou ver o plano).
+          ItemMenuContexto(
+            5,
+            TablerIcons.calendar_repeat,
+            _plano == null
+                ? 'Tornar ${_c.primeiroNome} fix${_c.artigo}'
+                : 'Ver plano fixo',
+          ),
+          // RN-140: ligar só existe durante o atendimento.
+          if (_c.podeLigar)
+            ItemMenuContexto(
+              0,
+              TablerIcons.phone,
+              'Ligar para ${_c.primeiroNome}',
             ),
-            // RN-144: tornar o profissional fixo (ou ver o plano).
-            ItemLista(
-              icone: TablerIcons.calendar_repeat,
-              texto: _plano == null
-                  ? 'Tornar ${_c.primeiroNome} fix${_c.artigo}'
-                  : 'Ver plano fixo',
-              seta: false,
-              onTap: () => ir(5),
+          const ItemMenuContexto(1, TablerIcons.clock, 'Ver pedido'),
+          const ItemMenuContexto(
+            2,
+            TablerIcons.help_circle,
+            'Ajuda com o pedido',
+          ),
+        ],
+        [
+          // RN-319/RN-169: some depois do código.
+          if (_podeCancelar)
+            const ItemMenuContexto(
+              6,
+              TablerIcons.x,
+              'Cancelar pedido',
+              cor: TatuColors.dangerTexto,
             ),
-            // RN-140: ligar só existe durante o atendimento.
-            if (_c.podeLigar)
-              ItemLista(
-                icone: TablerIcons.phone,
-                texto: 'Ligar para ${_c.primeiroNome}',
-                seta: false,
-                onTap: () => ir(0),
-              ),
-            ItemLista(
-              icone: TablerIcons.clock,
-              texto: 'Ver pedido',
-              seta: false,
-              onTap: () => ir(1),
-            ),
-            ItemLista(
-              icone: TablerIcons.help_circle,
-              texto: 'Ajuda com o pedido',
-              seta: false,
-              onTap: () => ir(2),
-            ),
-            ItemLista(
-              icone: TablerIcons.alert_triangle,
-              texto: 'Denunciar',
-              cor: TatuColors.danger,
-              seta: false,
-              onTap: () => ir(3),
-            ),
-          ],
-        );
-      },
+          const ItemMenuContexto(
+            3,
+            TablerIcons.flag,
+            'Denunciar',
+            cor: TatuColors.dangerTexto,
+          ),
+        ],
+      ],
     );
     if (escolha == null || !mounted) return;
     final nav = Navigator.of(context);
@@ -1042,7 +1058,72 @@ class _ChatPageState extends State<ChatPage> {
         _verPerfil();
       case 5:
         _tornarFixa();
+      case 6:
+        _cancelarPedido();
     }
+  }
+
+  /// Valor confirmado que está reservado (nulo = ainda sem valor).
+  double? get _reserva {
+    final v = _c.valor;
+    return v != null && v.situacao == SituacaoValor.confirmado ? v.total : null;
+  }
+
+  /// 16c/16d · RN-320: a folha mostra o custo antes de confirmar; depois,
+  /// o chat fica só para leitura com o resumo (16e · RN-321).
+  Future<void> _cancelarPedido() async {
+    final p = pedidos.doProfissional(_c.nome);
+    final reserva = _reserva;
+    final escolha = await mostrarCancelarPedido(
+      context,
+      profissional: _c.nome,
+      servico: _c.servico,
+      feminino: _c.feminino,
+      pedido: p,
+      reserva: reserva,
+    );
+    if (escolha == null || !mounted) return;
+    _timer?.cancel();
+    aplicarCancelamentoCliente(
+      escolha: escolha,
+      profissional: _c.nome,
+      profissao: _c.profissao,
+      servico: _c.servico,
+      descricao: _c.descricao,
+      endereco: _c.rua,
+      pedido: p,
+      conversa: _c,
+      reserva: reserva,
+    );
+    // 16e: desce até o resumo do cancelamento.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _rolagem.hasClients) {
+        _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+      }
+    });
+  }
+
+  /// 16e · RN-321: "Cobrado R$ X" e "Reserva de R$ Y · Liberada".
+  Widget _resumoCancelado(CancelamentoPedido x) {
+    final hora = horaMinuto(x.em);
+    final dia = diaDoPedido(x.em);
+    final r = x.reserva;
+    return ResumoCancelamento(
+      detalhe:
+          '${x.porVoce ? 'Por você' : 'Por ${_c.artigo == 'a' ? 'ela' : 'ele'}'}'
+          ' · $dia, $hora',
+      linhas: [
+        ('Cobrado', reais(x.cobrado), false),
+        if (r != null)
+          (
+            'Reserva de ${reaisInteiros(r)}',
+            x.cobrado == 0
+                ? 'Liberada'
+                : '${reaisInteiros(r - x.cobrado)} liberados',
+            true,
+          ),
+      ],
+    );
   }
 
   /// RN-144: plano fixo com este profissional (nulo = não tem).
@@ -1295,6 +1376,8 @@ class _ChatPageState extends State<ChatPage> {
         final ultimaFotoMinha = msgs.lastIndexWhere((m) => m.minha && m.foto);
         final algumaFalhou = msgs.any((m) => m.envio == EnvioMensagem.falhou);
         final fim = _c.encerramento;
+        // RN-321: cancelado, só leitura com o resumo.
+        final cancelado = _c.cancelamento;
         // RN-230: cards no lugar em que foram enviados.
         final antes = fim == null && !_c.semAcordo
             ? _cartoesNoLugar()
@@ -1322,6 +1405,8 @@ class _ChatPageState extends State<ChatPage> {
                     _Topo(
                       conversa: _c,
                       onMenu: _menu,
+                      chaveMais: _chaveMais,
+                      onPerfil: _verPerfil,
                       onLigar: _ligar,
                       // RN-202: "[profissão] · Plano fixo".
                       subtitulo: _barraPlano == null
@@ -1333,7 +1418,7 @@ class _ChatPageState extends State<ChatPage> {
             sobre: _c.podeLigar && !_c.dicaLigarVista
                 ? BalaoLigarLiberado(onFechar: () => conversas.verDicaLigar(_c))
                 : null,
-            rodapeColado: fim != null || _c.semAcordo,
+            rodapeColado: fim != null || _c.semAcordo || cancelado != null,
             mensagens: [
               CartaoPedidoChat(
                 servico: _c.servico,
@@ -1473,6 +1558,10 @@ class _ChatPageState extends State<ChatPage> {
                 // RN-301: só leitura depois da recusa do último valor.
                 const SizedBox(height: TatuMedidas.entreSecoes),
                 const MarcadorChat('Sem acordo de valor'),
+              ] else if (cancelado != null) ...[
+                ...?antes[msgs.length],
+                const SizedBox(height: TatuMedidas.entreSecoes),
+                _resumoCancelado(cancelado),
               ] else ...[
                 // RN-230: os cards enviados depois da última mensagem.
                 ...?antes[msgs.length],
@@ -1483,6 +1572,13 @@ class _ChatPageState extends State<ChatPage> {
             // RN-42: fora isso, a conversa nunca fecha.
             rodape: fim != null || _c.semAcordo
                 ? const RodapeConversaEncerrada()
+                : cancelado != null
+                // 16e · RN-321: no lugar do campo, "Pedir de novo".
+                ? RodapeCancelado(
+                    nota: 'Conversa encerrada · o banco pode levar 2 dias',
+                    botao: 'Pedir de novo',
+                    onBotao: _pedirDeNovo,
+                  )
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1518,6 +1614,8 @@ class _Topo extends StatelessWidget {
   const _Topo({
     required this.conversa,
     required this.onMenu,
+    required this.chaveMais,
+    required this.onPerfil,
     required this.onLigar,
     this.subtitulo,
   });
@@ -1527,6 +1625,8 @@ class _Topo extends StatelessWidget {
 
   final Conversa conversa;
   final VoidCallback onMenu;
+  final GlobalKey chaveMais;
+  final VoidCallback onPerfil;
   final VoidCallback onLigar;
 
   @override
@@ -1535,11 +1635,12 @@ class _Topo extends StatelessWidget {
       children: [
         const BackCircleButton(),
         Expanded(
+          // RN-136/RN-319: o nome e a foto abrem o perfil.
           child: Semantics(
             button: true,
-            label: 'Opções da conversa',
+            label: 'Ver perfil',
             child: GestureDetector(
-              onTap: onMenu,
+              onTap: onPerfil,
               behavior: HitTestBehavior.opaque,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1570,12 +1671,6 @@ class _Topo extends StatelessWidget {
                               color: TatuColors.verified,
                               semanticLabel: 'Verificada',
                             ),
-                            const SizedBox(width: 2),
-                            const Icon(
-                              TablerIcons.chevron_right,
-                              size: 14,
-                              color: TatuColors.textSecondary,
-                            ),
                           ],
                         ),
                         Text(
@@ -1592,10 +1687,12 @@ class _Topo extends StatelessWidget {
         ),
         // RN-140: o telefone só aparece com o valor confirmado e some
         // quando o serviço é concluído.
-        if (conversa.podeLigar)
-          BotaoLigar(onTap: onLigar)
-        else
-          const SizedBox(width: 48),
+        if (conversa.podeLigar) ...[
+          BotaoLigar(onTap: onLigar),
+          const SizedBox(width: 8),
+        ],
+        // RN-319: as opções ficam no ⋯.
+        BotaoMais(key: chaveMais, onTap: onMenu),
       ],
     );
   }

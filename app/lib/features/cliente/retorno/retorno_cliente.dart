@@ -182,8 +182,8 @@ class CartaoAlgoErrado extends StatelessWidget {
         final r = retornos.doServico(p.numero);
         Widget cartao;
         if (r != null) {
-          cartao = CartaoAcao(
-            icone: const IconeCirculo(TablerIcons.refresh),
+          cartao = CartaoAvisoLinha(
+            icone: TablerIcons.refresh,
             titulo: 'Algo errado',
             detalhe: textoSituacaoCliente(r),
             onTap: () => Navigator.of(context).push(
@@ -193,12 +193,10 @@ class CartaoAlgoErrado extends StatelessWidget {
         } else if (RegrasRetorno.protegidoAgora(concluido, agora)) {
           final ate = concluido.add(RegrasRetorno.protegido);
           final hoje = ate.day == agora.day && ate.month == agora.month;
-          cartao = CartaoAcao(
-            icone: const IconeCirculo(
-              TablerIcons.shield_check,
-              cor: TatuColors.onlineTexto,
-              fundo: TatuColors.onlineSoft,
-            ),
+          // 143 · RN-323: verde nas primeiras 24 horas.
+          cartao = CartaoAvisoLinha(
+            verde: true,
+            icone: TablerIcons.shield_check,
             titulo: 'Pagamento protegido por 24h',
             detalhe:
                 'Algo errado? Avise até ${hoje ? 'hoje' : diaMes(ate)}, '
@@ -212,8 +210,9 @@ class CartaoAlgoErrado extends StatelessWidget {
           );
         } else if (agora.isBefore(p.retornoAte!)) {
           // RN-262: depois das 24 h, o mesmo fluxo até o fim do prazo.
-          cartao = CartaoAcao(
-            icone: const IconeCirculo(TablerIcons.refresh),
+          // 143b · RN-323: depois, branco, até o fim do prazo.
+          cartao = CartaoAvisoLinha(
+            icone: TablerIcons.refresh,
             titulo: 'O problema voltou?',
             detalhe: 'Avise sem custo até ${dataCurta(p.retornoAte!)}.',
             onTap: () => Navigator.of(context).push(
@@ -227,7 +226,7 @@ class CartaoAlgoErrado extends StatelessWidget {
           return const SizedBox.shrink();
         }
         return Padding(
-          padding: const EdgeInsets.only(top: TatuMedidas.entreItens + 4),
+          padding: const EdgeInsets.only(top: TatuMedidas.entreItens),
           child: cartao,
         );
       },

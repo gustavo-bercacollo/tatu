@@ -40,6 +40,9 @@ class TatuColors {
   static const hairline = Color(0x4A3C3C43);
   static const scrim = Color(0x61000000);
 
+  /// Atrás do menu ⋯ do chat (RN-319).
+  static const scrimLeve = Color(0x1F000000);
+
   /// Mapa ilustrativo (até termos o serviço de mapas).
   static const mapaFundo = Color(0xFFE9E9EE);
   static const mapaVerde = Color(0xFFDDEBD9);

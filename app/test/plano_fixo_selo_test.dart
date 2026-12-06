@@ -190,7 +190,17 @@ void main() {
       expect(find.text('Plano fixo · 4 visitas'), findsNothing);
       expect(find.text('R\$ 600,00'), findsOneWidget);
       expect(find.text('4 visitas pagas'), findsOneWidget);
-      expect(find.text('R\$ 150'), findsNWidgets(4));
+      // Só os quadradinhos do plano (o card avulso de R\$ 150 fica fora).
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('4 visitas pagas'),
+            matching: find.byType(InkWell),
+          ),
+          matching: find.text('R\$ 150'),
+        ),
+        findsNWidgets(4),
+      );
       expect(find.text('Ver plano'), findsOneWidget);
       expect(find.text('Recibos'), findsOneWidget);
     });

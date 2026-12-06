@@ -1,6 +1,6 @@
 # Registro: o que é teste, o que muda e o que fica para depois
 
-Atualizado em 05/12/2026. Objetivo atual: **no computador**, o cliente numa janela e o profissional na outra, com chamado, aceite e negociação.
+Atualizado em 06/12/2026. Objetivo atual: **no computador**, o cliente numa janela e o profissional na outra, com chamado, aceite e negociação.
 
 ## Fase 0 (05/12/2026): app sem dados de exemplo
 
@@ -53,6 +53,17 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - **Provisório:** "Avisar quando chegar" à distância guarda a profissão com a região "À distância" (só no aparelho, como no No local; RN-315 pendente no servidor).
 - O "+N" do resumo do card soma os online das outras profissões (assim 18 + 12 + 9 + 15 = 54, como na tela 30).
 - **Conferido no banco** (transação desfeita): online × offline × só no local; ordem pela nota; tempo nulo sem pedidos e "~5 min" com um aceite em 4,5 min. Esse teste achou e corrigiu o tempo que vinha "1 min" sem nenhum pedido.
+
+### Cancelar pedido e Concluídos (06/12/2026, regras v68, RN-319 a RN-324)
+
+`supabase/migrations/20261206000001_cancelar_atendimento.sql` (aplicada pelo SQL Editor): colunas novas em `pedidos` (`valor_confirmado_em`, `cancelado_em`, `cancelado_por`, `deslocamento_centavos`, `deslocamento_km`), tabela `motivos_cancelamento` (só o Tatu vê; o app não lê), gatilho que marca a hora do valor confirmado, `private.taxa_deslocamento` e `cancelar_atendimento(p_pedido, p_motivo)`: o cliente cancela da negociação até "Cheguei"; grátis até 2 min depois de "Estou a caminho"; depois, o deslocamento (RN-43, RN-250, RN-252). `conversa_do_pedido` passa a mandar o `cancelamento` (o profissional fica sabendo) e `meus_pedidos_concluidos` traz os cancelados e as horas das etapas.
+
+No app: menu ⋯ do chat (cliente e profissional), folha "Cancelar pedido?" com o custo antes de confirmar, chat só para leitura com o resumo, tela cheia "A [cliente] cancelou" para o profissional a caminho, "Detalhes" do pedido (cliente) e do chamado (profissional).
+
+- **Conferido no banco** com um bloco de teste (transação desfeita: "TUDO CERTO"): grátis antes de sair, grátis nos 2 primeiros minutos, deslocamento depois, motivo guardado, estranho recusado. O teste achou que criar a pessoa em `auth.users` já cria `acessos` e `pessoas` sozinho (o teste lê em vez de inserir).
+- **Provisório:** os km do deslocamento são a rota inteira (`chamados.distancia_km`), não o que ele já andou (falta o GPS do caminho no servidor). Nada é cobrado de verdade (a reserva e a cobrança ainda são simuladas, RN-222 a RN-226).
+- **Pendente:** aviso (notificação) ao profissional com o app fechado; Concluídos do profissional pelo servidor (hoje vazio no app de verdade, só exemplos nos testes); notificação local do cliente.
+- **Não testado com duas pessoas de verdade** (falta o e-mail próprio): testes em `app/test/cancelar_pedido_test.dart`.
 
 ### Ditado de verdade (05/12/2026)
 
