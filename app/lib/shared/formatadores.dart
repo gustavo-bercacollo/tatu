@@ -102,3 +102,63 @@ String duracaoTrabalho(int minutos) {
   final m = minutos % 60;
   return m == 0 ? '$h h' : '$h h ${m.toString().padLeft(2, '0')} min';
 }
+
+/// Palavras que ficam minúsculas no meio do nome ("João da Silva").
+const _ligacoesNome = {'da', 'das', 'de', 'do', 'dos', 'e', 'di', 'du'};
+
+/// Nome sem CAIXA ALTA: cada palavra toda em maiúsculas (2 letras ou
+/// mais) vira só com a inicial maiúscula ("MARIA DA SILVA" → "Maria da
+/// Silva"). O resto fica como a pessoa escreveu ("McDonald", "Ana").
+/// Espaços repetidos viram um só. [sobrenome]: campo só do sobrenome, em
+/// que "DA SILVA" vira "da Silva".
+String nomeProprio(String nome, {bool sobrenome = false}) {
+  final palavras = nome.trim().split(RegExp(r'\s+'));
+  return [
+    for (final (i, p) in palavras.indexed)
+      _semCaixaAlta(p, primeira: i == 0 && !sobrenome),
+  ].join(' ');
+}
+
+String _semCaixaAlta(String p, {required bool primeira}) {
+  final letras = p.replaceAll(RegExp(r'[^\p{L}]', unicode: true), '');
+  if (letras.isEmpty || letras != letras.toUpperCase()) return p;
+  final minuscula = p.toLowerCase();
+  if (!primeira && _ligacoesNome.contains(minuscula)) return minuscula;
+  // Uma letra só fica como está ("José A Souza").
+  if (letras.length < 2) return p;
+  // Inicial maiúscula também depois de hífen e apóstrofo ("Ana-Clara",
+  // "D'Ávila").
+  return minuscula.replaceAllMapped(
+    RegExp(r"(^|[-'’])(\p{L})", unicode: true),
+    (m) => '${m[1]}${m[2]!.toUpperCase()}',
+  );
+}
+
+/// Enquanto digita: a palavra em CAIXA ALTA vira "Maria" assim que a
+/// pessoa termina a palavra (espaço). A última palavra é convertida ao
+/// salvar, com [nomeProprio].
+class NomeSemCaixaAltaFormatter extends TextInputFormatter {
+  NomeSemCaixaAltaFormatter({this.sobrenome = false});
+
+  /// Campo só do sobrenome ("DA " vira "da ").
+  final bool sobrenome;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final t = newValue.text;
+    if (!t.endsWith(' ') || t.length <= oldValue.text.length) return newValue;
+    final partes = t.split(' ');
+    final novo = [
+      for (final (i, p) in partes.indexed)
+        p.isEmpty ? p : _semCaixaAlta(p, primeira: i == 0 && !sobrenome),
+    ].join(' ');
+    if (novo == t) return newValue;
+    return TextEditingValue(
+      text: novo,
+      selection: TextSelection.collapsed(offset: novo.length),
+    );
+  }
+}

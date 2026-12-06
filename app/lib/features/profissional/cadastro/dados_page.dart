@@ -56,7 +56,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     try {
       await login.chamarFuncao('salvar_meus_dados', {
         'p_cpf': soDigitos(_cpf.text),
-        'p_nome': _nome.text.trim(),
+        'p_nome': nomeProprio(_nome.text),
       });
       final p = await login.minhaPessoa();
       if (p != null) conta.entrouPeloServidor(p);
@@ -157,6 +157,8 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
           hintText: 'Nome e sobrenome',
           controller: _nome,
           textCapitalization: TextCapitalization.words,
+          // Sem CAIXA ALTA: "MARIA " vira "Maria ".
+          inputFormatters: [NomeSemCaixaAltaFormatter()],
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
           onChanged: (_) => setState(() {}),

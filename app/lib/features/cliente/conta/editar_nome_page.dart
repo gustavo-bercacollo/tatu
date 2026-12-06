@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/conta.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/tatu_field.dart';
+import '../../../shared/formatadores.dart';
 
 /// Seu nome: editar nome e sobrenome (o que o profissional vê).
 class EditarNomePage extends StatefulWidget {
@@ -45,6 +46,8 @@ class _EditarNomePageState extends State<EditarNomePage> {
           autofocus: true,
           keyboardType: TextInputType.name,
           textCapitalization: TextCapitalization.words,
+          // Sem CAIXA ALTA: "MARIA " vira "Maria ".
+          inputFormatters: [NomeSemCaixaAltaFormatter()],
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.givenName],
           onChanged: (_) => setState(() {}),
@@ -55,6 +58,8 @@ class _EditarNomePageState extends State<EditarNomePage> {
           controller: _sobrenome,
           keyboardType: TextInputType.name,
           textCapitalization: TextCapitalization.words,
+          // Sem CAIXA ALTA: "MARIA " vira "Maria ".
+          inputFormatters: [NomeSemCaixaAltaFormatter(sobrenome: true)],
           textInputAction: TextInputAction.done,
           autofillHints: const [AutofillHints.familyName],
           onSubmitted: (_) => _salvar(),

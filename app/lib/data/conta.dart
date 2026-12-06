@@ -179,7 +179,8 @@ class ContaRepo extends ChangeNotifier {
     email = p.email;
     celular = p.celular == null ? null : soDigitos(p.celular!);
     cpf = p.cpf;
-    final partes = (p.nome ?? '').trim().split(RegExp(r'\s+'));
+    // Nome antigo em CAIXA ALTA chega já convertido.
+    final partes = nomeProprio(p.nome ?? '').split(' ');
     if (partes.first.isNotEmpty) {
       nome = partes.first;
       sobrenome = partes.skip(1).join(' ');
@@ -197,9 +198,10 @@ class ContaRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sem CAIXA ALTA ("MARIA" → "Maria"), pedido do Gustavo (06/12/2026).
   void definirNome(String n, String s) {
-    nome = n.trim();
-    sobrenome = s.trim();
+    nome = nomeProprio(n);
+    sobrenome = nomeProprio(s, sobrenome: true);
     notifyListeners();
   }
 

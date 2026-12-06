@@ -745,7 +745,8 @@ class ProfissionalRepo extends ChangeNotifier {
     required String cpf,
     required String celular,
   }) {
-    this.nome = nome.trim();
+    // Sem CAIXA ALTA ("MARIA" → "Maria").
+    this.nome = nomeProprio(nome);
     this.cpf = soDigitos(cpf);
     this.celular = soDigitos(celular);
     notifyListeners();

@@ -50,6 +50,8 @@ class _DadosClientePageState extends State<DadosClientePage> {
 
   Future<void> _continuar() async {
     if (!_nomeOk || !_cpfOk || !_aceitou || _consultando) return;
+    // Sem CAIXA ALTA (a última palavra também).
+    _nome.text = nomeProprio(_nome.text);
     setState(() => _consultando = true);
     if (login.ativo) {
       // Fase 1: nome e CPF vão para o servidor (uma vez, RN-01).
@@ -131,6 +133,8 @@ class _DadosClientePageState extends State<DadosClientePage> {
           autofocus: true,
           keyboardType: TextInputType.name,
           textCapitalization: TextCapitalization.words,
+          // Sem CAIXA ALTA: "MARIA " vira "Maria ".
+          inputFormatters: [NomeSemCaixaAltaFormatter()],
           textInputAction: TextInputAction.next,
           autofillHints: const [AutofillHints.name],
           onChanged: (_) => setState(() {}),
