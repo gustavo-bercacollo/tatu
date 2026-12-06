@@ -306,6 +306,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     final novo = !conta.logada;
     if (novo && !await cadastrarParaChamar(context, servico)) return;
     if (!mounted) return;
+    // Conta que entrou sem passar pelo cadastro: falta o CPF.
+    if (!novo && !await completarCadastroParaChamar(context, servico)) return;
+    if (!mounted) return;
     // RN-261: só a descrição e a profissão escolhida.
     if (_passouDuvida) duvidas.guardar(_descricao.text, servico);
     chamarProfissional(

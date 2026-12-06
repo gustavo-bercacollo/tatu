@@ -335,6 +335,57 @@ void main() {
       expect(find.text('Quase lá'), findsNothing);
     });
 
+    // Conta nova que entrou pelo "Entrar": já logada, mas sem CPF (o
+    // servidor recusaria o pedido). O Chamar pede só o "Quase lá".
+    Future<bool?> completar(WidgetTester t) async {
+      bool? ok;
+      await abrir(
+        t,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () async =>
+                  ok = await completarCadastroParaChamar(c, 'Encanador'),
+              child: const Text('Chamar'),
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('Chamar'));
+      await t.pumpAndSettle();
+      return ok;
+    }
+
+    testWidgets('logada sem CPF: o Chamar pede o CPF', (t) async {
+      // Entrou pelo "Entrar" (sessão de verdade), sem passar pelos dados.
+      await t.runAsync(() => login.confirmar('ana@teste.invalid', '123456'));
+      conta.entrouPeloServidor(const PessoaServidor(id: 'p1'));
+      await completar(t);
+      expect(find.text('Seu e-mail'), findsNothing);
+      expect(find.text('Quase lá'), findsOneWidget);
+      final campos = find.byType(TextField);
+      await t.enterText(campos.at(0), '52998224725');
+      await t.enterText(campos.at(1), '14031992');
+      await t.pump();
+      await t.tap(find.text('Chamar encanador'));
+      await t.pumpAndSettle();
+      expect(
+        servidor.pedidos.last.url.path,
+        endsWith('/rpc/salvar_meus_dados'),
+      );
+      expect(conta.cpf, '52998224725');
+      expect(find.text('Quase lá'), findsNothing);
+    });
+
+    testWidgets('logada com CPF: o Chamar segue direto', (t) async {
+      conta.entrouPeloServidor(
+        const PessoaServidor(id: 'p1', cpf: '52998224725'),
+      );
+      final ok = await completar(t);
+      expect(ok, isTrue);
+      expect(find.text('Quase lá'), findsNothing);
+    });
+
     testWidgets('celular: sem SMS ainda, pede o e-mail', (t) async {
       await abrir(t, const CelularPage.entrar());
       await t.enterText(find.byType(TextField), '11988887777');

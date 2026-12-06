@@ -1,6 +1,7 @@
 import 'home_page.dart';
 import '../../data/sugestoes_tatu.dart' show ModoConta;
 import '../entrada/enviar_sugestao_page.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../data/seguranca.dart';
@@ -8,18 +9,21 @@ import '../../shared/widgets/aviso_topo.dart';
 import '../entrada/seguranca.dart';
 import 'preferencias_cliente_page.dart';
 import 'verificar_identidade_page.dart';
+
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../profissional/trocar_modo.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../data/avaliacoes.dart';
 import '../../data/conta.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
 import '../../data/enderecos.dart';
 import '../../data/notificacoes.dart';
 import '../../data/pagamentos.dart';
+import '../../data/pedidos.dart';
 import '../../shared/widgets/abas_cliente.dart';
 import '../../shared/widgets/avatar_usuario.dart';
 import '../../shared/widgets/grupo_cartao.dart';
@@ -36,10 +40,7 @@ import 'privacidade/privacidade_page.dart';
 
 /// Perfil do cliente: dados, troca de modo e atalhos da conta.
 class PerfilClientePage extends StatelessWidget {
-  const PerfilClientePage({super.key, this.nota = '4,8', this.pedidos = 23});
-
-  final String nota;
-  final int pedidos;
+  const PerfilClientePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +55,8 @@ class PerfilClientePage extends StatelessWidget {
         pagamentos,
         notificacoes,
         seguranca,
+        avaliacoes,
+        pedidos,
       ]),
       builder: (context, _) => _tela(context, emBreve),
     );
@@ -104,26 +107,33 @@ class PerfilClientePage extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      TablerIcons.circle_check_filled,
-                      size: 20,
-                      color: TatuColors.verified,
-                      semanticLabel: 'Verificado',
-                    ),
+                    // Selo só com a identidade verificada de verdade.
+                    if (seguranca.identidadeVerificada) ...[
+                      const SizedBox(width: 8),
+                      const Icon(
+                        TablerIcons.circle_check_filled,
+                        size: 20,
+                        color: TatuColors.verified,
+                        semanticLabel: 'Verificado',
+                      ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
+                // Nota e pedidos da conta (servidor); conta nova: nada
+                // inventado.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      TablerIcons.star_filled,
-                      size: 14,
-                      color: TatuColors.warning,
-                    ),
-                    const SizedBox(width: 6),
-                    Text('$nota · $pedidos pedidos', style: TatuTexto.detalhe),
+                    if (avaliacoes.total > 0) ...[
+                      const Icon(
+                        TablerIcons.star_filled,
+                        size: 14,
+                        color: TatuColors.warning,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(resumoDoCliente(), style: TatuTexto.detalhe),
                   ],
                 ),
                 const SizedBox(height: 26),
@@ -296,4 +306,17 @@ class PerfilClientePage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "4,8 · 23 pedidos", "1 pedido" ou "Nenhum pedido ainda".
+String resumoDoCliente() {
+  final n = pedidos.concluidos.length;
+  final qtd = switch (n) {
+    0 => 'Nenhum pedido ainda',
+    1 => '1 pedido',
+    _ => '$n pedidos',
+  };
+  if (avaliacoes.total == 0) return qtd;
+  final nota = avaliacoes.media.toStringAsFixed(1).replaceAll('.', ',');
+  return '$nota · $qtd';
 }

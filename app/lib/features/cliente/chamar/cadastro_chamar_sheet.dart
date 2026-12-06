@@ -48,6 +48,21 @@ Future<bool> cadastrarParaChamar(BuildContext context, String servico) async {
   return ok == true;
 }
 
+/// RN-274: quem entrou pelo "Entrar" com uma conta nova ainda não tem CPF
+/// (o servidor recusa o pedido sem ele). No primeiro "Chamar", só o passo
+/// 2 ("Quase lá"). Devolve `true` quando o CPF foi salvo.
+Future<bool> completarCadastroParaChamar(
+  BuildContext context,
+  String servico,
+) async {
+  if (!login.ativo || conta.cpf != null) return true;
+  final ok = await mostrarFolha<bool>(
+    context,
+    builder: (_) => _QuaseLa(servico: servico, celular: null),
+  );
+  return ok == true;
+}
+
 /// Fase 1: passo 1 com e-mail e código de verdade (RN-02).
 class _FaltaPoucoEmail extends StatefulWidget {
   const _FaltaPoucoEmail({required this.servico});

@@ -131,7 +131,8 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Ana Martins'), findsOneWidget);
     expect(find.text('Trocar para modo profissional'), findsOneWidget);
-    expect(find.text('4,8 · 23 pedidos'), findsOneWidget);
+    // Nota e pedidos reais da conta (aqui, os de exemplo).
+    expect(find.textContaining(RegExp(r'^\d,\d · \d+ pedidos$')), findsOneWidget);
 
     await t.tap(find.text('Início'));
     await t.pumpAndSettle();
