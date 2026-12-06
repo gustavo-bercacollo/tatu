@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
@@ -16,6 +17,16 @@ Future<void> _abrir(WidgetTester t) async {
 }
 
 void main() {
+  // RN-318: os chips são medidos; sem a Inter, a fonte de teste é larga
+  // demais e quase nenhum caberia.
+  setUpAll(() async {
+    final f = FontLoader('Inter');
+    for (final p in ['400', '500', '600', '700']) {
+      f.addFont(rootBundle.load('assets/fonts/Inter-$p.ttf'));
+    }
+    await f.load();
+  });
+
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
   setUp(
     () => pedidos

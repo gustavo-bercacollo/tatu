@@ -38,6 +38,7 @@ import '../../data/servicos.dart';
 import '../../data/catalogo_servicos.dart';
 import '../../data/sugestao_servico.dart';
 import '../../shared/widgets/abas_cliente.dart';
+import '../../shared/widgets/chips_duas_linhas.dart';
 import '../../shared/widgets/conta_pausada.dart';
 import '../../shared/widgets/segmento.dart';
 import '../../shared/widgets/espaco_anuncio.dart';
@@ -218,13 +219,15 @@ class _HomeClientePageState extends State<HomeClientePage> {
     return _outros(provaveis: _analise?.palpites ?? const []);
   }
 
-  /// Serviço escolhido em "Outros" (fica no lugar do chip "Outros").
-  /// Também o que a IA sugeriu fora dos chips (ex.: Montador, Contador).
-  String? get _outro {
-    // "Não sei" ainda sem descrição fica como chip próprio.
-    final s = _servico ?? (_naoSei ? naoSeiServico : null);
-    return s != null && !_chips.contains(s) ? s : null;
-  }
+  /// Chip de uma profissão; RN-227: com o ícone dela (✦ quando a IA
+  /// marcou).
+  Widget _chipServico(String s) => TatuChip(
+    label: s,
+    selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
+    icone: _pelaIa ? TablerIcons.sparkles : null,
+    profissao: s,
+    onTap: () => _tocouServico(s),
+  );
 
   @override
   void initState() {
@@ -706,42 +709,32 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             ],
                           ),
                           const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final s
-                                  in risco == null ? _chips : const <String>[])
-                                TatuChip(
-                                  label: s,
-                                  selecionado: servico == s,
-                                  icone: _pelaIa ? TablerIcons.sparkles : null,
-                                  // RN-227: ícone próprio da profissão.
-                                  profissao: s,
-                                  onTap: () => _tocouServico(s),
-                                ),
-                              // Escolhido em "Outros": vira chip selecionado
-                              // próprio; tocar de novo desmarca.
-                              if (risco == null ? _outro : servico
-                                  case final o?)
-                                TatuChip(
-                                  label: o,
-                                  selecionado: true,
-                                  icone: _pelaIa ? TablerIcons.sparkles : null,
-                                  profissao: o,
-                                  onTap: () => _tocouServico(o),
-                                ),
+                          // RN-318: sempre 2 linhas, "Outros" no fim da 2ª.
+                          // Com risco, só o serviço marcado.
+                          if (risco != null)
+                            Wrap(
+                              children: [
+                                if (servico != null) _chipServico(servico),
+                              ],
+                            )
+                          else
+                            ChipsDuasLinhas(
+                              prioridade: _chips,
+                              // Escolhido em "Outros" (ou sugerido fora
+                              // dos chips): entra antes do "Outros"; tocar
+                              // de novo desmarca.
+                              escolhido:
+                                  _servico ?? (_naoSei ? naoSeiServico : null),
+                              chip: _chipServico,
                               // RN-161: mesmo padrão do cadastro: "Outros"
                               // é seletor (seta) e nunca fica selecionado.
-                              if (risco == null)
-                                TatuChip(
-                                  label: 'Outros',
-                                  seletor: true,
-                                  iconeOutros: true,
-                                  onTap: () => _outros(),
-                                ),
-                            ],
-                          ),
+                              outros: TatuChip(
+                                label: 'Outros',
+                                seletor: true,
+                                iconeOutros: true,
+                                onTap: () => _outros(),
+                              ),
+                            ),
                           // C24 · RN-228: "Designer gráfico é só à
                           // distância." no lugar da dica da IA.
                           if (_avisoModo case final aviso?) ...[

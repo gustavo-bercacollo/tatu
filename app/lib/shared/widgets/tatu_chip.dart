@@ -57,6 +57,41 @@ class TatuChip extends StatelessWidget {
   /// Apagado (ex.: já tem 3 escolhidos). Ainda recebe o toque.
   final bool desabilitado;
 
+  // Medidas do chip normal, usadas no desenho e em [larguraDe].
+  static const _margem = 16.0;
+  static const _icone = 16.0;
+  static const _entreIcone = 6.0;
+
+  /// Texto do chip (sem a cor).
+  static TextStyle estiloTexto({bool pequeno = false}) =>
+      TextStyle(fontSize: pequeno ? 14 : 15, fontWeight: FontWeight.w600);
+
+  /// RN-318: largura exata de um chip normal com [label], medida com o
+  /// mesmo estilo do desenho (o texto herda o `bodyMedium` do tema, como
+  /// dentro do Material do chip). [icone]: tem ícone antes do texto
+  /// (profissão, ✦ ou "Outros"); [seletor]: tem a seta.
+  static double larguraDe(
+    BuildContext context,
+    String label, {
+    bool icone = true,
+    bool seletor = false,
+  }) {
+    final base = Theme.of(context).textTheme.bodyMedium ?? const TextStyle();
+    final texto = TextPainter(
+      text: TextSpan(text: label, style: base.merge(estiloTexto())),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final largura =
+        _margem * 2 +
+        (icone ? TatuMedidas.iconeProfissaoTexto + _entreIcone : 0) +
+        texto.width +
+        (seletor ? _entreIcone + _icone : 0);
+    texto.dispose();
+    return largura.ceilToDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cor = selecionado
@@ -91,21 +126,21 @@ class TatuChip extends StatelessWidget {
             height: pequeno
                 ? TatuMedidas.alturaChipPequeno
                 : TatuMedidas.alturaChip,
-            padding: EdgeInsets.symmetric(horizontal: pequeno ? 12 : 16),
+            padding: EdgeInsets.symmetric(horizontal: pequeno ? 12 : _margem),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (selecionado && icone != null) ...[
-                  Icon(icone, size: 16, color: cor),
-                  const SizedBox(width: 6),
+                  Icon(icone, size: _icone, color: cor),
+                  const SizedBox(width: _entreIcone),
                 ] else if (profissao != null) ...[
                   IconeProfissao(profissao!, cor: cor),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _entreIcone),
                 ] else if (iconeOutros) ...[
                   IconeProfissao.outros(
                     cor: desabilitado ? cor : TatuColors.textPrimary,
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _entreIcone),
                 ],
                 if (iconeFixo != null) ...[
                   Icon(iconeFixo, size: pequeno ? 16 : 18, color: cor),
@@ -116,18 +151,14 @@ class TatuChip extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: pequeno ? 14 : 15,
-                      fontWeight: FontWeight.w600,
-                      color: cor,
-                    ),
+                    style: estiloTexto(pequeno: pequeno).copyWith(color: cor),
                   ),
                 ),
                 if (seta || seletor) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: _entreIcone),
                   Icon(
                     TablerIcons.chevron_down,
-                    size: 16,
+                    size: _icone,
                     color: seletor && !desabilitado
                         ? TatuColors.textSecondary
                         : cor,

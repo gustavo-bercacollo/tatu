@@ -84,7 +84,8 @@ void main() {
     await t.pump();
     expect(find.text('À distância · de qualquer lugar'), findsOneWidget);
     expect(find.text('Rua Bruno Lobo, 29'), findsNothing);
-    for (final s in servicosDistanciaHome) {
+    // RN-318: no iPhone de 393, as 3 primeiras cabem inteiras.
+    for (final s in servicosDistanciaHome.take(3)) {
       expect(find.text(s), findsOneWidget);
     }
     expect(find.text('Encanador'), findsNothing);

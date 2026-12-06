@@ -1,15 +1,24 @@
 import 'dart:typed_data';
 
-/// Serviços da Home, na ordem dos chips.
-const servicosHome = ['Encanador', 'Eletricista', 'Pedreiro', 'Pintor'];
+/// Serviços da Home, em ordem de prioridade (RN-318: entram nas 2 linhas
+/// os que couberem inteiros; a ordem segue os desenhos da Home).
+const servicosHome = [
+  'Encanador',
+  'Eletricista',
+  'Pedreiro',
+  'Pintor',
+  'Montador',
+];
 
-/// RN-92: serviços da Home no modo "À distância" (exemplos: decisão em
-/// aberto sobre as profissões do lançamento).
+/// RN-92/RN-318: serviços da Home no modo "À distância", em ordem de
+/// prioridade.
 const servicosDistanciaHome = [
   'Designer',
   'Programador',
   'Professor',
   'Advogado',
+  'Contador',
+  'Tradutor',
 ];
 
 /// RN-256: os 3 níveis de certeza da IA.

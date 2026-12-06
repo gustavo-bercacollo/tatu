@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 05/12/2026 (v66)
+Atualizado em 06/12/2026 (v67)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -100,6 +100,7 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-315 | **"Avisar quando chegar"** guarda a cidade e a profissão (sem cadastro, só no aparelho; com conta, na conta) e manda notificação quando o primeiro profissional começar a atender ali. O total de pedidos por cidade e profissão ajuda a escolher onde recrutar. |
 | RN-316 | **Card da Home à distância** (aba "À distância", RN-92). Mesmo card do No local, adaptado: ponto verde, "Online agora · de todo o Brasil", "[N] profissionais online", fotos de alguns, "respondem em ~[X] min" e quantos há de cada profissão. Sem ninguém online: ponto cinza, "Ninguém online neste momento", "[N] profissionais atendem à distância" e "Peça mesmo assim: avisamos quem ficar online". Não existe "o Tatu não chegou aqui": à distância vale para qualquer cidade (RN-93). Números sempre reais. |
 | RN-317 | **Profissão escolhida à distância.** "[N] [profissão] online · respondem em ~[X] min" e até 3 profissionais com foto, primeiro nome, selo de verificado, nota e número de serviços feitos (no lugar da distância). Sem ninguém online: ponto cinza, "Nenhum [profissão] online agora", iniciais de alguns, "[N] [profissão] atendem à distância", "Peça mesmo assim" e o botão "Chamar [profissão]" continua. Nenhum cadastrado no Tatu: "Ainda sem [profissão] no Tatu" e o botão vira "Avisar quando chegar" (RN-315). |
+| RN-318 | **Chips de serviço da Home: sempre 2 linhas, "Outros" no fim da 2ª.** Vale para No local e À distância. O app percorre a lista de prioridade e põe cada profissão onde couber inteira; o que não cabe é pulado e entra a próxima, de nome menor. Na 2ª linha, o espaço do "Outros" fica reservado. Nunca diminui a fonte, nunca corta o nome com "…" e nunca abre 3ª linha. Em tela pequena cabem menos profissões, e tudo bem. Prioridade à distância: Designer, Programador, Professor, Advogado, Contador, Tradutor. Profissão escolhida em "Outros" entra no lugar da última profissão da 2ª linha, antes do "Outros". |
 | RN-23 | Se o cliente já tem um pedido ativo do mesmo serviço, o app pergunta antes de chamar outro. |
 | RN-24 | Fora da área atendida, o app avisa e oferece "Me avise quando chegar". |
 | RN-25 | Sem localização ativa, o cliente usa um endereço salvo. |
