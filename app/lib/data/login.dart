@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,6 +76,8 @@ const mensagensDoServidor = {
   'avaliacao_encerrada': 'Esta avaliação não pode mais ser mudada.',
   'motivo_obrigatorio': 'Escolha um motivo.',
   'ja_contestada': 'Esta avaliação já foi contestada.',
+  // Fase 5: fotos.
+  'anexos_invalidos': 'Não deu para enviar a foto. Tente de novo.',
 };
 
 /// Mensagem pronta para mostrar na tela.
@@ -91,6 +94,8 @@ class PessoaServidor {
     this.celular,
     this.nome,
     this.cpf,
+    this.fotoUrl,
+    this.avatar,
   });
 
   factory PessoaServidor.deJson(Map<String, dynamic> j) => PessoaServidor(
@@ -99,7 +104,13 @@ class PessoaServidor {
     celular: j['celular'] as String?,
     nome: j['nome'] as String?,
     cpf: j['cpf'] as String?,
+    fotoUrl: j['foto_url'] as String?,
+    avatar: j['avatar'] as String?,
   );
+
+  /// RN-05: caminho da foto no Storage (`perfil/...`) ou avatar pronto.
+  final String? fotoUrl;
+  final String? avatar;
 
   final String id;
   final String? email;
@@ -195,7 +206,9 @@ class LoginEmailSupabase implements Login {
 
   @override
   Future<PessoaServidor?> minhaPessoa() async {
-    final r = await _rest('pessoas?select=id,email,celular,nome,cpf');
+    final r = await _rest(
+      'pessoas?select=id,email,celular,nome,cpf,foto_url,avatar',
+    );
     if (r == null) return null;
     final lista = jsonDecode(r.body) as List;
     if (lista.isEmpty) return null;
@@ -327,6 +340,61 @@ class LoginEmailSupabase implements Login {
     }
     await _guardar(resposta);
     return token != null;
+  }
+
+  /// Fase 5: envia um arquivo ao Storage (`bucket/caminho`), com a
+  /// sessão. Quem pode enviar é decidido no servidor (RLS).
+  Future<void> enviarArquivo(
+    String bucket,
+    String caminho,
+    Uint8List bytes, {
+    required String tipo,
+  }) async {
+    await _arquivo(
+      (cabecalho) => _cliente.post(
+        Uri.parse('$_url/storage/v1/object/$bucket/$caminho'),
+        headers: {...cabecalho, 'Content-Type': tipo},
+        body: bytes,
+      ),
+      erro: 'Não deu para enviar a foto. Tente de novo.',
+    );
+  }
+
+  /// Fase 5: baixa um arquivo do Storage, com a sessão.
+  Future<Uint8List> baixarArquivo(String bucket, String caminho) async {
+    final r = await _arquivo(
+      (cabecalho) => _cliente.get(
+        Uri.parse('$_url/storage/v1/object/authenticated/$bucket/$caminho'),
+        headers: cabecalho,
+      ),
+      erro: 'Não deu para carregar a foto.',
+    );
+    return r.bodyBytes;
+  }
+
+  /// Chamada ao Storage com a sessão; renova uma vez se venceu.
+  Future<http.Response> _arquivo(
+    Future<http.Response> Function(Map<String, String> cabecalho) fazer, {
+    required String erro,
+  }) async {
+    for (var tentativa = 0; tentativa < 2; tentativa++) {
+      final t = token;
+      if (t == null) throw ErroLogin(mensagensDoServidor['sem_conta']!);
+      final http.Response r;
+      try {
+        r = await fazer({'apikey': _chave, 'Authorization': 'Bearer $t'})
+            .timeout(const Duration(seconds: 60));
+      } catch (_) {
+        throw const ErroLogin('Sem conexão. Tente de novo.');
+      }
+      final venceu =
+          r.statusCode == 401 ||
+          (r.statusCode == 400 && r.body.contains('exp'));
+      if (venceu && tentativa == 0 && await _renovar()) continue;
+      if (r.statusCode >= 400) throw ErroLogin(erro);
+      return r;
+    }
+    throw ErroLogin(erro);
   }
 
   Future<void> _guardar(http.Response resposta) async {

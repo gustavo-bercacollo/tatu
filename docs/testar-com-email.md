@@ -1,0 +1,60 @@
+# O que testar quando o e-mail (SMTP) estiver pronto
+
+Lista do que só dá para testar com duas pessoas de verdade. Ir marcando. Cada fase nova acrescenta aqui o que precisa ser testado.
+
+## Antes de começar
+- [ ] SMTP próprio configurado no Supabase (Authentication → Emails → SMTP).
+- [ ] Duas contas, com dois e-mails diferentes, em dois aparelhos ou em dois navegadores diferentes. Abas do mesmo navegador dividem o login, então não servem.
+- [ ] Conta A = cliente. Conta B = profissional, cadastrado e aprovado (o aprovar sozinho está ligado).
+- [ ] O link https://gustavo-bercacollo.github.io/tatu/ aberto nos dois.
+
+## 1. Entrar (Fase 1)
+- [ ] O código chega por e-mail nas duas contas e a pessoa entra.
+- [ ] Fechar e abrir o app: continua logado.
+
+## 2. Profissional (Fase 2 e 3a)
+- [ ] B termina o cadastro e vê "Cadastro aprovado!".
+- [ ] B fica online (permitir localização).
+- [ ] A vê na Home que há profissional perto.
+
+## 3. Pedido e aceite (Fase 3b)
+- [ ] A chama. O chamado chega para B em poucos segundos.
+- [ ] B aceita. A vê "Profissional encontrado" com o nome de B.
+- [ ] "Ver outro": o pedido volta a buscar.
+- [ ] A escolhe B e os dois vão para o chat.
+
+## 4. Chat e valor (Fase 4)
+- [ ] Mensagens vão e voltam (cerca de 3 s).
+- [ ] Mensagem com telefone ou link é bloqueada.
+- [ ] B manda o valor; A pede outro; B aceita ou manda outro (até 3).
+- [ ] A confirma. B só vê o endereço exato depois disso.
+- [ ] Recusar o valor encerra sem acordo.
+
+## 5. Andamento no local
+- [ ] B: "Estou a caminho". A vê que saiu.
+- [ ] B: "Cheguei". A vê o código.
+- [ ] B digita o código errado: conta o erro. Três erros bloqueiam.
+- [ ] B digita o código certo: o serviço começa.
+- [ ] B: "Concluir serviço". A recebe para confirmar.
+- [ ] A: "Sim, confirmar". B vê a confirmação.
+
+## 6. Avaliações e histórico (Fase 6)
+- [ ] A avalia B (estrelas, elogios, comentário). Aparece "Avaliação enviada".
+- [ ] B avalia A.
+- [ ] A edita a avaliação dela no Concluído. Muda.
+- [ ] B não consegue avaliar de novo.
+- [ ] B abre "Minhas avaliações": aparece a nota de A, com o nome curto ("Ana M.").
+- [ ] A abre Perfil → Avaliações: aparece a de B (recebida) e a dela (enviada).
+- [ ] Nota 1 ou 2: B contesta, a contestação vai, e uma 2ª contestação não é aceita.
+- [ ] Fechar e abrir o app: o Concluído de A e as avaliações continuam lá.
+- [ ] Chamar B de novo: "Profissional encontrado" mostra a nota e os serviços feitos de B.
+
+## 7. Fotos (Fase 5)
+- [ ] A chama com 1 ou 2 fotos na descrição. O Novo chamado de B mostra as fotos.
+- [ ] A chama sem fotos: o chamado chega normalmente (sem esperar).
+- [ ] A troca a foto do perfil. Sai e entra de novo (ou entra em outro aparelho): a foto volta.
+- [ ] A escolhe um avatar pronto: o avatar volta ao entrar de novo.
+- [ ] Novo profissional (conta C, se der) tira documento e selfie e envia. No painel do Supabase → Storage → `verificacao` aparecem as 3 fotos.
+
+## 8. Ditado
+- [ ] No celular (Chrome ou Safari), microfone na caixa "o que está acontecendo" e no chat: o texto aparece.

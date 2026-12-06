@@ -50,6 +50,18 @@ Ditado na descrição do pedido (RN-137) e no chat (RN-138) com o reconhecimento
 
 - **Não testado num celular de verdade** (o app do Android ainda não foi compilado); no link, funciona no Chrome e no Safari, não no Firefox.
 
+### Fase 5 (05/12/2026): fotos no servidor (Storage)
+
+`supabase/migrations/20261205000010_arquivos.sql` (aplicada): quatro pastas privadas no Storage, com quem pode enviar e ver decidido no servidor: `pedidos/{pedido}` (envia o cliente; vê o cliente, quem atende e quem recebeu o chamado), `chat/{pedido}` (as duas partes), `perfil/{pessoa}` (só a própria pessoa) e `verificacao/{pessoa}` (a pessoa só envia; só a equipe vê, pelo painel). Funções `anexar_ao_pedido` / `anexos_do_pedido` (fotos do pedido; o profissional espera até 30 s pelo envio), `salvar_foto` (foto ou avatar do perfil), `registrar_verificacao` (documento e selfie) e `enviar_foto` (foto no chat, já pronta no servidor).
+
+No app: `app/lib/data/arquivos_servidor.dart` envia e baixa com a sessão; `app/lib/data/fotos_servidor.dart` cuida do perfil e da verificação. As fotos do pedido vão logo depois de criar o pedido (sem atrasar a busca) e o Novo chamado do profissional aparece já com elas; foto que falhar fica de fora. A foto ou o avatar escolhidos vão ao servidor e voltam ao entrar em outro aparelho. Documento e selfie são enviados antes do cadastro; se falharem, o cadastro não vai e a pessoa tenta de novo.
+
+- **Conferido no banco** com cliente, profissional com o chamado e um estranho (transação desfeita): o cliente envia as fotos do pedido e o profissional vê; o estranho não vê nem lê a lista; perfil só da própria pessoa; documento e selfie só são enviados (a pessoa não vê depois). Esse teste achou e corrigiu uma permissão que faltava (`papel_no_pedido` para as regras do Storage).
+- **Ver o documento e a selfie** (análise à mão): painel do Supabase → Storage → `verificacao` → pasta com o id da pessoa. Os caminhos também ficam em `profissionais.documento_frente`, `documento_verso` e `selfie`.
+- **Provisório:** só fotos: arquivo (PDF) anexado ao pedido ainda não vai (o app não guarda o conteúdo dele). Sem moderação de verdade (RN-120: vírus, nudez), sem compressão extra das fotos e sem apagar fotos antigas do perfil.
+- **Pendente:** fotos no chat (o servidor já aceita; falta o chat do profissional mostrar fotos e os dois lados mandarem e receberem); fotos de trabalhos do profissional (RN-67) no perfil público; a outra pessoa ver a foto do perfil (hoje as outras pessoas aparecem com iniciais); fotos do "Algo errado" (RN-45).
+- **Não testado com duas pessoas de verdade** (falta o e-mail próprio, SMTP): testes com servidor e Storage falsos em `test/fotos_servidor_test.dart`.
+
 ### Fase 6 (05/12/2026): avaliações e histórico pelo servidor
 
 `supabase/migrations/20261205000009_avaliacoes.sql` (aplicada): `avaliar` (pedido concluído; uma avaliação de cada lado por atendimento, RN-236; o cliente troca a dele por 7 dias, o profissional não, RN-41), `contestar_avaliacao` (o profissional, uma vez por avaliação, com motivo e relato, RN-48/RN-241), `minhas_avaliacoes` (recebidas, só as que contam, e enviadas; nome com a inicial do sobrenome, RN-74) e `meus_pedidos_concluidos` (Concluídos do cliente, com o valor confirmado e a avaliação dele). Escrever avaliação só pelas funções (o app não grava direto na tabela).
@@ -92,7 +104,7 @@ No app, `PonteServidor` (`app/lib/data/pedido_servidor.dart`) faz o papel da out
 - **Correção (teste do Gustavo, 05/12/2026):** abrir o app de novo com a mesma conta deixava o profissional offline no servidor enquanto a outra tela seguia "online", e os pedidos não chegavam. `20261205000007_online_pela_consulta.sql` (aplicada): cada consulta de chamados (só feita com o app online) mantém o online no servidor. Conferido no banco com dois clientes simulados (transação desfeita): o pedido chega, o aceite vale e o cliente vê quem aceitou.
 - **Para testar:** duas contas (dois e-mails) em dois aparelhos ou navegadores diferentes (abas do mesmo navegador dividem o login). O pedido nunca vai para a própria pessoa. A contagem "atende sua região" da Home ainda inclui a própria pessoa, se ela também for profissional.
 - **Provisório:** "Outro profissional aceitou antes" aparece como "escolheu outro profissional" no painel do profissional. Recusar no Novo chamado não avisa o servidor (o chamado só vence).
-- **Pendente:** aviso quando alguém aceitar com a busca em segundo plano (Fase 8, notificações; hoje aparece ao abrir a busca de novo); anexos do pedido (Fase 5, Storage); estimativa de preço da plataforma no servidor; "Pedir de novo" ao mesmo profissional (RN-177) pelo servidor; preferência por mulheres (RN-90) e limite de trocas (RN-239) conferidos no servidor.
+- **Pendente:** aviso quando alguém aceitar com a busca em segundo plano (Fase 8, notificações; hoje aparece ao abrir a busca de novo); anexos do pedido: só fotos desde a Fase 5 (PDF ainda não); estimativa de preço da plataforma no servidor; "Pedir de novo" ao mesmo profissional (RN-177) pelo servidor; preferência por mulheres (RN-90) e limite de trocas (RN-239) conferidos no servidor.
 - **Não testado com duas pessoas de verdade:** só com servidor falso nos testes (`test/pedido_servidor_test.dart`, `test/pedido_servidor_telas_test.dart`). Para testar: duas contas, uma de profissional aprovada e online, a outra chamando perto.
 
 ### Fase 2 (05/12/2026): cadastro do profissional no servidor
@@ -102,7 +114,7 @@ Funções em `supabase/migrations/20261205000002_profissional.sql` (aplicadas pe
 - **MODO DE TESTE ligado (05/12/2026, pedido do Gustavo): aprovar sozinho.** `20261205000006_aprovar_sozinho.sql`: todo cadastro que vai para análise é aprovado na hora pelo servidor (o app abre direto "Cadastro aprovado!"). **Desligar antes de publicar** (RN-06), no SQL Editor: `update private.ajustes set ligado = false where nome = 'aprovar_sozinho';`. Substituir por um painel de análise com as fotos (Fase 5).
 - **Aprovar à mão (com o modo de teste desligado):** no SQL Editor, `update public.profissionais set verificacao = 'aprovada' where pessoa_id = (select id from public.pessoas where email = 'EMAIL');`. O app vê a aprovação ao abrir de novo. Reprovar: `recusada_corrigivel` ou `recusada_definitiva`.
 - **Provisório:** sem SMS, o celular do P02 fica guardado sem código; sem conta, o P02 mostra um campo de e-mail.
-- **Pendente:** fotos do documento e selfie (Fase 5, Storage: hoje a análise é sem as fotos); conferir o registro do conselho no servidor (RN-157); trocar profissões, Pix e "Sobre" no Perfil depois do cadastro (só no aparelho); posição e raio para receber chamados (Fase 3); nota, serviços feitos e avaliações do profissional vêm do servidor desde a Fase 6; aviso quando o cadastro for aprovado (Fase 8).
+- **Pendente:** painel de análise com as fotos (desde a Fase 5 o documento e a selfie vão para o Storage); conferir o registro do conselho no servidor (RN-157); trocar profissões, Pix e "Sobre" no Perfil depois do cadastro (só no aparelho); posição e raio para receber chamados (Fase 3); nota, serviços feitos e avaliações do profissional vêm do servidor desde a Fase 6; aviso quando o cadastro for aprovado (Fase 8).
 
 ### Regras v65 (05/12/2026): sem ativos e "Avisar quando chegar"
 

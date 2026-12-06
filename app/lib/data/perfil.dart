@@ -43,6 +43,17 @@ class PerfilRepo extends ChangeNotifier {
 
   bool get temImagem => avatar != null || foto != null;
 
+  /// Fase 5: a pessoa trocou a foto ou o avatar (vai para o servidor).
+  /// Nulo nos testes e no modo duas telas.
+  void Function()? aoMudarImagem;
+
+  /// Fase 5: a foto ou o avatar guardados no servidor, ao entrar.
+  void doServidor({Uint8List? foto, String? avatar}) {
+    this.foto = foto;
+    this.avatar = foto == null ? avatar : null;
+    notifyListeners();
+  }
+
   void restaurar() {
     avatar = avataresProntos.first;
     foto = null;
@@ -63,18 +74,21 @@ class PerfilRepo extends ChangeNotifier {
     avatar = caminho;
     foto = null;
     notifyListeners();
+    aoMudarImagem?.call();
   }
 
   void usarFoto(Uint8List bytes) {
     foto = bytes;
     avatar = null;
     notifyListeners();
+    aoMudarImagem?.call();
   }
 
   void remover() {
     avatar = null;
     foto = null;
     notifyListeners();
+    aoMudarImagem?.call();
   }
 
   /// Pede a imagem; lança [CameraNegada] se a câmera estiver bloqueada.

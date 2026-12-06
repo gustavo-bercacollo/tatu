@@ -1,0 +1,75 @@
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'login.dart';
+
+/// Fase 5: fotos e arquivos no Storage do Supabase
+/// (`20261205000010_arquivos.sql`). Tudo privado; quem pode enviar e ver
+/// cada pasta é decidido no servidor.
+abstract class Arquivos {
+  Future<void> enviar(
+    String bucket,
+    String caminho,
+    Uint8List bytes, {
+    required String tipo,
+  });
+
+  Future<Uint8List> baixar(String bucket, String caminho);
+}
+
+/// O de verdade: pelo login do Supabase (a sessão vai junto).
+class ArquivosSupabase implements Arquivos {
+  ArquivosSupabase(this._login);
+
+  final LoginEmailSupabase _login;
+
+  @override
+  Future<void> enviar(
+    String bucket,
+    String caminho,
+    Uint8List bytes, {
+    required String tipo,
+  }) => _login.enviarArquivo(bucket, caminho, bytes, tipo: tipo);
+
+  @override
+  Future<Uint8List> baixar(String bucket, String caminho) =>
+      _login.baixarArquivo(bucket, caminho);
+}
+
+/// Nulo = sem servidor (testes e modo duas telas): as fotos ficam só no
+/// aparelho.
+Arquivos? arquivos;
+
+/// Tipo da imagem pelos primeiros bytes ("image/jpeg" se não souber).
+String tipoDaImagem(Uint8List b) {
+  if (b.length > 3 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E) {
+    return 'image/png';
+  }
+  if (b.length > 11 &&
+      b[0] == 0x52 &&
+      b[1] == 0x49 &&
+      b[8] == 0x57 &&
+      b[9] == 0x45) {
+    return 'image/webp';
+  }
+  return 'image/jpeg';
+}
+
+/// Extensão do arquivo para o tipo.
+String extensaoDoTipo(String tipo) => switch (tipo) {
+  'image/png' => 'png',
+  'image/webp' => 'webp',
+  _ => 'jpg',
+};
+
+final _sorteio = Random.secure();
+
+/// Nome único para não sobrescrever (o servidor só deixa criar).
+String nomeNovo(Uint8List bytes) {
+  final id = List.generate(
+    12,
+    (_) => _sorteio.nextInt(36).toRadixString(36),
+  ).join();
+  return '${DateTime.now().millisecondsSinceEpoch}-$id.'
+      '${extensaoDoTipo(tipoDaImagem(bytes))}';
+}

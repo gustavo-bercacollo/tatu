@@ -10,6 +10,7 @@ import '../core/localizacao.dart';
 import '../shared/formatadores.dart';
 import 'consulta_registro.dart';
 import 'conta.dart';
+import 'fotos_servidor.dart';
 import 'login.dart';
 import 'limites.dart';
 import 'pausa_conta.dart';
@@ -1071,10 +1072,15 @@ class ProfissionalRepo extends ChangeNotifier {
   /// sozinho", `20261205000006_aprovar_sozinho.sql`).
   Future<bool> enviarAoServidor() async {
     if (!noServidor) return false;
+    // RN-06/Fase 5: documento e selfie vão antes; falhou, nada é enviado.
+    final fotos = await enviarFotosDaVerificacao();
     await login.chamarFuncao(
       'salvar_cadastro_profissional',
       cadastroParaServidor(),
     );
+    if (fotos != null) {
+      await login.chamarFuncao('registrar_verificacao', fotos);
+    }
     // A situação que o servidor deu (no modo de teste, já aprovada).
     final j = await login.chamarFuncao('meu_cadastro_profissional');
     return j is Map &&

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'data/aceites.dart';
 import 'data/avaliacoes.dart';
 import 'data/avaliacoes_profissional.dart';
+import 'data/arquivos_servidor.dart';
 import 'data/avaliacoes_servidor.dart';
 import 'data/avisos_chegada.dart';
 import 'data/canal_tatu.dart';
@@ -14,11 +15,13 @@ import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
+import 'data/fotos_servidor.dart';
 import 'data/fotos_trabalho.dart';
 import 'data/login.dart';
 import 'data/mapas.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
+import 'data/perfil.dart';
 import 'data/prazos.dart';
 import 'data/profissional.dart';
 import 'data/regiao.dart';
@@ -72,7 +75,15 @@ void comecarSemExemplos() {
 
   // Fase 1: login de verdade por e-mail (RN-02), sessão guardada no
   // aparelho.
-  login = LoginEmailSupabase(ativo: true, guarda: GuardaPreferencias());
+  final supabase = LoginEmailSupabase(
+    ativo: true,
+    guarda: GuardaPreferencias(),
+  );
+  login = supabase;
+
+  // Fase 5: fotos no Storage (pedido, perfil, verificação).
+  arquivos = ArquivosSupabase(supabase);
+  perfil.aoMudarImagem = () => salvarPerfilNoServidor().ignore();
 
   // RN-315: "Avisar quando chegar" fica guardado no aparelho.
   AvisosChegadaRepo.salvarNoAparelho = true;
@@ -100,6 +111,8 @@ Future<void> retomarSessao() async {
     final p = await login.minhaPessoa();
     if (p == null) return;
     conta.entrouPeloServidor(p);
+    // Fase 5: a foto do perfil (sem esperar).
+    carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
     await profissional.carregarDoServidor();
     // Fase 6: avaliações e histórico (sem esperar).

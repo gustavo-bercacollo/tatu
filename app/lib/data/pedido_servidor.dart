@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'anexos.dart';
+import 'arquivos_servidor.dart';
 import 'atendimento_profissional.dart';
 import 'codigo_porta.dart';
 import 'duas_telas/ponte.dart';
@@ -148,6 +150,8 @@ class PonteServidor implements Ponte {
         });
         pedido = novo as String;
         _situacao = 'buscando';
+        // RN-139/RN-310: as fotos vão logo depois (sem atrasar a busca).
+        _enviarAnexos(novo, r['anexos']).ignore();
       } on ErroLogin catch (e) {
         _falhou = id;
         _recado = null;
@@ -158,6 +162,38 @@ class PonteServidor implements Ponte {
       }
     }
     _acompanhar();
+  }
+
+  /// Fase 5: envia as fotos do pedido e avisa o servidor quais foram
+  /// (também quando não há nenhuma: o profissional espera esse aviso, até
+  /// 30 s). Foto que falhar fica de fora; o pedido segue.
+  Future<void> _enviarAnexos(String p, Object? lista) async {
+    final a = arquivos;
+    if (a == null) return;
+    final enviados = <Map<String, String>>[];
+    var i = 0;
+    for (final x in lista as List? ?? const []) {
+      if (x is! Map) continue;
+      final anexo = AnexoPedido.deRecado(Map<String, dynamic>.from(x));
+      final bytes = anexo.imagem;
+      // Arquivo (PDF) ainda sem o conteúdo no app: só as fotos vão.
+      if (bytes == null) continue;
+      final caminho = '$p/${i++}-${nomeNovo(bytes)}';
+      try {
+        await a.enviar('pedidos', caminho, bytes, tipo: tipoDaImagem(bytes));
+        enviados.add({'nome': anexo.nome, 'caminho': caminho});
+      } on ErroLogin {
+        // segue sem esta foto
+      }
+    }
+    try {
+      await login.chamarFuncao('anexar_ao_pedido', {
+        'p_pedido': p,
+        'p_anexos': enviados,
+      });
+    } on ErroLogin {
+      // O profissional espera no máximo 30 s e vê o chamado sem fotos.
+    }
   }
 
   void _acompanhar() {
@@ -289,13 +325,60 @@ class PonteServidor implements Ponte {
       final lista = await login.chamarFuncao('meus_chamados');
       if (lista is! List || !profissional.online) return;
       for (final c in lista) {
-        if (c is Map) _emitir(chamadoDoServidor(c));
+        if (c is Map) _chamadoRecebido(c);
       }
     } on ErroLogin {
       // Sem internet: tenta de novo na próxima.
     } finally {
       _buscandoChamados = false;
     }
+  }
+
+  /// Fase 5: fotos do pedido já baixadas, por pedido.
+  final _anexos = <String, List<Map<String, Object?>>>{};
+  final _baixando = <String>{};
+
+  /// RN-310: o chamado aparece já com as fotos do pedido.
+  void _chamadoRecebido(Map c) {
+    final id = c['pedido'] as String;
+    if (arquivos == null) return _emitir(chamadoDoServidor(c));
+    final prontos = _anexos[id];
+    if (prontos != null) return _emitir(chamadoDoServidor(c, anexos: prontos));
+    if (_baixando.add(id)) _baixarAnexos(id).ignore();
+  }
+
+  Future<void> _baixarAnexos(String id) async {
+    try {
+      final j = await login.chamarFuncao('anexos_do_pedido', {'p_pedido': id});
+      // O cliente ainda está enviando: tenta na próxima consulta.
+      if (j is Map && j['pronto'] == false) return;
+      final lista = <Map<String, Object?>>[];
+      for (final a in (j is Map ? j['anexos'] as List? : null) ?? const []) {
+        if (a is! Map) continue;
+        try {
+          final bytes = await arquivos!.baixar(
+            'pedidos',
+            a['caminho'] as String,
+          );
+          lista.add(
+            AnexoPedido(
+              a['nome'] as String? ?? 'foto.jpg',
+              imagem: bytes,
+            ).paraRecado(),
+          );
+        } on ErroLogin {
+          // segue sem esta foto
+        }
+      }
+      _anexos[id] = lista;
+    } on ErroLogin {
+      // Melhor o chamado sem fotos do que chamado nenhum.
+      _anexos[id] = const [];
+    } finally {
+      _baixando.remove(id);
+    }
+    // Mostra já, sem esperar a próxima consulta.
+    _lerChamados().ignore();
   }
 
   Future<void> _aceitar(String id) async {
@@ -514,6 +597,7 @@ class PonteServidor implements Ponte {
 
   void fechar() {
     if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
+    _anexos.clear();
     profissional.removeListener(_conferirOnline);
     _fecharConversa();
     _pararDeAcompanhar();
@@ -574,8 +658,12 @@ ProfissionalEncontrado profissionalDoServidor(Map f) {
   );
 }
 
-/// RN-310: o chamado como o profissional vê (sem endereço exato, RN-28).
-Recado chamadoDoServidor(Map c) {
+/// RN-310: o chamado como o profissional vê (sem endereço exato, RN-28),
+/// com as fotos do pedido já baixadas ([anexos], Fase 5).
+Recado chamadoDoServidor(
+  Map c, {
+  List<Map<String, Object?>> anexos = const [],
+}) {
   final km = (c['distancia_km'] as num?)?.toDouble();
   return {
     'tipo': 'chamado',
@@ -586,7 +674,7 @@ Recado chamadoDoServidor(Map c) {
     'endereco': '',
     'distancia': c['modo'] == 'distancia',
     'bairro': c['bairro'] as String? ?? '',
-    'anexos': const <Object>[],
+    'anexos': anexos,
     'nota': (c['cliente_nota'] as num?)?.toDouble() ?? 0,
     'pedidos': (c['cliente_pedidos'] as num?)?.toInt() ?? 0,
     'urgente': true,
