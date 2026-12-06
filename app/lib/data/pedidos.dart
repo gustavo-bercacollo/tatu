@@ -11,6 +11,7 @@ import 'conta.dart';
 import 'notificacoes.dart';
 import 'prazos.dart';
 import 'conversas.dart';
+import 'pedido_servidor.dart' show pedidoEmConversa;
 import 'duas_telas/ponte.dart';
 import 'pagamentos.dart';
 import 'retorno.dart';
@@ -425,7 +426,12 @@ class PedidoConcluido {
     this.concluidoEm,
     this.valorServico,
     this.deRefazer = false,
+    this.idServidor,
   });
+
+  /// Fase 6: o pedido no servidor (para avaliar). Nulo nos exemplos e no
+  /// modo duas telas.
+  final String? idServidor;
 
   /// RN-191: atendimento criado por "refazer com outro profissional" da
   /// mediação (origem = refazer). Vai para o pedido de retorno dele.
@@ -513,6 +519,8 @@ class PedidoConcluido {
     contestarAte: contestarAte,
     concluidoEm: concluidoEm,
     valorServico: valorServico,
+    deRefazer: deRefazer,
+    idServidor: idServidor,
   );
 }
 
@@ -662,6 +670,12 @@ class PedidosRepo extends ChangeNotifier {
         cancelado: true,
       ),
     ];
+    notifyListeners();
+  }
+
+  /// Fase 6: o histórico do servidor (Concluídos).
+  void concluidosDoServidor(List<PedidoConcluido> lista) {
+    concluidos = [...lista];
     notifyListeners();
   }
 
@@ -947,6 +961,8 @@ class PedidosRepo extends ChangeNotifier {
       mes: mes,
       ano: '${agora.year}',
       numero: '#TT-${48300 + p.id}',
+      // Fase 6: o pedido no servidor, para avaliar.
+      idServidor: pedidoEmConversa,
       online: true,
       contestarAte: agora.add(Prazos.contestar),
       concluidoEm: agora,

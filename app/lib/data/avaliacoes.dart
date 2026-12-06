@@ -71,13 +71,11 @@ class AvaliacoesRepo extends ChangeNotifier {
   }
 
   /// O que mais aparece nas recebidas.
-  List<String> get tagsMaisCitadas => const [
-    'Educada',
-    'Pagou rápido',
-    'Local organizado',
-  ];
+  List<String> get tagsMaisCitadas => List.unmodifiable(_tags);
+  List<String> _tags = const [];
 
   void restaurar() {
+    _tags = const ['Educada', 'Pagou rápido', 'Local organizado'];
     _porNota = {5: 19, 4: 3, 3: 1, 2: 0, 1: 0};
     _recebidas = const [
       Avaliacao(
@@ -142,10 +140,36 @@ class AvaliacoesRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fase 6: as avaliações do servidor (só as que contam, RN-249).
+  void doServidor({
+    required List<Avaliacao> recebidas,
+    required List<Avaliacao> enviadas,
+  }) {
+    _recebidas = [...recebidas];
+    _enviadas = [...enviadas];
+    _porNota = {
+      for (var n = 5; n >= 1; n--)
+        n: recebidas.where((a) => a.nota == n).length,
+    };
+    final contagem = <String, int>{};
+    for (final a in recebidas) {
+      for (final t in a.tags) {
+        contagem[t] = (contagem[t] ?? 0) + 1;
+      }
+    }
+    _tags =
+        (contagem.keys.toList()
+              ..sort((a, b) => contagem[b]!.compareTo(contagem[a]!)))
+            .take(3)
+            .toList();
+    notifyListeners();
+  }
+
   /// Sem nenhuma avaliação (estado vazio; usado na demo e nos testes).
   void limpar() {
     _recebidas = [];
     _enviadas = [];
+    _tags = const [];
     _porNota = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
     notifyListeners();
   }

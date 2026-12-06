@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../../data/avaliacoes_servidor.dart';
 import '../../data/conta.dart';
 import '../../data/limites_uso.dart';
 import '../../data/login.dart';
@@ -157,6 +158,8 @@ class _CodigoPageState extends State<CodigoPage> {
         } on ErroLogin {
           // segue
         }
+        // Fase 6: avaliações e histórico (sem esperar).
+        carregarFase6().ignore();
       } on ErroLogin catch (e) {
         return _avisar(e.mensagem);
       } finally {

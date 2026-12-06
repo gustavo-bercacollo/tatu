@@ -40,6 +40,14 @@ class AvaliacoesDeClientesRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fase 6: as que o profissional já fez, vindas do servidor.
+  void doServidor(List<AvaliacaoDoCliente> lista) {
+    _enviadas
+      ..clear()
+      ..addAll(lista);
+    notifyListeners();
+  }
+
   /// RN-41: guarda a avaliação (nota obrigatória, de 1 a 5).
   bool avaliar(AvaliacaoDoCliente a) {
     if (a.nota < 1 || a.nota > 5) return false;

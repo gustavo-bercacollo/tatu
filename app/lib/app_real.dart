@@ -3,6 +3,7 @@ import 'dart:async';
 import 'data/aceites.dart';
 import 'data/avaliacoes.dart';
 import 'data/avaliacoes_profissional.dart';
+import 'data/avaliacoes_servidor.dart';
 import 'data/avisos_chegada.dart';
 import 'data/canal_tatu.dart';
 import 'data/conta.dart';
@@ -101,6 +102,8 @@ Future<void> retomarSessao() async {
     conta.entrouPeloServidor(p);
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
     await profissional.carregarDoServidor();
+    // Fase 6: avaliações e histórico (sem esperar).
+    carregarFase6().ignore();
   } on ErroLogin {
     // Sem conexão: abre sem conta; a sessão continua guardada.
   }

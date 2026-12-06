@@ -69,6 +69,12 @@ const mensagensDoServidor = {
   'sem_rodadas': 'Já foram os 3 valores deste pedido.',
   'valor_indisponivel': 'Este valor não vale mais. Peça um novo.',
   'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
+  // Fase 6: avaliações.
+  'nota_invalida': 'Escolha de 1 a 5 estrelas.',
+  'avaliacao_longa': 'O comentário ficou longo demais.',
+  'avaliacao_encerrada': 'Esta avaliação não pode mais ser mudada.',
+  'motivo_obrigatorio': 'Escolha um motivo.',
+  'ja_contestada': 'Esta avaliação já foi contestada.',
 };
 
 /// Mensagem pronta para mostrar na tela.
@@ -236,10 +242,7 @@ class LoginEmailSupabase implements Login {
       r = await _cliente
           .post(
             Uri.parse('$_url/rest/v1/rpc/$nome'),
-            headers: {
-              'apikey': _chave,
-              'Content-Type': 'application/json',
-            },
+            headers: {'apikey': _chave, 'Content-Type': 'application/json'},
             body: jsonEncode(dados),
           )
           .timeout(const Duration(seconds: 15));
@@ -267,14 +270,15 @@ class LoginEmailSupabase implements Login {
       final uri = Uri.parse('$_url/rest/v1/$caminho');
       final http.Response r;
       try {
-        r = await (corpo == null
-                ? _cliente.get(uri, headers: cabecalho)
-                : _cliente.post(
-                    uri,
-                    headers: cabecalho,
-                    body: jsonEncode(corpo),
-                  ))
-            .timeout(const Duration(seconds: 15));
+        r =
+            await (corpo == null
+                    ? _cliente.get(uri, headers: cabecalho)
+                    : _cliente.post(
+                        uri,
+                        headers: cabecalho,
+                        body: jsonEncode(corpo),
+                      ))
+                .timeout(const Duration(seconds: 15));
       } catch (_) {
         throw const ErroLogin('Sem conexão. Tente de novo.');
       }

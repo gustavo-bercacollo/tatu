@@ -50,6 +50,17 @@ Ditado na descrição do pedido (RN-137) e no chat (RN-138) com o reconhecimento
 
 - **Não testado num celular de verdade** (o app do Android ainda não foi compilado); no link, funciona no Chrome e no Safari, não no Firefox.
 
+### Fase 6 (05/12/2026): avaliações e histórico pelo servidor
+
+`supabase/migrations/20261205000009_avaliacoes.sql` (aplicada): `avaliar` (pedido concluído; uma avaliação de cada lado por atendimento, RN-236; o cliente troca a dele por 7 dias, o profissional não, RN-41), `contestar_avaliacao` (o profissional, uma vez por avaliação, com motivo e relato, RN-48/RN-241), `minhas_avaliacoes` (recebidas, só as que contam, e enviadas; nome com a inicial do sobrenome, RN-74) e `meus_pedidos_concluidos` (Concluídos do cliente, com o valor confirmado e a avaliação dele). Escrever avaliação só pelas funções (o app não grava direto na tabela).
+
+No app (`app/lib/data/avaliacoes_servidor.dart`): "Como foi com a [nome]?" do cliente e do profissional e "Contestar avaliação" mandam ao servidor (erro aparece no topo e nada muda); ao entrar ou abrir o app chegam as avaliações (Perfil → Avaliações do cliente e "Minhas avaliações" do profissional, que também atualiza ao abrir) e os Concluídos do cliente. A nota e os serviços feitos em "Profissional encontrado" já vinham do servidor.
+
+- **Conferido no banco** com cliente e profissional simulados (transação desfeita): avaliar, editar (só o cliente), nota inválida, contestar uma vez (só o profissional), nomes curtos e histórico.
+- **Provisório:** RN-249 só confere o código na porta: ainda não exige pagamento pelo app (fase de pagamentos), nem entrega aprovada à distância, nem barra contas ligadas (RN-218). A revisão da contestação é feita à mão pela equipe no SQL Editor: `update public.avaliacoes set conta_na_nota = false where id = 'ID';` (sai da nota e do perfil). Cartão do Concluído sem forma de pagamento (fase de pagamentos) e com número `#TT-` tirado do id.
+- **Pendente:** histórico do profissional (Atividade → Concluídos e Ganhos) pelo servidor, junto com a fase de pagamentos; "Algo errado" pelo servidor; aviso da decisão da contestação (Fase 8); dica da IA nas notas baixas ("Clientes citaram…") e variação da nota com mais dados; lembrete para avaliar (Fase 8); plano fixo (uma avaliação por mês, RN-236).
+- **Não testado com duas pessoas de verdade** (falta o e-mail próprio, SMTP): testes com servidor falso em `test/avaliacoes_servidor_test.dart`.
+
 ### Andamento no local pelo servidor (05/12/2026)
 
 `supabase/migrations/20261205000008_andamento.sql` (aplicada): ao confirmar o valor no local, o servidor gera o código da porta (RN-39), que só o cliente recebe (em `conversa_do_pedido`; ninguém lê direto da tabela). `estou_a_caminho` (RN-76), `cheguei` (RN-80), `conferir_codigo` (certo começa o serviço; 3 erros bloqueiam, RN-167), `concluir_servico` (RN-31/RN-171) e `confirmar_conclusao` (cliente). Cada etapa só vale na ordem; fora dela: "Esta etapa do serviço já passou." A tabela de pedidos deixou de mostrar a posição exata a quem consulta direto (RN-28).
@@ -58,7 +69,7 @@ No app, os botões do profissional ("Estou a caminho", "Cheguei", "Concluir serv
 
 - **Conferido no banco** com cliente e profissional simulados (transação desfeita): código só para o cliente, endereço só depois do valor, código errado e certo, conclusão confirmada.
 - **Provisório:** sem Realtime (consulta a cada 3 s); fechar e abrir o app no meio do serviço perde a etapa na tela (o servidor guarda).
-- **Pendente:** à distância (RN-95) pelo servidor; cobrar de verdade ao confirmar (fase de pagamentos); prazos automáticos no servidor (RN-76 a RN-82: "ainda vai?", atraso, cliente ausente) e a confirmação sozinha em 2 h (RN-31; hoje só o relógio do app do cliente); "Algo errado" / contestar e avaliações pelo servidor; posição do profissional no mapa do cliente; "Cliente não apareceu" e "só a visita" pelo servidor.
+- **Pendente:** à distância (RN-95) pelo servidor; cobrar de verdade ao confirmar (fase de pagamentos); prazos automáticos no servidor (RN-76 a RN-82: "ainda vai?", atraso, cliente ausente) e a confirmação sozinha em 2 h (RN-31; hoje só o relógio do app do cliente); "Algo errado" pelo servidor (avaliações: Fase 6); posição do profissional no mapa do cliente; "Cliente não apareceu" e "só a visita" pelo servidor.
 - **Não testado com duas pessoas de verdade** (falta o e-mail próprio, SMTP): testes com servidor falso em `test/pedido_servidor_test.dart` (grupo "andamento no local") e `test/acompanhar_codigo_test.dart`.
 
 ### Fase 4 (05/12/2026): chat e valor pelo servidor
@@ -91,7 +102,7 @@ Funções em `supabase/migrations/20261205000002_profissional.sql` (aplicadas pe
 - **MODO DE TESTE ligado (05/12/2026, pedido do Gustavo): aprovar sozinho.** `20261205000006_aprovar_sozinho.sql`: todo cadastro que vai para análise é aprovado na hora pelo servidor (o app abre direto "Cadastro aprovado!"). **Desligar antes de publicar** (RN-06), no SQL Editor: `update private.ajustes set ligado = false where nome = 'aprovar_sozinho';`. Substituir por um painel de análise com as fotos (Fase 5).
 - **Aprovar à mão (com o modo de teste desligado):** no SQL Editor, `update public.profissionais set verificacao = 'aprovada' where pessoa_id = (select id from public.pessoas where email = 'EMAIL');`. O app vê a aprovação ao abrir de novo. Reprovar: `recusada_corrigivel` ou `recusada_definitiva`.
 - **Provisório:** sem SMS, o celular do P02 fica guardado sem código; sem conta, o P02 mostra um campo de e-mail.
-- **Pendente:** fotos do documento e selfie (Fase 5, Storage: hoje a análise é sem as fotos); conferir o registro do conselho no servidor (RN-157); trocar profissões, Pix e "Sobre" no Perfil depois do cadastro (só no aparelho); posição e raio para receber chamados (Fase 3); nota, serviços feitos e avaliações do profissional ainda são os de exemplo; aviso quando o cadastro for aprovado (Fase 8).
+- **Pendente:** fotos do documento e selfie (Fase 5, Storage: hoje a análise é sem as fotos); conferir o registro do conselho no servidor (RN-157); trocar profissões, Pix e "Sobre" no Perfil depois do cadastro (só no aparelho); posição e raio para receber chamados (Fase 3); nota, serviços feitos e avaliações do profissional vêm do servidor desde a Fase 6; aviso quando o cadastro for aprovado (Fase 8).
 
 ### Regras v65 (05/12/2026): sem ativos e "Avisar quando chegar"
 

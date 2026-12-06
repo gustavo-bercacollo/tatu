@@ -5,6 +5,8 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/avaliacoes_profissional.dart';
+import '../../../data/avaliacoes_servidor.dart';
+import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/estado_vazio.dart';
@@ -34,6 +36,13 @@ class _AvaliacoesProfissionalPageState
   late int _filtro = widget.filtro;
 
   @override
+  void initState() {
+    super.initState();
+    // Fase 6: as avaliações novas (nada fora do app de verdade).
+    carregarAvaliacoes().catchError((Object _) {});
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: avaliacoesProfissional,
@@ -53,8 +62,14 @@ class _AvaliacoesProfissionalPageState
           );
         }
         final lista = switch (_filtro) {
-          1 => [for (final a in r.recentes) if (a.comentario.isNotEmpty) a],
-          2 => [for (final a in r.recentes) if (a.nota <= 3) a],
+          1 => [
+            for (final a in r.recentes)
+              if (a.comentario.isNotEmpty) a,
+          ],
+          2 => [
+            for (final a in r.recentes)
+              if (a.nota <= 3) a,
+          ],
           _ => r.recentes,
         };
         return TelaInterna(
@@ -139,7 +154,10 @@ class _Resumo extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = avaliacoesProfissional;
     final subiu = r.variacaoMes >= 0;
-    final variacao = r.variacaoMes.abs().toStringAsFixed(1).replaceAll('.', ',');
+    final variacao = r.variacaoMes
+        .abs()
+        .toStringAsFixed(1)
+        .replaceAll('.', ',');
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
       decoration: BoxDecoration(
@@ -366,14 +384,33 @@ class _ContestarAvaliacaoPageState extends State<ContestarAvaliacaoPage> {
   late int? _motivo = widget.motivo;
   final _relato = TextEditingController();
 
+  /// Esperando o servidor (não envia duas vezes).
+  bool _enviando = false;
+
   @override
   void dispose() {
     _relato.dispose();
     super.dispose();
   }
 
-  void _enviar() {
+  Future<void> _enviar() async {
     FocusScope.of(context).unfocus();
+    // Fase 6/RN-48: no app de verdade a contestação vai para o servidor.
+    if (widget.avaliacao.id case final id?) {
+      if (_enviando) return;
+      setState(() => _enviando = true);
+      final erro = await contestarNoServidor(
+        id,
+        motivo: motivosContestacao[_motivo!],
+        relato: _relato.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      if (erro != null) {
+        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        return;
+      }
+    }
     avaliacoesProfissional.contestar(widget.avaliacao);
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => const ContestacaoRecebidaPage()),
@@ -390,7 +427,7 @@ class _ContestarAvaliacaoPageState extends State<ContestarAvaliacaoPage> {
           '${a.cliente} · $estrelas · ${a.data}\n'
           'Nossa equipe revisa em até 3 dias úteis.',
       botao: 'Enviar para revisão',
-      onBotao: _motivo == null ? null : _enviar,
+      onBotao: _motivo == null || _enviando ? null : _enviar,
       children: [
         for (var i = 0; i < motivosContestacao.length; i++) ...[
           OpcaoSelecionavel(
@@ -435,11 +472,7 @@ class ContestacaoRecebidaPage extends StatelessWidget {
     return TelaPermissao(
       voltar: false,
       sucesso: true,
-      icone: const Icon(
-        TablerIcons.check,
-        size: 44,
-        color: TatuColors.online,
-      ),
+      icone: const Icon(TablerIcons.check, size: 44, color: TatuColors.online),
       titulo: 'Recebemos sua contestação',
       texto:
           'Se a avaliação for injusta, ela sai da sua nota. Avisamos em até '

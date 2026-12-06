@@ -5,6 +5,8 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/avaliacoes_de_clientes.dart';
+import '../../../data/avaliacoes_servidor.dart';
+import '../../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../../data/servico_profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -35,14 +37,34 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
   final _elogios = <String>{};
   final _comentario = TextEditingController();
 
+  /// Esperando o servidor (não envia duas vezes).
+  bool _enviando = false;
+
   @override
   void dispose() {
     _comentario.dispose();
     super.dispose();
   }
 
-  void _enviar() {
+  Future<void> _enviar() async {
     final s = widget.servico;
+    // Fase 6/RN-41: no app de verdade a avaliação vai para o servidor.
+    if (pedidoEmConversa case final id?) {
+      if (_enviando) return;
+      setState(() => _enviando = true);
+      final erro = await avaliarNoServidor(
+        id,
+        nota: _nota,
+        elogios: _elogios.toList(),
+        comentario: _comentario.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      if (erro != null) {
+        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        return;
+      }
+    }
     avaliacoesDeClientes.avaliar(
       AvaliacaoDoCliente(
         cliente: s.cliente,
@@ -54,7 +76,8 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
     mostrarAvisoTopo(
       context,
       titulo: 'Avaliação enviada',
-      texto: 'Obrigado por avaliar ${s.feminino ? 'a' : 'o'} ${s.primeiroNome}.',
+      texto:
+          'Obrigado por avaliar ${s.feminino ? 'a' : 'o'} ${s.primeiroNome}.',
     );
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
@@ -180,7 +203,7 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
                   ),
                   // RN-41: a nota é obrigatória; o resto é opcional.
                   FilledButton(
-                    onPressed: _nota == 0 ? null : _enviar,
+                    onPressed: _nota == 0 || _enviando ? null : _enviar,
                     child: const Text('Enviar avaliação'),
                   ),
                 ],

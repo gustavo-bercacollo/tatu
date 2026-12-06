@@ -9,7 +9,15 @@ class AvaliacaoDeCliente {
     required this.data,
     this.comentario = '',
     this.contestada = false,
+    this.id,
+    this.criadaEm,
   });
+
+  /// Id no servidor (nulo nos exemplos e no modo duas telas).
+  final String? id;
+
+  /// Quando foi feita (para a variação do mês).
+  final DateTime? criadaEm;
 
   final String cliente;
 
@@ -110,6 +118,39 @@ class AvaliacoesProfissionalRepo extends ChangeNotifier {
   void limpar() {
     recentes = [];
     total = 0;
+    media = 0;
+    variacaoMes = 0;
+    porNota = const {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+    elogios = const [];
+    queixa = null;
+    notifyListeners();
+  }
+
+  /// Fase 6: as avaliações recebidas do servidor (só as que contam,
+  /// RN-249), da mais nova à mais antiga, com os elogios contados. Sem a
+  /// dica da IA por enquanto.
+  void doServidor(
+    List<AvaliacaoDeCliente> lista, {
+    required DateTime agora,
+    List<(String, int)> elogios = const [],
+  }) {
+    recentes = [...lista];
+    total = lista.length;
+    double mediaDe(Iterable<AvaliacaoDeCliente> l) =>
+        l.isEmpty ? 0 : l.fold(0, (s, a) => s + a.nota) / l.length;
+    media = mediaDe(lista);
+    final inicioMes = DateTime(agora.year, agora.month);
+    final antes = lista.where(
+      (a) => a.criadaEm != null && a.criadaEm!.isBefore(inicioMes),
+    );
+    // Quanto a média mudou com as avaliações deste mês.
+    variacaoMes = antes.isEmpty ? 0 : media - mediaDe(antes);
+    porNota = {
+      for (var n = 5; n >= 1; n--)
+        n: total == 0 ? 0 : lista.where((a) => a.nota == n).length / total,
+    };
+    this.elogios = elogios;
+    queixa = null;
     notifyListeners();
   }
 

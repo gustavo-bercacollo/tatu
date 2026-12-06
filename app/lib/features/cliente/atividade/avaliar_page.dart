@@ -4,6 +4,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
+import '../../../data/avaliacoes_servidor.dart';
 import '../../../data/conta.dart';
 import '../../../data/gorjeta.dart';
 import '../../../data/pagamentos.dart';
@@ -61,6 +62,9 @@ class _AvaliarPageState extends State<AvaliarPage> {
   /// RN-141: gorjeta escolhida (nula = só a avaliação).
   double? _gorjeta;
 
+  /// Esperando o servidor (não envia duas vezes).
+  bool _enviando = false;
+
   /// RN-141: só na primeira avaliação, depois do serviço concluído, e
   /// com um cartão para cobrar (RN-142).
   bool get _temGorjeta => _anterior == null && pagamentos.padrao != null;
@@ -85,9 +89,8 @@ class _AvaliarPageState extends State<AvaliarPage> {
       );
       if (!outro || !mounted) return false;
       final antes = pagamentos.padrao?.id;
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const PagamentoPage()),
-      );
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const PagamentoPage()));
       if (!mounted || pagamentos.padrao?.id == antes) return false;
     }
     return true;
@@ -95,17 +98,32 @@ class _AvaliarPageState extends State<AvaliarPage> {
 
   Future<void> _enviar() async {
     final p = widget.pedido;
+    final tags = [
+      for (final t in elogiosPara(p))
+        if (_tags.contains(t)) t,
+    ];
+    final comentario = _comentario.text.trim();
+    // Fase 6/RN-41: no app de verdade a avaliação vai para o servidor.
+    if (p.idServidor case final id?) {
+      if (_enviando) return;
+      setState(() => _enviando = true);
+      final erro = await avaliarNoServidor(
+        id,
+        nota: _nota,
+        elogios: tags,
+        comentario: comentario,
+      );
+      if (!mounted) return;
+      setState(() => _enviando = false);
+      if (erro != null) {
+        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        return;
+      }
+    }
     // RN-143: a gorjeta não entra na avaliação (nem na nota).
     pedidos.avaliar(
       p,
-      AvaliacaoEnviada(
-        nota: _nota,
-        tags: [
-          for (final t in elogiosPara(p))
-            if (_tags.contains(t)) t,
-        ],
-        comentario: _comentario.text.trim(),
-      ),
+      AvaliacaoEnviada(nota: _nota, tags: tags, comentario: comentario),
     );
     final nav = Navigator.of(context);
     // RN-142: a gorjeta é cobrada no cartão padrão, no mesmo toque.
@@ -240,7 +258,7 @@ class _AvaliarPageState extends State<AvaliarPage> {
         ],
       ),
       rodape: FilledButton(
-        onPressed: _nota == 0 ? null : _enviar,
+        onPressed: _nota == 0 || _enviando ? null : _enviar,
         child: Text(
           _anterior != null
               ? 'Salvar avaliação'
