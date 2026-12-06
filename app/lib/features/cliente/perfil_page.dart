@@ -285,19 +285,7 @@ class PerfilClientePage extends StatelessWidget {
                 const SizedBox(height: 16),
                 CartaoBotao(
                   texto: 'Sair da conta',
-                  // RN-271: volta para a Home, sem conta.
-                  onTap: () {
-                    conta.semConta();
-                    profissional.restaurar();
-                    // Fase 1: encerra a sessão guardada no aparelho.
-                    login.sair().ignore();
-                    Navigator.of(context).pushAndRemoveUntil(
-                      MaterialPageRoute(
-                        builder: (_) => const HomeClientePage(),
-                      ),
-                      (_) => false,
-                    );
-                  },
+                  onTap: () => sairDaConta(context),
                 ),
               ],
             ),
@@ -319,4 +307,17 @@ String resumoDoCliente() {
   if (avaliacoes.total == 0) return qtd;
   final nota = avaliacoes.media.toStringAsFixed(1).replaceAll('.', ',');
   return '$nota · $qtd';
+}
+
+/// "Sair da conta" (Perfil do cliente e do profissional). RN-271: volta
+/// para a Home do cliente, sem conta.
+void sairDaConta(BuildContext context) {
+  conta.semConta();
+  profissional.restaurar();
+  // Fase 1: encerra a sessão guardada no aparelho.
+  login.sair().ignore();
+  Navigator.of(context).pushAndRemoveUntil(
+    MaterialPageRoute(builder: (_) => const HomeClientePage()),
+    (_) => false,
+  );
 }

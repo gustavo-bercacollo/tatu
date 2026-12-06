@@ -69,10 +69,17 @@ class LadoCliente {
       case 'concluiu':
         return pedidos.profissionalConcluiu(); // RN-31
     }
-    if (tipo != 'msg' && tipo != 'valor' && tipo != 'aceitou_proposta') return;
+    if (tipo != 'msg' &&
+        tipo != 'valor' &&
+        tipo != 'aceitou_proposta' &&
+        tipo != 'encerrada_sem_resposta') {
+      return;
+    }
     final c = _conversa;
     if (c == null) return _fila.add(r);
     switch (tipo) {
+      case 'encerrada_sem_resposta':
+        conversas.encerrarSemResposta(c); // RN-325
       case 'msg':
         conversas.receberMensagem(c, r['texto'] as String);
       case 'valor':

@@ -54,6 +54,14 @@ Endereço pelo **Google Maps** (decidido com o Gustavo): busca (Places API New),
 - O "+N" do resumo do card soma os online das outras profissões (assim 18 + 12 + 9 + 15 = 54, como na tela 30).
 - **Conferido no banco** (transação desfeita): online × offline × só no local; ordem pela nota; tempo nulo sem pedidos e "~5 min" com um aceite em 4,5 min. Esse teste achou e corrigiu o tempo que vinha "1 min" sem nenhum pedido.
 
+### Quando o profissional fica ocupado e saídas automáticas (06/12/2026, RN-325)
+
+Motivo: um pedido de teste parado em "negociando" prendia o profissional para sempre (sumia do "perto de você" e não recebia chamados). `supabase/migrations/20261206000002_ocupado_e_parados.sql` (aplicada pelo SQL Editor):
+- **Bloqueia** (`private.ocupado`): esperando a escolha do cliente (só nos 3 min); negociando (uma por vez, só com movimento nos últimos 30 min); valor confirmado, a caminho, chegou e em serviço (no local).
+- **Saídas automáticas** (`private.liberar_parados`, a cada minuto pelo `pg_cron`, job `tatu-liberar-parados`): negociação sem valor confirmado e sem mensagem nem valor por 30 min é encerrada (`cancelado_por = 'tatu'`), sem custo, sem contar para ninguém e fora dos Concluídos; os dois chats mostram "Conversa encerrada por falta de resposta" (recado `encerrada_sem_resposta`). Valor confirmado sem "Estou a caminho" em 15 min (RN-76 + RN-77) volta à busca sem ele, conta um abandono (tabela `abandonos`, o app não lê) e 3 em 30 dias pausam a conta (RN-79).
+- **Conferido no banco** (transação desfeita): escolha bloqueia e libera depois de 3 min; negociando bloqueia e some do "perto de você"; parada há 30 min libera, é encerrada, o cliente vê `por = 'tatu'` e não entra em Concluídos; 3 abandonos voltam à busca (sem reenviar ao mesmo), pausam a conta e tiram do online.
+- **Provisório:** a caminho, chegou e em serviço ainda sem saída automática (dependem do profissional ou de o cliente cancelar; decisão pendente com o Gustavo). Pedido agendado não existe; à distância não bloqueia depois do valor. A notificação com o app fechado fica para a Fase 8. Os apps continuam com os próprios relógios do "Ainda vai?" (RN-76/77); o servidor é quem decide.
+
 ### Cancelar pedido e Concluídos (06/12/2026, regras v68, RN-319 a RN-324)
 
 `supabase/migrations/20261206000001_cancelar_atendimento.sql` (aplicada pelo SQL Editor): colunas novas em `pedidos` (`valor_confirmado_em`, `cancelado_em`, `cancelado_por`, `deslocamento_centavos`, `deslocamento_km`), tabela `motivos_cancelamento` (só o Tatu vê; o app não lê), gatilho que marca a hora do valor confirmado, `private.taxa_deslocamento` e `cancelar_atendimento(p_pedido, p_motivo)`: o cliente cancela da negociação até "Cheguei"; grátis até 2 min depois de "Estou a caminho"; depois, o deslocamento (RN-43, RN-250, RN-252). `conversa_do_pedido` passa a mandar o `cancelamento` (o profissional fica sabendo) e `meus_pedidos_concluidos` traz os cancelados e as horas das etapas.
@@ -194,6 +202,7 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 
 ## O que ficou para depois
 
+- **Até 3 negociações ao mesmo tempo** (pedido do Gustavo em 06/12/2026, RN-325): negociando não bloquearia; com 3 abertas, ele não recebe chamados novos e sai do "perto de você". Precisa que o app do profissional acompanhe várias conversas ao mesmo tempo (hoje `PonteServidor` segue um pedido só e `atendimentoProfissional` guarda um chamado). Por enquanto: uma negociação por vez, encerrada sozinha depois de 30 min parada.
 - **Fluxo depois do valor confirmado** nas duas janelas: a caminho, código na porta, conclusão, cobrança e avaliação.
 - Recusar chamado, cancelar, "Ver outro profissional", fotos e anexos entre as janelas.
 - Chamado à distância e "Pedir de novo" no modo de duas telas.

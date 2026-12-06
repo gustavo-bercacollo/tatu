@@ -40,6 +40,8 @@ import 'servico_profissional.dart';
 /// chega ao profissional. O cliente manda 'cancelou_atendimento' (RN-320,
 /// até o código da porta); o profissional recebe o mesmo recado com o
 /// deslocamento calculado no servidor (RN-321), sem o motivo.
+/// Negociação parada há 30 min: os dois recebem 'encerrada_sem_resposta'
+/// (RN-325; o servidor encerra sozinho).
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
@@ -525,6 +527,12 @@ class PonteServidor implements Ponte {
         'km': (x['km'] as num?)?.toDouble(),
         'a_caminho': x['a_caminho'] == true,
       });
+    }
+    // RN-325: negociação parada há 30 min, encerrada pelo Tatu (os dois).
+    if (j['cancelamento'] case final Map x
+        when !_cancelamentoAvisado && x['por'] == 'tatu') {
+      _cancelamentoAvisado = true;
+      _emitir({'tipo': 'encerrada_sem_resposta'});
     }
     if (situacao == 'sem_acordo' ||
         situacao == 'cancelado' ||

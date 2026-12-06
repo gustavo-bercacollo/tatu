@@ -302,9 +302,14 @@ class CancelamentoPedido {
     this.cobrado = 0,
     this.reserva,
     this.km,
+    this.semResposta = false,
   });
 
   final DateTime em;
+
+  /// RN-325: o Tatu encerrou a negociação parada há 30 min (sem custo e
+  /// sem contar para ninguém).
+  final bool semResposta;
 
   /// O cliente cancelou (falso = o profissional, RN-44).
   final bool porVoce;
@@ -611,6 +616,18 @@ class ConversasRepo extends ChangeNotifier {
   void cancelarPedido(Conversa c, CancelamentoPedido cancelamento) {
     c.cancelamento = cancelamento;
     registroAtendimentos.registrar(c.nome, 'cancelado', quem: 'cliente');
+    notifyListeners();
+  }
+
+  /// RN-325: negociação sem valor confirmado e parada há 30 min: o Tatu
+  /// encerra, nada é cobrado e não entra em Concluídos.
+  void encerrarSemResposta(Conversa c, {DateTime? agora}) {
+    if (c.cancelamento != null) return;
+    c.cancelamento = CancelamentoPedido(
+      em: agora ?? clock.now(),
+      porVoce: false,
+      semResposta: true,
+    );
     notifyListeners();
   }
 

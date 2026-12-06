@@ -524,6 +524,41 @@ void main() {
       expect(recebidos.where((r) => r['tipo'] == 'recusado'), hasLength(1));
     });
 
+    test('RN-325: encerrada sem resposta chega aos dois uma vez', () async {
+      final encerrada = {
+        'situacao': 'cancelado',
+        'mensagens': [],
+        'propostas': [],
+        'cancelamento': {'por': 'tatu', 'deslocamento_centavos': 0},
+      };
+      await clienteEscolheu();
+      servidor.respostas['conversa_do_pedido'] = encerrada;
+      await _passar(120);
+      expect(recebidos, [
+        {'tipo': 'encerrada_sem_resposta'},
+      ]);
+    });
+
+    test('RN-325: o profissional também recebe o aviso', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'cancelado',
+        'mensagens': [],
+        'propostas': [],
+        'cancelamento': {'por': 'tatu', 'deslocamento_centavos': 0},
+      };
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar(120);
+      expect(
+        recebidos.where((r) => r['tipo'] == 'encerrada_sem_resposta'),
+        hasLength(1),
+      );
+      expect(
+        recebidos.where((r) => r['tipo'] == 'cancelou_atendimento'),
+        isEmpty,
+      );
+    });
+
     test('erro do servidor no chat vira "erro_chat"', () async {
       await clienteEscolheu();
       servidor.respostas['enviar_mensagem'] = '!chat_bloqueado';

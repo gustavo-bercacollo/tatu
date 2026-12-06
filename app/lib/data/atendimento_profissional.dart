@@ -51,6 +51,7 @@ class ClienteCancelou {
     this.recebe = 0,
     this.km,
     this.aCaminho = false,
+    this.semResposta = false,
   });
 
   final String cliente;
@@ -63,6 +64,10 @@ class ClienteCancelou {
 
   /// Já tinha saído para o endereço (abre a tela cheia, 23d).
   final bool aCaminho;
+
+  /// RN-325: o Tatu encerrou a negociação parada há 30 min (não conta
+  /// contra ninguém).
+  final bool semResposta;
 
   String get primeiroNome => cliente.split(' ').first;
 }
@@ -220,6 +225,21 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   }
 
   void consumirAvisoCancelado() => avisoCancelado = null;
+
+  /// RN-325: negociação parada há 30 min, encerrada pelo Tatu. Nada é
+  /// cobrado, não conta contra ninguém e ele continua online.
+  void encerradaSemResposta({DateTime? agora}) {
+    final c = chamado;
+    if (c == null || servico != null) return;
+    _limpar();
+    cancelados[c.cliente] = ClienteCancelou(
+      cliente: c.cliente,
+      feminino: c.feminino,
+      em: agora ?? clock.now(),
+      semResposta: true,
+    );
+    notifyListeners();
+  }
 
   /// Ponto do atendimento atual (RN-131: a visita conta a partir do "a
   /// caminho").

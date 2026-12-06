@@ -1561,7 +1561,11 @@ class _ChatPageState extends State<ChatPage> {
               ] else if (cancelado != null) ...[
                 ...?antes[msgs.length],
                 const SizedBox(height: TatuMedidas.entreSecoes),
-                _resumoCancelado(cancelado),
+                // RN-325: encerrada pelo Tatu, sem custo.
+                if (cancelado.semResposta)
+                  const MarcadorChat('Conversa encerrada por falta de resposta')
+                else
+                  _resumoCancelado(cancelado),
               ] else ...[
                 // RN-230: os cards enviados depois da última mensagem.
                 ...?antes[msgs.length],
@@ -1575,7 +1579,9 @@ class _ChatPageState extends State<ChatPage> {
                 : cancelado != null
                 // 16e · RN-321: no lugar do campo, "Pedir de novo".
                 ? RodapeCancelado(
-                    nota: 'Conversa encerrada · o banco pode levar 2 dias',
+                    nota: cancelado.semResposta
+                        ? 'Nada foi cobrado.'
+                        : 'Conversa encerrada · o banco pode levar 2 dias',
                     botao: 'Pedir de novo',
                     onBotao: _pedirDeNovo,
                   )

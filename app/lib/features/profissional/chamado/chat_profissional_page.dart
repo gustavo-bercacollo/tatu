@@ -76,6 +76,10 @@ StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
       if (r['tipo'] == 'cancelou_atendimento') {
         return receberCancelamentoDoCliente(r);
       }
+      // RN-325: negociação parada há 30 min, encerrada pelo Tatu.
+      if (r['tipo'] == 'encerrada_sem_resposta') {
+        return atendimentoProfissional.encerradaSemResposta();
+      }
       if (conversaProfissionalNaTela == null) {
         conversasProfissional.receberComChatFechado(r);
       }
@@ -632,6 +636,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       case 'cancelou_atendimento':
         _timer?.cancel();
         receberCancelamentoDoCliente(r);
+      case 'encerrada_sem_resposta':
+        _timer?.cancel();
+        atendimentoProfissional.encerradaSemResposta(); // RN-325
     }
   }
 
@@ -1282,7 +1289,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           ],
         ] else if (!cartaoNoMeio)
           ...cartao,
-        if (fim == null && cancelado != null) ...[
+        if (fim == null && (cancelado?.semResposta ?? false)) ...[
+          // RN-325: encerrada pelo Tatu, sem custo.
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          const MarcadorChat('Conversa encerrada por falta de resposta'),
+        ] else if (fim == null && cancelado != null) ...[
           const SizedBox(height: TatuMedidas.entreSecoes),
           ResumoCancelamento(
             detalhe:
@@ -1305,7 +1316,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           : cancelado != null
           // 23c · RN-321: continua online; volta para o Início.
           ? RodapeCancelado(
-              nota: 'Conversa encerrada. Você continua online.',
+              nota: cancelado.semResposta
+                  // RN-325: não conta contra ninguém.
+                  ? 'Não conta contra você. Você continua online.'
+                  : 'Conversa encerrada. Você continua online.',
               botao: 'Voltar ao início',
               secundario: true,
               onBotao: () => Navigator.of(context).popUntil((r) => r.isFirst),

@@ -36,6 +36,8 @@ import 'regiao_page.dart';
 import 'sobre_page.dart';
 import 'seus_selos_page.dart';
 import '../../cliente/privacidade/privacidade_page.dart';
+import '../../cliente/perfil_page.dart' show sairDaConta;
+import '../../../shared/widgets/grupo_cartao.dart' show CartaoBotao;
 
 /// P31 · Perfil do profissional.
 class PerfilProfissionalPage extends StatelessWidget {
@@ -332,6 +334,11 @@ class PerfilProfissionalPage extends StatelessWidget {
                               ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 16),
+                    CartaoBotao(
+                      texto: 'Sair da conta',
+                      onTap: () => sairDaConta(context),
                     ),
                   ],
                 ),

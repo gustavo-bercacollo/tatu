@@ -2,6 +2,9 @@
 
 Lista do que só dá para testar com duas pessoas de verdade. Ir marcando. Cada fase nova acrescenta aqui o que precisa ser testado.
 
+## Já conferido no servidor (sem telas)
+Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados (tudo desfeito no fim): conta e CPF repetido recusado; cadastro aprovado e online; "perto de mim"; chamado chega, aceite, "Ver outro" (não volta para o mesmo); chat (link recusado, estranho não lê); valor, "pedir outro" e aceite; endereço só depois do valor; código só para o cliente, errado conta e certo começa; concluir e confirmar; avaliações (cliente edita, profissional não avalia duas vezes, contestação uma vez); histórico; recusar o valor (sem acordo); cancelar com e sem deslocamento. Passou tudo. Falta a lista abaixo: telas, e-mail chegando e duas pessoas de verdade.
+
 ## Antes de começar
 - [ ] SMTP próprio configurado no Supabase (Authentication → Emails → SMTP).
 - [ ] Duas contas, com dois e-mails diferentes, em dois aparelhos ou em dois navegadores diferentes. Abas do mesmo navegador dividem o login, então não servem.
@@ -74,3 +77,8 @@ Lista do que só dá para testar com duas pessoas de verdade. Ir marcando. Cada 
 - [ ] De novo, A cancela mais de 2 min depois de B sair: a folha mostra o deslocamento ("Ela já andou N km"). Provisório: os km são a rota inteira.
 - [ ] Em Atividade → Concluídos, A vê o card cancelado; tocar abre "Pedido cancelado" com "O que aconteceu", o serviço riscado e o deslocamento.
 - [ ] No banco (SQL Editor): `select * from motivos_cancelamento` mostra o motivo escolhido.
+
+## 11. Ocupado e conversas paradas (RN-325)
+- [ ] B aceita o chamado de A e eles conversam: outro cliente C não vê B no "perto de você" nem recebe B.
+- [ ] A e B param de conversar por 30 min (sem confirmar valor): os dois chats mostram "Conversa encerrada por falta de resposta"; A vê "Pedir de novo" e "Nada foi cobrado."; B vê "Não conta contra você. Você continua online." e volta a aparecer para C. Não aparece em Concluídos.
+- [ ] A confirma o valor e B não toca "Estou a caminho" em 15 min: o pedido de A volta a procurar e não chega de novo para B. No banco: `select * from abandonos` mostra 1.
