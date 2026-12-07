@@ -1,4 +1,5 @@
 import '../suporte/painel_mediacao_page.dart';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -6,12 +7,20 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../shared/widgets/option_card.dart';
-import '../profissional/cadastro/boas_vindas_profissional_page.dart';
+import '../../data/profissional.dart';
+import '../cliente/home_page.dart';
+import '../profissional/home/home_profissional_page.dart';
 import 'celular_page.dart';
 
-/// Boas-vindas: primeira tela, comum ao cliente e ao profissional.
+/// Boas-vindas: primeira tela, comum ao cliente e ao profissional. Só
+/// direciona para a Home de cada modo; nenhum cadastro começa aqui.
 class BoasVindasPage extends StatelessWidget {
   const BoasVindasPage({super.key});
+
+  /// A Home escolhida vira a base (sem voltar para esta tela).
+  static void _ir(BuildContext context, Widget home) => Navigator.of(
+    context,
+  ).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => home), (_) => false);
 
   @override
   Widget build(BuildContext context) {
@@ -75,19 +84,21 @@ class BoasVindasPage extends StatelessWidget {
             icon: TablerIcons.home,
             title: 'Preciso de um serviço',
             subtitle: 'Peça um profissional e resolva rápido.',
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const CelularPage())),
+            // Pedido do Gustavo (07/12/2026): esta tela só direciona. O
+            // cadastro do cliente fica para o 1º "Chamar" (RN-274).
+            onTap: () => _ir(context, const HomeClientePage()),
           ),
           const SizedBox(height: 12),
           OptionCard(
             icon: TablerIcons.tools,
             title: 'Quero trabalhar',
             subtitle: 'Receba chamados de clientes perto de você.',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => const BoasVindasProfissionalPage(),
-              ),
-            ),
+            // Vai para a Home do profissional; o cadastro começa no
+            // "Ficar online" (BotaoOnline).
+            onTap: () {
+              profissional.ficarOnline(false); // o app sempre abre offline
+              _ir(context, const HomeProfissionalPage());
+            },
           ),
           const Spacer(),
           Text.rich(

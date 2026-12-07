@@ -32,6 +32,7 @@ import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../abas.dart';
 import 'receber_chamados.dart';
+import '../cadastro/boas_vindas_profissional_page.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
 import '../../../data/conversas_profissional.dart';
@@ -518,6 +519,17 @@ class BotaoOnline extends StatelessWidget {
             onPressed: profissional.pausada
                 ? null
                 : () async {
+                    // Veio de "Quero trabalhar" sem cadastro: o cadastro
+                    // começa aqui, na hora de trabalhar (pedido do
+                    // Gustavo, 07/12/2026).
+                    if (profissional.verificacao == Verificacao.naoEnviada) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const BoasVindasProfissionalPage(),
+                        ),
+                      );
+                      return;
+                    }
                     profissional.verDica();
                     // RN-10: com o servidor, só fica online se ele aceitar.
                     final erro = await profissional.entrarOnline();

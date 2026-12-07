@@ -1,4 +1,5 @@
 import 'package:tatu/features/entrada/boas_vindas_page.dart';
+import 'package:tatu/features/entrada/celular_page.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +10,11 @@ import 'package:tatu/data/consulta_cpf.dart';
 
 void main() {
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
-  setUp(() => pedidos..restaurar()..cancelarAndamento());
+  setUp(
+    () => pedidos
+      ..restaurar()
+      ..cancelarAndamento(),
+  );
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,9 +38,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+      MaterialApp(theme: tatuTheme(), home: const CelularPage()),
     );
-    await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
 
     expect(find.text('Qual é o seu celular?'), findsOneWidget);
@@ -54,19 +58,14 @@ void main() {
     await tester.pump();
     expect(valor(), '(11) 98888-7777');
     expect(botao().onPressed, isNotNull);
-
-    await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Como você quer usar o Tatu?'), findsOneWidget);
   });
 
   testWidgets('Código: mostra o número, conta 60 s e libera com 6 dígitos', (
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+      MaterialApp(theme: tatuTheme(), home: const CelularPage()),
     );
-    await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '11988887777');
     await tester.pump();
@@ -103,9 +102,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+      MaterialApp(theme: tatuTheme(), home: const CelularPage()),
     );
-    await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '11988887777');
     await tester.pump();
@@ -131,7 +129,9 @@ void main() {
     await tester.pump();
     // RN-150: sem marcar a caixa de aceite, não avança.
     expect(botao().onPressed, isNull);
-    await tester.ensureVisible(find.bySemanticsLabel(RegExp('^Li e concordo')).first);
+    await tester.ensureVisible(
+      find.bySemanticsLabel(RegExp('^Li e concordo')).first,
+    );
     await tester.pump();
     await tester.tap(find.bySemanticsLabel(RegExp('^Li e concordo')).first);
     await tester.pump();
@@ -152,8 +152,8 @@ void main() {
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
-    );
+        MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+      );
       await tester.tapOnText(find.textRange.ofSubstring('Entrar'));
       await tester.pumpAndSettle();
 
@@ -186,9 +186,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+      MaterialApp(theme: tatuTheme(), home: const CelularPage()),
     );
-    await tester.tap(find.text('Preciso de um serviço'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usar e-mail'));
     await tester.pumpAndSettle();
