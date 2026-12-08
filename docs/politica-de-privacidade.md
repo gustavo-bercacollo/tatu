@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.2 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.3 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -64,7 +64,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 
 | Dado | Para que usamos | Base legal |
 | --- | --- | --- |
-| Documento com foto | Verificar identidade e idade antes de liberar chamados | Cumprimento de obrigação legal; prevenção a fraude |
+| Documento com foto | Verificar identidade e idade antes de liberar chamados e conferir que o CPF do documento é o mesmo da conta (o perfil de Profissional aproveita nome, CPF e celular que a conta já tem) | Cumprimento de obrigação legal; prevenção a fraude |
 | **Selfie (dado biométrico, sensível)** | Confirmar que a pessoa é a dona do documento e apurar denúncias de identidade falsa | Garantia da prevenção à fraude e à segurança do titular em processos de identificação (art. 11, II, "g") |
 | Profissões, especialidades, "Sobre você", fotos de trabalhos | Montar o perfil público | Execução de contrato |
 | Chave Pix (do mesmo CPF) | Fazer os repasses | Execução de contrato |
@@ -185,6 +185,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.3 | 08/12/2026 (rascunho) | O perfil de Profissional aproveita os dados que a conta já tem; o documento é conferido com o CPF da conta (2.3). |
 | 1.2 | 03/12/2026 (rascunho) | Cadastro com CPF e data de nascimento, nome obtido na Receita; uso do app sem conta, sem dados ligados à pessoa; pedidos mostrados a profissionais sem descrição, endereço nem nome (RN-271 a RN-278). |
 | 1.1 | 24/11/2026 (rascunho) | Fotos do serviço e do retorno (finalidade, base legal e guarda), decisões automáticas do retorno com "Pedir revisão" e IA na mediação (RN-197 a RN-199). |
 | 1.0 | [DATA DE PUBLICAÇÃO] | Primeira versão, baseada nas regras de negócio v22. |
