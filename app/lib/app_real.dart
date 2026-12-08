@@ -22,6 +22,7 @@ import 'data/fotos_servidor.dart';
 import 'data/fotos_trabalho.dart';
 import 'data/login.dart';
 import 'data/mapas.dart';
+import 'data/modo_app.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/perfil.dart';
@@ -37,6 +38,7 @@ import 'features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'features/cliente/plano_fixo/plano_fixo.dart';
 import 'features/cliente/retorno/retorno_cliente.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
+import 'features/profissional/home/home_profissional_page.dart';
 import 'features/profissional/servico/conclusao_page.dart';
 
 /// Fase real (desde 05/12/2026): o app abre vazio, sem dados de exemplo
@@ -87,6 +89,8 @@ void comecarSemExemplos() {
     guarda: GuardaPreferencias(),
   );
   login = supabase;
+  // O último modo usado fica no aparelho.
+  guardaModo = GuardaModoPreferencias();
 
   // Fase 5: fotos no Storage (pedido, perfil, verificação).
   arquivos = ArquivosSupabase(supabase);
@@ -128,6 +132,11 @@ Future<void> retomarSessao() async {
     carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
     await profissional.carregarDoServidor();
+    // O app sempre abre offline, também no servidor (se ficou online
+    // quando o app fechou).
+    if (profissional.verificacao != Verificacao.naoEnviada) {
+      profissional.ficarOnline(false);
+    }
     // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
     await carregarAceites();
     // Fase 6: avaliações e histórico (sem esperar).
@@ -137,8 +146,19 @@ Future<void> retomarSessao() async {
   }
 }
 
-/// Pedido do Gustavo (06/12/2026, muda a RN-271): quem não tem conta
-/// neste aparelho (nenhuma sessão guardada) abre em "Como você quer usar o
-/// Tatu?"; quem já entrou abre na Home (nulo). Não usa a internet.
-Future<Widget?> telaDeEntrada(GuardaSessao guarda) async =>
-    await guarda.ler() == null ? const BoasVindasPage() : null;
+/// Pedidos do Gustavo (06/12 e 08/12/2026, mudam a RN-271): o app reabre
+/// no último modo usado neste aparelho. Profissional: a Home dele, sempre
+/// offline. Cliente: a Home do cliente (nulo). Sem modo salvo, "Como você
+/// quer usar o Tatu?" (uma vez: escolher já guarda o modo). Não usa a
+/// internet.
+Future<Widget?> telaDeEntrada(GuardaModo guarda) async {
+  switch (await guarda.ler()) {
+    case ModoApp.profissional:
+      profissional.online = false; // o app sempre abre offline
+      return const HomeProfissionalPage();
+    case ModoApp.cliente:
+      return null;
+    case null:
+      return const BoasVindasPage();
+  }
+}

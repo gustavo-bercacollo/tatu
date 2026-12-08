@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_real.dart';
 import 'data/aceites_servidor.dart';
-import 'data/login.dart' show GuardaPreferencias;
+import 'data/modo_app.dart';
 import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
 import 'features/cliente/home_page.dart';
@@ -37,8 +37,8 @@ Future<void> main() async {
   if (duasTelas) ponte = criarPonte();
   Widget? inicio;
   if (!duasTelas) {
-    // Sem conta neste aparelho: "Como você quer usar o Tatu?".
-    inicio = await telaDeEntrada(GuardaPreferencias());
+    // No último modo usado; sem modo salvo, "Como você quer usar o Tatu?".
+    inicio = await telaDeEntrada(guardaModo);
     // Fase 3b: pedido e aceite pelo servidor.
     final p = PonteServidor();
     ponte = p;

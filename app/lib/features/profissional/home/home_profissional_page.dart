@@ -19,6 +19,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/ajuda.dart';
+import '../../../data/modo_app.dart';
 import '../../../data/profissional.dart';
 import '../../../data/servico_profissional.dart';
 import '../../../shared/widgets/conta_pausada.dart';
@@ -72,6 +73,8 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   void initState() {
     super.initState();
+    // Reabre neste modo na próxima vez (sempre offline).
+    lembrarModo(ModoApp.profissional);
     profissional.addListener(_mudou);
     esperaCliente.addListener(_escolheu);
     _recados = ponte?.recados.listen(_chegou);

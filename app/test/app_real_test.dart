@@ -16,6 +16,9 @@ import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/exemplos.dart';
 import 'package:tatu/data/ganhos.dart';
 import 'package:tatu/data/login.dart';
+import 'package:tatu/data/modo_app.dart';
+import 'package:tatu/data/profissional.dart';
+import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
@@ -94,11 +97,36 @@ void main() {
     expect(Prazos.aceleracao, 1);
   });
 
-  // Pedido do Gustavo (06/12/2026): sem conta no aparelho, abre em "Como
-  // você quer usar o Tatu?"; com sessão guardada, na Home.
-  test('primeira tela: boas-vindas sem conta, Home com conta', () async {
-    expect(await telaDeEntrada(GuardaMemoria()), isA<BoasVindasPage>());
-    expect(await telaDeEntrada(GuardaMemoria()..valor = 'sessao'), isNull);
+  // Pedido do Gustavo (08/12/2026): reabre no último modo usado; o
+  // profissional sempre offline; sem modo salvo, a escolha (uma vez).
+  test('primeira tela: último modo usado ou a escolha', () async {
+    final guarda = GuardaModoMemoria();
+    expect(await telaDeEntrada(guarda), isA<BoasVindasPage>());
+    await guarda.gravar(ModoApp.cliente);
+    expect(await telaDeEntrada(guarda), isNull); // Home do cliente
+    profissional.online = true;
+    await guarda.gravar(ModoApp.profissional);
+    expect(await telaDeEntrada(guarda), isA<HomeProfissionalPage>());
+    expect(profissional.online, isFalse);
+  });
+
+  testWidgets('abrir cada Home guarda o modo', (t) async {
+    final guarda = GuardaModoMemoria();
+    guardaModo = guarda;
+    addTearDown(() => guardaModo = GuardaModoMemoria());
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const BoasVindasPage()),
+    );
+    expect(guarda.modo, isNull);
+    await t.tap(find.text('Quero trabalhar'));
+    await t.pumpAndSettle();
+    expect(guarda.modo, ModoApp.profissional);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const HomeClientePage()),
+    );
+    await t.pump();
+    expect(guarda.modo, ModoApp.cliente);
   });
 
   testWidgets('Home sem endereço e sem contagem inventada', (t) async {

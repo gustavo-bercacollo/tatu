@@ -6,6 +6,7 @@ import '../entrada/celular_page.dart';
 import '../../shared/widgets/perto_de_voce.dart';
 import '../../data/avisos_chegada.dart';
 import '../../shared/widgets/aviso_topo.dart';
+import '../../data/modo_app.dart';
 import '../../data/regiao.dart';
 import '../../data/a_distancia.dart';
 import '../../shared/widgets/selo_plano_fixo.dart';
@@ -232,6 +233,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
   @override
   void initState() {
     super.initState();
+    // Reabre neste modo na próxima vez.
+    lembrarModo(ModoApp.cliente);
     _focoDescricao.addListener(() => setState(() {}));
     conta.addListener(_contaMudou);
     // RN-314/RN-317: o botão vira "Avisar quando chegar" pelos números.
