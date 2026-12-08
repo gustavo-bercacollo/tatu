@@ -5,13 +5,16 @@ import 'login.dart';
 import 'pedidos.dart';
 import 'plano_fixo.dart';
 
-/// Issue #92 (parte 1 da #84): a negociação do plano fixo pelo servidor
-/// (`20261208000002_plano_fixo_negociacao.sql`), entre dois celulares de
+/// Issues #92 e #93 (partes 1 e 2 da #84): o plano fixo pelo servidor
+/// (`20261208000002_plano_fixo_negociacao.sql` e
+/// `20261208000003_plano_fixo_agenda.sql`), entre dois celulares de
 /// verdade: pedir o plano, valor por visita, pedir outro, aceitar,
-/// recusar, confirmar e cancelar o pendente (RN-144, RN-210, RN-238).
+/// recusar, confirmar (RN-144, RN-210, RN-238); visitas marcadas pelo
+/// servidor, "Não vou nesta semana", pausar e cancelar, e o período que
+/// fecha sozinho (RN-146 a RN-148, RN-242).
 ///
 /// Sem Realtime por enquanto (como o pedido): o app consulta os planos a
-/// cada [intervalo]. Agenda e visitas continuam no aparelho (#93).
+/// cada [intervaloPlanos].
 
 /// A pessoa entrou pelo servidor (fora dos testes e do modo duas telas).
 bool get _noServidor => login.ativo && conta.pessoaId != null;
@@ -31,12 +34,12 @@ final _criando = <PlanoFixo, Future<String?>>{};
 
 /// Liga o envio de cada ação e a consulta periódica (app de verdade).
 void ligarPlanosNoServidor() {
-  PlanosFixosRepo.aoMudar = (acao, p) => _enviar(acao, p).ignore();
+  PlanosFixosRepo.aoMudar = (acao, p, [v]) => _enviar(acao, p, v).ignore();
   _consulta?.cancel();
   _consulta = Timer.periodic(intervaloPlanos, (_) => carregarPlanos());
 }
 
-Future<void> _enviar(String acao, PlanoFixo p) async {
+Future<void> _enviar(String acao, PlanoFixo p, VisitaPlano? v) async {
   if (!_noServidor) return;
   _enviando++;
   try {
@@ -61,11 +64,18 @@ Future<void> _enviar(String acao, PlanoFixo p) async {
       ),
       'recusar' => ('recusar_valor_plano', <String, Object?>{}),
       'confirmar' => ('confirmar_plano', {'p_cartao': p.cartao ?? ''}),
-      'cancelar' => ('cancelar_plano_pendente', <String, Object?>{}),
+      'cancelar' => ('cancelar_plano', <String, Object?>{}),
+      'pausar' => ('pausar_plano', <String, Object?>{}),
       _ => ('', <String, Object?>{}),
     };
-    if (funcao.isEmpty) return;
-    await login.chamarFuncao(funcao, {'p_plano': id, ...dados});
+    if (acao == 'nao_vou') {
+      final visita = v?.idServidor;
+      if (visita != null) {
+        await login.chamarFuncao('nao_vou_visita', {'p_visita': visita});
+      }
+    } else if (funcao.isNotEmpty) {
+      await login.chamarFuncao(funcao, {'p_plano': id, ...dados});
+    }
   } on ErroLogin {
     // Sem internet ou recusado pelo servidor: a próxima consulta traz o
     // que vale.
@@ -121,6 +131,7 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
     DateTime? data(String k) =>
         m[k] is String ? DateTime.parse(m[k] as String).toLocal() : null;
     final souCliente = m['sou_cliente'] == true;
+    final proximo = m['no_proximo_periodo'];
     final centavos = m['valor_centavos'];
     return PlanoServidor(
       id: m['id'] as String,
@@ -142,6 +153,31 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
       aceitouTermosEm: data('aceitou_termos_em'),
       ativadoEm: data('ativado_em'),
       encerradoEm: data('encerrado_em'),
+      inicioPeriodo: data('inicio_periodo'),
+      noProximoPeriodo: proximo is String
+          ? StatusPlano.values.byName(proximo)
+          : null,
+      pausadoEm: data('pausado_em'),
+      avisoFimPausa: m['aviso_fim_pausa'] == true,
+      semanasSemVisita: (m['semanas_sem_visita'] as num?)?.toInt() ?? 0,
+      ultimoNaoVou: data('ultimo_nao_vou'),
+      visitas: m['visitas'] is List
+          ? [
+              for (final v in m['visitas'] as List)
+                if (v is Map)
+                  (
+                    v['id'] as String,
+                    DateTime.parse(v['dia'] as String).toLocal(),
+                    _situacao(v['situacao'] as String),
+                  ),
+            ]
+          : null,
+      cobrancas: m['cobrancas'] is List
+          ? [
+              for (final k in m['cobrancas'] as List)
+                if (k is Map) _cobranca(k),
+            ]
+          : null,
       propostas: [
         for (final x in m['propostas'] as List? ?? const [])
           if (x is Map)
@@ -155,4 +191,31 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
   } on Object {
     return null;
   }
+}
+
+/// 'a_caminho' → [SituacaoVisita.aCaminho].
+SituacaoVisita _situacao(String s) => switch (s) {
+  'a_caminho' => SituacaoVisita.aCaminho,
+  'em_servico' => SituacaoVisita.emServico,
+  'nao_vai' => SituacaoVisita.naoVai,
+  'sem_pagamento' => SituacaoVisita.semPagamento,
+  _ => SituacaoVisita.values.byName(s),
+};
+
+/// RN-146/RN-233: um período fechado (valores ainda simulados, #89).
+CobrancaPlano _cobranca(Map k) {
+  final total = ((k['total_centavos'] as num?) ?? 0) / 100;
+  return CobrancaPlano(
+    visitasFeitas: (k['visitas_feitas'] as num?)?.toInt() ?? 0,
+    total: total,
+    comissao: ((k['comissao_centavos'] as num?) ?? 0) / 100,
+    visitas: [
+      for (final v in k['visitas'] as List? ?? const [])
+        if (v is Map)
+          VisitaCobrada(
+            DateTime.parse(v['dia'] as String).toLocal(),
+            valor: v['centavos'] is num ? (v['centavos'] as num) / 100 : null,
+          ),
+    ],
+  );
 }

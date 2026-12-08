@@ -145,9 +145,12 @@ class BarraPlano {
 
 /// Uma visita do plano.
 class VisitaPlano {
-  VisitaPlano(this.dia);
+  VisitaPlano(this.dia, {this.idServidor});
 
   final DateTime dia;
+
+  /// Id no servidor (`visitas_plano`, #93). Nulo nos testes.
+  final String? idServidor;
   SituacaoVisita situacao = SituacaoVisita.agendada;
 
   /// RN-206: minutos até chegar (pílula escura "8 min").
@@ -582,9 +585,14 @@ class PlanosFixosRepo extends ChangeNotifier {
   final planos = <PlanoFixo>[];
 
   /// Aviso ao servidor (nulo nos testes): 'pedir', 'enviar_valor',
-  /// 'pedir_outro', 'aceitar_do_cliente', 'recusar', 'confirmar' ou
-  /// 'cancelar'.
-  static void Function(String acao, PlanoFixo p)? aoMudar;
+  /// 'pedir_outro', 'aceitar_do_cliente', 'recusar', 'confirmar',
+  /// 'cancelar', 'pausar' ou 'nao_vou' (com a [visita]).
+  static void Function(String acao, PlanoFixo p, [VisitaPlano? visita])?
+  aoMudar;
+
+  /// No app de verdade, os avisos do Tatu sobre o plano vêm do servidor
+  /// (o aparelho não cria os seus).
+  static bool get _avisosNoAparelho => aoMudar == null;
 
   /// O que veio do servidor: atualiza (ou cria) cada plano.
   void doServidor(List<PlanoServidor> lista) {
@@ -633,11 +641,35 @@ class PlanosFixosRepo extends ChangeNotifier {
         ..propostas.addAll(s.propostas);
       // Parte 1 (#92): o servidor só guarda pendente, ativo e cancelado;
       // a pausa ainda é do aparelho (#93).
-      if (s.status != StatusPlano.ativo || p.status != StatusPlano.pausado) {
-        p.status = s.status;
-      }
-      if (p.status == StatusPlano.ativo && p.visitas.isEmpty) {
+      p
+        ..status = s.status
+        ..noProximoPeriodo = s.noProximoPeriodo
+        ..pausadoEm = s.pausadoEm
+        ..avisoFimPausa = s.avisoFimPausa
+        ..semanasSemVisita = s.semanasSemVisita
+        ..ultimoNaoVou = s.ultimoNaoVou
+        ..inicioPeriodo = s.inicioPeriodo ?? p.inicioPeriodo;
+      final visitas = s.visitas;
+      if (visitas != null) {
+        // #93: as visitas vêm do servidor (mesmos objetos, se já existiam).
+        final antes = {
+          for (final v in p.visitas)
+            if (v.idServidor != null) v.idServidor!: v,
+        };
+        p.visitas
+          ..clear()
+          ..addAll([
+            for (final (id, dia, situacao) in visitas)
+              (antes[id] ?? VisitaPlano(dia, idServidor: id))
+                ..situacao = situacao,
+          ]);
+      } else if (p.status == StatusPlano.ativo && p.visitas.isEmpty) {
         _agendar(p, s.ativadoEm ?? clock.now());
+      }
+      if (s.cobrancas case final c?) {
+        p.cobrancas
+          ..clear()
+          ..addAll(c);
       }
     }
     notifyListeners();
@@ -1017,6 +1049,7 @@ class PlanosFixosRepo extends ChangeNotifier {
     p
       ..semanasSemVisita = seguida ? p.semanasSemVisita + 1 : 1
       ..ultimoNaoVou = v.dia;
+    aoMudar?.call('nao_vou', p, v);
     final proxima = p.proximas.firstOrNull;
     final artigo = p.feminino ? 'A' : 'O';
     final texto =
@@ -1025,14 +1058,16 @@ class PlanosFixosRepo extends ChangeNotifier {
         'cobrada.${proxima == null ? '' : ' A próxima é '
                   '${diaLongo(proxima.dia.weekday)}, ${diaMes(proxima.dia)}, '
                   'às ${horaCurta(p.horario)}.'}';
-    canalTatu.cliente.receber(
-      MensagemTatu(
-        id: 'fixo-nao-vai-${v.dia.toIso8601String()}',
-        em: clock.now(),
-        resumo: '$artigo ${p.primeiroNome} não vem nesta semana',
-        texto: texto,
-      ),
-    );
+    if (_avisosNoAparelho) {
+      canalTatu.cliente.receber(
+        MensagemTatu(
+          id: 'fixo-nao-vai-${v.dia.toIso8601String()}',
+          em: clock.now(),
+          resumo: '$artigo ${p.primeiroNome} não vem nesta semana',
+          texto: texto,
+        ),
+      );
+    }
     _semVisitas(p);
     notifyListeners();
   }
@@ -1050,6 +1085,7 @@ class PlanosFixosRepo extends ChangeNotifier {
         ..pausadoEm = agora
         ..avisoFimPausa = false;
       p.visitas.removeWhere((v) => v.situacao == SituacaoVisita.agendada);
+      if (!_avisosNoAparelho) return;
       final texto =
           'Foram ${p.semanasSemVisita} semanas seguidas sem visita, então o '
           'plano pausou sozinho. Nada é cobrado enquanto estiver pausado.';
@@ -1072,7 +1108,8 @@ class PlanosFixosRepo extends ChangeNotifier {
           texto: texto,
         ),
       );
-    } else if (p.semanasSemVisita == Limites.semanasSemVisitaAviso) {
+    } else if (p.semanasSemVisita == Limites.semanasSemVisitaAviso &&
+        _avisosNoAparelho) {
       canalTatu.cliente.receber(
         MensagemTatu(
           id: 'fixo-sem-visita-${p.profissional}-${agora.toIso8601String()}',
@@ -1213,6 +1250,7 @@ class PlanosFixosRepo extends ChangeNotifier {
   void pausar(PlanoFixo p) {
     if (p.status != StatusPlano.ativo) return;
     p.noProximoPeriodo = StatusPlano.pausado;
+    aoMudar?.call('pausar', p);
     notifyListeners();
   }
 
@@ -1221,12 +1259,13 @@ class PlanosFixosRepo extends ChangeNotifier {
   void cancelar(PlanoFixo p) {
     if (p.status == StatusPlano.pendente || p.status == StatusPlano.pausado) {
       // RN-205: sem período em andamento, encerra na hora.
-      if (p.status == StatusPlano.pendente) aoMudar?.call('cancelar', p);
+      aoMudar?.call('cancelar', p);
       p
         ..status = StatusPlano.cancelado
         ..encerradoEm = clock.now();
     } else {
       p.noProximoPeriodo = StatusPlano.cancelado;
+      aoMudar?.call('cancelar', p);
     }
     notifyListeners();
   }
@@ -1309,7 +1348,28 @@ class PlanoServidor {
     this.aceitouTermosEm,
     this.ativadoEm,
     this.encerradoEm,
+    this.inicioPeriodo,
+    this.noProximoPeriodo,
+    this.pausadoEm,
+    this.avisoFimPausa = false,
+    this.semanasSemVisita = 0,
+    this.ultimoNaoVou,
+    this.visitas,
+    this.cobrancas,
   });
+
+  /// #93: período atual, pausa e "Não vou" (RN-148, RN-242).
+  final DateTime? inicioPeriodo;
+  final StatusPlano? noProximoPeriodo;
+  final DateTime? pausadoEm;
+  final bool avisoFimPausa;
+  final int semanasSemVisita;
+  final DateTime? ultimoNaoVou;
+
+  /// Visitas do período atual (id, dia, situação). Nulo = o servidor não
+  /// mandou (o aparelho marca).
+  final List<(String, DateTime, SituacaoVisita)>? visitas;
+  final List<CobrancaPlano>? cobrancas;
 
   final String id;
   final String cliente;

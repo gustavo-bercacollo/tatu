@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/canal_tatu.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/planos_servidor.dart';
 
@@ -35,7 +36,7 @@ void main() {
   setUp(() {
     acoes.clear();
     repo = PlanosFixosRepo();
-    PlanosFixosRepo.aoMudar = (a, p) => acoes.add(a);
+    PlanosFixosRepo.aoMudar = (a, p, [v]) => acoes.add(a);
   });
   tearDown(() => PlanosFixosRepo.aoMudar = null);
 
@@ -145,5 +146,82 @@ void main() {
     )!;
     repo.descartar(p);
     expect(repo.planos, isEmpty);
+  });
+
+  group('#93: agenda pelo servidor', () {
+    Map<String, Object?> ativo({String situacao = 'agendada'}) => {
+      ..._linha(
+        status: 'ativo',
+        centavos: 15000,
+        propostas: [
+          {'centavos': 15000, 'do_cliente': false},
+        ],
+      ),
+      'inicio_periodo': '2026-12-08T12:00:00Z',
+      'visitas': [
+        {'id': 'v1', 'dia': '2026-12-09T12:00:00Z', 'situacao': situacao},
+        {'id': 'v2', 'dia': '2026-12-16T12:00:00Z', 'situacao': 'agendada'},
+      ],
+      'cobrancas': [
+        {
+          'visitas_feitas': 1,
+          'total_centavos': 15000,
+          'comissao_centavos': 1500,
+          'visitas': [
+            {'dia': '2026-12-02T12:00:00Z', 'centavos': 15000},
+          ],
+        },
+      ],
+    };
+
+    test('as visitas e as cobranças vêm do servidor', () {
+      repo.doServidor([planoDoServidor(ativo(), meuNome: 'Luiza Souza')!]);
+      final p = repo.planos.single;
+      expect(p.visitas.map((v) => v.idServidor), ['v1', 'v2']);
+      expect(p.cobrancas.single.repasse, 135);
+      final v1 = p.visitas.first;
+      // A mesma visita continua sendo o mesmo objeto (as telas guardam).
+      repo.doServidor([
+        planoDoServidor(ativo(situacao: 'nao_vai'), meuNome: 'Luiza Souza')!,
+      ]);
+      expect(identical(p.visitas.first, v1), isTrue);
+      expect(v1.situacao, SituacaoVisita.naoVai);
+    });
+
+    test('"Não vou", pausar e cancelar vão ao servidor; o aviso do Tatu '
+        'não nasce no aparelho', () {
+      final visitas = <String?>[];
+      PlanosFixosRepo.aoMudar = (a, p, [v]) {
+        acoes.add(a);
+        visitas.add(v?.idServidor);
+      };
+      repo.doServidor([planoDoServidor(ativo(), meuNome: 'Luiza Souza')!]);
+      final p = repo.planos.single;
+      final avisos = canalTatu.cliente.mensagens.length;
+      repo.naoVou(p, p.visitas.first);
+      expect(canalTatu.cliente.mensagens, hasLength(avisos));
+      expect(acoes, ['nao_vou']);
+      expect(visitas, ['v1']);
+      repo.pausar(p);
+      expect(p.noProximoPeriodo, StatusPlano.pausado);
+      repo.cancelar(p);
+      expect(acoes, ['nao_vou', 'pausar', 'cancelar']);
+    });
+
+    test('pausa e o que muda no próximo período vêm do servidor', () {
+      repo.doServidor([
+        planoDoServidor({
+          ...ativo(),
+          'status': 'pausado',
+          'pausado_em': '2026-12-08T12:00:00Z',
+          'semanas_sem_visita': 3,
+          'visitas': <Object>[],
+        }, meuNome: 'Ana Martins')!,
+      ]);
+      final p = repo.planos.single;
+      expect(p.estado(), EstadoPlano.pausado);
+      expect(p.visitas, isEmpty);
+      expect(p.fimDaPausa, isNotNull);
+    });
   });
 }
