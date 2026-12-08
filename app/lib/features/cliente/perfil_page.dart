@@ -24,6 +24,7 @@ import '../../data/profissional.dart';
 import '../../data/canal_tatu.dart';
 import '../../data/enderecos.dart';
 import '../../data/plano_fixo.dart';
+import '../../data/retorno.dart';
 import '../../data/notificacoes.dart';
 import '../../data/pagamentos.dart';
 import '../../data/pedidos.dart';
@@ -324,6 +325,12 @@ void sairDaConta(BuildContext context) {
   canalTatu.cliente.limpar();
   canalTatu.profissional.limpar();
   planosFixos.restaurar();
+  // Os retornos também são da conta (#94); sem servidor, volta o exemplo.
+  if (RetornosRepo.aoMudar == null) {
+    retornos.restaurar();
+  } else {
+    retornos.limpar();
+  }
   // Fase 1: encerra a sessão guardada no aparelho.
   login.sair().ignore();
   Navigator.of(context).pushAndRemoveUntil(

@@ -627,6 +627,76 @@ class PedidoRetorno {
 
   /// RN-266: uma decisão por serviço.
   bool get jaMediado => mediacaoDesde != null;
+
+  /// Id no servidor (issue #94); nulo nos testes e enquanto é enviado.
+  String? idServidor;
+}
+
+/// Um retorno como veio do servidor (`meus_retornos`, issue #94).
+class RetornoServidor {
+  const RetornoServidor({
+    required this.id,
+    required this.servico,
+    required this.servicoNome,
+    required this.descricaoServico,
+    required this.diaServico,
+    required this.profissional,
+    required this.profissionalFeminino,
+    required this.cliente,
+    required this.clienteFeminina,
+    required this.valorServico,
+    required this.descricao,
+    required this.fotos,
+    required this.pedidoEm,
+    required this.retido,
+    required this.situacao,
+    this.motivo,
+    this.falha,
+    this.contouFalta = true,
+    this.aceitoEm,
+    this.dinheiroPedidoEm,
+    this.explicacao,
+    this.mediacaoDesde,
+    this.decididoEm,
+    this.horarios = const [],
+    this.urgente = false,
+    this.marcadoPara,
+    this.remarcouCliente = false,
+    this.remarcouProfissional = false,
+    this.remarcacao,
+    this.historico = const [],
+  });
+
+  final String id;
+  final String servico;
+  final String servicoNome;
+  final String descricaoServico;
+  final String diaServico;
+  final String profissional;
+  final bool profissionalFeminino;
+  final String cliente;
+  final bool clienteFeminina;
+  final double valorServico;
+  final String descricao;
+  final List<FotoProva> fotos;
+  final DateTime pedidoEm;
+  final bool retido;
+  final SituacaoRetorno situacao;
+  final String? motivo;
+  final FalhaProfissional? falha;
+  final bool contouFalta;
+  final DateTime? aceitoEm;
+  final DateTime? dinheiroPedidoEm;
+  final String? explicacao;
+  final DateTime? mediacaoDesde;
+  final DateTime? decididoEm;
+  final List<OpcaoHorario> horarios;
+  final bool urgente;
+  final DateTime? marcadoPara;
+  final bool remarcouCliente;
+  final bool remarcouProfissional;
+  final Remarcacao? remarcacao;
+  final List<String> historico;
 }
 
 /// Retornos do app (cliente e profissional). Versão simulada.
@@ -636,6 +706,83 @@ class RetornosRepo extends ChangeNotifier {
   }
 
   final retornos = <PedidoRetorno>[];
+
+  /// App de verdade (issue #94): cada ação vai ao servidor. Nulo nos
+  /// testes e no modo com exemplos.
+  static void Function(String acao, PedidoRetorno r, [Object? dado])? aoMudar;
+
+  /// Estados que só o servidor muda (o resto da volta ainda é do aparelho).
+  static const _doServidor = {
+    SituacaoRetorno.aguardando,
+    SituacaoRetorno.aceito,
+    SituacaoRetorno.dinheiroPedido,
+  };
+
+  /// Põe os retornos como estão no servidor. Os deste aparelho ainda sem
+  /// id são adotados pelo serviço; os que sumiram do servidor saem.
+  void doServidor(List<RetornoServidor> lista) {
+    final ids = {for (final s in lista) s.id};
+    retornos.removeWhere(
+      (r) => r.idServidor != null && !ids.contains(r.idServidor),
+    );
+    for (final s in lista) {
+      var r =
+          retornos.where((r) => r.idServidor == s.id).firstOrNull ??
+          retornos
+              .where((r) => r.idServidor == null && r.servico == s.servico)
+              .firstOrNull;
+      if (r == null) {
+        r = PedidoRetorno(
+          servico: s.servico,
+          servicoNome: s.servicoNome,
+          descricaoServico: s.descricaoServico,
+          diaServico: s.diaServico,
+          profissional: s.profissional,
+          profissionalFeminino: s.profissionalFeminino,
+          cliente: s.cliente,
+          clienteFeminina: s.clienteFeminina,
+          valorServico: s.valorServico,
+          descricao: s.descricao,
+          fotos: s.fotos,
+          pedidoEm: s.pedidoEm,
+          retido: s.retido,
+          motivo: s.motivo,
+          pagamento: '',
+        );
+        retornos.add(r);
+      }
+      r.idServidor = s.id;
+      // A volta (a caminho, feito, ausente) ainda é só deste aparelho:
+      // o servidor em "aceito" não desfaz o que já passou daí.
+      final adiante =
+          s.situacao == SituacaoRetorno.aceito &&
+          !_doServidor.contains(r.situacao);
+      if (!adiante) r.situacao = s.situacao;
+      r
+        ..aceitoEm = s.aceitoEm
+        ..dinheiroPedidoEm = s.dinheiroPedidoEm
+        ..explicacao = s.explicacao ?? r.explicacao
+        ..horarios = List.of(s.horarios)
+        ..urgente = s.urgente
+        ..remarcouCliente = s.remarcouCliente
+        ..remarcouProfissional = s.remarcouProfissional
+        ..remarcacao = s.remarcacao
+        ..contouFalta = s.contouFalta;
+      if (s.marcadoPara != r.marcadoPara) r.lembretesEnviados.clear();
+      r.marcadoPara = s.marcadoPara;
+      if (s.falha != null) r.falha = s.falha;
+      if (s.decididoEm != null) r.decididoEm = s.decididoEm;
+      if (s.mediacaoDesde != null) {
+        r
+          ..mediacaoDesde = s.mediacaoDesde
+          ..motivoMediacao ??= MotivoMediacao.naoConcordou;
+      }
+      r.historicoHorarios
+        ..clear()
+        ..addAll(s.historico);
+    }
+    notifyListeners();
+  }
 
   /// RN-268: decisões "Não tem defeito" do cliente da conta (datas).
   final semDefeitoCliente = <DateTime>[];
@@ -781,10 +928,8 @@ class RetornosRepo extends ChangeNotifier {
       abertosDe(profissional).fold(0, (s, r) => s + r.valorServico);
 
   /// RN-268: o cliente da conta está sem a decisão do Tatu?
-  DateTime? semDecisaoAte([DateTime? agora]) => RegrasRetorno.semDecisaoAte(
-    semDefeitoCliente,
-    agora ?? clock.now(),
-  );
+  DateTime? semDecisaoAte([DateTime? agora]) =>
+      RegrasRetorno.semDecisaoAte(semDefeitoCliente, agora ?? clock.now());
 
   /// RN-184: um pedido por serviço.
   bool podePedir(String numero) => doServico(numero) == null;
@@ -793,6 +938,7 @@ class RetornosRepo extends ChangeNotifier {
   PedidoRetorno? pedir(PedidoRetorno r) {
     if (!podePedir(r.servico)) return null;
     retornos.add(r);
+    aoMudar?.call('pedir', r);
     notifyListeners();
     return r;
   }
@@ -806,6 +952,7 @@ class RetornosRepo extends ChangeNotifier {
       ..situacao = SituacaoRetorno.aceito
       ..aceitoEm = agora ?? clock.now()
       ..horarios = [];
+    aoMudar?.call('volto', r);
     notifyListeners();
     return true;
   }
@@ -824,6 +971,7 @@ class RetornosRepo extends ChangeNotifier {
       'devolveu o valor',
       quem: 'profissional',
     );
+    aoMudar?.call('devolvo', r);
     notifyListeners();
     return true;
   }
@@ -844,6 +992,7 @@ class RetornosRepo extends ChangeNotifier {
     r
       ..explicacao = explicacao.trim()
       ..fotoNoLocal = foto;
+    aoMudar?.call('nao_concordo', r);
     if (!mediar(r, MotivoMediacao.naoConcordou, agora: agora)) {
       r.situacao = SituacaoRetorno.encerrado;
       notifyListeners();
@@ -861,6 +1010,7 @@ class RetornosRepo extends ChangeNotifier {
     if (quando.isAfter(r.marcarAte)) return false;
     r.historicoHorarios.add('Profissional marcou: ${quandoRetorno(quando)}');
     r.marcadoPara = quando;
+    aoMudar?.call('aceitar', r, quando);
     notifyListeners();
     return true;
   }
@@ -879,6 +1029,7 @@ class RetornosRepo extends ChangeNotifier {
       null,
       agora: agora,
     );
+    aoMudar?.call('nenhum', r);
     notifyListeners();
     return true;
   }
@@ -896,6 +1047,7 @@ class RetornosRepo extends ChangeNotifier {
     r
       ..horarios = horarios.take(RegrasRetorno.maxHorarios).toList()
       ..urgente = urgente;
+    aoMudar?.call('horarios', r);
     notifyListeners();
     return true;
   }
@@ -906,6 +1058,7 @@ class RetornosRepo extends ChangeNotifier {
     r
       ..situacao = SituacaoRetorno.dinheiroPedido
       ..dinheiroPedidoEm = agora ?? clock.now();
+    aoMudar?.call('dinheiro', r);
     notifyListeners();
     return true;
   }
@@ -942,6 +1095,7 @@ class RetornosRepo extends ChangeNotifier {
     } else {
       r.remarcouProfissional = true;
     }
+    aoMudar?.call('remarcar', r);
     notifyListeners();
     return true;
   }
@@ -954,6 +1108,7 @@ class RetornosRepo extends ChangeNotifier {
       ..marcadoPara = p.opcao.as(hora)
       ..remarcacao = null
       ..lembretesEnviados.clear();
+    aoMudar?.call('confirmar_remarcar', r, hora);
     notifyListeners();
     return true;
   }
