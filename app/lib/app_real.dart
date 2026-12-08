@@ -139,6 +139,13 @@ Future<void> retomarSessao() async {
     }
     // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
     await carregarAceites();
+    // RN-115/RN-116: as boas-vindas do Tatu (o canal ainda é só local).
+    canalTatu.garantirBoasVindas(
+      cliente: conta.nome,
+      profissional: profissional.verificacao == Verificacao.naoEnviada
+          ? null
+          : profissional.primeiroNome,
+    );
     // Fase 6: avaliações e histórico (sem esperar).
     carregarFase6().ignore();
   } on ErroLogin {

@@ -7,6 +7,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
+import '../../data/canal_tatu.dart';
 import '../../data/conta.dart';
 import '../../data/fotos_servidor.dart';
 import '../../data/limites_uso.dart';
@@ -164,6 +165,13 @@ class _CodigoPageState extends State<CodigoPage> {
         }
         // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
         await carregarAceites();
+        // RN-115/RN-116: as boas-vindas do Tatu (o canal ainda é só local).
+        canalTatu.garantirBoasVindas(
+          cliente: conta.nome,
+          profissional: profissional.verificacao == Verificacao.naoEnviada
+              ? null
+              : profissional.primeiroNome,
+        );
         // Fase 6: avaliações e histórico (sem esperar).
         carregarFase6().ignore();
       } on ErroLogin catch (e) {

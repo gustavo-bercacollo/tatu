@@ -269,6 +269,22 @@ class CanaisTatu {
       ..receber(novidadeDistanciaProfissional(novidade))
       ..naoLidas = 1;
   }
+
+  /// RN-115/RN-116: o canal ainda só existe na memória e zera ao abrir o
+  /// app. Quem já tem cadastro (cliente: nome; profissional: verificação
+  /// enviada) volta a ver as boas-vindas ao abrir o app ou entrar.
+  void garantirBoasVindas({String? cliente, String? profissional}) {
+    if (cliente != null &&
+        cliente.isNotEmpty &&
+        this.cliente.mensagens.isEmpty) {
+      this.cliente.comecar(boasVindasCliente(cliente));
+    }
+    if (profissional != null &&
+        profissional.isNotEmpty &&
+        this.profissional.mensagens.isEmpty) {
+      this.profissional.comecar(boasVindasProfissional(profissional));
+    }
+  }
 }
 
 /// Instância única usada pelo app enquanto não há backend.
