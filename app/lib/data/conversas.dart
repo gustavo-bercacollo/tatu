@@ -7,6 +7,8 @@ import '../shared/formatadores.dart';
 import 'package:flutter/foundation.dart';
 
 import 'conta.dart';
+import 'conversa_servidor.dart';
+import 'profissional.dart' show profissaoNoGenero;
 import 'base_tecnica.dart';
 import 'plano_fixo.dart' show diaMes;
 import 'regras_distancia.dart';
@@ -417,6 +419,12 @@ class Conversa {
 
   String get primeiroNome => nome.split(' ').first;
   bool get concluida => concluidoEm != null;
+
+  /// Issue #95: a conversa no servidor, o pedido por onde as mensagens
+  /// saem e quantas mensagens do servidor já estão aqui.
+  String? idServidor;
+  String? idPedido;
+  int vistosServidor = 0;
   String get artigo => feminino ? 'a' : 'o';
 
   String get ultima {
@@ -529,6 +537,8 @@ class ConversasRepo extends ChangeNotifier {
     if (anterior != null) {
       anterior
         .._emAndamento = true
+        // Issue #95: as mensagens passam a sair pelo pedido novo.
+        ..idPedido = null
         ..servicoConcluido = false
         ..dicaLigarVista = false
         ..entrega = null
@@ -1099,7 +1109,93 @@ class ConversasRepo extends ChangeNotifier {
   Conversa? Function()? conversaNaTela;
   Conversa? get vendo => conversaNaTela?.call();
 
+  /// App de verdade (issue #95): abriu a conversa, avisa o servidor que
+  /// leu. Nulo nos testes e no modo com exemplos.
+  static void Function(String conversa)? aoLer;
+
+  /// Issue #95: as conversas guardadas no servidor (ao abrir o app, ao
+  /// entrar e a cada consulta). A conversa do pedido acontecendo agora
+  /// ([pedidoAoVivo]) segue pelo chat do pedido; as outras recebem aqui as
+  /// mensagens novas.
+  void doServidor(List<ConversaServidor> lista, {String? pedidoAoVivo}) {
+    var mudou = false;
+    for (final s in lista) {
+      final c =
+          conversas.where((c) => c.idServidor == s.id).firstOrNull ??
+          conversas
+              .where((c) => c.idServidor == null && c.nome == s.nome)
+              .firstOrNull;
+      if (c == null) {
+        conversas = [...conversas, _daConversa(s)];
+        mudou = true;
+        continue;
+      }
+      final nova = c.idServidor == null;
+      c
+        ..idServidor = s.id
+        ..idPedido = s.pedido;
+      // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
+      // agora: as mensagens chegam pelo chat do pedido.
+      if (nova || s.pedido == pedidoAoVivo) {
+        c.vistosServidor = s.mensagens.length;
+        continue;
+      }
+      for (final m in s.mensagens.skip(c.vistosServidor)) {
+        if (m.$2) continue;
+        c.mensagens.add(MensagemChat(texto: m.$1, hora: horaDe(m.$3)));
+        if (vendo != c) c.naoLidas++;
+        mudou = true;
+      }
+      c.vistosServidor = s.mensagens.length;
+    }
+    if (mudou) notifyListeners();
+  }
+
+  Conversa _daConversa(ConversaServidor s) {
+    final concluido = s.concluidoEm;
+    final mensagens = <MensagemChat>[];
+    var marcou = false;
+    for (final m in s.mensagens) {
+      // RN-42: a marca do serviço concluído fica onde ele terminou.
+      if (!marcou && concluido != null && m.$3.isAfter(concluido)) {
+        mensagens.add(_marcaConcluido(s, concluido));
+        marcou = true;
+      }
+      mensagens.add(MensagemChat(texto: m.$1, minha: m.$2, hora: horaDe(m.$3)));
+    }
+    if (!marcou && concluido != null) {
+      mensagens.add(_marcaConcluido(s, concluido));
+    }
+    final ultima = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+    return Conversa(
+        nome: s.nome,
+        profissao: profissaoNoGenero(s.profissao, feminino: s.feminino),
+        feminino: s.feminino,
+        servico: s.profissao,
+        descricao: s.descricao,
+        rua: s.bairro,
+        quando: diaMes(ultima ?? concluido ?? clock.now()),
+        mensagens: mensagens,
+        emAndamento: !s.encerrado,
+        naoLidas: s.naoLidas,
+        concluidoEm: concluido == null ? null : diaMes(concluido),
+        distancia: s.distancia,
+      )
+      ..idServidor = s.id
+      ..idPedido = s.pedido
+      ..vistosServidor = s.mensagens.length
+      ..servicoConcluido = s.concluido;
+  }
+
+  static MensagemChat _marcaConcluido(ConversaServidor s, DateTime em) =>
+      MensagemChat.concluido(
+        s.valor == null
+            ? 'Serviço concluído · ${diaMes(em)}'
+            : 'Serviço concluído · ${reais(s.valor!)} · ${diaMes(em)}',
+      );
+
   void marcarLida(Conversa c) {
+    if (c.idServidor case final id?) aoLer?.call(id);
     if (c.naoLidas == 0) return;
     c.naoLidas = 0;
     notifyListeners();

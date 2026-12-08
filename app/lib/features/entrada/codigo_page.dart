@@ -11,6 +11,7 @@ import '../../data/canal_tatu_servidor.dart';
 import '../../data/enderecos_servidor.dart';
 import '../../data/planos_servidor.dart';
 import '../../data/retornos_servidor.dart';
+import '../../data/conversas_servidor.dart';
 import '../../data/conta.dart';
 import '../../data/fotos_servidor.dart';
 import '../../data/limites_uso.dart';
@@ -173,6 +174,7 @@ class _CodigoPageState extends State<CodigoPage> {
         // #92: planos fixos (sem esperar).
         carregarPlanos().ignore();
         carregarRetornos().ignore();
+        carregarConversas().ignore();
         // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
         carregarCanalTatu(
           cliente: conta.nome,

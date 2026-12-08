@@ -127,7 +127,12 @@ class ChatProfissionalPage extends StatefulWidget {
     this.mensagens,
     this.escolheuVoce = false,
     this.conversa,
+    this.servidor,
   });
+
+  /// Issue #95: conversa guardada no servidor (reabriu o app). O chat usa
+  /// as mensagens dela, recebe as novas e envia pelo pedido dela.
+  final ConversaProfissional? servidor;
 
   /// Modo duas telas: a conversa guardada (mensagens e recados que
   /// chegaram com o chat fechado).
@@ -169,6 +174,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   /// (texto, minha): conversa de exemplo.
   late final List<(String, bool)> _mensagens =
       widget.conversa?.aoVivo ??
+      widget.servidor?.historico ??
       <(String, bool)>[
         if (widget.mensagens != null)
           ...widget.mensagens!
@@ -267,8 +273,14 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     });
   }
 
+  /// Issue #95: chegou mensagem nova pela consulta ao servidor.
+  void _doServidor() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    conversasProfissional.removeListener(_doServidor);
     // Modo duas telas: a negociação continua de onde parou ao reabrir.
     widget.conversa?.estadoChat = {
       'estado': _estado.index,
@@ -306,6 +318,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void initState() {
     super.initState();
     _antes = _mensagens.length;
+    if (widget.servidor != null) {
+      conversasProfissional.addListener(_doServidor);
+    }
     _recados = ponte?.recados.listen(_doCliente);
     conversaProfissionalNaTela = _naTela;
     // O que chegou com o chat fechado (contraproposta, confirmação…).
@@ -582,7 +597,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final texto = (pronto ?? _campo.text).trim();
     if (texto.isEmpty) return;
     setState(() => _mensagens.add((texto, true)));
-    ponte?.enviar({'tipo': 'msg', 'texto': texto});
+    ponte?.enviar({
+      'tipo': 'msg',
+      'texto': texto,
+      'pedido': ?widget.servidor?.idPedido,
+    });
     conversasProfissional.avisar();
     if (pronto == null) _campo.clear();
   }

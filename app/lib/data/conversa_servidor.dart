@@ -1,0 +1,61 @@
+/// Uma conversa como veio do servidor (`minhas_conversas`, issue #95): um
+/// cliente com um profissional, o último pedido e as mensagens.
+class ConversaServidor {
+  const ConversaServidor({
+    required this.id,
+    required this.souCliente,
+    required this.nome,
+    required this.feminino,
+    required this.pedido,
+    required this.profissao,
+    required this.descricao,
+    required this.situacao,
+    required this.mensagens,
+    this.bairro = '',
+    this.distancia = false,
+    this.concluidoEm,
+    this.valor,
+    this.naoLidas = 0,
+  });
+
+  final String id;
+  final bool souCliente;
+
+  /// A outra pessoa: o profissional (nome todo) ou o cliente (1º nome).
+  final String nome;
+  final bool feminino;
+
+  /// O último pedido da conversa (é por ele que as mensagens saem).
+  final String pedido;
+  final String profissao;
+  final String descricao;
+  final String bairro;
+  final bool distancia;
+
+  /// Situação do último pedido no servidor ('concluido', 'cancelado'…).
+  final String situacao;
+  final DateTime? concluidoEm;
+
+  /// Visita + serviço do valor confirmado do último pedido.
+  final double? valor;
+
+  /// (texto, minha, quando), da mais antiga para a mais nova.
+  final List<(String, bool, DateTime)> mensagens;
+  final int naoLidas;
+
+  /// O atendimento acabou (a conversa vai para "Anteriores", RN-42).
+  bool get encerrado =>
+      situacao == 'concluido' ||
+      situacao == 'cancelado' ||
+      situacao == 'sem_acordo';
+
+  bool get concluido => situacao == 'concluido';
+
+  /// Última mensagem (para a lista).
+  String get ultima => mensagens.isEmpty ? '' : mensagens.last.$1;
+}
+
+/// "14:32".
+String horaDe(DateTime d) =>
+    '${d.hour.toString().padLeft(2, '0')}:'
+    '${d.minute.toString().padLeft(2, '0')}';

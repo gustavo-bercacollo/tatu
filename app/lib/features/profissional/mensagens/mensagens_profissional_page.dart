@@ -75,6 +75,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
           diaDepois: c.diaDepois,
           conversa: c.aoVivo == null ? null : c,
           escolheuVoce: c.aoVivo != null,
+          servidor: c.historico == null ? null : c,
         ),
       ),
     );

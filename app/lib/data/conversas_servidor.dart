@@ -1,0 +1,101 @@
+import 'dart:async';
+
+import 'conta.dart';
+import 'conversa_servidor.dart';
+import 'conversas.dart';
+import 'conversas_profissional.dart';
+import 'login.dart';
+import 'pedido_servidor.dart' show pedidoEmConversa;
+
+/// Issue #95: as conversas e o histórico do chat voltam ao reabrir o app
+/// ou entrar em outro celular (`20261208000005_conversas_historico.sql`),
+/// nos dois modos. As mensagens novas das conversas guardadas chegam pela
+/// consulta a cada [intervaloConversas]; a do pedido acontecendo agora
+/// segue pelo chat do pedido.
+
+bool get _noServidor => login.ativo && conta.pessoaId != null;
+
+Duration intervaloConversas = const Duration(seconds: 6);
+
+Timer? _consulta;
+
+/// Liga a consulta e o aviso de lida (app de verdade).
+void ligarConversasNoServidor() {
+  void ler(String id) {
+    if (!_noServidor) return;
+    login
+        .chamarFuncao('ler_conversa', {'p_conversa': id})
+        .then((_) {}, onError: (_) {});
+  }
+
+  ConversasRepo.aoLer = ler;
+  ConversasProfissionalRepo.aoLer = ler;
+  _consulta?.cancel();
+  _consulta = Timer.periodic(intervaloConversas, (_) => carregarConversas());
+}
+
+String? _ultimo;
+
+/// Ao entrar, ao abrir o app e a cada [intervaloConversas].
+Future<void> carregarConversas() async {
+  if (!_noServidor) return;
+  try {
+    final j = await login.chamarFuncao('minhas_conversas');
+    if (j is! List) return;
+    final assinatura = '${conta.pessoaId}$j';
+    if (assinatura == _ultimo) return;
+    _ultimo = assinatura;
+    final lista = [
+      for (final m in j)
+        if (m is Map) ?conversaDoServidor(m),
+    ];
+    conversas.doServidor([
+      for (final c in lista)
+        if (c.souCliente) c,
+    ], pedidoAoVivo: pedidoEmConversa);
+    conversasProfissional.doServidor([
+      for (final c in lista)
+        if (!c.souCliente) c,
+    ], pedidoAoVivo: pedidoEmConversa);
+  } on ErroLogin {
+    // Sem internet: fica o que já está na tela.
+  }
+}
+
+DateTime? _quando(Object? v) =>
+    v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+/// Um item de `minhas_conversas`.
+ConversaServidor? conversaDoServidor(Map m) {
+  final id = m['id'];
+  final p = m['pedido'];
+  if (id is! String || p is! Map || p['id'] is! String) return null;
+  final souCliente = m['sou_cliente'] == true;
+  final visita = (p['visita_centavos'] as num?) ?? 0;
+  final servico = p['servico_centavos'] as num?;
+  final mensagens = m['mensagens'];
+  return ConversaServidor(
+    id: id,
+    souCliente: souCliente,
+    nome: (souCliente ? m['profissional'] : m['cliente']) as String? ?? '',
+    feminino:
+        (souCliente ? m['profissional_genero'] : m['cliente_genero']) ==
+        'mulher',
+    pedido: p['id'] as String,
+    profissao: p['profissao'] as String? ?? '',
+    descricao: p['descricao'] as String? ?? '',
+    bairro: p['bairro'] as String? ?? '',
+    distancia: p['modo'] == 'distancia',
+    situacao: p['situacao'] as String? ?? '',
+    concluidoEm: _quando(p['concluido_em']),
+    valor: servico == null ? null : (visita + servico) / 100,
+    naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
+    mensagens: [
+      if (mensagens is List)
+        for (final x in mensagens)
+          if (x is Map && x['texto'] is String)
+            if (_quando(x['criada_em']) case final em?)
+              (x['texto'] as String, x['minha'] == true, em),
+    ],
+  );
+}

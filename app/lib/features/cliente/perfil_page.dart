@@ -24,6 +24,8 @@ import '../../data/profissional.dart';
 import '../../data/canal_tatu.dart';
 import '../../data/enderecos.dart';
 import '../../data/plano_fixo.dart';
+import '../../data/conversas.dart';
+import '../../data/conversas_profissional.dart';
 import '../../data/retorno.dart';
 import '../../data/notificacoes.dart';
 import '../../data/pagamentos.dart';
@@ -330,6 +332,9 @@ void sairDaConta(BuildContext context) {
     retornos.restaurar();
   } else {
     retornos.limpar();
+    // Issue #95: as conversas também são da conta (voltam ao entrar).
+    conversas.limpar();
+    conversasProfissional.limpar();
   }
   // Fase 1: encerra a sessão guardada no aparelho.
   login.sair().ignore();

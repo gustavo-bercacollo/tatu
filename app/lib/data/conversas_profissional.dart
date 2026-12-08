@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'conversa_servidor.dart';
+import 'plano_fixo.dart' show diaMes;
 import 'servico_profissional.dart';
 
 /// Selo da conversa na lista: verde (valor combinado) ou laranja
@@ -49,10 +51,19 @@ class ConversaProfissional {
   final String _ultima;
   String quando;
 
+  /// Issue #95: a conversa no servidor, o pedido por onde as mensagens
+  /// saem, as mensagens guardadas (texto, minha) e quantas do servidor já
+  /// estão aqui.
+  String? idServidor;
+  String? idPedido;
+  List<(String, bool)>? historico;
+  int vistosServidor = 0;
+
   /// Última mensagem de texto (as marcações internas do chat começam
   /// com ).
   String get ultima {
-    for (final m in (aoVivo ?? const <(String, bool)>[]).reversed) {
+    for (final m
+        in (aoVivo ?? historico ?? const <(String, bool)>[]).reversed) {
       if (!m.$1.startsWith('')) return m.$1;
     }
     return _ultima;
@@ -154,7 +165,12 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     ChamadoNovo chamado, {
     List<(String, bool)> mensagens = const [],
   }) {
-    conversas.removeWhere((c) => c.aoVivo != null && !c.concluida);
+    conversas.removeWhere(
+      (c) =>
+          (c.aoVivo != null && !c.concluida) ||
+          // Issue #95: a conversa guardada com o mesmo cliente vira esta.
+          (c.historico != null && c.nome == chamado.cliente),
+    );
     final c = ConversaProfissional(
       chamado: chamado,
       ultima: '',
@@ -193,6 +209,80 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// App de verdade (issue #95): abriu a conversa, avisa o servidor que
+  /// leu. Nulo nos testes e no modo com exemplos.
+  static void Function(String conversa)? aoLer;
+
+  /// Issue #95: as conversas guardadas no servidor. A do pedido
+  /// acontecendo agora ([pedidoAoVivo]) segue pelo chat do pedido; as
+  /// outras recebem aqui as mensagens novas.
+  void doServidor(List<ConversaServidor> lista, {String? pedidoAoVivo}) {
+    var mudou = false;
+    for (final s in lista) {
+      final c =
+          conversas.where((c) => c.idServidor == s.id).firstOrNull ??
+          conversas
+              .where((c) => c.idServidor == null && c.nome == s.nome)
+              .firstOrNull;
+      if (c == null) {
+        conversas.add(_daConversa(s));
+        mudou = true;
+        continue;
+      }
+      final nova = c.idServidor == null;
+      c
+        ..idServidor = s.id
+        ..idPedido = s.pedido;
+      final h = c.historico;
+      if (nova || h == null || s.pedido == pedidoAoVivo) {
+        c.vistosServidor = s.mensagens.length;
+        continue;
+      }
+      for (final m in s.mensagens.skip(c.vistosServidor)) {
+        if (m.$2) continue;
+        h.add((m.$1, false));
+        c
+          ..naoLidas += 1
+          ..quando = 'agora';
+        mudou = true;
+      }
+      c.vistosServidor = s.mensagens.length;
+    }
+    if (mudou) notifyListeners();
+  }
+
+  ConversaProfissional _daConversa(ConversaServidor s) {
+    final concluido = s.concluidoEm;
+    final ultima = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+    return ConversaProfissional(
+        chamado: ChamadoNovo(
+          cliente: s.nome,
+          feminino: s.feminino,
+          profissao: s.profissao,
+          titulo: s.descricao,
+          descricao: s.descricao,
+          resumo: s.descricao,
+          bairro: s.bairro,
+          distancia: s.distancia,
+          distanciaKm: 0,
+          urgente: false,
+          rua: '',
+          complemento: '',
+          cidade: '',
+          anexos: const [],
+        ),
+        ultima: s.ultima,
+        quando: diaMes(ultima ?? concluido ?? DateTime.now()),
+        naoLidas: s.naoLidas,
+        concluidaPor: s.concluido ? (s.valor ?? 0) : null,
+        concluidaEm: concluido == null ? null : diaMes(concluido),
+      )
+      ..idServidor = s.id
+      ..idPedido = s.pedido
+      ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
+      ..vistosServidor = s.mensagens.length;
+  }
+
   /// O chat mudou a conversa (ex.: mensagem enviada): a lista atualiza.
   void avisar() => notifyListeners();
 
@@ -202,6 +292,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   }
 
   void marcarLida(ConversaProfissional c) {
+    if (c.idServidor case final id?) aoLer?.call(id);
     c.naoLidas = 0;
     notifyListeners();
   }

@@ -82,7 +82,10 @@ class PonteServidor implements Ponte {
       case 'desistiu' when id != null:
         _desistir(id).ignore();
       case 'msg':
-        _noChat('enviar_mensagem', {'p_texto': r['texto']});
+        // Issue #95: conversa reaberta do servidor: vai pelo pedido dela.
+        _noChat('enviar_mensagem', {
+          'p_texto': r['texto'],
+        }, pedido: r['pedido'] as String?);
       case 'valor':
         _noChat('enviar_valor', {
           'p_visita_centavos': _centavos(r['visita']),
@@ -465,8 +468,12 @@ class PonteServidor implements Ponte {
     _conversa = null;
   }
 
-  Future<void> _noChat(String funcao, Map<String, Object?> dados) async {
-    final p = pedidoEmConversa;
+  Future<void> _noChat(
+    String funcao,
+    Map<String, Object?> dados, {
+    String? pedido,
+  }) async {
+    final p = pedido ?? pedidoEmConversa;
     if (p == null) return;
     try {
       await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});

@@ -845,7 +845,12 @@ class _ChatPageState extends State<ChatPage> {
     final texto = _campo.text.trim();
     if (texto.isEmpty) return;
     conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
-    ponte?.enviar({'tipo': 'msg', 'texto': texto});
+    ponte?.enviar({
+      'tipo': 'msg',
+      'texto': texto,
+      // Issue #95: conversa que voltou do servidor sai pelo pedido dela.
+      'pedido': ?_c.idPedido,
+    });
     _campo.clear();
   }
 
