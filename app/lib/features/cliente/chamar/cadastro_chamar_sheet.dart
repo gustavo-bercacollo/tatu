@@ -317,12 +317,12 @@ class _QuaseLaState extends State<QuaseLa> {
       lerData(_nascimento.text) != null &&
       CampoEndereco.pronto(enderecos.atual);
 
-  /// RN-274: o complemento vai junto com o endereço do pedido.
+  /// RN-274: o complemento vai junto com o endereço do pedido (e o
+  /// endereço fica na conta, no servidor).
   void _guardarComplemento() {
     final a = enderecos.atual;
-    final c = _complemento.text.trim();
-    if (a != null && a.complemento != c) {
-      enderecos.usar(a.copyWith(complemento: c));
+    if (a != null) {
+      enderecos.usar(a.copyWith(complemento: _complemento.text.trim()));
     }
   }
 

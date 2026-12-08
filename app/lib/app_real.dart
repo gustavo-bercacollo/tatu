@@ -10,12 +10,14 @@ import 'data/arquivos_servidor.dart';
 import 'data/avaliacoes_servidor.dart';
 import 'data/avisos_chegada.dart';
 import 'data/canal_tatu.dart';
+import 'data/canal_tatu_servidor.dart';
 import 'data/conta.dart';
 import 'data/conversas.dart';
 import 'data/conversas_profissional.dart';
 import 'data/ditado.dart';
 import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
+import 'data/enderecos_servidor.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
 import 'data/fotos_servidor.dart';
@@ -65,6 +67,9 @@ void comecarSemExemplos() {
   aceites.restaurar(comDemo: false);
   // RN-150: cada aceite vai para a conta no servidor.
   ligarAceitesNoServidor();
+  // Endereços e canal do Tatu na conta (08/12/2026).
+  ligarEnderecosNoServidor();
+  ligarCanalTatuNoServidor();
 
   // Nada acontece sozinho: ninguém aceita, sai, chega, digita o código,
   // confirma, paga nem responde. Prazos no tempo de verdade.
@@ -139,13 +144,15 @@ Future<void> retomarSessao() async {
     }
     // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
     await carregarAceites();
-    // RN-115/RN-116: as boas-vindas do Tatu (o canal ainda é só local).
-    canalTatu.garantirBoasVindas(
+    // Endereços salvos e o em uso (sem esperar).
+    carregarEnderecos().ignore();
+    // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
+    carregarCanalTatu(
       cliente: conta.nome,
       profissional: profissional.verificacao == Verificacao.naoEnviada
           ? null
           : profissional.primeiroNome,
-    );
+    ).ignore();
     // Fase 6: avaliações e histórico (sem esperar).
     carregarFase6().ignore();
   } on ErroLogin {

@@ -81,7 +81,10 @@ void main() {
       final mock = ConsultaCpfMock(demora: Duration.zero)
         ..fixos[_cpfAdulto] = DateTime(2008, 11, 18);
       consultaCpf = mock;
-      expect(await consultaCpf.nascimento('123.456.789-09'), DateTime(2008, 11, 18));
+      expect(
+        await consultaCpf.nascimento('123.456.789-09'),
+        DateTime(2008, 11, 18),
+      );
       expect(await cpfDeMaior(_cpfMenor), isFalse);
     });
   });
@@ -228,7 +231,7 @@ void main() {
     expect(m.titulo, 'Novidade');
     expect(m.link?.destino, DestinoTatu.dicas);
     expect(m.baloes, 1);
-    final c = CanalTatu()..comecar(boasVindasCliente('Ana'));
+    final c = CanalTatu('cliente')..comecar(boasVindasCliente('Ana'));
     c.receber(m);
     c.receber(m); // a mesma não entra duas vezes
     expect(c.mensagens, hasLength(2));

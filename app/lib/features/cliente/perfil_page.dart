@@ -21,6 +21,7 @@ import '../../data/avaliacoes.dart';
 import '../../data/conta.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
+import '../../data/canal_tatu.dart';
 import '../../data/enderecos.dart';
 import '../../data/notificacoes.dart';
 import '../../data/pagamentos.dart';
@@ -317,6 +318,10 @@ String resumoDoCliente() {
 void sairDaConta(BuildContext context) {
   conta.semConta();
   profissional.restaurar();
+  // Os endereços e o canal do Tatu são da conta (voltam ao entrar).
+  enderecos.limpar();
+  canalTatu.cliente.limpar();
+  canalTatu.profissional.limpar();
   // Fase 1: encerra a sessão guardada no aparelho.
   login.sair().ignore();
   Navigator.of(context).pushAndRemoveUntil(

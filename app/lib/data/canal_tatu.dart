@@ -46,6 +46,14 @@ class CartaoTatu {
 
   /// Destino no app (ver [DestinoTatu]).
   final String link;
+
+  Map<String, Object?> toJson() => {
+    'titulo': titulo,
+    'botao': botao,
+    'link': link,
+    'detalhe': detalhe,
+    'introducao': introducao,
+  };
 }
 
 /// RN-191: cartão "Decisão do Tatu" (devolução, refazer, não procede).
@@ -88,6 +96,8 @@ class LinkTatu {
 
   final String texto;
   final String destino;
+
+  Map<String, Object?> toJson() => {'texto': texto, 'destino': destino};
 }
 
 /// Uma mensagem do Tatu no canal oficial (RN-115 a RN-117).
@@ -108,7 +118,7 @@ class MensagemTatu {
 
   factory MensagemTatu.fromJson(Map<String, dynamic> j) => MensagemTatu(
     id: j['id'] as String,
-    em: DateTime.parse(j['em'] as String),
+    em: DateTime.parse(j['em'] as String).toLocal(),
     resumo: j['resumo'] as String,
     texto: j['texto'] as String,
     titulo: j['titulo'] as String?,
@@ -121,6 +131,19 @@ class MensagemTatu {
         ? null
         : LinkTatu.fromJson(j['link'] as Map<String, dynamic>),
   );
+
+  /// Para o servidor (sem a decisão da mediação, que não vai por aqui).
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'em': em.toUtc().toIso8601String(),
+    'resumo': resumo,
+    'texto': texto,
+    'titulo': titulo,
+    'destaque': destaque,
+    'cartao': cartao?.toJson(),
+    'textoDepois': textoDepois,
+    'link': link?.toJson(),
+  };
 
   final String id;
   final DateTime em;
@@ -217,6 +240,16 @@ MensagemTatu novidadeDistanciaProfissional(DateTime em) => MensagemTatu(
 /// Canal oficial do Tatu de um perfil (RN-115): fixado, com selo, não
 /// pode ser apagado e só o Tatu envia (RN-117).
 class CanalTatu extends ChangeNotifier {
+  CanalTatu(this.perfil);
+
+  /// 'cliente' ou 'profissional' (o mesmo nome no servidor).
+  final String perfil;
+
+  /// Avisos ao servidor (nulos nos testes): as boas-vindas nasceram e a
+  /// pessoa abriu o canal.
+  static void Function(CanalTatu canal, MensagemTatu boasVindas)? aoComecar;
+  static void Function(CanalTatu canal)? aoLer;
+
   List<MensagemTatu> mensagens = [];
   int naoLidas = 0;
 
@@ -226,6 +259,30 @@ class CanalTatu extends ChangeNotifier {
   void comecar(MensagemTatu boasVindas) {
     mensagens = [boasVindas];
     naoLidas = 1;
+    aoComecar?.call(this, boasVindas);
+    notifyListeners();
+  }
+
+  /// Ao entrar ou abrir o app: as mensagens do servidor (as que só
+  /// existem no aparelho continuam). Não lidas = as que chegaram depois
+  /// da última leitura.
+  void doServidor(List<MensagemTatu> doServidor, DateTime? lidoEm) {
+    final ids = {for (final m in doServidor) m.id};
+    mensagens = [...doServidor, ...mensagens.where((m) => !ids.contains(m.id))]
+      ..sort((a, b) => a.em.compareTo(b.em));
+    naoLidas = doServidor
+        .where((m) => lidoEm == null || m.em.isAfter(lidoEm))
+        .length;
+    notifyListeners();
+  }
+
+  /// RN-116: põe as boas-vindas na frente se ainda não estão (sem apagar
+  /// o que já chegou).
+  void garantirBoasVindas(MensagemTatu boasVindas) {
+    if (mensagens.any((m) => m.id == boasVindas.id)) return;
+    mensagens = [boasVindas, ...mensagens];
+    naoLidas++;
+    aoComecar?.call(this, boasVindas);
     notifyListeners();
   }
 
@@ -247,14 +304,16 @@ class CanalTatu extends ChangeNotifier {
   void marcarLido() {
     if (naoLidas == 0) return;
     naoLidas = 0;
+    aoLer?.call(this);
     notifyListeners();
   }
 }
 
-/// Canais do cliente e do profissional. Versão simulada.
+/// Canais do cliente e do profissional. No app de verdade, vêm do
+/// servidor (`canal_tatu_servidor.dart`).
 class CanaisTatu {
-  final cliente = CanalTatu();
-  final profissional = CanalTatu();
+  final cliente = CanalTatu('cliente');
+  final profissional = CanalTatu('profissional');
 
   /// Demonstração: boas-vindas em 02 nov e uma novidade hoje às 10:02.
   void restaurar() {
@@ -270,22 +329,20 @@ class CanaisTatu {
       ..naoLidas = 1;
   }
 
-  /// RN-115/RN-116: o canal ainda só existe na memória e zera ao abrir o
-  /// app. Quem já tem cadastro (cliente: nome; profissional: verificação
-  /// enviada) volta a ver as boas-vindas ao abrir o app ou entrar.
+  /// RN-115/RN-116: quem já tem cadastro (cliente: nome; profissional:
+  /// verificação enviada) e ainda não tem as boas-vindas (conta de antes
+  /// do canal no servidor) passa a ter.
   void garantirBoasVindas({String? cliente, String? profissional}) {
-    if (cliente != null &&
-        cliente.isNotEmpty &&
-        this.cliente.mensagens.isEmpty) {
-      this.cliente.comecar(boasVindasCliente(cliente));
+    if (cliente != null && cliente.isNotEmpty) {
+      this.cliente.garantirBoasVindas(boasVindasCliente(cliente));
     }
-    if (profissional != null &&
-        profissional.isNotEmpty &&
-        this.profissional.mensagens.isEmpty) {
-      this.profissional.comecar(boasVindasProfissional(profissional));
+    if (profissional != null && profissional.isNotEmpty) {
+      this.profissional.garantirBoasVindas(
+        boasVindasProfissional(profissional),
+      );
     }
   }
 }
 
-/// Instância única usada pelo app enquanto não há backend.
+/// Instância única usada pelo app.
 final canalTatu = CanaisTatu()..restaurar();

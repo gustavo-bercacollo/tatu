@@ -27,6 +27,40 @@ class Endereco {
     this.lng,
   });
 
+  /// Do servidor (`meus_enderecos`); campo estranho = nulo.
+  static Endereco? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'], rua = j['rua'];
+    if (id is! String || rua is! String) return null;
+    String txt(String k) => j[k] is String ? j[k] as String : '';
+    double? num_(String k) => j[k] is num ? (j[k] as num).toDouble() : null;
+    return Endereco(
+      id: id,
+      nome: txt('nome'),
+      tipo:
+          TipoEndereco.values.where((t) => t.name == j['tipo']).firstOrNull ??
+          TipoEndereco.outro,
+      rua: rua,
+      bairro: txt('bairro'),
+      complemento: txt('complemento'),
+      cidade: txt('cidade'),
+      lat: num_('lat'),
+      lng: num_('lng'),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'nome': nome,
+    'tipo': tipo.name,
+    'rua': rua,
+    'bairro': bairro,
+    'complemento': complemento,
+    'cidade': cidade,
+    'lat': lat,
+    'lng': lng,
+  };
+
   final String id;
 
   /// RN-274: "Vila Mariana · São Paulo" embaixo da rua.
@@ -85,11 +119,31 @@ class ResultadoEndereco {
   final double? lng;
 }
 
-/// Endereços do cliente. Versão simulada (sem backend): dados em memória,
-/// busca numa lista fixa e localização atual fixa.
+/// Endereços do cliente. Nos testes, dados em memória, busca numa lista
+/// fixa e localização atual fixa. No app de verdade, salvos e o em uso
+/// vão para a conta no servidor (`enderecos_servidor.dart`).
 class EnderecosRepo extends ChangeNotifier {
   EnderecosRepo() {
     restaurar();
+  }
+
+  /// Avisos ao servidor (nulos nos testes): salvou/editou, excluiu e
+  /// trocou o endereço em uso.
+  static void Function(Endereco e)? aoSalvar;
+  static void Function(String id)? aoExcluir;
+  static void Function(Endereco? e)? aoUsar;
+
+  /// Troca o endereço em uso e avisa o servidor.
+  void _usar(Endereco? e) {
+    _atual = e;
+    aoUsar?.call(e);
+  }
+
+  /// Ao entrar ou abrir o app: o que a conta tem no servidor.
+  void doServidor(List<Endereco> salvos, Endereco? atual) {
+    _salvos = [...salvos];
+    _atual = atual ?? _atual ?? _salvos.firstOrNull;
+    notifyListeners();
   }
 
   late List<Endereco> _salvos;
@@ -146,7 +200,7 @@ class EnderecosRepo extends ChangeNotifier {
   Future<List<ResultadoEndereco>> buscar(String texto) => mapas.buscar(texto);
 
   void usar(Endereco e) {
-    _atual = e;
+    _usar(e);
     notifyListeners();
   }
 
@@ -177,15 +231,17 @@ class EnderecosRepo extends ChangeNotifier {
       final g = await lerGps();
       if (g == null) return false;
       final r = g.rua;
-      _atual = Endereco(
-        id: 'local',
-        nome: 'Localização atual',
-        tipo: TipoEndereco.outro,
-        rua: r?.rua ?? '',
-        bairro: r?.bairro ?? '',
-        cidade: r?.cidade ?? '',
-        lat: g.lat,
-        lng: g.lng,
+      _usar(
+        Endereco(
+          id: 'local',
+          nome: 'Localização atual',
+          tipo: TipoEndereco.outro,
+          rua: r?.rua ?? '',
+          bairro: r?.bairro ?? '',
+          cidade: r?.cidade ?? '',
+          lat: g.lat,
+          lng: g.lng,
+        ),
       );
       notifyListeners();
       return true;
@@ -210,18 +266,19 @@ class EnderecosRepo extends ChangeNotifier {
   /// Se for um endereço salvo, usa o salvo (com o complemento dele).
   void usarResultado(ResultadoEndereco r) {
     final salvo = _salvos.where((e) => e.rua == r.rua).firstOrNull;
-    _atual =
-        salvo ??
-        Endereco(
-          id: 'busca-${r.idMapa ?? r.rua}',
-          nome: r.rua,
-          tipo: TipoEndereco.outro,
-          rua: r.rua,
-          bairro: r.bairro,
-          cidade: r.cidade,
-          lat: r.lat,
-          lng: r.lng,
-        );
+    _usar(
+      salvo ??
+          Endereco(
+            id: 'busca-${r.idMapa ?? r.rua}',
+            nome: r.rua,
+            tipo: TipoEndereco.outro,
+            rua: r.rua,
+            bairro: r.bairro,
+            cidade: r.cidade,
+            lat: r.lat,
+            lng: r.lng,
+          ),
+    );
     notifyListeners();
   }
 
@@ -250,7 +307,8 @@ class EnderecosRepo extends ChangeNotifier {
     } else {
       _salvos.add(novo);
     }
-    _atual = novo;
+    aoSalvar?.call(novo);
+    _usar(novo);
     notifyListeners();
     return novo;
   }
@@ -259,7 +317,8 @@ class EnderecosRepo extends ChangeNotifier {
     final i = _salvos.indexWhere((x) => x.id == e.id);
     if (i < 0) return;
     _salvos[i] = e;
-    if (_atual?.id == e.id) _atual = e;
+    aoSalvar?.call(e);
+    if (_atual?.id == e.id) _usar(e);
     notifyListeners();
   }
 
@@ -273,11 +332,12 @@ class EnderecosRepo extends ChangeNotifier {
 
   void excluir(String id) {
     _salvos.removeWhere((e) => e.id == id);
+    aoExcluir?.call(id);
     // Excluiu o endereço em uso: passa a usar o primeiro que sobrou.
-    if (_atual?.id == id) _atual = _salvos.firstOrNull;
+    if (_atual?.id == id) _usar(_salvos.firstOrNull);
     notifyListeners();
   }
 }
 
-/// Instância única usada pelo app enquanto não há backend.
+/// Instância única usada pelo app.
 final enderecos = EnderecosRepo();
