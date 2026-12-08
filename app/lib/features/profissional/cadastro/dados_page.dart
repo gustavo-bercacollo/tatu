@@ -1,4 +1,5 @@
 import '../../../data/retorno.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -12,11 +13,14 @@ import '../../entrada/menor_de_idade_page.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/tatu_field.dart';
+import '../../cliente/perfil_page.dart' show sairDaConta;
 import '../../entrada/codigo_page.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import 'servicos_page.dart';
 
-/// P02 · Passo 1: nome, CPF e celular (código por SMS).
+/// P02 · Passo 1: nome, CPF e celular (código por SMS). RN-328: quem já
+/// tem conta (é cliente) vê tudo preenchido, com o CPF travado, e não
+/// recebe outro código.
 class DadosProfissionalPage extends StatefulWidget {
   const DadosProfissionalPage({super.key});
 
@@ -30,6 +34,21 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   final _celular = TextEditingController();
   final _email = TextEditingController();
   bool _cpfTocado = false;
+
+  /// RN-328: a conta já tem CPF (é cliente): os dados vêm dela.
+  bool get _daConta => conta.logada && (conta.cpf?.length ?? 0) == 11;
+
+  @override
+  void initState() {
+    super.initState();
+    // RN-328: o que a conta já tem não é digitado de novo.
+    if (!conta.logada) return;
+    if (conta.nomeCompleto.contains(' ')) _nome.text = conta.nomeCompleto;
+    if (_daConta) _cpf.text = formatarCpf(conta.cpf!);
+    if (conta.celular case final c? when c.length == 11) {
+      _celular.text = formatarCelular(c);
+    }
+  }
 
   /// Fase 2 (PROVISÓRIO até o SMS): sem conta logada, o login de verdade
   /// é pelo e-mail; o celular fica guardado, sem código.
@@ -102,6 +121,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   }
 
   bool get _nomeOk => _nome.text.trim().contains(' ');
+
   /// RN-192: CPF com dívida de retorno não abre outra conta.
   bool get _cpfComDivida => retornos.cpfComDivida(_cpf.text);
   bool get _cpfOk => cpfValido(_cpf.text) && !_cpfComDivida;
@@ -117,9 +137,8 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     if (!mounted) return;
     setState(() => _consultando = false);
     if (!maior) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
       return;
     }
     profissional.salvarDados(
@@ -128,6 +147,13 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
       celular: _celular.text,
     );
     if (login.ativo) return _continuarNoServidor();
+    // RN-328: o celular da conta já foi confirmado: sem outro código.
+    if (conta.logada && soDigitos(_celular.text) == conta.celular) {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ServicosProfissionalPage()),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CodigoPage(
@@ -146,7 +172,12 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     return CadastroScaffold(
       passo: 1,
       titulo: 'Seus dados',
-      subtitulo: 'Como aparecem no seu documento.',
+      subtitulo: _daConta
+          ? 'Vieram da sua conta. Confira se está tudo certo.'
+          : 'Como aparecem no seu documento.',
+      // RN-328: celular de outra pessoa da família: cada um com a sua conta.
+      link: _daConta ? 'Não é você? Sair e criar a sua conta' : null,
+      onLink: _daConta ? () => sairDaConta(context) : null,
       botao: 'Continuar',
       onBotao: _nomeOk && _cpfOk && _celularOk && _emailOk && !_consultando
           ? _continuar
@@ -168,6 +199,8 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
           label: 'CPF',
           hintText: '000.000.000-00',
           controller: _cpf,
+          // RN-01/RN-328: o CPF da conta não muda.
+          readOnly: _daConta,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.next,
           inputFormatters: [

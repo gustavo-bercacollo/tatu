@@ -40,6 +40,14 @@ String soDigitos(String s) => s.replaceAll(RegExp(r'\D'), '');
 /// Molde do celular brasileiro com DDD: (11) 98888-7777.
 const moldeCelular = '(##) #####-####';
 
+/// Formata 11 dígitos como 123.456.789-09.
+String formatarCpf(String digitos) => MascaraFormatter('###.###.###-##')
+    .formatEditUpdate(
+      TextEditingValue.empty,
+      TextEditingValue(text: soDigitos(digitos)),
+    )
+    .text;
+
 /// Formata 11 dígitos como (11) 98888-7777.
 String formatarCelular(String digitos) => MascaraFormatter(moldeCelular)
     .formatEditUpdate(

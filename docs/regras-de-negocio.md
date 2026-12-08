@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 08/12/2026 (v71)
+Atualizado em 08/12/2026 (v72)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -63,6 +63,7 @@ O app vende antes de pedir dados. Cadastro só quando é preciso, e com o mínim
 | RN-275 | **(substituída pela RN-273)** Não existe mais o card laranja "Ainda estamos chegando aqui". Com 1 ou 2 ativos, o cliente vê esses profissionais normalmente, sem aviso. Com nenhum, vale a RN-314. |
 | RN-276 | **Profissional sem cadastro:** tela "Quanto você pode ganhar no Tatu?" com a região (pelo GPS), botões de profissão, pedidos daquela profissão na região nos últimos 7 dias, valor médio por serviço (últimos 30 dias) e a lista "Pedidos agora" com tipo de serviço, bairro e há quanto tempo, com cadeado. Botão "Quero atender esses pedidos". Com poucos dados, "Seja um dos primeiros [profissão] de [bairro]". |
 | RN-277 | **"3 passos para receber pedidos":** celular com código, documento e selfie ("Protege você e o cliente · 2 min"; nome, CPF e nascimento vêm do documento, RN-09) e chave Pix só no primeiro recebimento ("depois"). Profissão regulada segue a RN-156. |
+| RN-328 | **O outro perfil aproveita a conta.** Quem já é cliente e decide trabalhar não digita de novo o que a conta tem: nome, CPF e celular aparecem preenchidos no passo "Seus dados" (o CPF fica travado, RN-01) e o código não é pedido de novo. Sobram profissões, documento e selfie (RN-06) e o Pix (RN-08). No sentido contrário, o profissional que chama um serviço pela primeira vez segue direto, sem o cadastro do cliente (RN-274), porque a conta já tem celular e CPF. O documento da verificação precisa ser da pessoa da conta: CPF diferente do da conta é recusado ("Este documento é de outra pessoa. Cada pessoa precisa da própria conta."). Quem usa o celular de outra pessoa da família sai da conta e cria a sua ("Não é você? Sair e criar a sua conta"). |
 | RN-278 | **Privacidade dos números.** Contagens e médias são agregadas. Os pedidos mostrados ao profissional sem cadastro nunca têm a descrição escrita pelo cliente, endereço ou nome. De quem navega sem conta, o servidor não guarda dados ligados à pessoa; a localização serve só para os números da região. |
 
 ## 2. Pedido e busca
