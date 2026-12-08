@@ -11,6 +11,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/conversas.dart';
+import '../../../data/exemplos.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/perfil.dart';
@@ -1165,7 +1166,9 @@ class _ChatPageState extends State<ChatPage> {
     );
     // RN-145: passaria de 2 visitas na semana (com os avulsos).
     if (p == null) return mostrarLimiteSemana(context);
-    // Protótipo: o profissional responde com o valor por visita.
+    // Protótipo: o profissional responde com o valor por visita. No app
+    // de verdade (sem exemplos), quem responde é ele, pelo servidor.
+    if (!Exemplos.ligados) return;
     _timer?.cancel();
     _timer = Timer(widget.resposta, () => planosFixos.enviarValor(p, 150));
   }
@@ -1196,6 +1199,7 @@ class _ChatPageState extends State<ChatPage> {
     );
     if (v == null || !mounted) return;
     if (!planosFixos.pedirOutroValor(p, v)) return;
+    if (!Exemplos.ligados) return; // app de verdade
     _timer?.cancel();
     _timer = Timer(
       widget.resposta,

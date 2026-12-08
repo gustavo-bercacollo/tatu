@@ -18,6 +18,7 @@ import 'data/ditado.dart';
 import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
 import 'data/enderecos_servidor.dart';
+import 'data/planos_servidor.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
 import 'data/fotos_servidor.dart';
@@ -70,6 +71,8 @@ void comecarSemExemplos() {
   // Endereços e canal do Tatu na conta (08/12/2026).
   ligarEnderecosNoServidor();
   ligarCanalTatuNoServidor();
+  // #92: negociação do plano fixo.
+  ligarPlanosNoServidor();
 
   // Nada acontece sozinho: ninguém aceita, sai, chega, digita o código,
   // confirma, paga nem responde. Prazos no tempo de verdade.
@@ -146,6 +149,8 @@ Future<void> retomarSessao() async {
     await carregarAceites();
     // Endereços salvos e o em uso (sem esperar).
     carregarEnderecos().ignore();
+    // #92: planos fixos (sem esperar).
+    carregarPlanos().ignore();
     // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
     carregarCanalTatu(
       cliente: conta.nome,

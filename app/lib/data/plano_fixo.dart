@@ -292,6 +292,13 @@ class PlanoFixo {
     this.clienteFeminina = true,
   });
 
+  /// Id no servidor (`planos_fixos`, #92). Nulo nos testes e enquanto o
+  /// pedido ainda não chegou ao servidor.
+  String? idServidor;
+
+  /// Quando o cliente confirmou (o servidor marca; base da agenda).
+  DateTime? ativadoEm;
+
   final String cliente;
 
   /// Para "da Ana" / "do Carlos".
@@ -567,9 +574,74 @@ class PlanoFixo {
   }
 }
 
-/// Planos fixos e pedidos avulsos. Versão simulada (sem backend).
+/// Planos fixos e pedidos avulsos. Nos testes, só na memória. No app de
+/// verdade, a negociação vai ao servidor (`planos_servidor.dart`, #92):
+/// cada ação avisa por [aoMudar] e o que vem do servidor entra por
+/// [doServidor]. Agenda e visitas ainda são do aparelho (#93).
 class PlanosFixosRepo extends ChangeNotifier {
   final planos = <PlanoFixo>[];
+
+  /// Aviso ao servidor (nulo nos testes): 'pedir', 'enviar_valor',
+  /// 'pedir_outro', 'aceitar_do_cliente', 'recusar', 'confirmar' ou
+  /// 'cancelar'.
+  static void Function(String acao, PlanoFixo p)? aoMudar;
+
+  /// O que veio do servidor: atualiza (ou cria) cada plano.
+  void doServidor(List<PlanoServidor> lista) {
+    for (final s in lista) {
+      var p = planos.where((x) => x.idServidor == s.id).firstOrNull;
+      // Pedido feito agora neste aparelho, antes de o id voltar.
+      p ??= planos
+          .where(
+            (x) =>
+                x.idServidor == null &&
+                x.status == StatusPlano.pendente &&
+                x.profissional == s.profissional &&
+                x.cliente == s.cliente,
+          )
+          .firstOrNull;
+      if (p == null) {
+        p = PlanoFixo(
+          cliente: s.cliente,
+          profissional: s.profissional,
+          endereco: s.endereco,
+          frequencia: s.frequencia,
+          visitasPorSemana: s.visitasPorSemana,
+          dias: s.dias,
+          horario: s.horario,
+          profissao: s.profissao,
+          feminino: s.feminino,
+          clienteFeminina: s.clienteFeminina,
+        );
+        planos.add(p);
+      }
+      p
+        ..idServidor = s.id
+        ..frequencia = s.frequencia
+        ..visitasPorSemana = s.visitasPorSemana
+        ..dias = s.dias
+        ..horario = s.horario
+        ..valorPorVisita = s.valorPorVisita
+        ..semAcordoEm = s.semAcordoEm
+        ..aceitouTermosEm = s.aceitouTermosEm
+        ..ativadoEm = s.ativadoEm
+        ..encerradoEm = s.encerradoEm
+        ..cartao = s.cartao ?? p.cartao;
+      p.negociacao
+        ..recusada = s.recusada
+        ..propostas.clear()
+        ..propostas.addAll(s.propostas);
+      // Parte 1 (#92): o servidor só guarda pendente, ativo e cancelado;
+      // a pausa ainda é do aparelho (#93).
+      if (s.status != StatusPlano.ativo || p.status != StatusPlano.pausado) {
+        p.status = s.status;
+      }
+      if (p.status == StatusPlano.ativo && p.visitas.isEmpty) {
+        _agendar(p, s.ativadoEm ?? clock.now());
+      }
+    }
+    notifyListeners();
+  }
 
   /// RN-145: pedidos avulsos (profissional, endereço, dia).
   final _avulsos = <(String, String, DateTime)>[];
@@ -706,8 +778,14 @@ class PlanosFixosRepo extends ChangeNotifier {
       clienteFeminina: clienteFeminina,
     );
     planos.add(p);
+    aoMudar?.call('pedir', p);
     notifyListeners();
     return p;
+  }
+
+  /// O servidor não aceitou o pedido: some do aparelho.
+  void descartar(PlanoFixo p) {
+    if (planos.remove(p)) notifyListeners();
   }
 
   /// Pendente: o valor na mesa acompanha a negociação.
@@ -723,6 +801,7 @@ class PlanosFixosRepo extends ChangeNotifier {
     if (porVisita <= 0) return false;
     n.propostas.add(PropostaPlano(porVisita, doCliente: false));
     _mesa(p, n);
+    if (p.status == StatusPlano.pendente) aoMudar?.call('enviar_valor', p);
     notifyListeners();
     return true;
   }
@@ -733,6 +812,7 @@ class PlanosFixosRepo extends ChangeNotifier {
     if (n == null || !n.clientePodePedirOutro || porVisita <= 0) return false;
     n.propostas.add(PropostaPlano(porVisita, doCliente: true));
     _mesa(p, n);
+    if (p.status == StatusPlano.pendente) aoMudar?.call('pedir_outro', p);
     notifyListeners();
     return true;
   }
@@ -745,6 +825,9 @@ class PlanosFixosRepo extends ChangeNotifier {
     if (n == null || !n.vezDoProfissional || v == null) return false;
     n.propostas.add(PropostaPlano(v, doCliente: false, aceite: true));
     _mesa(p, n);
+    if (p.status == StatusPlano.pendente) {
+      aoMudar?.call('aceitar_do_cliente', p);
+    }
     notifyListeners();
     return true;
   }
@@ -761,6 +844,7 @@ class PlanosFixosRepo extends ChangeNotifier {
       p
         ..status = StatusPlano.cancelado
         ..encerradoEm = clock.now();
+      aoMudar?.call('recusar', p);
     } else {
       p.novoValor = null;
     }
@@ -801,6 +885,7 @@ class PlanosFixosRepo extends ChangeNotifier {
       ..aceitouTermosEm = clock.now()
       ..status = StatusPlano.ativo;
     _agendar(p, inicio ?? clock.now());
+    aoMudar?.call('confirmar', p);
     notifyListeners();
   }
 
@@ -1136,6 +1221,7 @@ class PlanosFixosRepo extends ChangeNotifier {
   void cancelar(PlanoFixo p) {
     if (p.status == StatusPlano.pendente || p.status == StatusPlano.pausado) {
       // RN-205: sem período em andamento, encerra na hora.
+      if (p.status == StatusPlano.pendente) aoMudar?.call('cancelar', p);
       p
         ..status = StatusPlano.cancelado
         ..encerradoEm = clock.now();
@@ -1198,5 +1284,54 @@ class PlanosFixosRepo extends ChangeNotifier {
   }
 }
 
-/// Instância única usada pelo app enquanto não há backend.
+/// Um plano como o servidor devolve (`meus_planos`), já com os nomes do
+/// jeito que este lado mostra.
+@immutable
+class PlanoServidor {
+  const PlanoServidor({
+    required this.id,
+    required this.cliente,
+    required this.profissional,
+    required this.endereco,
+    required this.profissao,
+    required this.frequencia,
+    required this.visitasPorSemana,
+    required this.dias,
+    required this.horario,
+    required this.status,
+    required this.propostas,
+    this.feminino = true,
+    this.clienteFeminina = true,
+    this.valorPorVisita,
+    this.recusada = false,
+    this.semAcordoEm,
+    this.cartao,
+    this.aceitouTermosEm,
+    this.ativadoEm,
+    this.encerradoEm,
+  });
+
+  final String id;
+  final String cliente;
+  final String profissional;
+  final String endereco;
+  final String profissao;
+  final FrequenciaPlano frequencia;
+  final int visitasPorSemana;
+  final List<int> dias;
+  final String horario;
+  final StatusPlano status;
+  final List<PropostaPlano> propostas;
+  final bool feminino;
+  final bool clienteFeminina;
+  final double? valorPorVisita;
+  final bool recusada;
+  final DateTime? semAcordoEm;
+  final String? cartao;
+  final DateTime? aceitouTermosEm;
+  final DateTime? ativadoEm;
+  final DateTime? encerradoEm;
+}
+
+/// Instância única usada pelo app.
 final planosFixos = PlanosFixosRepo();

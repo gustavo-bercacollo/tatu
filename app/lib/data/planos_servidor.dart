@@ -1,0 +1,158 @@
+import 'dart:async';
+
+import 'conta.dart';
+import 'login.dart';
+import 'pedidos.dart';
+import 'plano_fixo.dart';
+
+/// Issue #92 (parte 1 da #84): a negociação do plano fixo pelo servidor
+/// (`20261208000002_plano_fixo_negociacao.sql`), entre dois celulares de
+/// verdade: pedir o plano, valor por visita, pedir outro, aceitar,
+/// recusar, confirmar e cancelar o pendente (RN-144, RN-210, RN-238).
+///
+/// Sem Realtime por enquanto (como o pedido): o app consulta os planos a
+/// cada [intervalo]. Agenda e visitas continuam no aparelho (#93).
+
+/// A pessoa entrou pelo servidor (fora dos testes e do modo duas telas).
+bool get _noServidor => login.ativo && conta.pessoaId != null;
+
+/// Consulta dos planos (o profissional fica sabendo de um pedido novo e
+/// cada lado vê a resposta do outro).
+Duration intervaloPlanos = const Duration(seconds: 6);
+
+Timer? _consulta;
+
+/// Ações a caminho do servidor: enquanto houver, a consulta não apaga o
+/// que este aparelho acabou de fazer.
+int _enviando = 0;
+
+/// Pedidos de plano feitos agora, esperando o id do servidor.
+final _criando = <PlanoFixo, Future<String?>>{};
+
+/// Liga o envio de cada ação e a consulta periódica (app de verdade).
+void ligarPlanosNoServidor() {
+  PlanosFixosRepo.aoMudar = (acao, p) => _enviar(acao, p).ignore();
+  _consulta?.cancel();
+  _consulta = Timer.periodic(intervaloPlanos, (_) => carregarPlanos());
+}
+
+Future<void> _enviar(String acao, PlanoFixo p) async {
+  if (!_noServidor) return;
+  _enviando++;
+  try {
+    if (acao == 'pedir') {
+      final f = _pedir(p);
+      _criando[p] = f;
+      p.idServidor = await f;
+      _criando.remove(p);
+      // Recusado (ex.: RN-238, proposta recente): o pedido não vale.
+      if (p.idServidor == null) planosFixos.descartar(p);
+      return;
+    }
+    final id = p.idServidor ?? await _criando[p];
+    if (id == null) return;
+    final centavos = ((p.negociacao.valor ?? 0) * 100).round();
+    final (funcao, dados) = switch (acao) {
+      'enviar_valor' => ('enviar_valor_plano', {'p_centavos': centavos}),
+      'pedir_outro' => ('pedir_outro_valor_plano', {'p_centavos': centavos}),
+      'aceitar_do_cliente' => (
+        'aceitar_valor_do_cliente_plano',
+        <String, Object?>{},
+      ),
+      'recusar' => ('recusar_valor_plano', <String, Object?>{}),
+      'confirmar' => ('confirmar_plano', {'p_cartao': p.cartao ?? ''}),
+      'cancelar' => ('cancelar_plano_pendente', <String, Object?>{}),
+      _ => ('', <String, Object?>{}),
+    };
+    if (funcao.isEmpty) return;
+    await login.chamarFuncao(funcao, {'p_plano': id, ...dados});
+  } on ErroLogin {
+    // Sem internet ou recusado pelo servidor: a próxima consulta traz o
+    // que vale.
+  } finally {
+    _enviando--;
+  }
+  await carregarPlanos();
+}
+
+/// O plano nasce de um serviço concluído com o profissional (o mais
+/// recente que veio do servidor).
+Future<String?> _pedir(PlanoFixo p) async {
+  final pedido = pedidos.concluidos
+      .where((c) => c.profissional == p.profissional && c.idServidor != null)
+      .firstOrNull;
+  if (pedido == null) return null;
+  final j = await login.chamarFuncao('pedir_plano', {
+    'p_pedido': pedido.idServidor,
+    'p_frequencia': p.frequencia.name,
+    'p_visitas_por_semana': p.visitasPorSemana,
+    'p_dias': p.dias,
+    'p_horario': p.horario,
+  });
+  return j is String ? j : null;
+}
+
+String? _ultimo;
+
+/// Ao entrar, ao abrir o app e a cada [intervalo]: os planos da conta.
+Future<void> carregarPlanos() async {
+  if (!_noServidor || _enviando > 0) return;
+  try {
+    final j = await login.chamarFuncao('meus_planos');
+    if (j is! List || _enviando > 0) return;
+    // Nada mudou desde a última consulta: não redesenha as telas.
+    final assinatura = '${conta.pessoaId}$j';
+    if (assinatura == _ultimo) return;
+    _ultimo = assinatura;
+    planosFixos.doServidor([
+      for (final m in j)
+        if (m is Map) ?planoDoServidor(m, meuNome: conta.nomeCompleto),
+    ]);
+  } on ErroLogin {
+    // Sem internet: tenta na próxima.
+  }
+}
+
+/// Uma linha de `meus_planos` (nula se vier estranha). O cliente se vê
+/// pelo próprio nome completo ([meuNome]); o profissional vê o primeiro
+/// nome do cliente, como no chat dele.
+PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
+  try {
+    DateTime? data(String k) =>
+        m[k] is String ? DateTime.parse(m[k] as String).toLocal() : null;
+    final souCliente = m['sou_cliente'] == true;
+    final centavos = m['valor_centavos'];
+    return PlanoServidor(
+      id: m['id'] as String,
+      cliente: souCliente ? meuNome : m['cliente'] as String? ?? '',
+      profissional: m['profissional'] as String? ?? '',
+      feminino: m['profissional_genero'] == 'mulher',
+      clienteFeminina: m['cliente_genero'] == 'mulher',
+      endereco: m['endereco'] as String? ?? '',
+      profissao: m['profissao'] as String? ?? '',
+      frequencia: FrequenciaPlano.values.byName(m['frequencia'] as String),
+      visitasPorSemana: (m['visitas_por_semana'] as num).toInt(),
+      dias: [for (final d in m['dias'] as List) (d as num).toInt()],
+      horario: m['horario'] as String,
+      status: StatusPlano.values.byName(m['status'] as String),
+      valorPorVisita: centavos is num ? centavos / 100 : null,
+      recusada: m['recusada'] == true,
+      semAcordoEm: data('sem_acordo_em'),
+      cartao: m['cartao'] as String?,
+      aceitouTermosEm: data('aceitou_termos_em'),
+      ativadoEm: data('ativado_em'),
+      encerradoEm: data('encerrado_em'),
+      propostas: [
+        for (final x in m['propostas'] as List? ?? const [])
+          if (x is Map)
+            PropostaPlano(
+              (x['centavos'] as num) / 100,
+              doCliente: x['do_cliente'] == true,
+              aceite: x['aceite'] == true,
+            ),
+      ],
+    );
+  } on Object {
+    return null;
+  }
+}
