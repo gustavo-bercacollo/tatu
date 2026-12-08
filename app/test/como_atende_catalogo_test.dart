@@ -90,7 +90,9 @@ void main() {
     profissional.definirProfissoes(const [
       ProfissaoEscolhida('Encanador', ['Vazamentos']),
     ]);
-    profissional.adicionarProfissao(ProfissaoEscolhida(nome, const ['Outra']));
+    profissional.adicionarProfissao(
+      ProfissaoEscolhida(nome, [especialidadesDe(nome).first]),
+    );
     t.view.physicalSize = const Size(1179, 2556);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);

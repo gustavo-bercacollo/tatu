@@ -40,7 +40,12 @@ class ProfissoesPage extends StatelessWidget {
       builder: (context, _) {
         final lista = profissional.profissoes;
         final sugestoes = sugestoesProfissao.de(profissional.nome);
-        final completas = lista.every((p) => p.especialidades.isNotEmpty);
+        // RN-07: profissão sem lista no catálogo fica completa sem
+        // especialidade.
+        final completas = lista.every(
+          (p) =>
+              p.especialidades.isNotEmpty || especialidadesDe(p.nome).isEmpty,
+        );
         return CadastroScaffold(
           passo: doPerfil ? null : 2,
           titulo: 'Suas profissões',
@@ -155,6 +160,8 @@ class _CartaoProfissao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final esp = profissao.especialidades;
+    // RN-07: profissão sem lista no catálogo não pede especialidade.
+    final falta = esp.isEmpty && especialidadesDe(profissao.nome).isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -179,8 +186,12 @@ class _CartaoProfissao extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  esp.isEmpty ? 'Escolha as especialidades' : esp.join(' · '),
-                  style: esp.isEmpty
+                  falta
+                      ? 'Escolha as especialidades'
+                      : esp.isEmpty
+                      ? 'Sem especialidades'
+                      : esp.join(' · '),
+                  style: falta
                       ? TatuTexto.nota.copyWith(color: TatuColors.warningTexto)
                       : TatuTexto.nota,
                 ),
@@ -190,16 +201,16 @@ class _CartaoProfissao extends StatelessWidget {
                   SeloRegistro(
                     registro: r,
                     onTap: switch (r.status) {
-                      StatusRegistro.naoEncontrado => () =>
-                        Navigator.of(context).push(
+                      StatusRegistro.naoEncontrado =>
+                        () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => RegistroNaoEncontradoPage(
                               profissao: profissao.nome,
                             ),
                           ),
                         ),
-                      StatusRegistro.emAnalise when r.faltaNumero => () =>
-                        Navigator.of(context).push(
+                      StatusRegistro.emAnalise when r.faltaNumero =>
+                        () => Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (ctx) => RegistroProfissionalPage(
                               profissao: profissao.nome,

@@ -63,7 +63,15 @@ void main() {
     expect(find.text('2 selecionados'), findsOneWidget);
     await _tocar(t, 'Continuar');
     expect(find.text('Encanador · 1 de 2'), findsOneWidget);
-    for (final e in ['Reparos', 'Instalações', 'Esgoto', 'Vazamentos']) {
+    // RN-07: a lista vem do catálogo (até 15 por profissão).
+    expect(find.text('Torneiras e misturadores'), findsOneWidget);
+    expect(find.text('Quadro de luz'), findsNothing);
+    for (final e in [
+      'Vazamentos',
+      'Desentupimento',
+      'Caça-vazamento',
+      'Ralos',
+    ]) {
       await t.tap(find.text(e));
     }
     await t.pump();
@@ -78,7 +86,10 @@ void main() {
     expect(find.text('Suas profissões'), findsOneWidget);
     expect(find.text('Atende: no local'), findsNWidgets(2));
     expect(find.text('Atende: no local · Mudar'), findsNothing);
-    expect(find.text('Reparos · Instalações · Esgoto'), findsOneWidget);
+    expect(
+      find.text('Vazamentos · Desentupimento · Caça-vazamento'),
+      findsOneWidget,
+    );
     expect(find.text('2 de 3 profissões'), findsOneWidget);
     await _tocar(t, 'Continuar');
 
@@ -114,9 +125,11 @@ void main() {
     // RN-150: "Antes de enviar": só envia com a caixa marcada.
     expect(find.text('Antes de enviar'), findsOneWidget);
     expect(
-      t.widget<FilledButton>(
-        find.widgetWithText(FilledButton, 'Enviar para análise'),
-      ).onPressed,
+      t
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Enviar para análise'),
+          )
+          .onPressed,
       isNull,
     );
     await t.tap(find.bySemanticsLabel(RegExp('^Li e concordo')).first);

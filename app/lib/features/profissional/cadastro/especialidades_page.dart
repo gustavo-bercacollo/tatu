@@ -35,7 +35,20 @@ class EspecialidadesPage extends StatefulWidget {
 
 class _EspecialidadesPageState extends State<EspecialidadesPage> {
   late final ProfissaoEscolhida _prof = profissional.profissoes[widget.indice];
-  late final List<String> _escolhidas = List.of(_prof.especialidades);
+
+  /// RN-07/RN-161: as opções vêm do catálogo da profissão.
+  late final List<String> _opcoes = especialidadesDe(_prof.nome);
+
+  /// Escolha antiga que saiu do catálogo não volta marcada: o profissional
+  /// escolhe de novo entre as atuais.
+  late final List<String> _escolhidas = [
+    for (final e in _prof.especialidades)
+      if (_opcoes.contains(e)) e,
+  ];
+
+  /// Profissão fora do catálogo (algumas reguladas, RN-156): sem lista,
+  /// segue sem especialidade.
+  bool get _semLista => _opcoes.isEmpty;
 
   bool get _cheio => _escolhidas.length >= maxEspecialidades;
 
@@ -62,10 +75,8 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
     }
     nav.push(
       MaterialPageRoute(
-        builder: (_) => RegistroProfissionalPage(
-          profissao: _prof.nome,
-          onEnviar: depois,
-        ),
+        builder: (_) =>
+            RegistroProfissionalPage(profissao: _prof.nome, onEnviar: depois),
       ),
     );
   }
@@ -143,10 +154,8 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
     // RN-97: depois das especialidades, como atende nesta profissão.
     nav.push(
       MaterialPageRoute(
-        builder: (_) => ComoAtendePage(
-          indice: widget.indice,
-          onContinuar: continuar,
-        ),
+        builder: (_) =>
+            ComoAtendePage(indice: widget.indice, onContinuar: continuar),
       ),
     );
   }
@@ -172,17 +181,21 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
             )
           : null,
       titulo: 'O que você faz como ${_prof.nome.toLowerCase()}?',
-      subtitulo: 'Escolha até 3. São as que o cliente vê no seu perfil.',
-      notaAcimaBotao:
-          '$n de $maxEspecialidades ${n == 1 ? 'escolhida' : 'escolhidas'}',
+      subtitulo: _semLista
+          ? 'Ainda não temos especialidades para esta profissão. '
+                'Você pode seguir assim.'
+          : 'Escolha até 3. São as que o cliente vê no seu perfil.',
+      notaAcimaBotao: _semLista
+          ? null
+          : '$n de $maxEspecialidades ${n == 1 ? 'escolhida' : 'escolhidas'}',
       botao: _botao,
-      onBotao: n == 0 ? null : _seguir,
+      onBotao: n == 0 && !_semLista ? null : _seguir,
       children: [
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            for (final e in especialidadesDe(_prof.nome))
+            for (final e in _opcoes)
               TatuChip(
                 label: e,
                 icone: TablerIcons.check,

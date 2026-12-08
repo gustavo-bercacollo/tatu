@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 08/12/2026 (v72)
+Atualizado em 08/12/2026 (v73)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -27,7 +27,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-04 | Trocar de perfil é direto, sem tela de escolha. Só aparece aviso quando há serviço em andamento ou o profissional está online. |
 | RN-05 | Foto do perfil: foto própria ou um dos avatares prontos do Tatu. |
 | RN-06 | O profissional passa por verificação com documento e selfie antes de receber chamados. A recusa pode ser corrigível (envia de novo) ou definitiva. |
-| RN-07 | O profissional pode ter até 3 profissões, com até 3 especialidades cada. |
+| RN-07 | O profissional pode ter até 3 profissões, com até 3 especialidades cada. As especialidades são escolhidas da lista da profissão em `catalogo-de-servicos.md` (até 15 por profissão, das mais pedidas para as menos, nenhuma de outra profissão). Profissão sem lista no catálogo segue sem especialidade. |
 | RN-08 | O profissional recebe só por Pix, numa chave do mesmo CPF dele. |
 | RN-09 | Nome, CPF e nascimento do profissional vêm do documento e ficam travados. Mudar o nome exige enviar novo documento. |
 | RN-10 | O app do profissional sempre abre offline. Ficar online é uma escolha dele a cada uso. |

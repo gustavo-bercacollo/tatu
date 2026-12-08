@@ -46,72 +46,13 @@ const taxaTatu = 0.10;
 const janelaVisitas = 8;
 const limiteVisitasSemServico = 5;
 
-const _especialidades = {
-  'Encanador': [
-    'Reparos',
-    'Instalações',
-    'Esgoto',
-    'Vazamentos',
-    'Desentupimento',
-    "Caixa d'água",
-    'Chuveiros e aquecedores',
-    'Torneiras e pias',
-  ],
-  'Eletricista': [
-    'Reparos',
-    'Instalações',
-    'Quadro de luz',
-    'Tomadas e interruptores',
-    'Chuveiros',
-    'Iluminação',
-  ],
-  'Pedreiro': [
-    'Reformas',
-    'Alvenaria',
-    'Pisos e revestimentos',
-    'Reboco',
-    'Telhados',
-  ],
-  'Pintor': [
-    'Paredes internas',
-    'Fachadas',
-    'Textura',
-    'Massa corrida',
-    'Portas e janelas',
-  ],
-  'Montador': [
-    'Móveis',
-    'Armários',
-    'Prateleiras',
-    'Cortinas e persianas',
-    'Suportes de TV',
-  ],
-  'Chaveiro': [
-    'Abertura de portas',
-    'Cópias de chave',
-    'Troca de fechadura',
-    'Chave de carro',
-  ],
-  'Ar-condicionado': ['Instalação', 'Limpeza', 'Manutenção', 'Recarga de gás'],
-  'Jardinagem': ['Corte de grama', 'Poda', 'Paisagismo', 'Limpeza de terreno'],
-  'Limpeza': ['Residencial', 'Pós-obra', 'Vidros', 'Estofados'],
-  'Designer': [
-    'Logos',
-    'Identidade visual',
-    'Posts',
-    'Cardápios',
-    'Embalagens',
-  ],
-  'Programador': ['Sites', 'Aplicativos', 'Planilhas', 'Automação'],
-  'Professor': ['Reforço escolar', 'Inglês', 'Matemática', 'Redação'],
-  'Contador': ['MEI', 'Imposto de renda', 'Abertura de empresa', 'Folha'],
-  'Advogado': ['Contratos', 'Trabalhista', 'Família', 'Consumidor'],
-};
-
-/// Especialidades que dá para escolher em cada profissão.
+/// RN-07/RN-161: especialidades que dá para escolher em cada profissão,
+/// da lista dela em `docs/catalogo-de-servicos.md` (até 15, das mais
+/// pedidas para as menos). Aceita o nome curto dos atalhos ("Montador",
+/// "Limpeza"). Profissão fora do catálogo (algumas reguladas, RN-156):
+/// lista vazia, e o cadastro segue sem especialidade.
 List<String> especialidadesDe(String profissao) =>
-    _especialidades[profissao] ??
-    const ['Reparos', 'Instalações', 'Manutenção', 'Emergências'];
+    catalogoServicos.encontrar(profissao)?.especialidades ?? const [];
 
 /// "Encanador" → "Encanadora" quando [feminino].
 String profissaoNoGenero(String p, {required bool feminino}) {
@@ -717,12 +658,16 @@ class ProfissionalRepo extends ChangeNotifier {
     celular = '11977776666';
     feminino = true;
     profissoes = const [
-      ProfissaoEscolhida('Encanador', ['Reparos', 'Instalações', 'Esgoto']),
+      ProfissaoEscolhida('Encanador', [
+        'Vazamentos',
+        'Desentupimento',
+        "Caixa d'água",
+      ]),
       // RN-97: uma profissão à distância para a demonstração.
       ProfissaoEscolhida('Designer', [
-        'Logos',
+        'Logo',
         'Identidade visual',
-        'Posts',
+        'Posts para redes sociais',
       ], ModoAtendimento.distancia),
     ];
     _chamadosDe = null;
@@ -1132,14 +1077,16 @@ class ProfissionalRepo extends ChangeNotifier {
     for (final p in (j['profissoes'] as List? ?? const [])) {
       final m = p as Map;
       if (m['registro_conselho'] == null) continue;
-      registros[m['profissao'] as String] = RegistroProfissional(
-        profissao: m['profissao'] as String,
-        conselho: m['registro_conselho'] as String,
-        uf: (m['registro_uf'] as String?) ?? '',
-        numero: (m['registro_numero'] as String?) ?? '',
-      )..status = m['situacao'] == 'liberada'
-          ? StatusRegistro.conferido
-          : StatusRegistro.emAnalise;
+      registros[m['profissao'] as String] =
+          RegistroProfissional(
+              profissao: m['profissao'] as String,
+              conselho: m['registro_conselho'] as String,
+              uf: (m['registro_uf'] as String?) ?? '',
+              numero: (m['registro_numero'] as String?) ?? '',
+            )
+            ..status = m['situacao'] == 'liberada'
+                ? StatusRegistro.conferido
+                : StatusRegistro.emAnalise;
     }
     _chamadosDe = null;
     online = false;
