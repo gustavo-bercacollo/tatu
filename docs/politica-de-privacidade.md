@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.3 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.4 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -49,7 +49,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Avaliações dadas e recebidas | Mostrar a reputação e melhorar a qualidade | Execução de contrato; legítimo interesse |
 | Denúncias feitas e recebidas | Apurar casos e proteger as pessoas | Legítimo interesse; cumprimento de obrigação legal |
 | Gênero informado (opcional) | Só para as preferências de atendimento entre mulheres. Não aparece para ninguém | Consentimento (art. 7º, I) |
-| Contatos de confiança (nome e celular) | Avisar essas pessoas em um alerta de segurança | Consentimento; proteção da vida |
+| Contatos de confiança (só nome, celular e relação, como "irmã") | Avisar essas pessoas em um alerta de segurança. Ao ser adicionado, o contato recebe um SMS avisando e pode responder SAIR para sair da lista | Consentimento; proteção da vida |
 | Dados técnicos (modelo do aparelho, sistema, IP, data e hora de acesso) | Segurança, prevenção a fraude, correção de erros | Cumprimento de obrigação legal (Marco Civil da Internet, art. 15); legítimo interesse |
 
 ### 2.2. Dados de pagamento
@@ -128,6 +128,7 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Denúncias e provas de casos graves (inclusive abuso infantil) | Pelo tempo exigido por lei ou por autoridade |
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
+| Contatos de confiança | Enquanto estiverem na sua lista. Apagados quando você remove o contato ou quando ele responde SAIR; nesse caso, guardamos por 30 dias só um código do número (não o número), para ele não ser adicionado de novo por você nesse prazo |
 
 Depois desses prazos, os dados são apagados ou tornados anônimos.
 
@@ -185,6 +186,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.4 | 08/12/2026 (rascunho) | Contatos de confiança: o Tatu guarda só nome, celular e relação; o contato recebe um SMS e pode responder SAIR; guarda e exclusão desses dados (RN-329, RN-330). |
 | 1.3 | 08/12/2026 (rascunho) | O perfil de Profissional aproveita os dados que a conta já tem; o documento é conferido com o CPF da conta (2.3). |
 | 1.2 | 03/12/2026 (rascunho) | Cadastro com CPF e data de nascimento, nome obtido na Receita; uso do app sem conta, sem dados ligados à pessoa; pedidos mostrados a profissionais sem descrição, endereço nem nome (RN-271 a RN-278). |
 | 1.1 | 24/11/2026 (rascunho) | Fotos do serviço e do retorno (finalidade, base legal e guarda), decisões automáticas do retorno com "Pedir revisão" e IA na mediação (RN-197 a RN-199). |
