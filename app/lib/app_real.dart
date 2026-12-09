@@ -18,6 +18,8 @@ import 'data/ditado.dart';
 import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
 import 'data/enderecos_servidor.dart';
+import 'data/notificacoes_servidor.dart';
+import 'data/contatos_servidor.dart';
 import 'data/planos_servidor.dart';
 import 'data/retornos_servidor.dart';
 import 'data/conversas_servidor.dart';
@@ -72,6 +74,10 @@ void comecarSemExemplos() {
   ligarAceitesNoServidor();
   // Endereços e canal do Tatu na conta (08/12/2026).
   ligarEnderecosNoServidor();
+  // #82: escolhas de notificação.
+  ligarNotificacoesNoServidor();
+  // RN-329/RN-330: contatos de confiança.
+  ligarContatosNoServidor();
   ligarCanalTatuNoServidor();
   // #92: negociação do plano fixo.
   ligarPlanosNoServidor();
@@ -153,6 +159,9 @@ Future<void> retomarSessao() async {
     await carregarAceites();
     // Endereços salvos e o em uso (sem esperar).
     carregarEnderecos().ignore();
+    // #82: escolhas de notificação (sem esperar).
+    carregarNotificacoes().ignore();
+    carregarContatos().ignore();
     // #92: planos fixos (sem esperar).
     carregarPlanos().ignore();
     carregarRetornos().ignore();

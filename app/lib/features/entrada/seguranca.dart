@@ -22,9 +22,12 @@ import '../../shared/widgets/opcao_selecionavel.dart';
 import '../../shared/widgets/tela_interna.dart';
 import '../../shared/widgets/tela_permissao.dart';
 import '../../shared/widgets/abas_cliente.dart';
+import '../../shared/widgets/linha_do_tempo.dart' show SeloVerde;
+import 'adicionar_contato.dart';
 import '../cliente/abas.dart';
 import '../cliente/ajuda/chat_suporte_page.dart';
-import '../profissional/cadastro/resultado_page.dart' show abrirHomeProfissional;
+import '../profissional/cadastro/resultado_page.dart'
+    show abrirHomeProfissional;
 import '../profissional/servico/rota.dart' show abrirLink;
 
 /// Liga para um número (190, 180).
@@ -176,10 +179,7 @@ class _DicaEscudo extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: CustomPaint(
-              size: const Size(14, 7),
-              painter: _Pontinha(),
-            ),
+            child: CustomPaint(size: const Size(14, 7), painter: _Pontinha()),
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -596,10 +596,7 @@ class VoceSaiuPage extends StatelessWidget {
 /// Antes de ligar para o 190: o que ler para o atendente. Abrir esta
 /// tela já dispara o alerta silencioso.
 class Ligar190Page extends StatefulWidget {
-  const Ligar190Page({
-    super.key,
-    this.servico = Atendimento.exemplo,
-  });
+  const Ligar190Page({super.key, this.servico = Atendimento.exemplo});
 
   final Atendimento servico;
 
@@ -842,10 +839,6 @@ class _Divisor extends StatelessWidget {
 class ContatosConfiancaPage extends StatelessWidget {
   const ContatosConfiancaPage({super.key});
 
-  void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$o: em breve')));
-
   Future<void> _opcoes(BuildContext context, ContatoConfianca c) async {
     final remover = await mostrarFolha<bool>(
       context,
@@ -911,7 +904,7 @@ class ContatosConfiancaPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => _emBreve(context, 'Adicionar contato'),
+                    onTap: () => abrirAdicionarContato(context),
                     child: const Padding(
                       padding: EdgeInsets.all(18),
                       child: Row(
@@ -1008,7 +1001,22 @@ class _LinhaContato extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(contato.celular, style: TatuTexto.detalhe),
+              // Em tela estreita, o selo desce para a linha de baixo.
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(contato.celularMascarado, style: TatuTexto.detalhe),
+                  // RN-329 (tela 64): o SMS da RN-330 saiu.
+                  if (contato.smsRecente)
+                    const SeloVerde(
+                      'SMS enviado',
+                      mini: true,
+                      icone: TablerIcons.check,
+                    ),
+                ],
+              ),
             ],
           ),
         ),

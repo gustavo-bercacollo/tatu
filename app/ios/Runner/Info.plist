@@ -6,6 +6,8 @@
 	<string>Para tirar a foto do seu perfil.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Para escolher a foto do seu perfil.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Para escolher seus contatos de confiança.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Para ditar o que você precisa e as mensagens do chat.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

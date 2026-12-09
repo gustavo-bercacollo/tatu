@@ -239,7 +239,7 @@ class CartaoAcao extends StatelessWidget {
     super.key,
     required this.icone,
     required this.titulo,
-    required this.detalhe,
+    this.detalhe,
     required this.onTap,
     this.corTitulo = TatuColors.textPrimary,
     this.fundo = TatuColors.bg,
@@ -248,7 +248,9 @@ class CartaoAcao extends StatelessWidget {
   /// Normalmente um círculo de 40 px com o ícone.
   final Widget icone;
   final String titulo;
-  final String detalhe;
+
+  /// Nulo = só o título (ex.: "Escolher da agenda", RN-329).
+  final String? detalhe;
   final VoidCallback onTap;
   final Color corTitulo;
 
@@ -281,8 +283,10 @@ class CartaoAcao extends StatelessWidget {
                         color: corTitulo,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(detalhe, style: TatuTexto.nota),
+                    if (detalhe != null) ...[
+                      const SizedBox(height: 2),
+                      Text(detalhe!, style: TatuTexto.nota),
+                    ],
                   ],
                 ),
               ),

@@ -9,6 +9,8 @@ import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
 import '../../data/canal_tatu_servidor.dart';
 import '../../data/enderecos_servidor.dart';
+import '../../data/notificacoes_servidor.dart';
+import '../../data/contatos_servidor.dart';
 import '../../data/planos_servidor.dart';
 import '../../data/retornos_servidor.dart';
 import '../../data/conversas_servidor.dart';
@@ -171,6 +173,9 @@ class _CodigoPageState extends State<CodigoPage> {
         await carregarAceites();
         // Endereços salvos e o em uso (sem esperar).
         carregarEnderecos().ignore();
+        // #82: escolhas de notificação (sem esperar).
+        carregarNotificacoes().ignore();
+        carregarContatos().ignore();
         // #92: planos fixos (sem esperar).
         carregarPlanos().ignore();
         carregarRetornos().ignore();

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- RN-137/RN-138: ditado (a fala vira texto; nenhum áudio é guardado). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- RN-329: escolher um contato de confiança da agenda (só leitura). -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <application
         android:label="tatu"
         android:name="${applicationName}"

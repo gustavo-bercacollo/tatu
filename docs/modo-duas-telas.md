@@ -193,6 +193,14 @@ O chamado só chega se o profissional estiver online **naquela profissão e modo
 | Nada é salvo: recarregou, sumiu | | Banco de dados |
 | Login por e-mail de verdade desde a Fase 1; nos testes fica desligado | `app/lib/data/login.dart` | Celular (RN-274) |
 
+## Contatos de confiança e SMS (08/12/2026, RN-329, RN-330)
+
+`supabase/migrations/20261208000007_contatos_confianca.sql`. O SMS da RN-330 **não sai de verdade**: `private.enviar_sms` só põe o texto na tabela `sms_saida` como 'simulado'. Quando houver um serviço de SMS, uma Edge Function lê a fila, envia e, quando a resposta for SAIR, chama `contato_respondeu_sair` com a chave de serviço.
+
+- Ver o SMS que "saiu": `select celular, texto, criado_em from public.sms_saida order by criado_em desc;`
+- Simular a resposta SAIR (SQL Editor): `select public.contato_respondeu_sair('11988881234');` — o contato some da lista (ao abrir o app de novo), a pessoa recebe "[Nome] saiu dos seus contatos de confiança" no canal do Tatu e o número não pode ser adicionado por ela por 30 dias.
+- Liberar antes dos 30 dias: `delete from public.contatos_bloqueados where pessoa_id = (select id from public.pessoas where email = 'EMAIL');`
+
 ## O que vamos mudar depois
 
 - Trocar a ponte entre janelas pelo servidor, usando o Supabase (tabelas em `supabase/migrations`).

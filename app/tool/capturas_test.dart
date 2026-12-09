@@ -1,6 +1,10 @@
 import 'package:tatu/data/escolha_cliente.dart';
+import 'package:tatu/data/agenda.dart';
+import 'package:tatu/features/entrada/adicionar_contato.dart';
+import 'package:tatu/shared/widgets/tatu_field.dart';
 import 'package:tatu/features/cliente/chamar/tempo_acabou_page.dart';
 import 'package:tatu/features/entrada/dicas/dicas_page.dart';
+
 // Gera as imagens das telas do app para o fluxograma (docs/fluxo/app/).
 // Uso (dentro de app/):
 //   flutter test tool/capturas_test.dart --update-goldens
@@ -209,8 +213,7 @@ Future<void> _capturar(
         'home-varios-profissionais',
         'home-confirmar-servico',
         'chamar-ja-tem-pedido',
-      }
-          .contains(nome)) {
+      }.contains(nome)) {
     pedidos.cancelarAndamento();
   }
   await tester.pumpWidget(
@@ -1021,8 +1024,7 @@ void main() {
   });
 
   testWidgets('chat-valor-confirmado', (t) async {
-    final c = ConversasRepo().conversas.first
-      ..dicaLigarVista = true;
+    final c = ConversasRepo().conversas.first..dicaLigarVista = true;
     c.valor!.situacao = SituacaoValor.confirmado;
     await _capturar(t, 'chat-valor-confirmado', ChatPage(conversa: c));
   });
@@ -1037,7 +1039,11 @@ void main() {
 
   // RN-140: ligação pelo app, sem número (C105).
   testWidgets('ligacao-pelo-app', (t) async {
-    await _capturar(t, 'ligacao-pelo-app', const LigacaoPage(nome: 'Luiza Souza'));
+    await _capturar(
+      t,
+      'ligacao-pelo-app',
+      const LigacaoPage(nome: 'Luiza Souza'),
+    );
   });
 
   // RN-138: ditando no chat (C137).
@@ -1063,7 +1069,8 @@ void main() {
   // RN-138: ditado pronto para conferir e enviar como texto (C138).
   testWidgets('chat-ditado-pronto', (t) async {
     ditado = DitadoMock(
-      frase: 'Pode vir agora, o registro fica embaixo da pia, do lado esquerdo.',
+      frase:
+          'Pode vir agora, o registro fica embaixo da pia, do lado esquerdo.',
       passo: const Duration(milliseconds: 10),
     );
     final c = ConversasRepo().conversas.first..valor = null;
@@ -1283,9 +1290,7 @@ void main() {
           MaterialApp(
             theme: tatuTheme(),
             debugShowCheckedModeBanner: false,
-            home: Builder(
-              builder: (ctx) => PlanoFixoPage(plano: p),
-            ),
+            home: Builder(builder: (ctx) => PlanoFixoPage(plano: p)),
           ),
         );
         mostrarLimiteSemana(t.element(find.byType(PlanoFixoPage)));
@@ -2533,53 +2538,73 @@ void main() {
   );
 
   testWidgets('acompanhar-antes-de-sair', (t) async {
-    await acompanhar(t, 'acompanhar-antes-de-sair', const PedidoAndamentoPage(),
-        () async {
-      pedidos.aceitar(combinado);
-      // Confirmou há 3 min: faltam 7 min para sair.
-      await withClock(Clock.fixed(DateTime(2026, 11, 14, 14, 37)), () async {
-        pedidos.valorConfirmado();
-      });
-      await t.pump();
-    });
+    await acompanhar(
+      t,
+      'acompanhar-antes-de-sair',
+      const PedidoAndamentoPage(),
+      () async {
+        pedidos.aceitar(combinado);
+        // Confirmou há 3 min: faltam 7 min para sair.
+        await withClock(Clock.fixed(DateTime(2026, 11, 14, 14, 37)), () async {
+          pedidos.valorConfirmado();
+        });
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('acompanhar-a-caminho', (t) async {
-    await acompanhar(t, 'acompanhar-a-caminho', const PedidoAndamentoPage(),
-        () async {
-      pedidos.aceitar(combinado);
-      pedidos.saiu();
-      await t.pump();
-    });
+    await acompanhar(
+      t,
+      'acompanhar-a-caminho',
+      const PedidoAndamentoPage(),
+      () async {
+        pedidos.aceitar(combinado);
+        pedidos.saiu();
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('acompanhar-chegando', (t) async {
-    await acompanhar(t, 'acompanhar-chegando', const PedidoAndamentoPage(),
-        () async {
-      pedidos.aceitar(combinado);
-      await withClock(Clock.fixed(DateTime(2026, 11, 14, 14, 29)), () async {
-        pedidos.saiu();
-      });
-      await t.pump();
-    });
+    await acompanhar(
+      t,
+      'acompanhar-chegando',
+      const PedidoAndamentoPage(),
+      () async {
+        pedidos.aceitar(combinado);
+        await withClock(Clock.fixed(DateTime(2026, 11, 14, 14, 29)), () async {
+          pedidos.saiu();
+        });
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('acompanhar-chegou', (t) async {
-    await acompanhar(t, 'acompanhar-chegou', const PedidoAndamentoPage(),
-        () async {
-      pedidos.aceitar(combinado);
-      pedidos.saiu();
-      pedidos.chegou();
-      await t.pump();
-    });
+    await acompanhar(
+      t,
+      'acompanhar-chegou',
+      const PedidoAndamentoPage(),
+      () async {
+        pedidos.aceitar(combinado);
+        pedidos.saiu();
+        pedidos.chegou();
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('home-profissional-a-caminho', (t) async {
-    await acompanhar(t, 'home-profissional-a-caminho', const HomeClientePage(),
-        () async {
-      pedidos.saiu();
-      await t.pump();
-    });
+    await acompanhar(
+      t,
+      'home-profissional-a-caminho',
+      const HomeClientePage(),
+      () async {
+        pedidos.saiu();
+        await t.pump();
+      },
+    );
   });
 
   // RN-169: a Luiza começou às 14:32 (relógio da captura: 14:57).
@@ -2605,11 +2630,15 @@ void main() {
   });
 
   testWidgets('servico-em-andamento', (t) async {
-    await servico(t, 'servico-em-andamento', const PedidoAndamentoPage(),
-        () async {
-      await trabalhando();
-      await t.pump();
-    });
+    await servico(
+      t,
+      'servico-em-andamento',
+      const PedidoAndamentoPage(),
+      () async {
+        await trabalhando();
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('home-profissional-trabalhando', (t) async {
@@ -2625,28 +2654,32 @@ void main() {
   });
 
   testWidgets('home-varios-profissionais', (t) async {
-    await servico(t, 'home-varios-profissionais', const HomeClientePage(),
-        () async {
-      await trabalhando();
-      final luiza = pedidos.andamento!;
-      pedidos
-        ..aceitar(
-          const PedidoAndamento(
-            servico: 'Eletricista',
-            profissao: 'Eletricista',
-            profissional: 'Marcos Dias',
-            nota: '4,8',
-            endereco: 'Rua das Flores, 120',
-            valor: r'R$ 120,00',
-            pagamento: 'Visa 4242',
-            etapasFeitas: 1,
-            chegaEm: '8 min',
-          ),
-        )
-        ..saiu()
-        ..abrir(luiza);
-      await t.pump();
-    });
+    await servico(
+      t,
+      'home-varios-profissionais',
+      const HomeClientePage(),
+      () async {
+        await trabalhando();
+        final luiza = pedidos.andamento!;
+        pedidos
+          ..aceitar(
+            const PedidoAndamento(
+              servico: 'Eletricista',
+              profissao: 'Eletricista',
+              profissional: 'Marcos Dias',
+              nota: '4,8',
+              endereco: 'Rua das Flores, 120',
+              valor: r'R$ 120,00',
+              pagamento: 'Visa 4242',
+              etapasFeitas: 1,
+              chegaEm: '8 min',
+            ),
+          )
+          ..saiu()
+          ..abrir(luiza);
+        await t.pump();
+      },
+    );
   });
 
   testWidgets('servico-confirmar-conclusao', (t) async {
@@ -2665,12 +2698,16 @@ void main() {
   });
 
   testWidgets('home-confirmar-servico', (t) async {
-    await servico(t, 'home-confirmar-servico', const HomeClientePage(),
-        () async {
-      await trabalhando();
-      pedidos.profissionalConcluiu();
-      await t.pump(const Duration(minutes: 2));
-    });
+    await servico(
+      t,
+      'home-confirmar-servico',
+      const HomeClientePage(),
+      () async {
+        await trabalhando();
+        pedidos.profissionalConcluiu();
+        await t.pump(const Duration(minutes: 2));
+      },
+    );
   });
 
   // RN-31/RN-171: profissional depois de "Concluir serviço".
@@ -3073,6 +3110,66 @@ void main() {
     await _capturar(t, 'pro-contatos-confianca', const ContatosConfiancaPage());
   });
 
+  // RN-329 (telas 61 a 64): adicionar contato de confiança.
+  Future<void> abrirAdicionar(WidgetTester t) async {
+    await t.tap(find.text('Adicionar contato'));
+    await t.pumpAndSettle();
+  }
+
+  Future<void> preencher(WidgetTester t) async {
+    await abrirAdicionar(t);
+    await t.enterText(
+      find.widgetWithText(TatuField, 'Como você chama'),
+      'Carla Souza',
+    );
+    await t.enterText(
+      find.widgetWithText(TatuField, '(11) 00000-0000'),
+      '11988881239',
+    );
+    await t.tap(find.text('Irmã'));
+    await t.pump();
+  }
+
+  testWidgets('contatos-adicionar', (t) async {
+    agenda = _AgendaCaptura();
+    await _capturar(
+      t,
+      'contatos-adicionar',
+      const ContatosConfiancaPage(),
+      preparar: () => abrirAdicionar(t),
+    );
+  });
+
+  testWidgets('contatos-agenda', (t) async {
+    agenda = _AgendaCaptura();
+    await _capturar(t, 'contatos-agenda', const EscolherContatoPage());
+  });
+
+  testWidgets('contatos-adicionar-preenchido', (t) async {
+    agenda = _AgendaCaptura();
+    await _capturar(
+      t,
+      'contatos-adicionar-preenchido',
+      const ContatosConfiancaPage(),
+      preparar: () => preencher(t),
+    );
+  });
+
+  testWidgets('contatos-adicionado', (t) async {
+    agenda = _AgendaCaptura();
+    await _capturar(
+      t,
+      'contatos-adicionado',
+      const ContatosConfiancaPage(),
+      preparar: () async {
+        await preencher(t);
+        await t.tap(find.text('Adicionar Carla'));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 400));
+      },
+    );
+  });
+
   testWidgets('pro-novo-chamado', (t) async {
     await _capturar(t, 'pro-novo-chamado', const NovoChamadoPage(restante: 22));
   });
@@ -3412,10 +3509,7 @@ void main() {
     await comDemo(
       t,
       'pro-chat-tatu-boas-vindas',
-      CanalTatuPage(
-        canal: canalTatu.profissional,
-        onDestino: (_, _) {},
-      ),
+      CanalTatuPage(canal: canalTatu.profissional, onDestino: (_, _) {}),
       depois: () async {
         canalTatu.profissional.comecar(boasVindasProfissional('Luiza'));
         await t.pump();
@@ -3810,7 +3904,9 @@ void main() {
     final c = conversaConfirmada();
     final r = ConversasRepo();
     r.receberPrevia(c);
-    c.mensagens.add(MensagemChat(texto: 'Gostei! Pode finalizar.', minha: true));
+    c.mensagens.add(
+      MensagemChat(texto: 'Gostei! Pode finalizar.', minha: true),
+    );
     await _capturar(t, 'distancia-chat-previa', ChatPage(conversa: c));
   });
 
@@ -3833,11 +3929,10 @@ void main() {
     r.confirmarValor(c);
     c.mensagens.removeLast(); // o marcador não aparece nos desenhos 161–167
     c.mensagens.removeLast(); // "Algo simples…"
-    r.receberPrevia(
-      c,
-      em: DateTime.now().subtract(const Duration(hours: 30)),
+    r.receberPrevia(c, em: DateTime.now().subtract(const Duration(hours: 30)));
+    c.mensagens.add(
+      MensagemChat(texto: 'Gostei! Pode finalizar.', minha: true),
     );
-    c.mensagens.add(MensagemChat(texto: 'Gostei! Pode finalizar.', minha: true));
     r.receberEntrega(c);
     return c;
   }
@@ -3915,11 +4010,7 @@ void main() {
   testWidgets('distancia-reembolso-em-analise', (t) async {
     final c = conversaEntrega2();
     ConversasRepo().pedirReembolso(c, 'Diferente do combinado');
-    await _capturar(
-      t,
-      'distancia-reembolso-em-analise',
-      ChatPage(conversa: c),
-    );
+    await _capturar(t, 'distancia-reembolso-em-analise', ChatPage(conversa: c));
   });
 
   /// Conversa com um programador à distância (C177, C178).
@@ -4316,7 +4407,9 @@ void main() {
           MaterialApp(
             theme: tatuTheme(),
             debugShowCheckedModeBanner: false,
-            home: const RegistroNaoEncontradoPage(profissao: 'Personal trainer'),
+            home: const RegistroNaoEncontradoPage(
+              profissao: 'Personal trainer',
+            ),
           ),
         );
       },
@@ -4545,4 +4638,21 @@ void main() {
 DateTime _hojeAs1432() {
   final h = DateTime.now();
   return DateTime(h.year, h.month, h.day, 14, 32);
+}
+
+/// Agenda de exemplo da tela 62.
+class _AgendaCaptura extends AgendaCelular {
+  @override
+  bool get disponivel => true;
+
+  @override
+  Future<List<ContatoAgenda>?> contatos() async => const [
+    ContatoAgenda('Ana Lima', ['11911112222']),
+    ContatoAgenda('André Costa', ['11922223333']),
+    ContatoAgenda('Beatriz Rocha', ['11933334444']),
+    ContatoAgenda('Carla Souza', ['11988881239']),
+    ContatoAgenda('Carlos Mendes', ['11944445555']),
+    ContatoAgenda('Cláudia Reis', ['11955556666']),
+    ContatoAgenda('Daniel Alves', ['11966667777']),
+  ];
 }

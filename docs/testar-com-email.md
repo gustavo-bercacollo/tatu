@@ -82,3 +82,12 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] B aceita o chamado de A e eles conversam: outro cliente C não vê B no "perto de você" nem recebe B.
 - [ ] A e B param de conversar por 30 min (sem confirmar valor): os dois chats mostram "Conversa encerrada por falta de resposta"; A vê "Pedir de novo" e "Nada foi cobrado."; B vê "Não conta contra você. Você continua online." e volta a aparecer para C. Não aparece em Concluídos.
 - [ ] A confirma o valor e B não toca "Estou a caminho" em 15 min: o pedido de A volta a procurar e não chega de novo para B. No banco: `select * from abandonos` mostra 1.
+
+## 12. Notificações e contatos de confiança (issue #82, RN-329, RN-330)
+- [ ] A muda as notificações (cliente e profissional: avisos, som, vibração), fecha o app e abre de novo: as escolhas continuam. Entrando com a conta de A em outro navegador, também.
+- [ ] A abre Contatos de confiança → "Adicionar contato": o botão só libera com Nome, Celular e "Quem é?". Adiciona "Carla" (Irmã): a lista mostra "SMS enviado" e aparece "Carla foi adicionada e recebeu um SMS.".
+- [ ] A tenta o mesmo número ("A Carla já está nos seus contatos"), o próprio celular ("Use o celular de outra pessoa") e um número curto ("Confira o número").
+- [ ] Fecha e abre o app: Carla continua na lista. Remove Carla pelo ⋯: some também ao abrir de novo.
+- [ ] No SQL Editor, `select * from sms_saida` mostra o texto da RN-330 com o primeiro nome de A.
+- [ ] Simula SAIR (`select contato_respondeu_sair('NUMERO');`): ao abrir o app, Carla sumiu, o canal do Tatu mostra "Carla saiu dos seus contatos de confiança" e adicionar o número de novo avisa que ele pediu para sair.
+- [ ] No Chrome do Android, "Escolher da agenda" abre os contatos do celular; contato com dois números pergunta qual usar.

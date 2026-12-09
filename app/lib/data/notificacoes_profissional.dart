@@ -52,14 +52,53 @@ extension SomChamadoTexto on SomChamado {
   };
 }
 
-/// Notificações do profissional. Versão simulada (sem a permissão real
-/// do celular).
+/// Notificações do profissional. As escolhas, o som e a vibração ficam
+/// na conta (issue #82); a permissão do celular fica no aparelho.
 class NotificacoesProfissionalRepo extends ChangeNotifier {
   NotificacoesProfissionalRepo() {
     restaurar();
   }
 
+  /// Avisa o servidor de cada mudança (ligado só no app de verdade).
+  static void Function(Map<String, Object?> dados)? aoMudar;
+
   late Map<String, bool> _ligado;
+
+  /// O que vai para o servidor.
+  Map<String, Object?> toJson() => {
+    'avisos': Map.of(_ligado),
+    'som': som.name,
+    'vibrar': vibrar,
+  };
+
+  /// Ao entrar ou abrir o app: as escolhas guardadas na conta.
+  void doServidor(Object? j) {
+    if (j is! Map) return;
+    lerAvisos(_ligado, j['avisos']);
+    for (final s in SomChamado.values) {
+      if (s.name == j['som']) som = s;
+    }
+    if (j['vibrar'] case final bool v) vibrar = v;
+    notifyListeners();
+  }
+
+  /// Ao sair da conta: escolhas no padrão (a permissão do celular fica).
+  void voltarAoPadrao() {
+    _ligado = _padrao();
+    som = SomChamado.alerta;
+    vibrar = true;
+    notifyListeners();
+  }
+
+  static Map<String, bool> _padrao() => {
+    for (final a in [...avisosDeChamado, ...avisosDeGanhos]) a.id: true,
+    for (final a in avisosExtrasProfissional) a.id: false,
+  };
+
+  void _mudou() {
+    notifyListeners();
+    aoMudar?.call(toJson());
+  }
 
   /// Já mostramos o pedido de permissão ("Não perca nenhum chamado").
   bool perguntado = false;
@@ -76,10 +115,7 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
   bool get ativas => permitidoNoCelular && ligado('novo');
 
   void restaurar() {
-    _ligado = {
-      for (final a in [...avisosDeChamado, ...avisosDeGanhos]) a.id: true,
-      for (final a in avisosExtrasProfissional) a.id: false,
-    };
+    _ligado = _padrao();
     perguntado = false;
     permitidoNoCelular = true;
     som = SomChamado.alerta;
@@ -89,12 +125,12 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
 
   void definir(String id, bool valor) {
     _ligado[id] = valor;
-    notifyListeners();
+    _mudou();
   }
 
   void ativarTodas() {
     _ligado.updateAll((_, _) => true);
-    notifyListeners();
+    _mudou();
   }
 
   /// Resposta ao pedido de permissão.
@@ -113,12 +149,12 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
 
   void escolherSom(SomChamado s) {
     som = s;
-    notifyListeners();
+    _mudou();
   }
 
   void definirVibrar(bool v) {
     vibrar = v;
-    notifyListeners();
+    _mudou();
   }
 }
 

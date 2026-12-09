@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 08/12/2026 (v73)
+Atualizado em 08/12/2026 (v74)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -346,6 +346,8 @@ A segurança vem de saber quem é cada pessoa, não de confiar no que ela declar
 | RN-51 | Segurar o escudo por 3 segundos dispara o alerta silencioso, sem som e sem mudar a tela. |
 | RN-52 | O alerta silencioso avisa os contatos de confiança e a central do Tatu, com a localização ao vivo. |
 | RN-53 | Cada pessoa pode ter até 5 contatos de confiança. Eles são avisados por SMS quando são adicionados. |
+| RN-329 | **Adicionar contato de confiança.** Em Perfil → Contatos de confiança, "Adicionar contato" abre a folha "Adicionar contato": "Escolher da agenda" em cima (pede permissão só na primeira vez; contato com mais de um número pergunta qual usar) e, abaixo, "ou digite": Nome, Celular e "Quem é?" (Mãe, Pai, Irmã, Irmão, Cônjuge, Amiga, Amigo, Outro). O botão "Adicionar [nome]" só libera com os três preenchidos. Embaixo: "Ela recebe um SMS avisando. Só vê algo seu se você mandar um alerta ou compartilhar." Depois de adicionar, o contato entra na lista com o selo verde "SMS enviado" e aparece o aviso "[Nome] foi adicionada e recebeu um SMS.". Erros: número repetido ("A [nome] já está nos seus contatos"), o próprio número ("Use o celular de outra pessoa"), celular inválido ("Confira o número"). No 5º contato o botão some (RN-53). |
+| RN-330 | **SMS para o contato:** "[Primeiro nome] adicionou você como contato de confiança no Tatu. Você só recebe mensagens se [ele/ela] pedir ajuda ou compartilhar um atendimento com você. Não quer? Responda SAIR." Quem responde SAIR sai da lista na hora e não pode ser adicionado de novo por essa pessoa por 30 dias; a pessoa recebe o aviso "[Nome] saiu dos seus contatos de confiança". O Tatu guarda do contato só nome, celular e relação, e apaga quando ele sai da lista. |
 | RN-54 | O link de acompanhamento abre no navegador, sem precisar do app. Mostra localização ao vivo, quem é o profissional e o status. Não mostra telefone, CPF, valor nem o chat. Para de funcionar quando o atendimento termina. |
 | RN-55 | "Sair agora" ou "Encerrar atendimento" não tem penalidade para quem usa. A outra parte é bloqueada para ela e o suporte entra em contato. |
 | RN-56 | Denúncia de assédio ou discriminação bloqueia os dois um para o outro na hora. O acusado fica suspenso enquanto o caso é analisado. |

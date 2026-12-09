@@ -45,14 +45,55 @@ const avisosExtras = [
   TipoAviso('avaliar', 'Lembrete para avaliar', 'Depois de cada serviço'),
 ];
 
-/// Preferências de notificação. Versão simulada (sem backend nem a
-/// permissão real do celular).
+/// Lê as escolhas que vieram do servidor (só ids conhecidos e valores
+/// verdadeiro/falso; o resto fica como está).
+void lerAvisos(Map<String, bool> destino, Object? avisos) {
+  if (avisos is! Map) return;
+  for (final e in avisos.entries) {
+    final v = e.value;
+    if (destino.containsKey(e.key) && v is bool) destino[e.key as String] = v;
+  }
+}
+
+/// Preferências de notificação do cliente. As escolhas ficam na conta
+/// (issue #82, `20261208000006_notificacoes.sql`); a permissão do celular
+/// fica no aparelho.
 class NotificacoesRepo extends ChangeNotifier {
   NotificacoesRepo() {
     restaurar();
   }
 
+  /// Avisa o servidor de cada mudança (ligado só no app de verdade).
+  static void Function(Map<String, Object?> dados)? aoMudar;
+
   late Map<String, bool> _ligado;
+
+  /// O que vai para o servidor.
+  Map<String, Object?> toJson() => {'avisos': Map.of(_ligado)};
+
+  /// Ao entrar ou abrir o app: as escolhas guardadas na conta.
+  void doServidor(Object? j) {
+    if (j is! Map) return;
+    lerAvisos(_ligado, j['avisos']);
+    notifyListeners();
+  }
+
+  /// Ao sair da conta: escolhas no padrão (a permissão do celular fica).
+  void voltarAoPadrao() {
+    _ligado = _padrao();
+    notifyListeners();
+  }
+
+  static Map<String, bool> _padrao() => {
+    for (final a in avisosDePedido) a.id: true,
+    'novidades': false,
+    'avaliar': true,
+  };
+
+  void _mudou() {
+    notifyListeners();
+    aoMudar?.call(toJson());
+  }
 
   /// Permissão de notificação no celular (Ajustes do sistema).
   bool permitidoNoCelular = true;
@@ -64,23 +105,19 @@ class NotificacoesRepo extends ChangeNotifier {
       permitidoNoCelular && avisosDePedido.any((a) => _ligado[a.id] ?? false);
 
   void restaurar() {
-    _ligado = {
-      for (final a in avisosDePedido) a.id: true,
-      'novidades': false,
-      'avaliar': true,
-    };
+    _ligado = _padrao();
     permitidoNoCelular = true;
     notifyListeners();
   }
 
   void definir(String id, bool valor) {
     _ligado[id] = valor;
-    notifyListeners();
+    _mudou();
   }
 
   void ativarTodas() {
     _ligado.updateAll((_, _) => true);
-    notifyListeners();
+    _mudou();
   }
 
   /// Simula a pessoa negar notificações nos Ajustes do celular.

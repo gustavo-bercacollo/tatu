@@ -117,6 +117,7 @@ class SeloVerde extends StatelessWidget {
     super.key,
     this.aviso = false,
     this.pequeno = false,
+    this.mini = false,
     this.cinza = false,
     this.icone,
   });
@@ -135,6 +136,10 @@ class SeloVerde extends StatelessWidget {
   /// Menor, para cartões de lista (ex.: "Buscando").
   final bool pequeno;
 
+  /// Bem pequeno, ao lado de um texto na mesma linha (ex.: "SMS enviado"
+  /// ao lado do celular, RN-329).
+  final bool mini;
+
   Color get _cor => cinza
       ? TatuColors.textSecondary
       : aviso
@@ -145,8 +150,8 @@ class SeloVerde extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: pequeno ? 10 : 12,
-        vertical: pequeno ? 4 : 5,
+        horizontal: mini ? 7 : (pequeno ? 10 : 12),
+        vertical: mini ? 2 : (pequeno ? 4 : 5),
       ),
       decoration: ShapeDecoration(
         color: cinza
@@ -160,14 +165,14 @@ class SeloVerde extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icone != null) ...[
-            Icon(icone, size: pequeno ? 14 : 18, color: _cor),
-            const SizedBox(width: 6),
+            Icon(icone, size: mini ? 11 : (pequeno ? 14 : 18), color: _cor),
+            SizedBox(width: mini ? 3 : 6),
           ],
           Flexible(
             child: Text(
               texto,
               style: TextStyle(
-                fontSize: pequeno ? 13 : 15,
+                fontSize: mini ? 11 : (pequeno ? 13 : 15),
                 fontWeight: FontWeight.w600,
                 color: _cor,
               ),

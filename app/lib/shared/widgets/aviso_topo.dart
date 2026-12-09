@@ -27,7 +27,11 @@ class AvisoEscuro extends StatelessWidget {
       color: TatuColors.avisoEscuro,
       borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
       boxShadow: const [
-        BoxShadow(color: TatuColors.sombra, blurRadius: 14, offset: Offset(0, 6)),
+        BoxShadow(
+          color: TatuColors.sombra,
+          blurRadius: 14,
+          offset: Offset(0, 6),
+        ),
       ],
     ),
     child: Row(
@@ -70,6 +74,7 @@ void mostrarAvisoTopo(
   required String titulo,
   required String texto,
   Duration duracao = const Duration(seconds: 3),
+  bool embaixo = false,
 }) {
   final overlay = Overlay.of(context, rootOverlay: true);
   late OverlayEntry entrada;
@@ -85,11 +90,26 @@ void mostrarAvisoTopo(
       titulo: titulo,
       texto: texto,
       duracao: duracao,
+      embaixo: embaixo,
       onFim: remover,
     ),
   );
   overlay.insert(entrada);
 }
+
+/// Aviso escuro de sucesso embaixo da tela, numa linha só, com ✓ verde
+/// (ex.: "Carla foi adicionada e recebeu um SMS.", RN-329).
+void mostrarAvisoEmbaixo(
+  BuildContext context,
+  String texto, {
+  Duration duracao = const Duration(seconds: 3),
+}) => mostrarAvisoTopo(
+  context,
+  titulo: texto,
+  texto: '',
+  duracao: duracao,
+  embaixo: true,
+);
 
 class _AvisoTopo extends StatefulWidget {
   const _AvisoTopo({
@@ -97,12 +117,14 @@ class _AvisoTopo extends StatefulWidget {
     required this.texto,
     required this.duracao,
     required this.onFim,
+    this.embaixo = false,
   });
 
   final String titulo;
   final String texto;
   final Duration duracao;
   final VoidCallback onFim;
+  final bool embaixo;
 
   @override
   State<_AvisoTopo> createState() => _AvisoTopoState();
@@ -139,8 +161,10 @@ class _AvisoTopoState extends State<_AvisoTopo>
   @override
   Widget build(BuildContext context) {
     final curva = CurvedAnimation(parent: _anim, curve: Curves.easeOut);
+    final embaixo = widget.embaixo;
     return Positioned(
-      top: 0,
+      top: embaixo ? null : 0,
+      bottom: embaixo ? TatuMedidas.base : null,
       left: 0,
       right: 0,
       child: SafeArea(
@@ -148,15 +172,15 @@ class _AvisoTopoState extends State<_AvisoTopo>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 TatuMedidas.margem,
-                TatuMedidas.entreItens,
+                embaixo ? 0 : TatuMedidas.entreItens,
                 TatuMedidas.margem,
                 0,
               ),
               child: SlideTransition(
                 position: Tween(
-                  begin: const Offset(0, -1.2),
+                  begin: Offset(0, embaixo ? 1.2 : -1.2),
                   end: Offset.zero,
                 ).animate(curva),
                 child: FadeTransition(
@@ -181,47 +205,68 @@ class _AvisoTopoState extends State<_AvisoTopo>
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: const BoxDecoration(
-                                  color: TatuColors.online,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  TablerIcons.check,
-                                  size: 18,
-                                  color: TatuColors.onAction,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                          child: embaixo
+                              ? Row(
                                   children: [
-                                    Text(
-                                      widget.titulo,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
+                                    const Icon(
+                                      TablerIcons.check,
+                                      size: 20,
+                                      color: TatuColors.online,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        widget.titulo,
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          color: TatuColors.onAction,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: const BoxDecoration(
+                                        color: TatuColors.online,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        TablerIcons.check,
+                                        size: 18,
                                         color: TatuColors.onAction,
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      widget.texto,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        color: TatuColors.textDisabled,
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            widget.titulo,
+                                            style: const TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.w600,
+                                              color: TatuColors.onAction,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            widget.texto,
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              color: TatuColors.textDisabled,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ),
                         ),
                       ),
                     ),

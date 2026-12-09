@@ -28,6 +28,7 @@ import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/retorno.dart';
 import '../../data/notificacoes.dart';
+import '../../data/notificacoes_profissional.dart';
 import '../../data/pagamentos.dart';
 import '../../data/pedidos.dart';
 import '../../shared/widgets/abas_cliente.dart';
@@ -326,6 +327,11 @@ void sairDaConta(BuildContext context) {
   enderecos.limpar();
   canalTatu.cliente.limpar();
   canalTatu.profissional.limpar();
+  // #82: as escolhas de notificação são da conta (voltam ao entrar).
+  notificacoes.voltarAoPadrao();
+  notificacoesProfissional.voltarAoPadrao();
+  // RN-330: os contatos de confiança também (voltam ao entrar).
+  if (SegurancaRepo.aoAdicionar != null) seguranca.doServidor(const []);
   planosFixos.restaurar();
   // Os retornos também são da conta (#94); sem servidor, volta o exemplo.
   if (RetornosRepo.aoMudar == null) {

@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.7 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.8 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -241,6 +241,8 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 15.1. **Botão de segurança.** Durante atendimentos no local, Cliente e Profissional têm acesso a: ligar para 190, ligar para 180, alerta silencioso, compartilhar o atendimento com contatos de confiança e encerrar ou sair do atendimento. Usar essas ferramentas nunca gera penalidade para quem se protegeu. **O Tatu não substitui a polícia nem serviços de emergência.**
 
+15.1.1. **Contatos de confiança.** Você pode ter até 5. Só adicione quem concordaria em receber seus avisos: cada contato recebe um SMS dizendo que foi adicionado e pode responder SAIR. Quem sai não pode ser adicionado de novo por você por 30 dias, e você recebe um aviso.
+
 15.2. **Atendimento entre mulheres.** Clientes e Profissionais podem preferir atender ou ser atendidas só por mulheres, depois de verificar a identidade com documento e selfie. Quem usar identidade falsa para se aproximar de uma mulher é banido e denunciado à polícia.
 
 15.3. **Denúncias.** É possível denunciar uma pessoa, uma mensagem ou um arquivo. A denúncia não é mostrada para o denunciado. O suporte analisa todas. Denúncia de assédio ou discriminação bloqueia as duas partes uma para a outra imediatamente. Denúncias falsas feitas de propósito e repetidas também são punidas. Denúncias repetidas sobre o mesmo fato são tratadas como uma só.
@@ -370,6 +372,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.8 | 08/12/2026 (rascunho) | Contatos de confiança: SMS ao ser adicionado, resposta SAIR e espera de 30 dias (15.1.1; RN-329, RN-330). |
 | 1.7 | 08/12/2026 (rascunho) | Segundo perfil reaproveita os dados da conta; documento da verificação precisa ser da pessoa da conta (5.1). |
 | 1.6 | 03/12/2026 (rascunho) | Uso sem conta e cadastro no primeiro pedido (5.2.1). |
 | 1.5 | 03/12/2026 (rascunho) | "Algo errado" simples: resposta do Profissional em 48 horas, horários, decisão única do Tatu com três respostas (11.3 a 11.7). |

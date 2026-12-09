@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../shared/formatadores.dart';
+import 'conta.dart';
 import 'pedidos.dart';
 import 'servico_profissional.dart';
 
@@ -89,23 +91,98 @@ extension IdentidadeTexto on Identidade {
   };
 }
 
-/// Pessoa que recebe o alerta silencioso do profissional.
+/// "Quem é?" na folha "Adicionar contato" (RN-329). Na lista e no
+/// servidor, em minúsculas ("irmã").
+const relacoesContato = [
+  'Mãe',
+  'Pai',
+  'Irmã',
+  'Irmão',
+  'Cônjuge',
+  'Amiga',
+  'Amigo',
+  'Outro',
+];
+
+/// Pessoa que recebe o alerta silencioso (RN-52, RN-53). Do contato o
+/// Tatu guarda só nome, celular e relação (RN-330).
 @immutable
 class ContatoConfianca {
   const ContatoConfianca({
+    this.id = '',
     required this.nome,
     required this.relacao,
     required this.celular,
+    this.smsEnviadoEm,
   });
+
+  /// Id no servidor (vazio nos exemplos).
+  final String id;
 
   final String nome;
 
   /// "irmã", "marido"…
   final String relacao;
 
-  /// Já mascarado: "(11) 9••••-1234".
+  /// DDD + 9 dígitos, sem máscara: "11988881234".
   final String celular;
+
+  /// Quando o SMS da RN-330 saiu (nulo = não saiu).
+  final DateTime? smsEnviadoEm;
+
+  String get primeiroNome => nome.trim().split(' ').first;
+
+  /// Na lista: "(11) 9••••-1234".
+  String get celularMascarado => celular.length == 11
+      ? '(${celular.substring(0, 2)}) 9••••-${celular.substring(7)}'
+      : celular;
+
+  /// Pela relação: mãe, irmã, amiga são femininas; pai, irmão, amigo,
+  /// masculinas; cônjuge e outro não dizem (nulo).
+  bool? get feminino => switch (relacao) {
+    'mãe' || 'irmã' || 'amiga' || 'esposa' => true,
+    'pai' || 'irmão' || 'amigo' || 'marido' => false,
+    _ => null,
+  };
+
+  /// Selo "SMS enviado" (tela 64) nas primeiras 24 h.
+  bool get smsRecente =>
+      smsEnviadoEm != null &&
+      DateTime.now().difference(smsEnviadoEm!) < const Duration(hours: 24);
+
+  static ContatoConfianca? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final id = j['id'], nome = j['nome'], cel = j['celular'];
+    final rel = j['relacao'];
+    if (id is! String || nome is! String || cel is! String || rel is! String) {
+      return null;
+    }
+    final sms = j['sms_enviado_em'];
+    return ContatoConfianca(
+      id: id,
+      nome: nome,
+      relacao: rel,
+      celular: cel,
+      smsEnviadoEm: sms is String ? DateTime.tryParse(sms)?.toLocal() : null,
+    );
+  }
 }
+
+/// Erro ao adicionar um contato, com o texto da tela (RN-329).
+class ErroContato implements Exception {
+  const ErroContato(this.mensagem);
+  final String mensagem;
+}
+
+/// Os 11 dígitos de um celular (aceita máscara e +55).
+String celularSoDigitos(String texto) {
+  final d = soDigitos(texto);
+  return d.length > 11 ? d.substring(d.length - 11) : d;
+}
+
+/// Celular do Brasil: DDD (sem zero) + 9 + 8 dígitos.
+bool celularValido(String digitos) =>
+    RegExp(r'^[1-9]{2}9[0-9]{8}$').hasMatch(digitos);
 
 /// Segurança do profissional durante o atendimento. Versão simulada
 /// (o alerta não chega a ninguém de verdade).
@@ -139,6 +216,66 @@ class SegurancaRepo extends ChangeNotifier {
   }
 
   static const maxContatos = 5;
+
+  /// Servidor (app de verdade): adiciona e manda o SMS (RN-330); devolve
+  /// o contato salvo. Nulo (testes, sem conta) = só no aparelho.
+  static Future<ContatoConfianca?> Function(
+    String nome,
+    String celular,
+    String relacao,
+  )?
+  aoAdicionar;
+
+  /// Servidor: apaga o contato (RN-330).
+  static void Function(String id)? aoRemover;
+
+  /// RN-329: confere, adiciona e devolve o contato. Erro vira
+  /// [ErroContato] com o texto da tela.
+  Future<ContatoConfianca> adicionar({
+    required String nome,
+    required String celular,
+    required String relacao,
+  }) async {
+    final cel = celularSoDigitos(celular);
+    final rel = relacao.toLowerCase();
+    if (!celularValido(cel)) throw const ErroContato('Confira o número');
+    final meu = conta.celular;
+    if (meu != null && celularSoDigitos(meu) == cel) {
+      throw const ErroContato('Use o celular de outra pessoa');
+    }
+    for (final c in contatos) {
+      if (c.celular == cel) {
+        final artigo = switch (c.feminino) {
+          true => 'A ',
+          false => 'O ',
+          null => '',
+        };
+        throw ErroContato('$artigo${c.primeiroNome} já está nos seus contatos');
+      }
+    }
+    if (contatos.length >= maxContatos) {
+      throw const ErroContato('Você já tem 5 contatos.');
+    }
+    final doServidor = await aoAdicionar?.call(nome.trim(), cel, rel);
+    final novo =
+        doServidor ??
+        ContatoConfianca(
+          id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+          nome: nome.trim(),
+          relacao: rel,
+          celular: cel,
+          smsEnviadoEm: DateTime.now(),
+        );
+    contatos = [...contatos, novo];
+    notifyListeners();
+    return novo;
+  }
+
+  /// Ao entrar ou abrir o app: os contatos da conta.
+  void doServidor(List<ContatoConfianca> lista) {
+    contatos = List.unmodifiable(lista);
+    notifyListeners();
+  }
 
   late List<ContatoConfianca> contatos;
 
@@ -186,14 +323,16 @@ class SegurancaRepo extends ChangeNotifier {
   void restaurar() {
     contatos = const [
       ContatoConfianca(
+        id: 'demo-mariana',
         nome: 'Mariana Souza',
         relacao: 'irmã',
-        celular: '(11) 9••••-1234',
+        celular: '11988881234',
       ),
       ContatoConfianca(
+        id: 'demo-joao',
         nome: 'João Vieira',
         relacao: 'marido',
-        celular: '(11) 9••••-5678',
+        celular: '11977775678',
       ),
     ];
     compartilharTudo = true;
@@ -251,8 +390,12 @@ class SegurancaRepo extends ChangeNotifier {
   }
 
   void remover(ContatoConfianca c) {
-    contatos = [for (final x in contatos) if (x != c) x];
+    contatos = [
+      for (final x in contatos)
+        if (x != c) x,
+    ];
     notifyListeners();
+    if (c.id.isNotEmpty) aoRemover?.call(c.id);
   }
 
   void definirCompartilhar(bool v) {

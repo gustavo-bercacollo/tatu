@@ -78,6 +78,15 @@ const mensagensDoServidor = {
   'ja_contestada': 'Esta avaliação já foi contestada.',
   // Fase 5: fotos.
   'anexos_invalidos': 'Não deu para enviar a foto. Tente de novo.',
+  // RN-329/RN-330: contatos de confiança.
+  'celular_invalido': 'Confira o número',
+  'proprio_numero': 'Use o celular de outra pessoa',
+  'contato_repetido': 'Este número já está nos seus contatos',
+  'contatos_demais': 'Você já tem 5 contatos.',
+  'nome_invalido': 'Escreva o nome.',
+  'contato_bloqueado':
+      'Este número pediu para sair dos seus contatos. '
+      'Dá para adicionar de novo 30 dias depois.',
 };
 
 /// Mensagem pronta para mostrar na tela.
