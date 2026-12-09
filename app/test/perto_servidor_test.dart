@@ -185,7 +185,7 @@ void main() {
   });
 }
 
-class _MapasFixo implements ServicoMapas {
+class _MapasFixo extends ServicoMapas {
   @override
   Future<List<ResultadoEndereco>> buscar(String texto) async => const [];
 

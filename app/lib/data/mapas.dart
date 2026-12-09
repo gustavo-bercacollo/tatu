@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'enderecos.dart';
+import 'mapas_js.dart' if (dart.library.js_interop) 'mapas_js_web.dart';
 
 /// Fase 3: busca de endereço e endereço de uma posição, numa camada
 /// separada (trocar de serviço não mexe nas telas). Decidido com o
@@ -15,12 +17,26 @@ abstract class ServicoMapas {
   /// O lugar escolhido com a posição (nulo se não deu).
   Future<ResultadoEndereco?> detalhar(ResultadoEndereco r);
 
-  /// O endereço de uma posição (ex.: a localização atual).
+  /// O endereço de uma posição (ex.: a localização atual ou o pino).
+  /// A rua pode vir sem número (ver [temNumero]).
   Future<ResultadoEndereco?> enderecoDe(double lat, double lng);
+
+  /// Issue #98: há mapa de verdade para arrastar o pino? Sem ele, o
+  /// "Confirme o endereço" mostra o mapa ilustrado.
+  bool get mapaDeVerdade => false;
+
+  /// Prepara o mapa de verdade (no navegador, carrega o Maps JavaScript).
+  Future<bool> prepararMapa() async => false;
 }
 
+/// "Rua Bruno Lobo, 29" tem número; "Rua Bruno Lobo" não.
+bool temNumero(String rua) => RegExp(r',\s*\d').hasMatch(rua);
+
+/// Centro de São Paulo: onde o pino começa sem nenhuma pista.
+const posicaoPadrao = (lat: -23.5505, lng: -46.6333);
+
 /// Testes e capturas: a lista fixa de antes, sem posição.
-class MapasExemplo implements ServicoMapas {
+class MapasExemplo extends ServicoMapas {
   static const _base = [
     ResultadoEndereco('Rua Bruno Lobo, 29', 'Centro', 'São Paulo'),
     ResultadoEndereco('Rua Bruno Lobo, 120', 'Centro', 'São Paulo'),
@@ -51,15 +67,14 @@ class MapasExemplo implements ServicoMapas {
   Future<ResultadoEndereco?> detalhar(ResultadoEndereco r) async => r;
 
   @override
-  Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async =>
-      null;
+  Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async => null;
 }
 
 /// Google Maps: Places API (New) para buscar e Geocoding para a
 /// localização atual. A chave vem do build
 /// (`--dart-define=GOOGLE_MAPS_KEY=...`), presa ao site do app no Google
 /// Cloud; sem chave, a busca não acha nada.
-class MapasGoogle implements ServicoMapas {
+class MapasGoogle extends ServicoMapas {
   MapasGoogle({http.Client? cliente, String? chave})
     : _cliente = cliente ?? http.Client(),
       _chave = chave ?? const String.fromEnvironment('GOOGLE_MAPS_KEY');
@@ -68,6 +83,15 @@ class MapasGoogle implements ServicoMapas {
   final String _chave;
 
   bool get temChave => _chave.isNotEmpty;
+
+  /// Issue #98: o mapa de verdade só no navegador por enquanto (no
+  /// Android, falta pôr a chave no app nativo).
+  @override
+  bool get mapaDeVerdade => kIsWeb && temChave;
+
+  @override
+  Future<bool> prepararMapa() =>
+      mapaDeVerdade ? carregarMapsJs(_chave) : Future.value(false);
 
   /// Agrupa a busca e o detalhe numa cobrança só (sessão do Google).
   String _sessao = _novaSessao();
@@ -105,14 +129,14 @@ class MapasGoogle implements ServicoMapas {
     final lista = (jsonDecode(r.body) as Map)['suggestions'] as List? ?? [];
     return [
       for (final s in lista)
-        if ((s as Map)['placePrediction'] case final Map p)
-          _daSugestao(p),
+        if ((s as Map)['placePrediction'] case final Map p) _daSugestao(p),
     ].take(5).toList();
   }
 
   static ResultadoEndereco _daSugestao(Map p) {
     final f = p['structuredFormat'] as Map? ?? const {};
-    final principal = ((f['mainText'] as Map?)?['text'] as String?) ??
+    final principal =
+        ((f['mainText'] as Map?)?['text'] as String?) ??
         ((p['text'] as Map?)?['text'] as String? ?? '');
     final resto = ((f['secondaryText'] as Map?)?['text'] as String?) ?? '';
     // "Centro, São Paulo - SP, Brasil" → bairro e cidade.
@@ -170,6 +194,16 @@ class MapasGoogle implements ServicoMapas {
   @override
   Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async {
     if (!temChave) return null;
+    // Issue #98: no navegador, pelo Maps JavaScript (o Geocoding por REST
+    // recusa a chave presa ao site).
+    if (kIsWeb) {
+      if (!await carregarMapsJs(_chave)) return null;
+      final c = await partesDaPosicao(lat, lng);
+      if (c == null) return null;
+      final p = _Partes._de(c);
+      if (p.rua.isEmpty) return null;
+      return ResultadoEndereco(p.rua, p.bairro, p.cidade, lat: lat, lng: lng);
+    }
     final http.Response r;
     try {
       r = await _cliente
@@ -177,7 +211,7 @@ class MapasGoogle implements ServicoMapas {
             Uri.parse(
               'https://maps.googleapis.com/maps/api/geocode/json'
               '?latlng=$lat,$lng&language=pt-BR'
-              '&result_type=street_address|premise&key=$_chave',
+              '&result_type=street_address|premise|route&key=$_chave',
             ),
           )
           .timeout(const Duration(seconds: 10));

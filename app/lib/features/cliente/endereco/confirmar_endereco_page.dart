@@ -5,12 +5,15 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/enderecos.dart';
 import '../../../data/mapas.dart';
-import '../../../shared/widgets/mapa_falso.dart';
+import '../../../core/theme/tatu_texto.dart';
+import '../../../shared/widgets/mapa_pino.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/widgets/tatu_field.dart';
 
 /// Confirme o endereço: mapa com o pino, complemento e "Salvar como".
+/// Issue #98: arrastar o mapa move o ponto; ao parar, a rua do ponto
+/// aparece no campo (que pode ser corrigido, ex.: o número).
 class ConfirmarEnderecoPage extends StatefulWidget {
   const ConfirmarEnderecoPage({
     super.key,
@@ -33,6 +36,60 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
   final _complemento = TextEditingController();
   TipoEndereco _tipo = TipoEndereco.casa;
 
+  /// O ponto escolhido até agora (rua, bairro, cidade e posição).
+  late ResultadoEndereco _ponto = widget.resultado;
+
+  /// Procurando a rua do ponto onde o mapa parou.
+  bool _procurando = false;
+  int _pedido = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sem posição ainda (resultado da busca): pede para o mapa abrir no
+    // lugar certo.
+    if (_ponto.lat == null && mapas.mapaDeVerdade) {
+      mapas.detalhar(_ponto).then((d) {
+        if (!mounted || d == null || _ponto.lat != null) return;
+        setState(() => _ponto = d);
+      });
+    }
+  }
+
+  /// O mapa parou: a rua do novo ponto (RN-274: sem rua, o campo fica
+  /// para a pessoa escrever).
+  Future<void> _parou(double lat, double lng) async {
+    final antes = _ponto;
+    // Ainda esperando a posição do resultado da busca: o mapa parou no
+    // ponto provisório, não numa escolha da pessoa.
+    if (antes.lat == null && antes.idMapa != null) return;
+    if (antes.lat != null &&
+        (antes.lat! - lat).abs() < 0.00005 &&
+        (antes.lng! - lng).abs() < 0.00005) {
+      return;
+    }
+    final n = ++_pedido;
+    setState(() {
+      _procurando = true;
+      _ponto = ResultadoEndereco(
+        antes.rua,
+        antes.bairro,
+        antes.cidade,
+        lat: lat,
+        lng: lng,
+      );
+    });
+    final r = await mapas.enderecoDe(lat, lng);
+    if (!mounted || n != _pedido) return;
+    setState(() {
+      _procurando = false;
+      if (r != null) {
+        _ponto = r;
+        _endereco.text = r.rua;
+      }
+    });
+  }
+
   @override
   void dispose() {
     _endereco.dispose();
@@ -43,12 +100,32 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
   bool _salvando = false;
 
   Future<void> _confirmar() async {
-    if (_salvando) return;
+    if (_salvando || _procurando) return;
+    final rua = _endereco.text.trim();
+    if (rua.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Escreva a rua e o número.')),
+        );
+      return;
+    }
     // Fase 3: a posição do lugar, para saber quem está perto.
     setState(() => _salvando = true);
-    final r = await mapas.detalhar(widget.resultado);
+    final d = await mapas.detalhar(_ponto);
     if (!mounted) return;
     setState(() => _salvando = false);
+    // A rua escrita vale (ex.: o número corrigido à mão).
+    final r = d == null
+        ? null
+        : ResultadoEndereco(
+            rua,
+            d.bairro,
+            d.cidade,
+            idMapa: d.idMapa,
+            lat: d.lat,
+            lng: d.lng,
+          );
     if (r == null) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
@@ -83,14 +160,19 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                const Positioned(
+                Positioned(
                   left: 0,
                   right: 0,
                   top: 0,
                   bottom: -30,
-                  child: CustomPaint(painter: MapaFalso()),
+                  child: MapaPino(
+                    lat: _ponto.lat ?? posicaoPadrao.lat,
+                    lng: _ponto.lng ?? posicaoPadrao.lng,
+                    aoParar: _parou,
+                  ),
                 ),
-                const Center(child: _Pino()),
+                // O pino não recebe toques: o dedo arrasta o mapa.
+                const IgnorePointer(child: Center(child: _Pino())),
                 Positioned(
                   left: TatuMedidas.margem,
                   top: topo + TatuMedidas.topo,
@@ -150,9 +232,19 @@ class _ConfirmarEnderecoPageState extends State<ConfirmarEnderecoPage> {
                     const SizedBox(height: 14),
                     TatuField(
                       label: 'Endereço',
+                      hintText: 'Rua e número',
                       controller: _endereco,
-                      readOnly: true,
+                      textCapitalization: TextCapitalization.words,
                     ),
+                    if (_procurando || mapas.mapaDeVerdade) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _procurando
+                            ? 'Procurando o endereço do pino…'
+                            : 'Arraste o mapa para pôr o pino no lugar certo.',
+                        style: TatuTexto.nota,
+                      ),
+                    ],
                     const SizedBox(height: 10),
                     TatuField(
                       hintText: 'Complemento (apto, bloco)',

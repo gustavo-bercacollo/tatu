@@ -7,6 +7,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/exemplos.dart';
 import '../../../data/mapas.dart';
 import '../../../shared/widgets/campo_busca.dart';
 import '../../../shared/widgets/folha.dart';
@@ -52,6 +53,9 @@ class _OndeServicoState extends State<OndeServico> {
   String _buscado = '';
   bool _buscando = false;
   bool _escolhendo = false;
+
+  /// Lendo o GPS para "Usar localização atual" ou "Não achou?".
+  bool _localizando = false;
   Timer? _espera;
 
   @override
@@ -119,19 +123,54 @@ class _OndeServicoState extends State<OndeServico> {
     _fechar();
   }
 
+  /// Issue #98 (RN-274/RN-327): a rua do GPS com número é usada na hora;
+  /// sem rua ou sem número, abre o pino no ponto do GPS para confirmar.
+  /// Nunca deixa o endereço vazio.
   Future<void> _usarLocalizacao() async {
-    if (await enderecos.usarLocalizacao()) {
-      if (mounted) _fechar();
-    } else {
-      widget.ir(const LocalizacaoDesativadaPage());
+    if (_localizando) return;
+    if (Exemplos.ligados) {
+      if (await enderecos.usarLocalizacao()) {
+        if (mounted) _fechar();
+      } else {
+        widget.ir(const LocalizacaoDesativadaPage());
+      }
+      return;
     }
+    setState(() => _localizando = true);
+    final g = await enderecos.lerGps();
+    if (!mounted) return;
+    setState(() => _localizando = false);
+    if (g == null) {
+      widget.ir(const LocalizacaoDesativadaPage());
+      return;
+    }
+    final rua = g.rua;
+    if (rua != null && temNumero(rua.rua)) {
+      enderecos.usarResultado(rua);
+      _fechar();
+      return;
+    }
+    widget.ir(
+      ConfirmarEnderecoPage(
+        resultado: ResultadoEndereco(
+          rua?.rua ?? '',
+          rua?.bairro ?? '',
+          rua?.cidade ?? '',
+          lat: g.lat,
+          lng: g.lng,
+        ),
+        voltar: 1,
+      ),
+    );
   }
 
-  /// "Não achou?": o pino no mapa, a partir do melhor endereço que já
-  /// temos (resultado, GPS ou o que está em uso).
-  void _ajustarPino(List<ResultadoEndereco> resultados) {
+  /// "Não achou?": o pino no mapa, a partir do melhor ponto que já
+  /// temos (resultado, GPS, o endereço em uso ou o GPS lido agora). Sem
+  /// nada, abre no centro da cidade padrão: nunca deixa de abrir.
+  Future<void> _ajustarPino(List<ResultadoEndereco> resultados) async {
+    if (_localizando) return;
     final a = enderecos.atual;
-    final base =
+    var base =
         resultados.firstOrNull ??
         enderecos.gps ??
         (a == null || a.rua.isEmpty
@@ -143,8 +182,21 @@ class _OndeServicoState extends State<OndeServico> {
                 lat: a.lat,
                 lng: a.lng,
               ));
-    if (base == null) return;
-    widget.ir(ConfirmarEnderecoPage(resultado: base, voltar: 1));
+    if (base == null && !Exemplos.ligados) {
+      setState(() => _localizando = true);
+      final g = await enderecos.lerGps();
+      if (!mounted) return;
+      setState(() => _localizando = false);
+      if (g != null) {
+        base = g.rua ?? ResultadoEndereco('', '', '', lat: g.lat, lng: g.lng);
+      }
+    }
+    widget.ir(
+      ConfirmarEnderecoPage(
+        resultado: base ?? const ResultadoEndereco('', '', ''),
+        voltar: 1,
+      ),
+    );
   }
 
   static String _embaixo(String bairro, String cidade) =>
@@ -187,7 +239,9 @@ class _OndeServicoState extends State<OndeServico> {
               corIcone: TatuColors.online,
               fundoIcone: TatuColors.onlineSoft,
               titulo: 'Usar localização atual',
-              detalhe: gps == null
+              detalhe: _localizando
+                  ? 'Procurando você…'
+                  : gps == null
                   ? ''
                   : [
                       gps.rua,

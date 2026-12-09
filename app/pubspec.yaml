@@ -47,6 +47,8 @@ dependencies:
   shared_preferences: ^2.5.6
   geolocator: ^14.1.2
   speech_to_text: ^7.5.0
+  google_maps_flutter: ^2.20.1
+  google_maps: 8.3.0
 
 dev_dependencies:
   flutter_test:
