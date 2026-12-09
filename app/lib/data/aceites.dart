@@ -55,8 +55,8 @@ class AceitesRepo extends ChangeNotifier {
           Aceite(
             conta: demoConta,
             tipo: t,
-            versaoTermos: '1.8',
-            versaoPolitica: '1.4',
+            versaoTermos: '1.9',
+            versaoPolitica: '1.5',
             em: DateTime(2026, 11, 2, 10),
           ),
         );

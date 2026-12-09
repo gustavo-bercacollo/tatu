@@ -307,10 +307,7 @@ void main() {
     profissional.ficarOnline(true);
     await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
     await t.pump();
-    expect(
-      find.text('Buscando chamados… Mantenha o app aberto.'),
-      findsOneWidget,
-    );
+    expect(find.text('Buscando chamados… Pode fechar o app.'), findsOneWidget);
     await t.tap(find.text('Encanador e Designer'));
     await t.pumpAndSettle();
     expect(find.text('Receber chamados de'), findsOneWidget);

@@ -1,6 +1,6 @@
 # Tatu · Perguntas para o advogado
 
-**Atualizado em 26/11/2026** · A J-04 é a mais importante.
+**Atualizado em 09/12/2026** · A J-04 é a mais importante.
 
 Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advogado responder, registre aqui a resposta e ajuste as regras ligadas em `regras-de-negocio.md`.
 
@@ -33,10 +33,19 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-13 | Como fazer a suspensão na hora por denúncia (RN-56) e a denúncia "não era mulher" (RN-60) sem discriminar e sem punir inocente? Proposta: suspensão na hora só com prova no app, relato de violência física ou 2 denúncias de pessoas diferentes; "não era mulher" nunca suspende sozinho. | RN-56, RN-60 | Pendente |
 | J-14 | No "Algo errado" (RN-262 a RN-270): (1) o profissional pode oferecer voltar e arrumar, mas o cliente pode preferir o dinheiro (CDC, art. 20) — o fluxo está certo? (2) Quando há defeito, a visita precisa voltar junto com o valor do serviço? (3) A decisão "não dá para saber · metade para cada um" é aceitável? (4) A decisão do Tatu encerrar o caso no app, com o aviso de que os direitos no Procon e na Justiça continuam, está ok? | RN-262 a RN-270, Termos 11 | Pendente |
 
+## Suporte (`suporte/manual-de-suporte.md` · RN-331 a RN-335)
+
+| Nº | Pergunta | Regras ligadas | Resposta |
+| --- | --- | --- | --- |
+| J-15 | O atendimento por assistente virtual (IA), com "Falar com uma pessoa" sempre visível e recusas de dinheiro e penalidades só por pessoas, atende ao CDC, à LGPD (art. 20) e às boas práticas de SAC? O Decreto 11.034/2022 (SAC) se aplica ao Tatu? | RN-331 a RN-335, Termos 21 | Pendente |
+| J-16 | No alerta silencioso, o Tatu pode e deve ligar para o 190 em nome da pessoa? Com quais dados e depois de quanto tempo sem resposta? | RN-50 a RN-52, manual S-67 | Pendente |
+| J-17 | Quais dados podemos entregar a familiar de titular que morreu e a autoridades sem ordem judicial? | Manual S-83 e S-92, Política 9 | Pendente |
+
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 09/12/2026 | J-15 a J-17 incluídas (suporte). |
 | 03/12/2026 | J-14 incluída ("Algo errado" simples). |
 | 26/11/2026 | J-08 a J-13 incluídas (auditoria); J-04 marcada como a mais importante. |
 | 26/11/2026 | J-07 incluída (selos). |

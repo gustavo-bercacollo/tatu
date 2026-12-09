@@ -116,7 +116,7 @@ void main() {
     expect(falso.chamadas, isEmpty);
   });
 
-  test('volta com o cadastro do servidor, sempre offline', () async {
+  test('volta com o cadastro do servidor, online como ficou', () async {
     falso.cadastro = {
       'verificacao': 'aprovada',
       'pix_tipo': 'cpf',
@@ -140,9 +140,14 @@ void main() {
     expect(profissional.profissoes.single.nome, 'Eletricista');
     expect(profissional.profissoes.single.especialidades, ['Tomadas']);
     expect(profissional.sobre, '');
-    expect(profissional.online, isFalse);
-    // RN-10: o app abre offline, e o servidor também.
-    expect(falso.chamadas['ficar_online'], {'p_online': false});
+    // RN-10: saiu online, abre online e manda a posição de novo.
+    expect(profissional.online, isTrue);
+    expect(falso.chamadas['ficar_online'], {
+      'p_online': true,
+      'p_lat': -23.55,
+      'p_lng': -46.63,
+    });
+    profissional.ficarOnline(false);
   });
 
   test('quem ainda não é profissional continua sem cadastro', () async {

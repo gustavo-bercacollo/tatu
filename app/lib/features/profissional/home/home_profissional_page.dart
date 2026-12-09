@@ -20,7 +20,10 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/modo_app.dart';
+import '../../../data/conversa_servidor.dart' show horaDe;
 import '../../../data/profissional.dart';
+import '../../../shared/widgets/nota_icone.dart';
+import 'localizacao_sempre_page.dart';
 import '../../../data/servico_profissional.dart';
 import '../../../shared/widgets/conta_pausada.dart';
 import '../../../data/retorno.dart';
@@ -455,14 +458,27 @@ class _Painel extends StatelessWidget {
                 const SizedBox(height: 4),
                 // RN-11: com mais de uma profissão, a linha de baixo diz de
                 // quais recebe; o texto não repete as profissões.
+                // RN-10/RN-336: continua online com o app fechado.
                 Text(
                   p.online
-                      ? 'Buscando chamados… Mantenha o app aberto.'
+                      ? 'Buscando chamados… Pode fechar o app.'
                       : p.profissoes.length > 1
                       ? 'Fique online para receber chamados.'
                       : 'Fique online para receber chamados perto de você.',
                   style: TatuTexto.detalhe,
                 ),
+                // RN-337: sem "Permitir sempre", os chamados usam a última
+                // localização enviada.
+                if (p.online && !p.localizacaoSempre)
+                  if (p.ultimaPosicaoEm case final em?) ...[
+                    const SizedBox(height: TatuMedidas.entreItens),
+                    NotaIcone(
+                      icone: TablerIcons.map_pin_off,
+                      texto:
+                          'Sem localização com o app fechado. Os chamados '
+                          'usam onde você estava às ${horaDe(em)}.',
+                    ),
+                  ],
                 // P20b/P21c · RN-11: offline e online; toque abre P21d.
                 if (p.profissoes.length > 1) ...[
                   const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -534,6 +550,9 @@ class BotaoOnline extends StatelessWidget {
                       return;
                     }
                     profissional.verDica();
+                    // RN-337: na 1ª vez, explica e pede "Permitir sempre".
+                    await explicarLocalizacaoSempre(context);
+                    if (!context.mounted) return;
                     // RN-10: com o servidor, só fica online se ele aceitar.
                     final erro = await profissional.entrarOnline();
                     if (erro == null || !context.mounted) return;

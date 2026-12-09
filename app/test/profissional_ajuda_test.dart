@@ -34,13 +34,25 @@ void main() {
     expect(find.text('Júlia Costa · R\$ 90'), findsOneWidget);
     await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
-    expect(find.text('Oi, Luiza! Sou o Rafael, do suporte.'), findsOneWidget);
+    expect(
+      find.text('Oi, Luiza! Sou o assistente virtual do Tatu.'),
+      findsOneWidget,
+    );
     expect(find.text('Chamado · Ana Martins'), findsOneWidget);
     await t.enterText(find.byType(TextField), 'O Pix não caiu.');
     await t.pump();
     await t.tap(find.bySemanticsLabel('Enviar mensagem'));
     await t.pump();
     await t.pump(const Duration(seconds: 3));
+    await t.pump();
+    // RN-35: o assistente responde com o texto da Ajuda.
+    expect(
+      find.textContaining('24 horas depois que o serviço é concluído'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Falar com uma pessoa'));
+    await t.pump(const Duration(seconds: 3));
+    await t.pump();
     expect(find.text('Vou verificar o repasse, um instante.'), findsOneWidget);
   });
 

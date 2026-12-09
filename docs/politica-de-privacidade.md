@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.4 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.5 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -13,7 +13,7 @@ Esta Política explica **quais dados pessoais o Tatu usa, por que, com quem comp
 - Usamos seus dados **para fazer o Tatu funcionar** (encontrar profissionais, combinar e pagar o serviço), **para manter todos seguros** e **para cumprir a lei**.
 - **Não vendemos** seus dados. Não mostramos seu telefone, e-mail ou CPF para a outra parte.
 - A selfie e o documento servem **só para confirmar quem você é** e para apurar denúncias.
-- Sua **localização** é usada quando você usa o app: para achar profissionais perto, para o profissional chegar e, se você pedir, para o alerta de segurança.
+- Sua **localização** é usada quando você usa o app: para achar profissionais perto, para o profissional chegar e, se você pedir, para o alerta de segurança. Se você é Profissional e permitir, ela também é enviada **com o app fechado, só enquanto você está online**, para você receber chamados.
 - Mensagens e arquivos passam por **verificação automática** contra golpes, vírus, nudez e abuso infantil.
 - Você pode **ver, baixar, corrigir e apagar** seus dados em **Perfil → Privacidade e termos → Seus dados e direitos**.
 
@@ -39,6 +39,8 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Foto de perfil ou avatar | Mostrar quem você é para a outra parte | Execução de contrato |
 | Endereços salvos | Levar o profissional até o local do serviço | Execução de contrato |
 | Localização do aparelho (quando o app está em uso) | Achar profissionais perto, mostrar a chegada, liberar "Cheguei" | Execução de contrato |
+| Localização do Profissional online com o app fechado (a cada 5 minutos, só com a permissão "Permitir sempre" e só enquanto ele está online) | Mandar chamados de clientes perto | Execução de contrato; consentimento ao permitir "sempre" |
+| Aparelho para notificações (identificador de notificação do celular ou do navegador) | Avisar sobre chamados, pedidos e mensagens com o app fechado | Execução de contrato |
 | Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado) | Mostrar ao Cliente onde o Profissional está e a previsão de chegada | Execução de contrato |
 | Localização ao vivo durante um alerta de segurança ou acompanhamento | Avisar seus contatos de confiança e a central do Tatu | Proteção da vida e da incolumidade física (art. 7º, VII); legítimo interesse |
 | Descrição do pedido, fotos e arquivos anexados | Explicar o serviço ao profissional | Execução de contrato |
@@ -82,7 +84,9 @@ Quem ativa a preferência de atendimento entre mulheres (Cliente ou Profissional
 
 3.3. **Decisões automatizadas.** Algumas decisões são tomadas por sistemas: sugestão de serviço a partir da descrição, ordem de chamados, bloqueio de arquivos e mensagens, pausa automática por repetições (abandonos, ausências, sinais sem entrega) e, no retorno, devolução automática, faltas, retorno dado como cumprido e retorno considerado resolvido por falta de resposta. Você pode **pedir revisão** de uma decisão automatizada (art. 20 da LGPD): no retorno, pelo botão "Pedir revisão", em até 7 dias; nos demais casos, pelo suporte. Uma pessoa do Tatu revisa.
 
-3.4. **IA na mediação.** Quando o Tatu media um retorno, um sistema de inteligência artificial organiza as fotos, o chat e o histórico do serviço num resumo e sugere uma decisão. **Quem decide é sempre uma pessoa da equipe do Tatu.**
+3.4. **Assistente virtual do suporte.** O primeiro atendimento do suporte pode ser feito por um assistente virtual (IA), que usa os dados do seu caso (conta, pedido, conversa, pagamentos e histórico) só para responder ao seu pedido. Ele não recusa pedidos de dinheiro, não aplica penalidades e não trata casos de segurança nem pedidos sobre seus dados: isso é sempre feito por uma pessoa. Você pode pedir para falar com uma pessoa a qualquer momento.
+
+3.5. **IA na mediação.** Quando o Tatu media um retorno, um sistema de inteligência artificial organiza as fotos, o chat e o histórico do serviço num resumo e sugere uma decisão. **Quem decide é sempre uma pessoa da equipe do Tatu.**
 
 ## 4. O que a outra parte vê
 
@@ -158,6 +162,7 @@ Alguns pedidos podem ser negados ou atendidos em parte quando a lei exigir que g
 | Permissão | Quando pedimos | Se você negar |
 | --- | --- | --- |
 | Localização | Ao pedir um serviço ou ficar online | Você pode usar um endereço salvo; o Profissional não consegue liberar "Cheguei" |
+| Localização "Permitir sempre" (Profissional) | Ao ficar online pela primeira vez | Continua recebendo chamados, mas pela última localização enviada com o app aberto |
 | Câmera e fotos | Ao anexar foto, tirar foto de perfil ou verificar identidade | Você pode seguir sem foto, exceto na verificação |
 | Microfone | Na primeira vez que tocar em "Ditar" ou ligar pelo app | O ditado e a ligação ficam indisponíveis |
 | Notificações | Depois do primeiro pedido ou ao ficar online | Você pode perder avisos de aceite, chegada e pagamento |
@@ -186,6 +191,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.5 | 09/12/2026 (rascunho) | Assistente virtual do suporte: dados usados e limites (3.4). Localização do Profissional online com o app fechado ("Permitir sempre") e identificador do aparelho para notificações (RN-336 a RN-338). |
 | 1.4 | 08/12/2026 (rascunho) | Contatos de confiança: o Tatu guarda só nome, celular e relação; o contato recebe um SMS e pode responder SAIR; guarda e exclusão desses dados (RN-329, RN-330). |
 | 1.3 | 08/12/2026 (rascunho) | O perfil de Profissional aproveita os dados que a conta já tem; o documento é conferido com o CPF da conta (2.3). |
 | 1.2 | 03/12/2026 (rascunho) | Cadastro com CPF e data de nascimento, nome obtido na Receita; uso do app sem conta, sem dados ligados à pessoa; pedidos mostrados a profissionais sem descrição, endereço nem nome (RN-271 a RN-278). |

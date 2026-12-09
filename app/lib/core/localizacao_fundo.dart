@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'localizacao.dart';
+
+/// RN-337: localização do profissional online com o app fechado. Só no
+/// app do Android, com a permissão "Permitir sempre": a posição vai a cada
+/// 5 minutos e fica o aviso fixo "Você está online no Tatu". No navegador
+/// e sem a permissão, nada (os chamados usam a última localização, RN-338).
+/// Trocado nos testes.
+abstract class LocalizacaoFundo {
+  /// O aparelho consegue mandar a localização com o app fechado.
+  bool get possivel;
+
+  /// Já tem a permissão "Permitir sempre".
+  Future<bool> temSempre();
+
+  /// Pede "Permitir sempre" ao sistema. Verdadeiro se deu.
+  Future<bool> pedirSempre();
+
+  /// O pedido "Permitir sempre" já foi explicado neste aparelho (só na
+  /// primeira vez que fica online).
+  Future<bool> jaExplicou();
+  Future<void> marcarExplicado();
+
+  /// Manda cada posição nova (a cada 5 min, também em segundo plano).
+  void ligar(void Function(Posicao p) aoMudar);
+  void desligar();
+}
+
+/// Nos testes e capturas, nada (o app de verdade liga a do aparelho em
+/// `comecarSemExemplos`).
+LocalizacaoFundo localizacaoFundo = SemLocalizacaoFundo();
+
+class SemLocalizacaoFundo implements LocalizacaoFundo {
+  @override
+  bool get possivel => false;
+  @override
+  Future<bool> temSempre() async => false;
+  @override
+  Future<bool> pedirSempre() async => false;
+  @override
+  Future<bool> jaExplicou() async => true;
+  @override
+  Future<void> marcarExplicado() async {}
+  @override
+  void ligar(void Function(Posicao p) aoMudar) {}
+  @override
+  void desligar() {}
+}
+
+/// A do aparelho (geolocator).
+class LocalizacaoFundoAparelho implements LocalizacaoFundo {
+  static const _chave = 'tatu.explicouLocalizacaoSempre';
+  static const intervalo = Duration(minutes: 5);
+
+  StreamSubscription<Position>? _assinatura;
+
+  @override
+  bool get possivel =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  @override
+  Future<bool> temSempre() async {
+    if (!possivel) return false;
+    try {
+      return await Geolocator.checkPermission() == LocationPermission.always;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> pedirSempre() async {
+    if (!possivel) return false;
+    try {
+      var p = await Geolocator.checkPermission();
+      // O Android pede primeiro "durante o uso" e depois "o tempo todo".
+      if (p == LocationPermission.denied) {
+        p = await Geolocator.requestPermission();
+      }
+      if (p == LocationPermission.whileInUse) {
+        p = await Geolocator.requestPermission();
+      }
+      return p == LocationPermission.always;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> jaExplicou() async {
+    try {
+      return (await SharedPreferences.getInstance()).getBool(_chave) ?? false;
+    } catch (_) {
+      return true; // sem onde guardar: não insiste
+    }
+  }
+
+  @override
+  Future<void> marcarExplicado() async {
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_chave, true);
+    } catch (_) {
+      // segue
+    }
+  }
+
+  @override
+  void ligar(void Function(Posicao p) aoMudar) {
+    if (!possivel) return;
+    _assinatura?.cancel();
+    _assinatura = Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        intervalDuration: intervalo,
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationTitle: 'Você está online no Tatu',
+          notificationText: 'Recebendo chamados perto de você.',
+          setOngoing: true,
+          enableWakeLock: true,
+        ),
+      ),
+    ).listen((p) => aoMudar(Posicao(p.latitude, p.longitude)), onError: (_) {});
+  }
+
+  @override
+  void desligar() {
+    _assinatura?.cancel();
+    _assinatura = null;
+  }
+}

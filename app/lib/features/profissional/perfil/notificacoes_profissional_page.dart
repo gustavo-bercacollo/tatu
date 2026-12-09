@@ -6,6 +6,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
+import '../../../data/avisos_push.dart';
 import '../../../data/notificacoes.dart';
 import '../../../data/notificacoes_profissional.dart';
 import '../../../shared/widgets/folha.dart';
@@ -422,6 +423,9 @@ class PermissaoAvisosPage extends StatelessWidget {
       principal: 'Ativar avisos',
       onPrincipal: () {
         notificacoesProfissional.responderPermissao(permitiu: true);
+        // Issue #87: o pedido de permissão do celular, de verdade (negar
+        // lá mostra o aviso de bloqueado).
+        avisosPush.ativar(pedir: true).ignore();
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => const NotificacoesProfissionalPage(),

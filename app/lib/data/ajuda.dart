@@ -86,7 +86,10 @@ const artigoReembolso = Artigo(
 /// RN-251/RN-252: as regras do deslocamento também ficam na Ajuda.
 const artigoCancelar = Artigo(
   'Como cancelar um pedido?',
-  resumo: 'Em Atividade, abra o pedido e toque em "Cancelar pedido".',
+  // RN-319/RN-311. "···" desenha o ⋯ (a Inter não tem o caractere).
+  resumo:
+      'No chat do pedido, toque em ··· e em Cancelar pedido. Se ainda '
+      'estiver buscando, cancele na tela da busca.',
   secoes: [
     ('Antes de o profissional sair', 'Cancelar é grátis.'),
     (
@@ -135,7 +138,8 @@ const perguntasFrequentes = [
   artigoCancelar,
 ];
 
-String _semAcento(String s) {
+/// Minúsculas e sem acento (busca da Ajuda e assistente do suporte).
+String semAcento(String s) {
   const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
   const para = 'aaaaaeeeeiiiiooooouuuuc';
   final b = StringBuffer();
@@ -151,13 +155,13 @@ List<Artigo> buscarAjuda(
   String termo, [
   List<AssuntoAjuda> assuntos = assuntosAjuda,
 ]) {
-  final t = _semAcento(termo.trim());
+  final t = semAcento(termo.trim());
   if (t.isEmpty) return const [];
   final vistos = <Artigo>{};
   return [
     for (final a in assuntos)
       for (final artigo in [...a.artigos, ...a.soNaBusca])
-        if (_semAcento(artigo.titulo).contains(t) && vistos.add(artigo)) artigo,
+        if (semAcento(artigo.titulo).contains(t) && vistos.add(artigo)) artigo,
   ];
 }
 
@@ -259,7 +263,8 @@ class ConteudoAjuda {
   /// "Não é sobre um pedido" / "Não é sobre um chamado".
   final String semRecente;
 
-  /// Resposta do atendente à primeira mensagem (simulada).
+  /// Primeira resposta da pessoa do Tatu quando ela assume o caso
+  /// (simulada, `data/suporte.dart`).
   final String respostaSuporte;
   final bool profissional;
 }
@@ -288,7 +293,8 @@ const _quandoRecebo = Artigo(
   secoes: [
     (
       'No seu Pix',
-      'Cai no seu Pix em até 1 dia útil depois que o serviço é concluído, '
+      // RN-35.
+      'Cai no seu Pix 24 horas depois que o serviço é concluído, '
           'já sem a taxa de 10%.',
     ),
     (

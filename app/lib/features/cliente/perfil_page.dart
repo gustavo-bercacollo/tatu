@@ -18,6 +18,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/avaliacoes.dart';
+import '../../data/avisos_push.dart';
 import '../../data/conta.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
@@ -321,6 +322,9 @@ String resumoDoCliente() {
 /// "Sair da conta" (Perfil do cliente e do profissional). RN-271: volta
 /// para a Home do cliente, sem conta.
 void sairDaConta(BuildContext context) {
+  // RN-10: sair da conta deixa o profissional offline (antes de esquecer a
+  // conta, para o servidor saber).
+  if (profissional.online) profissional.ficarOnline(false);
   conta.semConta();
   profissional.restaurar();
   // Os endereços e o canal do Tatu são da conta (voltam ao entrar).
@@ -342,8 +346,9 @@ void sairDaConta(BuildContext context) {
     conversas.limpar();
     conversasProfissional.limpar();
   }
-  // Fase 1: encerra a sessão guardada no aparelho.
-  login.sair().ignore();
+  // Fase 1: encerra a sessão guardada no aparelho. Antes, o aparelho para
+  // de receber os avisos desta conta (issue #87).
+  avisosPush.esquecer().whenComplete(login.sair).ignore();
   Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute(builder: (_) => const HomeClientePage()),
     (_) => false,

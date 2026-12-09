@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'core/localizacao_fundo.dart';
 import 'data/aceites.dart';
 import 'data/aceites_servidor.dart';
 import 'data/avaliacoes.dart';
@@ -9,6 +10,7 @@ import 'data/avaliacoes_profissional.dart';
 import 'data/arquivos_servidor.dart';
 import 'data/avaliacoes_servidor.dart';
 import 'data/avisos_chegada.dart';
+import 'data/avisos_push.dart';
 import 'data/canal_tatu.dart';
 import 'data/canal_tatu_servidor.dart';
 import 'data/conta.dart';
@@ -53,6 +55,8 @@ import 'features/profissional/servico/conclusao_page.dart';
 /// fases, do servidor). Os testes não chamam isto: lá os exemplos ficam.
 void comecarSemExemplos() {
   Exemplos.ligados = false;
+  // RN-337: localização do profissional online com o app fechado.
+  localizacaoFundo = LocalizacaoFundoAparelho();
 
   // Ninguém inventado: sem conta logada (RN-271), pedidos, conversas,
   // avaliações, cartões, endereços, contatos nem retornos.
@@ -149,18 +153,16 @@ Future<void> retomarSessao() async {
     // Fase 5: a foto do perfil (sem esperar).
     carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
+    // RN-10: volta online se ficou online quando o app fechou.
     await profissional.carregarDoServidor();
-    // O app sempre abre offline, também no servidor (se ficou online
-    // quando o app fechou).
-    if (profissional.verificacao != Verificacao.naoEnviada) {
-      profissional.ficarOnline(false);
-    }
     // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
     await carregarAceites();
     // Endereços salvos e o em uso (sem esperar).
     carregarEnderecos().ignore();
     // #82: escolhas de notificação (sem esperar).
     carregarNotificacoes().ignore();
+    // #87: renova os avisos com o app fechado (quem já permitiu).
+    avisosPush.ativar().ignore();
     carregarContatos().ignore();
     // #92: planos fixos (sem esperar).
     carregarPlanos().ignore();
@@ -188,7 +190,7 @@ Future<void> retomarSessao() async {
 Future<Widget?> telaDeEntrada(GuardaModo guarda) async {
   switch (await guarda.ler()) {
     case ModoApp.profissional:
-      profissional.online = false; // o app sempre abre offline
+      // RN-10: o online volta do servidor em retomarSessao.
       return const HomeProfissionalPage();
     case ModoApp.cliente:
       return null;

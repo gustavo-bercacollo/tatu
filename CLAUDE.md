@@ -28,7 +28,7 @@ Minimalista, iPhone/Mac. Fundo branco, cinzas translúcidos, texto preto, botão
 - Profissional envia valor; cliente confirma ou pede outro (até 3 rodadas). **Endereço exato só depois do valor confirmado.**
 - Faixa de preço é estimativa da plataforma (região + serviço), sempre rotulada como estimativa.
 - **Todo pagamento é pelo app** (cartão até 6x ou Pix); **não existe pagamento por fora** (decidido em 13/11/2026). Valor = visita + serviço (material incluso ou não); ao confirmar, o valor fica reservado e só é cobrado no fim. Comissão sobre todo serviço.
-- Profissional: até 3 profissões × 3 especialidades; Pix no nome do CPF; verificação (documento só por câmera + selfie), reprovação corrigível ou definitiva. App sempre abre **offline**.
+- Profissional: até 3 profissões × 3 especialidades; Pix no nome do CPF; verificação (documento só por câmera + selfie), reprovação corrigível ou definitiva. **Fica online até tocar em "Ficar offline"**, também com o app fechado; o app abre como ficou (RN-10, RN-336 a RN-338; decidido em 09/12/2026).
 - Contato: quem se cadastra pelo e-mail confirma o celular ao chamar o primeiro profissional (uma vez); quem se cadastra pelo celular informa o e-mail quando ele faz falta (recibo, pagamento, cópia dos dados).
 - Avaliação mútua; perfil mostra 3 avaliações em carrossel + "Ver todas".
 - "Trocar para modo profissional" (Perfil do cliente) e "Trocar para modo cliente" (Perfil do profissional) **nunca saem do app**, mesmo que um desenho novo não mostre.

@@ -91,3 +91,13 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] No SQL Editor, `select * from sms_saida` mostra o texto da RN-330 com o primeiro nome de A.
 - [ ] Simula SAIR (`select contato_respondeu_sair('NUMERO');`): ao abrir o app, Carla sumiu, o canal do Tatu mostra "Carla saiu dos seus contatos de confiança" e adicionar o número de novo avisa que ele pediu para sair.
 - [ ] No Chrome do Android, "Escolher da agenda" abre os contatos do celular; contato com dois números pergunta qual usar.
+
+## 13. Avisos com o app fechado (issue #87)
+- [ ] Android (Play Store, depois do Firebase configurado): B fica online, o Android pergunta se pode mandar notificações → Permitir. B fecha o app. A chama: o celular de B mostra "Novo chamado · [profissão] · X km" com a descrição. Tocar abre o app.
+- [ ] Link de teste (Chrome do Android): o mesmo, com o pedido de permissão do Chrome.
+- [ ] B aceita com o app de A fechado: A recebe "[nome] aceitou seu pedido · Você tem 3 minutos para escolher.".
+- [ ] Com o app fechado, chegam: valor enviado, outro valor pedido, valor confirmado, "está a caminho", "chegou", "Confirme o serviço" e mensagens novas.
+- [ ] A desliga "Mensagens" em Notificações: mensagens de B não chegam mais com o app fechado; o resto continua.
+- [ ] Com o app aberto e na frente (link de teste), não aparece aviso repetido do sistema.
+- [ ] A sai da conta: o aparelho para de receber os avisos de A.
+- [ ] No banco: `select tipo, pessoa_id from aparelhos_push` mostra o aparelho; `select titulo, enviado_em from avisos_push order by id desc limit 5` mostra os avisos enviados.

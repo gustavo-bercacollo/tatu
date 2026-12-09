@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum ModoApp { cliente, profissional }
 
 /// Pedido do Gustavo (08/12/2026): o app lembra o último modo usado neste
-/// aparelho e reabre nele (o profissional sempre offline). Sem modo salvo,
+/// aparelho e reabre nele (o profissional como ficou, RN-10). Sem modo salvo,
 /// "Como você quer usar o Tatu?" aparece uma vez.
 abstract class GuardaModo {
   Future<ModoApp?> ler();

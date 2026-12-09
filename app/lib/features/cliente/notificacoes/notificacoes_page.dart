@@ -5,6 +5,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_theme.dart';
+import '../../../data/avisos_push.dart';
 import '../../../data/notificacoes.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
@@ -64,7 +65,11 @@ class NotificacoesPage extends StatelessWidget {
               if (permitido)
                 FilledButton(
                   style: tatuBotaoSecundario(),
-                  onPressed: notificacoes.ativarTodas,
+                  onPressed: () {
+                    notificacoes.ativarTodas();
+                    // Issue #87: avisos com o app fechado.
+                    avisosPush.ativar(pedir: true).ignore();
+                  },
                   child: const Text('Ativar todas'),
                 )
               else

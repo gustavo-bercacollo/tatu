@@ -12,7 +12,7 @@ void trocarParaModoProfissional(BuildContext context) {
       MaterialPageRoute(builder: (_) => const BoasVindasProfissionalPage()),
     );
   } else {
-    profissional.ficarOnline(false); // o app sempre abre offline
+    // RN-10: continua como estava (online só sai por "Ficar offline").
     abrirHomeProfissional(context);
   }
 }

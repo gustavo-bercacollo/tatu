@@ -107,7 +107,9 @@ void main() {
     profissional.online = true;
     await guarda.gravar(ModoApp.profissional);
     expect(await telaDeEntrada(guarda), isA<HomeProfissionalPage>());
-    expect(profissional.online, isFalse);
+    // RN-10: abre como ficou (o online volta do servidor).
+    expect(profissional.online, isTrue);
+    profissional.online = false;
   });
 
   testWidgets('abrir cada Home guarda o modo', (t) async {

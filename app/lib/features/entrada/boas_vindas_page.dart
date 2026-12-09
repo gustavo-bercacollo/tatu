@@ -7,7 +7,6 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../shared/widgets/option_card.dart';
-import '../../data/profissional.dart';
 import '../cliente/home_page.dart';
 import '../profissional/home/home_profissional_page.dart';
 import 'celular_page.dart';
@@ -95,10 +94,7 @@ class BoasVindasPage extends StatelessWidget {
             subtitle: 'Receba chamados de clientes perto de você.',
             // Vai para a Home do profissional; o cadastro começa no
             // "Ficar online" (BotaoOnline).
-            onTap: () {
-              profissional.ficarOnline(false); // o app sempre abre offline
-              _ir(context, const HomeProfissionalPage());
-            },
+            onTap: () => _ir(context, const HomeProfissionalPage()),
           ),
           const Spacer(),
           Text.rich(

@@ -199,7 +199,7 @@ ThemeData tatuTheme() => ThemeData(
 - Permissão de notificações pedida nos momentos certos (cliente: ao entrar em busca em segundo plano; profissional: tela "Em análise").
 
 ### 5.6 Chamados
-- O app sempre abre **offline**. Só quem está online recebe chamados.
+- O profissional fica **online até tocar em "Ficar offline"**, também com o app fechado; o app abre como ficou (RN-10). Só quem está online recebe chamados.
 - Chamado com contagem (sugestão 30 s). Recusar não pune de cara; muitos perdidos seguidos põem a profissional offline automaticamente.
 - "Cheguei" só libera perto do local (GPS). Iniciar e concluir ficam no histórico.
 

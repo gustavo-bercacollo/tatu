@@ -68,6 +68,13 @@ void main() {
     await t.pump();
     expect(find.text('Cobraram duas vezes no cartão.'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
+    await t.pump();
+    // RN-331/RN-333: o assistente responde e pergunta se resolveu; "Não"
+    // passa a uma pessoa do Tatu.
+    expect(find.text('Resolveu?'), findsOneWidget);
+    await t.tap(find.text('Não'));
+    await t.pump(const Duration(seconds: 2));
+    await t.pump();
     expect(find.text('Já estou vendo, um instante.'), findsOneWidget);
   });
 

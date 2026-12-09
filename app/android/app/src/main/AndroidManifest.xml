@@ -3,6 +3,15 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- RN-329: escolher um contato de confiança da agenda (só leitura). -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <!-- RN-10/RN-332: localização do profissional online, também com o app
+         fechado ("Permitir sempre"), com o aviso fixo do serviço. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <!-- Issue #87: avisos com o app fechado. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="tatu"
         android:name="${applicationName}"

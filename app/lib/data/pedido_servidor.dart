@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
+import 'avisos_push.dart';
 import 'atendimento_profissional.dart';
 import 'codigo_porta.dart';
 import 'duas_telas/ponte.dart';
@@ -168,6 +169,9 @@ class PonteServidor implements Ponte {
         _situacao = 'buscando';
         // RN-139/RN-310: as fotos vão logo depois (sem atrasar a busca).
         _enviarAnexos(novo, r['anexos']).ignore();
+        // RN-20: avisa quando alguém aceitar, mesmo com o app fechado
+        // (issue #87; pede a permissão na 1ª vez).
+        avisosPush.ativar(pedir: true).ignore();
       } on ErroLogin catch (e) {
         _falhou = id;
         _recado = null;

@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.8 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.9 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -89,7 +89,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 6.3. **Perfil.** "Sobre você" (até 300 caracteres) e fotos de trabalhos (até 12, revisadas antes de aparecer) não podem ter telefone, e-mail, redes sociais, links, rosto de outras pessoas ou endereços.
 
-6.4. **Online e chamados.** O app sempre abre offline; ficar online é uma escolha do Profissional a cada uso. Recusar um chamado por motivo de segurança nunca gera penalidade.
+6.4. **Online e chamados.** Ficar online é uma escolha do Profissional. Ele continua online, recebendo chamados também com o app fechado ou a tela bloqueada, até tocar em "Ficar offline", ter a conta pausada ou suspensa ou sair da conta. Com o app fechado, os chamados usam a localização mais recente que o aparelho enviou. Recusar um chamado por motivo de segurança nunca gera penalidade.
 
 6.5. **Recebimento.** O Profissional recebe por **Pix, numa chave do próprio CPF**. O valor de cada pagamento fica retido por **24 horas** depois da conclusão e depois é transferido, já descontada a taxa de intermediação.
 
@@ -300,7 +300,13 @@ O nome Tatu, a marca, o logotipo, o app, os textos, o design e o código pertenc
 
 ## 21. Suporte e reclamações
 
-O suporte fica em **Perfil → Ajuda**. Também atendemos em **[E-MAIL DE SUPORTE]**. Respondemos reclamações nos prazos da lei. Você também pode procurar os órgãos de defesa do consumidor (Procon, consumidor.gov.br).
+21.1. O suporte fica em **Perfil → Ajuda** e na conversa do Tatu (segure a conversa e toque em "Falar com o suporte"). Também atendemos em **[E-MAIL DE SUPORTE]**.
+
+21.2. O primeiro atendimento pode ser feito por um **assistente virtual**, que se apresenta como tal e usa os dados do seu caso para responder. Você pode pedir para **falar com uma pessoa** a qualquer momento. Recusas de pedidos de dinheiro, penalidades, casos de segurança e pedidos sobre seus dados pessoais são sempre decididos por uma pessoa da equipe do Tatu.
+
+21.3. Toda resposta diz a decisão, o motivo, o que acontece em seguida e o que fazer se você discordar. Se discordar de uma decisão tomada por uma pessoa do suporte, você pode pedir uma revisão por outra pessoa, uma vez. A decisão do Tatu no "Algo errado" (11.5) não tem nova revisão no app.
+
+21.4. Respondemos reclamações nos prazos da lei. Você também pode procurar os órgãos de defesa do consumidor (Procon, consumidor.gov.br) e o Judiciário a qualquer momento.
 
 ## 22. Lei e foro
 
@@ -326,13 +332,13 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Retenção antes do repasse ao Profissional | 24 horas | RN-35 |
 | Pagamento protegido ("Algo errado?" com valor retido) | 24 horas | RN-45, RN-46 |
 | Prazo de retorno | 30 dias (não durável) ou 90 dias (durável), por profissão | RN-183 |
-| Resposta do Profissional ao retorno | 48 horas | RN-186 |
-| Prazo para marcar o retorno | até 7 dias | RN-186 |
-| Resposta do Cliente ("Resolveu?") | 48 horas | RN-187 |
+| Resposta do Profissional ao retorno | 48 horas | RN-263 |
+| Horários do retorno | Cliente indica até 3 horários nos próximos 7 dias, em até 48 horas | RN-264 |
+| Resposta do Cliente ("Resolveu?") | 48 horas | RN-265 |
 | Mediação do Tatu | até 3 dias úteis | RN-191 |
 | Pedido de revisão de decisão automática | até 7 dias para pedir; resposta em até 3 dias úteis | RN-198 |
 | Pausa por faltas no retorno (Profissional) | 3 em 90 dias | RN-193 |
-| Suspensão do retorno mediado (Cliente) | 3 pedidos improcedentes em 6 meses: 6 meses sem retorno mediado | RN-193 |
+| Suspensão da decisão do Tatu (Cliente) | 2 decisões "não tem defeito" em 6 meses: 6 meses sem a decisão do Tatu | RN-268 |
 | Prazo máximo de um valor em aberto | 7 dias | RN-89 |
 | Parcelamento | a partir de R$ 300, até 6 vezes | RN-91 |
 | Gorjeta | opcional, até R$ 100, 0% de taxa do Tatu | RN-141, RN-142 |
@@ -360,7 +366,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Trocas de profissional por pedido | até 3 | RN-239 |
 | Chamar de novo o mesmo profissional depois de "Sem acordo" | depois de 24 horas (plano fixo: 7 dias) | RN-238 |
 | Novos valores recusados no mesmo atendimento | 2; depois, não pode enviar outro | RN-240 |
-| Horário do retorno | Profissional sugere até 2 vezes; Cliente escolhe outros horários 1 vez | RN-243 |
+| Nenhum horário do Cliente serve | o valor do serviço é devolvido, sem falta | RN-264 |
 | Plano fixo sem visitas | 3 semanas seguidas de "não vou" pausam o plano | RN-242 |
 | Pausa do plano fixo | até 60 dias | RN-242 |
 | Volta de uma pausa da conta | 1ª em 6 meses: 7 dias; 2ª: 30 dias; 3ª: análise do suporte | RN-244 |
@@ -372,6 +378,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.9 | 09/12/2026 (rascunho) | Suporte: assistente virtual, falar com uma pessoa, decisões por pessoas e revisão (21.1 a 21.4). Anexo I corrigido (retorno e suspensão da decisão do Tatu, RN-263 a RN-268). O Profissional continua online com o app fechado até tocar em "Ficar offline"; chamados usam a última localização enviada (6.4; RN-10, RN-336 a RN-338). |
 | 1.8 | 08/12/2026 (rascunho) | Contatos de confiança: SMS ao ser adicionado, resposta SAIR e espera de 30 dias (15.1.1; RN-329, RN-330). |
 | 1.7 | 08/12/2026 (rascunho) | Segundo perfil reaproveita os dados da conta; documento da verificação precisa ser da pessoa da conta (5.1). |
 | 1.6 | 03/12/2026 (rascunho) | Uso sem conta e cadastro no primeiro pedido (5.2.1). |

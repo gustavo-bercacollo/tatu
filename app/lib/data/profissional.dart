@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'avisos_push.dart';
 import 'catalogo_servicos.dart';
 
 import 'package:clock/clock.dart';
@@ -7,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../core/localizacao.dart';
+import '../core/localizacao_fundo.dart';
 import '../shared/formatadores.dart';
 import 'consulta_registro.dart';
 import 'conta.dart';
@@ -636,7 +638,9 @@ class ProfissionalRepo extends ChangeNotifier {
     selfie = null;
     tirarFoto = _tirarComCamera;
     online = false;
-    _posicao?.cancel();
+    _pararPosicao();
+    ultimaPosicaoEm = null;
+    localizacaoSempre = false;
     dicaVista = false;
     raioKm = 10;
     visitas.clear();
@@ -931,6 +935,8 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-10: só "Ficar offline" (no app ou no aviso fixo), a conta pausada
+  /// ou suspensa e sair da conta deixam o profissional offline.
   void ficarOnline(bool v) {
     if (v && pausada) return;
     // Fase 3: online no servidor precisa da posição (entrarOnline).
@@ -940,9 +946,35 @@ class ProfissionalRepo extends ChangeNotifier {
     }
     online = v;
     notifyListeners();
-    if (v || !noServidor) return;
-    _posicao?.cancel();
+    if (v) return;
+    _pararPosicao();
+    if (!noServidor) return;
     login.chamarFuncao('ficar_online', {'p_online': false}).ignore();
+  }
+
+  void _pararPosicao() {
+    _posicao?.cancel();
+    _posicao = null;
+    localizacaoFundo.desligar();
+  }
+
+  /// RN-337: a última localização que foi ao servidor (nula antes da 1ª).
+  DateTime? ultimaPosicaoEm;
+
+  /// RN-337: o aparelho manda a localização com o app fechado ("Permitir
+  /// sempre", só no Android).
+  bool localizacaoSempre = false;
+
+  /// RN-10: o app abre como ficou. Online no servidor ao abrir → volta
+  /// online e manda a posição de novo; sem posição agora, continua online
+  /// com a última conhecida (RN-337/RN-338).
+  Future<void> retomarOnline() async {
+    if (pausada || verificacao != Verificacao.aprovada) return;
+    online = true;
+    notifyListeners();
+    if (!noServidor) return;
+    await _mandarPosicao();
+    await _manterPosicao();
   }
 
   /// Fase 3: enquanto online, manda a posição de novo de tempos em tempos
@@ -958,20 +990,44 @@ class ProfissionalRepo extends ChangeNotifier {
     if (noServidor) {
       final erro = await _mandarPosicao();
       if (erro != null) return erro;
-      _posicao?.cancel();
-      _posicao = Timer.periodic(reenviarPosicao, (t) {
-        if (!online) return t.cancel();
-        _mandarPosicao().ignore();
-      });
+      online = true;
+      await _manterPosicao();
+      // Issue #87/RN-336: chamados com o app fechado (pede a permissão na
+      // 1ª vez).
+      avisosPush.ativar(pedir: true).ignore();
     }
     online = true;
     notifyListeners();
     return null;
   }
 
+  /// Enquanto online: a posição de novo a cada 5 min. Com "Permitir
+  /// sempre" (Android), também com o app fechado, com o aviso fixo
+  /// (RN-337); senão, só com o app aberto.
+  Future<void> _manterPosicao() async {
+    _pararPosicao();
+    localizacaoSempre = await localizacaoFundo.temSempre();
+    notifyListeners();
+    if (!online) return;
+    if (localizacaoSempre) {
+      localizacaoFundo.ligar((p) {
+        if (online) _enviarPosicao(p).ignore();
+      });
+      return;
+    }
+    _posicao = Timer.periodic(reenviarPosicao, (t) {
+      if (!online) return t.cancel();
+      _mandarPosicao().ignore();
+    });
+  }
+
   Future<String?> _mandarPosicao() async {
     final p = await pegarPosicao();
     if (p == null) return mensagensDoServidor['sem_localizacao'];
+    return _enviarPosicao(p);
+  }
+
+  Future<String?> _enviarPosicao(Posicao p) async {
     try {
       await login.chamarFuncao('ficar_online', {
         'p_online': true,
@@ -981,6 +1037,8 @@ class ProfissionalRepo extends ChangeNotifier {
     } on ErroLogin catch (e) {
       return e.mensagem;
     }
+    ultimaPosicaoEm = clock.now();
+    notifyListeners();
     return null;
   }
 
@@ -1040,10 +1098,8 @@ class ProfissionalRepo extends ChangeNotifier {
     final j = await login.chamarFuncao('meu_cadastro_profissional');
     if (j is! Map) return;
     lerDoServidor(Map<String, dynamic>.from(j));
-    // O app sempre abre offline (RN-10): o servidor também.
-    if (j['online'] == true) {
-      login.chamarFuncao('ficar_online', {'p_online': false}).ignore();
-    }
+    // RN-10: o app abre como ficou (online se saiu online).
+    if (j['online'] == true) await retomarOnline();
   }
 
   /// Preenche o cadastro com o JSON de `meu_cadastro_profissional`.

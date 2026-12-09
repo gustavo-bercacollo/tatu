@@ -7,6 +7,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
+import '../../data/avisos_push.dart';
 import '../../data/canal_tatu_servidor.dart';
 import '../../data/enderecos_servidor.dart';
 import '../../data/notificacoes_servidor.dart';
@@ -175,6 +176,8 @@ class _CodigoPageState extends State<CodigoPage> {
         carregarEnderecos().ignore();
         // #82: escolhas de notificação (sem esperar).
         carregarNotificacoes().ignore();
+        // #87: avisos com o app fechado (quem já permitiu neste aparelho).
+        avisosPush.ativar().ignore();
         carregarContatos().ignore();
         // #92: planos fixos (sem esperar).
         carregarPlanos().ignore();

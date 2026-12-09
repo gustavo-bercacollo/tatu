@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 08/12/2026 (v74)
+Atualizado em 09/12/2026 (v75)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -30,7 +30,10 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-07 | O profissional pode ter até 3 profissões, com até 3 especialidades cada. As especialidades são escolhidas da lista da profissão em `catalogo-de-servicos.md` (até 15 por profissão, das mais pedidas para as menos, nenhuma de outra profissão). Profissão sem lista no catálogo segue sem especialidade. |
 | RN-08 | O profissional recebe só por Pix, numa chave do mesmo CPF dele. |
 | RN-09 | Nome, CPF e nascimento do profissional vêm do documento e ficam travados. Mudar o nome exige enviar novo documento. |
-| RN-10 | O app do profissional sempre abre offline. Ficar online é uma escolha dele a cada uso. |
+| RN-10 | **Online até tocar em "Ficar offline".** Ficar online é uma escolha do profissional. Sair do app, fechar o app ou bloquear a tela não deixa ninguém offline: o app abre no estado em que ficou (online se ele saiu online, offline se saiu offline). Só fica offline quem toca em "Ficar offline" (no app ou no aviso fixo do Android, RN-337), quem tem a conta pausada ou suspensa, ou quem sai da conta. |
+| RN-336 | **Novo chamado com o app fechado.** O profissional online recebe a notificação "Novo chamado · [profissão] · [X] km" com a descrição. Ao tocar, o app abre online, direto no chamado, para aceitar ou recusar. |
+| RN-337 | **Localização com o app fechado.** Ao ficar online pela primeira vez, o app pede a localização "Permitir sempre", explicando "Para receber chamados com o app fechado". Com a permissão, a localização vai ao servidor a cada 5 minutos, também com o app em segundo plano; no Android aparece o aviso fixo "Você está online no Tatu", com o botão "Ficar offline". Sem a permissão "sempre", ele continua online e recebe chamados pela última localização conhecida, e o painel mostra "Sem localização com o app fechado. Os chamados usam onde você estava às [hora]." |
+| RN-338 | **Quem recebe chamados.** O pedido vai a todo profissional online, pela última localização conhecida, por mais antiga que seja (RN-18, RN-19). A contagem que o cliente vê ("profissionais ativos", RN-272 e RN-273) só conta quem mandou a localização nos últimos 15 minutos, para os números continuarem reais. |
 | RN-11 | Com mais de uma profissão, uma linha no painel do Início mostra em quais ele recebe chamados (ícones e nomes, ex.: "Encanador e Designer gráfico ›"; com 3 ou mais: "Encanador, Eletricista e mais 1 ›"), offline e online. Sem chips no painel. "Ficar online" entra direto com a última escolha, sem popup. Tocar na linha abre a folha "Receber chamados de", com uma chave por profissão e onde atende (no local ou à distância). A mudança vale na hora, também online. Pelo menos uma fica ligada (a última chave não desliga). O app lembra a escolha. Com uma profissão só, a linha não aparece. |
 | RN-12 | "Sobre você": até 300 caracteres. Não aceita telefone, e-mail nem rede social. |
 | RN-13 | Fotos de trabalhos: até 12, revisadas antes de aparecer. Recusadas se mostram rosto de pessoa ou endereço. |
@@ -265,7 +268,7 @@ Quem cancela ou falha não transfere o custo para o outro lado nem para o Tatu.
 | RN-198 | **Revisão de decisão automática** (LGPD, art. 20): toda decisão tomada só pelo sistema no retorno (devolução automática, falta, retorno dado como cumprido, "resolvido" por falta de resposta, pausa por faltas) mostra **"Pedir revisão"**. O pedido vale por 7 dias e uma pessoa do Tatu revisa em até 3 dias úteis. A decisão da mediação (RN-191) já é de uma pessoa e não tem nova revisão. |
 | RN-199 | **Fotos e provas:** as fotos do serviço e do retorno são usadas só como prova (retorno, mediação, chargeback). Ficam guardadas por [5 anos] (exemplo, prazo do CDC para ações por danos, art. 27), com acesso restrito ao suporte, e depois são apagadas. A IA da mediação só resume e sugere; quem decide é uma pessoa. |
 | RN-207 | **Card do retorno em Atividade → Em andamento (cliente).** Mesma estrutura dos outros cards: foto com as iniciais, nome e profissão. **Agendado:** pílula clara "Agendado" à direita; no meio, a data e a hora completas com ícone de calendário ("Sexta, 27 nov · 13h") e "Código 0417 · passe para a [nome] na hora". **A caminho em diante:** pílula escura com o tempo ("8 min") e a linha de etapas Agendado → A caminho → Retorno → Feito. Nos dois estados, **rodapé** com linha divisória, a pílula verde "Retorno · sem custo" à esquerda e "do serviço de [data]" à direita (mesmo lugar onde o card do plano mostra a visita do mês). |
-| RN-213 | **Agendar o retorno.** No passo 2 do pedido de retorno, o cliente escolhe **até 3 horários** numa grade dos próximos 7 dias por período: **manhã (8h–12h), tarde (12h–18h) e noite (18h–21h)**; horários que já passaram ficam apagados. Chave **"É urgente? Pedir para hoje, se der"**. Ao aceitar, o profissional escolhe uma das opções e a hora dentro do período ("Aceitar · sexta, 27 nov, 9h"): fica marcado, sem confirmação do cliente. Se nenhuma serve, toca em "Sugerir outro horário" e escolhe dia e hora até 7 dias depois do pedido; o cliente recebe no chat "[nome] sugeriu outro horário" com "Confirmar horário" ou "Escolher outro" (volta à grade). Sem horário combinado até o fim do prazo, vale a RN-188 (não marcou). Limites das sugestões: RN-243. Desde a v56 não existe "Sugerir outro horário": vale a RN-264. |
+| RN-213 | **Agendar o retorno.** No passo 2 do pedido de retorno, o cliente escolhe **até 3 horários** numa grade dos próximos 7 dias por período: **manhã (8h–12h), tarde (12h–18h) e noite (18h–21h)**; horários que já passaram ficam apagados. Chave **"É urgente? Pedir para hoje, se der"**. Ao aceitar, o profissional escolhe uma das opções e a hora dentro do período ("Aceitar · sexta, 27 nov, 9h"): fica marcado, sem confirmação do cliente. Se nenhuma serve, vale a RN-264 (vira devolução, sem falta). Não existe "Sugerir outro horário". |
 | RN-214 | **Remarcar o retorno:** cliente e profissional podem remarcar **uma vez cada**, até **12 horas antes**, com o novo dia dentro do prazo. Quem pede escolhe o dia e o período; o outro escolhe a hora e confirma. Não existe segunda remarcação: faltou, vale a RN-187 (cliente ausente) ou a RN-188 (profissional não veio). |
 | RN-243 | **Substituída pela RN-264** (v56): sem vai e volta de horários. |
 | RN-215 | **Lembretes e urgência:** os dois recebem lembrete na véspera e 1 hora antes do retorno. Pedido marcado como urgente aparece para o profissional em destaque: "Urgente · a [cliente] pediu hoje, se der". |
@@ -441,6 +444,18 @@ Todo processo do app tem fim. Os limites valem para o processo do app, nunca par
 | RN-139 | Na descrição do pedido, a caixa tem câmera e clipe à esquerda e microfone à direita. O clipe abre "Escolher da galeria" ou "Arquivo (PDF, documento)". Fotos e arquivos aparecem como miniaturas com X para excluir. Até 5 anexos por pedido (exemplo). Valem os tipos e as verificações do chat (RN-119 a RN-122). O profissional vê os anexos no Novo chamado. |
 | RN-140 | Ligação só pelo app e só durante o atendimento: o botão de ligar aparece no topo do chat quando o valor é confirmado e some quando o serviço é concluído. Antes disso não existe botão de ligar (nem no menu do chat). A ligação não mostra o número de ninguém (internet ou número intermediário). |
 
+### Suporte
+
+Como o Tatu atende quem pede ajuda. O passo a passo de cada caso fica em `docs/suporte/manual-de-suporte.md`; se o manual discordar destas regras, valem as regras.
+
+| RN | Regra |
+| --- | --- |
+| RN-331 | **Três níveis.** O app resolve o que pode sozinho (avisos, liberações, decisões automáticas com "Pedir revisão"); o assistente virtual (IA) responde na hora com os dados do caso; uma pessoa do Tatu decide o resto. "Falar com uma pessoa" fica visível em toda conversa com a IA, e a IA sempre se apresenta como assistente virtual. |
+| RN-332 | **O que a IA pode decidir.** A IA explica, mostra prazos, abre fluxos e corrige erros de cobrança provados pelo sistema até R$ 100 por caso (exemplo). Recusa definitiva de pedido de dinheiro, retorno ou revisão, qualquer penalidade, casos de segurança e pedidos de dados pessoais são sempre de uma pessoa. |
+| RN-333 | **Contexto e respeito.** O caso chega ao suporte com a conta, o pedido, o chat, a linha do tempo (RN-246) e os pagamentos: o suporte nunca pede o que o app já sabe. Nunca pede código de acesso, CPF completo ou foto de documento por e-mail. Da outra parte, só o primeiro nome. Toda resposta diz a decisão, o porquê, o que acontece e quando, e o que fazer se discordar; termina com "Resolveu? Sim · Não". |
+| RN-334 | **Prioridades** (exemplos): P0 emergência (risco à vida, alerta silencioso, abuso infantil), resposta imediata, 24 horas; P1 urgente (atendimento travado, cobrança errada agora, conta invadida), até 15 minutos; P2 normal, até 2 horas no horário de atendimento e solução em até 1 dia útil ou no prazo da regra; P3 dúvidas e sugestões, até 1 dia útil. Pedidos da LGPD seguem a RN-72. |
+| RN-335 | **Revisão.** Quem discorda de uma decisão tomada por uma pessoa do suporte pode pedir uma revisão por outra pessoa, uma vez. A decisão da mediação (RN-191) não tem nova revisão no app. Erro material (valor errado, decisão aplicada no pedido ou na pessoa errada) é sempre corrigido, sem ser uma nova análise. |
+
 ## 9. Privacidade e dados (LGPD)
 
 Cada dado é usado só para o motivo pelo qual foi pedido.
@@ -499,6 +514,7 @@ O que ainda não foi decidido. Quando decidir, a regra sobe para a seção certa
 - [ ] **Último valor sem resposta.** O que acontece quando o cliente não confirma nem recusa o 3º valor. Sugestão: depois de um prazo (ex.: 10 minutos) vale como recusa e o pedido volta à busca (RN-300).
 - [ ] **Mais lugares para "Tornar fixa" (adiado).** Ideias avaliadas e guardadas: sugestão "Quer a [nome] sempre?" depois de avaliar com 4 ou 5 estrelas; dica "Chama a [nome] sempre?" no chat a partir do 2º serviço. Testar a de depois de avaliar primeiro se poucos clientes criarem plano.
 - [ ] **Números dos selos.** Exemplos a confirmar: 95% de pontualidade nos últimos 20 agendados; 20 serviços em 90 dias sem retorno contra; 30% de recontratação com mínimo de 10 clientes. Validar com o advogado (J-07).
+- [ ] **Suporte · decisões pendentes.** Lista D-01 a D-16 em `docs/suporte/manual-de-suporte.md` (seção 13.1): recuperação de conta, horário e tamanho do time, limites de dinheiro, cortesia, compensação ao profissional na revisão, chargeback, contestação de avaliação pelo cliente, protocolo do alerta silencioso, nome social, titular que morreu, dívida, revisão fora do retorno.
 - [ ] **Ligação pelo app.** Escolher como fazer a ligação sem mostrar o número: pela internet (mais barato) ou número intermediário (custo por minuto).
 
 ## 11. Problemas mapeados

@@ -125,6 +125,13 @@ class NotificacoesRepo extends ChangeNotifier {
     permitidoNoCelular = false;
     notifyListeners();
   }
+
+  /// O que o aparelho permite de verdade (issue #87).
+  void definirPermissao(bool permitido) {
+    if (permitidoNoCelular == permitido) return;
+    permitidoNoCelular = permitido;
+    notifyListeners();
+  }
 }
 
 /// Instância única usada pelo app enquanto não há backend.
