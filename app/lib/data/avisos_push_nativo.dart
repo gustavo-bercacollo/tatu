@@ -66,4 +66,16 @@ class _Firebase implements AparelhoPush {
     await m.deleteToken();
     return t;
   }
+
+  @override
+  Stream<Map<String, String>> toques() async* {
+    if (!_configurado) return;
+    final m = await _mensagens();
+    Map<String, String> dados(RemoteMessage r) => {
+      for (final e in r.data.entries) e.key: '${e.value}',
+    };
+    final primeira = await m.getInitialMessage();
+    if (primeira != null) yield dados(primeira);
+    yield* FirebaseMessaging.onMessageOpenedApp.map(dados);
+  }
 }

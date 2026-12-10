@@ -63,23 +63,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
     ),
   );
 
-  void _abrir(ConversaProfissional c) {
-    conversasProfissional.marcarLida(c);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatProfissionalPage(
-          chamado: c.chamado,
-          concluidoPor: c.concluidaPor,
-          concluidoEm: c.concluidaEm,
-          depois: c.depois,
-          diaDepois: c.diaDepois,
-          conversa: c.aoVivo == null ? null : c,
-          escolheuVoce: c.aoVivo != null,
-          servidor: c.historico == null ? null : c,
-        ),
-      ),
-    );
-  }
+  void _abrir(ConversaProfissional c) => abrirConversaProfissional(context, c);
 
   @override
   Widget build(BuildContext context) {
@@ -229,5 +213,24 @@ class _Grupo extends StatelessWidget {
       TatuMedidas.tituloSecao,
     ),
     child: Text(texto, style: TatuTexto.grupo),
+  );
+}
+
+/// Abre o chat de uma conversa (lista de Mensagens e toque no aviso).
+void abrirConversaProfissional(BuildContext context, ConversaProfissional c) {
+  conversasProfissional.marcarLida(c);
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ChatProfissionalPage(
+        chamado: c.chamado,
+        concluidoPor: c.concluidaPor,
+        concluidoEm: c.concluidaEm,
+        depois: c.depois,
+        diaDepois: c.diaDepois,
+        conversa: c.aoVivo == null ? null : c,
+        escolheuVoce: c.aoVivo != null,
+        servidor: c.historico == null ? null : c,
+      ),
+    ),
   );
 }

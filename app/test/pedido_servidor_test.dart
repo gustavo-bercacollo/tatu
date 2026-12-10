@@ -113,6 +113,7 @@ void main() {
     p.fechar();
     login = original;
     ladoClienteEncontrado = null;
+    escolhaRestanteServidor = null;
     pedidoEmConversa = null;
     enderecoLiberado = null;
     profissional.online = false;
@@ -229,6 +230,148 @@ void main() {
       await _passar();
       expect(servidor.dadosDe('cancelar_pedido'), {'p_pedido': 'ped1'});
       expect(p.pedido, isNull);
+    });
+
+    test(
+      'aceito traz quanto falta para escolher, do servidor (RN-343)',
+      () async {
+        servidor.respostas['criar_pedido'] = 'ped1';
+        servidor.respostas['acompanhar_pedido'] = {
+          ..._aceitou,
+          'restante_escolha': 170,
+        };
+        p.enviar(chamado('r1'));
+        await _passar();
+        expect(escolhaRestanteServidor, const Duration(seconds: 170));
+        p.enviar({'tipo': 'viu'});
+        await _passar();
+        expect(servidor.dadosDe('vi_quem_aceitou'), {'p_pedido': 'ped1'});
+      },
+    );
+
+    test('pausado (RN-308): para de acompanhar e guarda o pedido; buscar de '
+        'novo tira da pausa sem criar outro', () async {
+      servidor.respostas['criar_pedido'] = 'ped1';
+      servidor.respostas['acompanhar_pedido'] = _aceitou;
+      p.enviar(chamado('r1'));
+      await _passar();
+      servidor.respostas['acompanhar_pedido'] = {'situacao': 'pausado'};
+      // O relógio da tela acabou: confere no servidor.
+      p.enviar({'tipo': 'tempo_acabou', 'id': 'r1'});
+      await _passar();
+      expect(p.pedido, 'ped1');
+      expect(servidor.nomes, isNot(contains('ver_outro')));
+      int acompanhou() =>
+          servidor.nomes.where((n) => n == 'acompanhar_pedido').length;
+      final antes = acompanhou();
+      await _passar();
+      expect(acompanhou(), antes);
+      // "Buscar de novo" abre a busca: o mesmo pedido sai da pausa.
+      servidor.respostas['acompanhar_pedido'] = {'situacao': 'buscando'};
+      p.enviar(chamado('r2'));
+      await _passar();
+      expect(servidor.dadosDe('buscar_de_novo'), {'p_pedido': 'ped1'});
+      expect(servidor.nomes.where((n) => n == 'criar_pedido'), hasLength(1));
+      expect(acompanhou(), greaterThan(antes));
+      expect(recebidos.where((r) => r['tipo'] == 'desistiu'), isEmpty);
+    });
+
+    test('pausado: cancelar_pedido', () async {
+      servidor.respostas['meu_pedido_buscando'] = {
+        'situacao': 'pausado',
+        'pedido': 'ped9',
+        'profissao': 'Eletricista',
+        'liberado': {'nome': 'Luiza Lima', 'genero': 'mulher'},
+      };
+      await p.retomar();
+      p.enviar({'tipo': 'cancelou'});
+      await _passar();
+      expect(servidor.dadosDe('cancelar_pedido'), {'p_pedido': 'ped9'});
+    });
+
+    group('retomar ao abrir o app (RN-343)', () {
+      test('nenhum pedido aberto: nulo e não acompanha', () async {
+        servidor.respostas['meu_pedido_buscando'] = null;
+        expect(await p.retomar(), isNull);
+        await _passar();
+        expect(servidor.nomes, ['meu_pedido_buscando']);
+      });
+
+      test('sem conexão: nulo', () async {
+        servidor.respostas['meu_pedido_buscando'] = '!sem_conta';
+        expect(await p.retomar(), isNull);
+      });
+
+      test('esperando a escolha: quem aceitou e o tempo do servidor', () async {
+        servidor.respostas['meu_pedido_buscando'] = {
+          ..._aceitou,
+          'restante_escolha': 95,
+          'pedido': 'ped1',
+          'profissao': 'Encanador',
+          'descricao': 'Pia vazando',
+          'modo': 'local',
+          'bairro': 'Centro',
+          'rua': 'Rua A, 10',
+          'trocas': 1,
+        };
+        servidor.respostas['acompanhar_pedido'] = _aceitou;
+        final a = (await p.retomar())!;
+        expect(a.situacao, SituacaoAberto.escolhendo);
+        expect(a.restante, const Duration(seconds: 95));
+        expect(a.encontrado!.nome, 'Carla Souza');
+        expect(a.servico, 'Encanador');
+        expect(a.endereco, 'Rua A, 10');
+        expect(a.trocas, 1);
+        expect(p.pedido, 'ped1');
+        // Continua acompanhando, sem repetir o "aceito".
+        await _passar();
+        expect(servidor.nomes, contains('acompanhar_pedido'));
+        expect(recebidos.where((r) => r['tipo'] == 'aceito'), isEmpty);
+        // O profissional desistiu: o recado vai para a tela retomada.
+        servidor.respostas['acompanhar_pedido'] = {'situacao': 'buscando'};
+        await _passar();
+        expect(recebidos.last, {'tipo': 'desistiu', 'id': a.recado});
+      });
+
+      test(
+        'buscando: acompanha (a busca segue) e à distância sem rua',
+        () async {
+          servidor.respostas['meu_pedido_buscando'] = {
+            'situacao': 'buscando',
+            'pedido': 'ped2',
+            'profissao': 'Designer',
+            'modo': 'distancia',
+          };
+          servidor.respostas['acompanhar_pedido'] = {'situacao': 'buscando'};
+          final a = (await p.retomar())!;
+          expect(a.situacao, SituacaoAberto.buscando);
+          expect(a.distancia, isTrue);
+          expect(a.endereco, 'À distância');
+          await _passar();
+          expect(servidor.nomes, contains('acompanhar_pedido'));
+        },
+      );
+
+      test('pausado: quem foi liberado e não acompanha', () async {
+        servidor.respostas['meu_pedido_buscando'] = {
+          'situacao': 'pausado',
+          'pedido': 'ped3',
+          'profissao': 'Eletricista',
+          'descricao': 'Tomada soltando faísca',
+          'modo': 'local',
+          'bairro': 'Centro',
+          'trocas': 2,
+          'liberado': {'nome': 'Luiza Lima', 'genero': 'mulher'},
+        };
+        final a = (await p.retomar())!;
+        expect(a.situacao, SituacaoAberto.pausado);
+        expect(a.liberado, 'Luiza Lima');
+        expect(a.liberadoFeminino, isTrue);
+        expect(a.endereco, 'Centro');
+        expect(a.trocas, 2);
+        await _passar();
+        expect(servidor.nomes, ['meu_pedido_buscando']);
+      });
     });
 
     test('erro ao criar: avisa a tela uma vez só', () async {

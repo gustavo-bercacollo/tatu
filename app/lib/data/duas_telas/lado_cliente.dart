@@ -16,8 +16,12 @@ class LadoCliente {
   /// RN-304: escolheu o profissional da outra janela.
   void escolheu() => _avisar('escolheu');
 
-  /// RN-305: "Ver outro profissional" ou o tempo acabou.
+  /// RN-305: "Ver outro profissional".
   void escolheuOutro() => _avisar('escolheu_outro');
+
+  /// RN-308: o tempo para escolher acabou (o profissional é liberado; no
+  /// servidor, o pedido fica pausado e não conta como troca).
+  void tempoAcabou() => _avisar('tempo_acabou');
 
   /// O cliente cancelou a busca (no servidor, o pedido é cancelado).
   void cancelou() {

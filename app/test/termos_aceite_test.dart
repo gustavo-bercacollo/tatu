@@ -41,7 +41,11 @@ String _semMarcas(String s) => s.replaceAll('**', '').toLowerCase();
 
 void main() {
   // Sem profissional a caminho: a Home mostra a saudação (RN-165).
-  setUp(() => pedidos..restaurar()..cancelarAndamento());
+  setUp(
+    () => pedidos
+      ..restaurar()
+      ..cancelarAndamento(),
+  );
 
   late DocumentoLegal termos, politica;
   setUpAll(() async {
@@ -63,7 +67,7 @@ void main() {
 
   group('RN-150: documentos lidos do .md', () {
     test('Termos: versão, essencial, 23 seções e histórico', () {
-      expect(termos.versao, '1.9');
+      expect(termos.versao, '1.10');
       expect(termos.essencial, hasLength(7));
       expect(termos.numeradas, 23);
       expect(
@@ -71,7 +75,7 @@ void main() {
         contains('8. Valor, pagamento e taxa'),
       );
       expect(termos.secoes.last.titulo, startsWith('Anexo I'));
-      expect(termos.desta?.versao, '1.9');
+      expect(termos.desta?.versao, '1.10');
     });
 
     test('Política: versão, essencial e seções', () {
@@ -122,7 +126,7 @@ void main() {
         await t.pumpAndSettle();
       });
       final a = aceites.ultimo(_cpf, TipoAceite.cliente)!;
-      expect(a.versaoTermos, '1.9');
+      expect(a.versaoTermos, '1.10');
       expect(a.versaoPolitica, '1.5');
       expect(a.em, DateTime(2026, 11, 20, 14, 32));
       expect(a.conta, _cpf);
@@ -142,7 +146,7 @@ void main() {
       await t.pumpAndSettle();
       expect(enviou, isTrue);
       final a = aceites.ultimo(contaDoAceite(), TipoAceite.profissional)!;
-      expect(a.versaoTermos, '1.9');
+      expect(a.versaoTermos, '1.10');
     });
   });
 
@@ -153,24 +157,27 @@ void main() {
       );
       // Abriu o app depois da data da versão nova.
       await withClock(Clock.fixed(DateTime(2026, 12, 5, 9)), () async {
-      await _abrir(t, const HomeClientePage());
-      await t.pumpAndSettle();
-      expect(find.text('Atualizamos os Termos de uso'), findsOneWidget);
-      expect(find.text('Plano fixo: até 2 visitas por semana.'), findsOneWidget);
-      // Não dá para sair sem aceitar.
-      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
-      await nav.maybePop();
-      await t.pumpAndSettle();
-      expect(find.text('Atualizamos os Termos de uso'), findsOneWidget);
+        await _abrir(t, const HomeClientePage());
+        await t.pumpAndSettle();
+        expect(find.text('Atualizamos os Termos de uso'), findsOneWidget);
+        expect(
+          find.text('Plano fixo: até 2 visitas por semana.'),
+          findsOneWidget,
+        );
+        // Não dá para sair sem aceitar.
+        final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+        await nav.maybePop();
+        await t.pumpAndSettle();
+        expect(find.text('Atualizamos os Termos de uso'), findsOneWidget);
 
-      await t.tap(find.text('Concordo e continuar'));
-      await t.pumpAndSettle();
-      expect(find.byType(TermosAtualizadosPage), findsNothing);
-      expect(find.text('Do que você precisa?'), findsOneWidget);
-      final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
-      expect(a.versaoTermos, '1.10');
-      expect(a.versaoPolitica, '1.5');
-      expect(a.em, DateTime(2026, 12, 5, 9));
+        await t.tap(find.text('Concordo e continuar'));
+        await t.pumpAndSettle();
+        expect(find.byType(TermosAtualizadosPage), findsNothing);
+        expect(find.text('Do que você precisa?'), findsOneWidget);
+        final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
+        expect(a.versaoTermos, '1.11');
+        expect(a.versaoPolitica, '1.5');
+        expect(a.em, DateTime(2026, 12, 5, 9));
       });
     });
 
@@ -191,8 +198,8 @@ void main() {
 
     test('pedido em andamento segue a versão em que foi feito', () {
       final nova = versaoNovaDemo(termos, vigencia: DateTime(2026, 12, 3));
-      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.9');
-      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.10');
+      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.10');
+      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.11');
     });
   });
 

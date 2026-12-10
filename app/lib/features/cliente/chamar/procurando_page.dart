@@ -52,6 +52,23 @@ enum TrocaProfissional {
 ///
 /// Com [anterior], é a busca depois que esse profissional cancelou
 /// ("Chamando outro profissional").
+/// RN-311/RN-343: abre a tela da busca em segundo plano (Atividade e
+/// faixa do Início). Ao sair dela, a busca volta para o segundo plano.
+void abrirBuscaSegundoPlano(BuildContext context, BuscaSegundoPlano busca) {
+  pedidos.cancelarBusca(busca);
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ProcurandoPage(
+        servico: busca.servico,
+        endereco: busca.endereco,
+        descricao: busca.descricao,
+        anexos: busca.anexos,
+        distancia: busca.distancia,
+      ),
+    ),
+  );
+}
+
 class ProcurandoPage extends StatefulWidget {
   const ProcurandoPage({
     super.key,
@@ -231,6 +248,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
         endereco: widget.endereco,
         descricao: widget.descricao,
         anexos: widget.anexos,
+        distancia: widget.distancia,
       );
       // Depois do quadro atual (a árvore está sendo desmontada).
       Future.microtask(() => pedidos.buscarEmSegundoPlano(busca));
@@ -244,6 +262,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       endereco: widget.endereco,
       descricao: widget.descricao,
       anexos: widget.anexos,
+      distancia: widget.distancia,
     ),
   );
 

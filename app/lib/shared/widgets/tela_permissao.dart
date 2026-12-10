@@ -28,11 +28,15 @@ class TelaPermissao extends StatelessWidget {
     this.estiloPrincipal,
     this.link,
     this.onLink,
+    this.notaBotao,
   });
 
   /// Link azul embaixo dos botões (ex.: "Algo errado? Avise o Tatu").
   final String? link;
   final VoidCallback? onLink;
+
+  /// Nota cinza centralizada logo acima do botão principal (ex.: RN-309).
+  final String? notaBotao;
 
   /// Estilo do botão principal (ex.: cinza em "Voltar ao início").
   final ButtonStyle? estiloPrincipal;
@@ -103,6 +107,14 @@ class TelaPermissao extends StatelessWidget {
                       extra: extra,
                     ),
                   ),
+                  if (notaBotao != null) ...[
+                    Text(
+                      notaBotao!,
+                      textAlign: TextAlign.center,
+                      style: TatuTexto.nota,
+                    ),
+                    const SizedBox(height: TatuMedidas.entreSecoes),
+                  ],
                   FilledButton(
                     style: estiloPrincipal,
                     onPressed:

@@ -154,8 +154,13 @@ class _EncontradoPageState extends State<EncontradoPage> {
           nome: base.nome,
           feminino: base.feminino,
         ),
+        // RN-343: no servidor, o relógio segue de onde está (ex.: o app
+        // reabriu no meio dos 3 minutos).
+        restante: _servidor == null ? null : escolhaRestanteServidor,
       );
       if (nova) _som.tocar();
+      // RN-343: abriu a tela; o aviso de "Falta 1 minuto" não sai.
+      if (_servidor != null) ponte?.enviar({'tipo': 'viu'});
       escolhaCliente.addListener(_mudouEscolha);
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         escolhaCliente.conferir();

@@ -35,6 +35,10 @@ abstract class AparelhoPush {
 
   /// Cancela a inscrição. Devolve o endpoint que havia.
   Future<String?> cancelar();
+
+  /// Toques nos avisos: os dados do aviso (`tela`, `pedido`, `modo`) que
+  /// abriu o app ou que a pessoa tocou com ele em segundo plano.
+  Stream<Map<String, String>> toques();
 }
 
 class AvisosPush {

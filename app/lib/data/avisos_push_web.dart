@@ -86,4 +86,29 @@ class _PushNavegador implements AparelhoPush {
     await s.unsubscribe().toDart;
     return e;
   }
+
+  /// O service worker abre o app com `?aviso=chat&pedido=…&modo=…` ou,
+  /// com o app já aberto, manda uma mensagem `{tipo: 'aviso', dados}`.
+  @override
+  Stream<Map<String, String>> toques() {
+    final saida = StreamController<Map<String, String>>();
+    final q = Uri.base.queryParameters;
+    if (q['aviso'] case final tela?) {
+      saida.add({'tela': tela, 'pedido': ?q['pedido'], 'modo': ?q['modo']});
+    }
+    if (_suporta) {
+      web.window.navigator.serviceWorker.addEventListener(
+        'message',
+        ((web.MessageEvent e) {
+          final d = e.data.dartify();
+          if (d is! Map || d['tipo'] != 'aviso' || d['dados'] is! Map) return;
+          saida.add({
+            for (final x in (d['dados'] as Map).entries)
+              '${x.key}': '${x.value}',
+          });
+        }).toJS,
+      );
+    }
+    return saida.stream;
+  }
 }

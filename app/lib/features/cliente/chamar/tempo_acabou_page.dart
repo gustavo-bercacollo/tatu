@@ -9,17 +9,21 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/escolha_cliente.dart';
+import '../../../data/limites.dart';
+import '../../../data/pedidos.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/icone_profissao.dart';
+import '../../../shared/widgets/linha_do_tempo.dart' show SeloVerde;
+import '../../../shared/widgets/ponto_buscando.dart';
 import '../../../shared/widgets/tela_permissao.dart';
 import '../abas.dart';
 import 'encontrado_page.dart';
 import 'procurando_page.dart';
 
 /// C13c · RN-308/RN-309: o tempo para escolher acabou. O profissional foi
-/// liberado e o pedido continua salvo: "Buscar de novo" (conta como uma
+/// liberado e o pedido fica pausado: "Buscar de novo" (conta como uma
 /// troca) ou "Cancelar pedido" (grátis).
 class TempoAcabouPage extends StatelessWidget {
   const TempoAcabouPage({super.key});
@@ -31,17 +35,24 @@ class TempoAcabouPage extends StatelessWidget {
     final buscar = p.podeBuscarDeNovo;
     final nome = p.artigoNome;
     return TelaPermissao(
-      icone: const IconePermissao(TablerIcons.clock),
+      icone: const IconePermissao(
+        TablerIcons.clock,
+        cor: TatuColors.warningTexto,
+      ),
       titulo: 'O tempo para escolher acabou',
       texto:
           '${nome[0].toUpperCase()}${nome.substring(1)} foi '
           'liberad${p.feminino ? 'a' : 'o'} para outros chamados.\n'
-          'Seu pedido continua salvo.',
+          'Seu pedido está pausado.',
+      aviso: true,
       extra: Padding(
         padding: const EdgeInsets.only(top: TatuMedidas.entreSecoes),
         child: _CartaoPedido(pedido: p),
       ),
-      abas: const AbasDoCliente(ativa: AbaCliente.inicio),
+      notaBotao: buscar
+          ? 'Buscar de novo conta como 1 das ${Limites.trocasPorPedido} '
+                'trocas do pedido.'
+          : null,
       principal: buscar ? 'Buscar de novo' : 'Cancelar pedido',
       onPrincipal: buscar
           ? () => _buscarDeNovo(context, p)
@@ -121,14 +132,18 @@ class _CartaoPedido extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(width: 8),
+        // RN-308: o pedido espera "Buscar de novo" ou "Cancelar pedido".
+        const SeloVerde('Pausado', aviso: true, mini: true),
       ],
     ),
   );
 }
 
-/// C13b/C13d · RN-307/RN-308: faixa no topo do Início. Preta enquanto o
-/// cliente escolhe (reabre "Encontramos…"); laranja quando o tempo acabou
-/// (abre "O tempo para escolher acabou").
+/// C13b/C13d/C13e · RN-307/RN-308/RN-343: faixa no topo do Início. Preta
+/// enquanto o cliente escolhe (reabre "Encontramos…"); laranja com o
+/// pedido pausado (abre "O tempo para escolher acabou"); preta com o ponto
+/// verde enquanto ninguém aceitou (abre a tela da busca, RN-311).
 class FaixaEscolha extends StatefulWidget {
   const FaixaEscolha({super.key});
 
@@ -143,6 +158,7 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
   void initState() {
     super.initState();
     escolhaCliente.addListener(_mudou);
+    pedidos.addListener(_mudou);
     _mudou();
   }
 
@@ -172,6 +188,7 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
   @override
   void dispose() {
     escolhaCliente.removeListener(_mudou);
+    pedidos.removeListener(_mudou);
     _timer?.cancel();
     super.dispose();
   }
@@ -194,13 +211,14 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
   @override
   Widget build(BuildContext context) {
     final p = escolhaCliente.pedido;
-    if (p == null) return const SizedBox.shrink();
+    if (p == null) {
+      final b = pedidos.busca;
+      return b == null ? const SizedBox.shrink() : _FaixaProcurando(busca: b);
+    }
     final acabou = escolhaCliente.tempoAcabou;
-    final titulo = acabou
-        ? 'Tempo para escolher acabou'
-        : 'Encontramos ${p.artigoNome}';
+    final titulo = acabou ? 'Pedido pausado' : 'Encontramos ${p.artigoNome}';
     final detalhe = acabou
-        ? '${p.servico} · pedido salvo'
+        ? '${p.servico} · o tempo para escolher acabou'
         : 'Escolha em ${relogioEscolha(escolhaCliente.restante)}';
     final frente = acabou ? TatuColors.warningTexto : TatuColors.onAction;
     return Padding(
@@ -235,7 +253,11 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
                           color: TatuColors.bg,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(TablerIcons.clock, size: 20, color: frente),
+                        child: Icon(
+                          TablerIcons.player_pause_filled,
+                          size: 18,
+                          color: frente,
+                        ),
                       )
                     else
                       AvatarIniciais(
@@ -260,8 +282,11 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
                           ),
                           Text(
                             detalhe,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 13,
+                              // C13d: menor, para caber a frase inteira.
+                              fontSize: acabou ? 12 : 13,
                               color: acabou
                                   ? TatuColors.warningTexto
                                   : TatuColors.avisoEscuroTexto,
@@ -286,6 +311,102 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
                       const SizedBox(width: 10),
                     ],
                     Icon(TablerIcons.chevron_right, size: 20, color: frente),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// C13e · RN-343: ninguém aceitou ainda; a busca continua em segundo plano.
+/// "Procurando [profissão] · Avisamos quando alguém aceitar · Ver ›" abre a
+/// tela da busca (RN-311).
+class _FaixaProcurando extends StatelessWidget {
+  const _FaixaProcurando({required this.busca});
+
+  final BuscaSegundoPlano busca;
+
+  @override
+  Widget build(BuildContext context) {
+    final titulo = 'Procurando ${busca.servico.toLowerCase()}';
+    const detalhe = 'Avisamos quando alguém aceitar';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: TatuMedidas.entreSecoes),
+      child: Semantics(
+        button: true,
+        label: '$titulo · $detalhe',
+        excludeSemantics: true,
+        child: Material(
+          color: TatuColors.avisoEscuro,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => abrirBuscaSegundoPlano(context, busca),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: TatuMedidas.alturaFaixaEscolha,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: TatuMedidas.avatarFaixa,
+                      height: TatuMedidas.avatarFaixa,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: TatuColors.ligacaoBotao,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const PontoBuscando(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            titulo,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: TatuColors.onAction,
+                            ),
+                          ),
+                          const Text(
+                            detalhe,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: TatuColors.avisoEscuroTexto,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'Ver',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: TatuColors.onAction,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      TablerIcons.chevron_right,
+                      size: 20,
+                      color: TatuColors.onAction,
+                    ),
                   ],
                 ),
               ),

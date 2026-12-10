@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import 'data/notificacoes_profissional.dart';
 import 'data/aviso_chamado.dart';
+import 'features/entrada/abrir_aviso.dart';
 import 'data/aviso_chamado_android.dart';
 import 'data/firebase_tatu.dart';
 import 'core/localizacao_fundo.dart';
@@ -46,6 +47,7 @@ import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
 import 'features/cliente/chamar/procurando_page.dart';
+import 'features/cliente/chamar/retomar_pedido.dart';
 import 'features/entrada/boas_vindas_page.dart';
 import 'features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'features/cliente/plano_fixo/plano_fixo.dart';
@@ -63,6 +65,8 @@ void comecarSemExemplos() {
   localizacaoFundo = LocalizacaoFundoAparelho();
   // RN-339 a RN-341: o aviso do chamado com o app fechado (Android).
   if (firebaseConfigurado) _ligarAvisoChamado();
+  // #87: tocar num aviso de pedido ou mensagem abre a conversa dele.
+  ligarToquesNosAvisos();
 
   // Ninguém inventado: sem conta logada (RN-271), pedidos, conversas,
   // avaliações, cartões, endereços, contatos nem retornos.
@@ -183,8 +187,28 @@ Future<void> retomarSessao() async {
     ).ignore();
     // Fase 6: avaliações e histórico (sem esperar).
     carregarFase6().ignore();
+    // RN-343: pedido aberto (buscando, esperando a escolha ou pausado).
+    if (await guardaModo.ler() == ModoApp.cliente) {
+      abrirPedidoAoEntrar().ignore();
+    }
   } on ErroLogin {
     // Sem conexão: abre sem conta; a sessão continua guardada.
+  }
+}
+
+/// RN-343: ao abrir o app no modo cliente, volta para o pedido aberto no
+/// servidor (a Home já está na tela; espera o Navigator existir).
+Future<void> abrirPedidoAoEntrar() async {
+  final a = await pedidoAberto();
+  if (a == null) return;
+  for (var i = 0; i < 25; i++) {
+    final nav = chaveNavegacao.currentState;
+    final ctx = chaveNavegacao.currentContext;
+    if (nav != null && ctx != null && ctx.mounted) {
+      if (!telaDoPedidoNaFrente(ctx)) mostrarPedidoAberto(nav, a);
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
   }
 }
 

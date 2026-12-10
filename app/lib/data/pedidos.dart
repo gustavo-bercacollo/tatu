@@ -363,11 +363,15 @@ class BuscaSegundoPlano {
     required this.endereco,
     this.descricao = '',
     this.anexos = const [],
+    this.distancia = false,
     DateTime? desde,
   }) : desde = desde ?? DateTime.now();
 
   final String servico;
   final String endereco;
+
+  /// RN-94: busca à distância (sem mapa nem raio).
+  final bool distancia;
 
   /// RN-139: anexos do pedido (a busca continua com eles).
   final List<AnexoPedido> anexos;

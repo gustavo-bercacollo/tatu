@@ -126,3 +126,21 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] "Testar som do chamado" toca do jeito escolhido.
 - [ ] O raio continua ampliando a cada 30 s (1, 2 e 3 km) para outros profissionais.
 - [ ] No banco: `update configuracoes set valor = 60 where chave = 'chamado_segundos'`; o próximo chamado conta 1:00. Voltar para 90.
+
+## 17. Tocar no aviso abre a tela dele (#87)
+- [ ] A (cliente) com o app fechado; B manda mensagem: tocar no aviso abre a conversa com B.
+- [ ] Com o app de A em segundo plano, o mesmo; tocar de novo não abre a conversa duas vezes.
+- [ ] B (profissional) com o app fechado; A confirma o valor: tocar em "[A] confirmou o valor" abre o chat do pedido.
+- [ ] Aparelho no modo cliente recebe um aviso do modo profissional: tocar troca para o modo profissional e abre o chat.
+- [ ] Valor enviado, a caminho, chegou e "Confirme o serviço": cada um abre a conversa do pedido.
+
+## 18. Pedido pausado e reabrir o app no meio da busca (RN-308, RN-343)
+Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
+- [ ] A pede; ninguém aceita; A fecha o app e abre de novo: Início com a faixa preta "Procurando [profissão] · Avisamos quando alguém aceitar · Ver ›"; "Ver" abre a busca.
+- [ ] B aceita com o app de A fechado: chega "B aceitou seu pedido · Toque para ver e escolher em até 3 minutos."; tocar abre "Encontramos…" com o relógio no ponto certo.
+- [ ] A abre o app sozinho (sem tocar no aviso) dentro dos 3 min: abre direto em "Encontramos…" com o relógio certo; o X volta ao Início com a faixa preta.
+- [ ] A não abre: faltando 1 minuto chega "Falta 1 minuto para escolher a/o B."; se A já tinha aberto a tela, esse aviso não chega.
+- [ ] Os 3 min acabam: chega "Pedido pausado · O tempo para escolher a/o B acabou. Toque para buscar de novo."; o pedido NÃO volta a buscar sozinho (B não recebe de novo) e B fica livre na hora.
+- [ ] Abrir o app (ou tocar no aviso) com o pedido pausado: abre "O tempo para escolher acabou" com o selo "Pausado"; voltar mostra a faixa laranja "Pedido pausado · [profissão] · o tempo para escolher acabou ›".
+- [ ] "Buscar de novo" volta a buscar no mesmo pedido e conta 1 troca; na 3ª troca só aparece "Cancelar pedido".
+- [ ] "Cancelar pedido" com o pedido pausado: "Pedido cancelado. Nada foi cobrado."

@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.9 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.10 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -105,7 +105,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 7.2. **No local:** o pedido usa o endereço escolhido pelo Cliente e vai ao mesmo tempo para profissionais próximos, com raio que aumenta sozinho. **À distância:** o pedido vai para profissionais online que atendem à distância, de qualquer cidade.
 
-7.3. O primeiro Profissional que aceitar aparece para o Cliente, que tem **3 minutos** para aceitá-lo ou ver outro (até 3 trocas por pedido).
+7.3. O primeiro Profissional que aceitar aparece para o Cliente, que tem **3 minutos** para aceitá-lo ou ver outro (até 3 trocas por pedido). Se o tempo acabar, o Profissional é liberado e o pedido fica pausado até o Cliente buscar de novo (conta como uma troca) ou cancelar, sem custo.
 
 7.4. O **endereço exato** só é mostrado ao Profissional depois que o valor é confirmado. Telefone, e-mail e CPF de uma parte nunca aparecem para a outra.
 
@@ -378,6 +378,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.10 | 09/12/2026 (rascunho) | O tempo para escolher o Profissional acabou: o pedido fica pausado até o Cliente buscar de novo ou cancelar (7.3; RN-308, RN-343). |
 | 1.9 | 09/12/2026 (rascunho) | Suporte: assistente virtual, falar com uma pessoa, decisões por pessoas e revisão (21.1 a 21.4). Anexo I corrigido (retorno e suspensão da decisão do Tatu, RN-263 a RN-268). O Profissional continua online com o app fechado até tocar em "Ficar offline"; chamados usam a última localização enviada (6.4; RN-10, RN-336 a RN-338). |
 | 1.8 | 08/12/2026 (rascunho) | Contatos de confiança: SMS ao ser adicionado, resposta SAIR e espera de 30 dias (15.1.1; RN-329, RN-330). |
 | 1.7 | 08/12/2026 (rascunho) | Segundo perfil reaproveita os dados da conta; documento da verificação precisa ser da pessoa da conta (5.1). |

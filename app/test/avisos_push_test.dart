@@ -51,6 +51,9 @@ class _Servidor implements Login {
 class _Aparelho implements AparelhoPush {
   _Aparelho(this.permissao, {this.tipo = 'web'});
 
+  @override
+  Stream<Map<String, String>> toques() => const Stream.empty();
+
   PermissaoPush permissao;
 
   @override

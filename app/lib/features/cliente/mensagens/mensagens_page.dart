@@ -51,11 +51,7 @@ class _MensagensPageState extends State<MensagensPage> {
     ),
   );
 
-  void _abrir(Conversa c) {
-    conversas.marcarLida(c);
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
-  }
+  void _abrir(Conversa c) => abrirConversaCliente(context, c);
 
   @override
   Widget build(BuildContext context) {
@@ -350,4 +346,11 @@ void abrirDestinoTatuCliente(BuildContext context, String destino) {
         (_) => false,
       );
   }
+}
+
+/// Abre o chat de uma conversa (lista de Mensagens e toque no aviso).
+void abrirConversaCliente(BuildContext context, Conversa c) {
+  conversas.marcarLida(c);
+  Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
 }

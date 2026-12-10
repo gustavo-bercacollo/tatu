@@ -75,8 +75,9 @@ class EscolhaCliente extends ChangeNotifier {
       restante.inMilliseconds / Prazos.escolhaCliente.inMilliseconds;
 
   /// A tela "Encontramos…" abriu. Devolve falso quando é a mesma escolha
-  /// reaberta pela faixa (o relógio continua de onde estava).
-  bool comecar(PedidoEscolha p) {
+  /// reaberta pela faixa (o relógio continua de onde estava). [restante]:
+  /// quanto falta, contado no servidor (RN-343; nulo = 3 minutos cheios).
+  bool comecar(PedidoEscolha p, {Duration? restante}) {
     final atual = pedido;
     if (escolhendo &&
         atual != null &&
@@ -86,9 +87,17 @@ class EscolhaCliente extends ChangeNotifier {
     }
     pedido = p;
     tempoAcabou = false;
-    _fim = clock.now().add(Prazos.escolhaCliente);
+    _fim = clock.now().add(restante ?? Prazos.escolhaCliente);
     notifyListeners();
     return true;
+  }
+
+  /// RN-308/RN-343: o app abriu com o pedido já pausado no servidor.
+  void pausar(PedidoEscolha p) {
+    pedido = p;
+    tempoAcabou = true;
+    _fim = null;
+    notifyListeners();
   }
 
   /// Chamado a cada segundo por quem mostra o relógio.
@@ -96,12 +105,13 @@ class EscolhaCliente extends ChangeNotifier {
     if (escolhendo && restante == Duration.zero) acabou();
   }
 
-  /// RN-308: o profissional é liberado (RN-305) e o pedido fica salvo.
+  /// RN-308: o profissional é liberado (RN-305) e o pedido fica pausado
+  /// (no servidor, até "Buscar de novo" ou "Cancelar pedido").
   void acabou() {
     if (!escolhendo) return;
     tempoAcabou = true;
     _fim = null;
-    ladoCliente.escolheuOutro();
+    ladoCliente.tempoAcabou();
     notifyListeners();
   }
 

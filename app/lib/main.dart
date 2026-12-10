@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_real.dart';
+import 'features/entrada/abrir_aviso.dart';
 import 'data/aceites_servidor.dart';
 import 'data/modo_app.dart';
 import 'core/som/som.dart';
@@ -77,6 +78,8 @@ class TatuApp extends StatelessWidget {
     return MaterialApp(
       title: 'Tatu',
       debugShowCheckedModeBanner: false,
+      // #87: o toque num aviso abre a tela dele (abrir_aviso.dart).
+      navigatorKey: chaveNavegacao,
       theme: tatuTheme(),
       // Com conta neste aparelho, abre na Home (sem conta, inicio é a
       // tela de boas-vindas).

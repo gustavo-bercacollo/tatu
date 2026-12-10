@@ -216,6 +216,10 @@ Future<void> _capturar(
       }.contains(nome)) {
     pedidos.cancelarAndamento();
   }
+  // RN-343: a faixa "Procurando…" só na captura dela.
+  if (tela is HomeClientePage && nome != 'home-faixa-procurando') {
+    pedidos.buscas.clear();
+  }
   await tester.pumpWidget(
     MaterialApp(
       theme: tatuTheme(),
@@ -1617,6 +1621,11 @@ void main() {
       },
     );
     escolhaCliente.limpar();
+  });
+
+  // C13e · RN-343: ninguém aceitou ainda; a busca segue em segundo plano.
+  testWidgets('home-faixa-procurando', (t) async {
+    await _capturar(t, 'home-faixa-procurando', const HomeClientePage());
   });
 
   testWidgets('tempo-para-escolher-acabou', (t) async {

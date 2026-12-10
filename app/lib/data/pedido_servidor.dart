@@ -9,6 +9,7 @@ import 'codigo_porta.dart';
 import 'duas_telas/ponte.dart';
 import 'encontrados.dart';
 import 'enderecos.dart';
+import 'escolha_cliente.dart';
 import 'espera_cliente.dart';
 import 'login.dart';
 import 'profissional.dart';
@@ -25,7 +26,8 @@ import 'servico_profissional.dart';
 /// minutos (RN-21).
 ///
 /// Cliente → servidor: 'chamado' (cria o pedido; repetido, reaproveita),
-/// 'escolheu' (RN-304), 'escolheu_outro' (RN-305), 'cancelou'.
+/// 'escolheu' (RN-304), 'escolheu_outro' (RN-305), 'cancelou',
+/// 'tempo_acabou' (RN-308) e 'viu' (abriu "Encontramos…", RN-343).
 /// Servidor → cliente: 'aceito', 'desistiu', 'erro'.
 /// Profissional → servidor: 'aceito' (RN-20: só o 1º vale), 'desistiu'
 /// (RN-302). Servidor → profissional: 'chamado', 'escolheu',
@@ -79,6 +81,12 @@ class PonteServidor implements Ponte {
         _verOutro().ignore();
       case 'cancelou':
         _cancelar().ignore();
+      case 'tempo_acabou':
+        // RN-308: o relógio da tela acabou; o servidor pausa o pedido (a
+        // próxima consulta traz 'pausado').
+        _consultar();
+      case 'viu':
+        _viu().ignore();
       case 'aceito' when id != null:
         _aceitar(id).ignore();
       case 'desistiu' when id != null:
@@ -181,6 +189,18 @@ class PonteServidor implements Ponte {
       } finally {
         _criando = false;
       }
+    } else if (_situacao == 'pausado') {
+      // RN-308/RN-309: "Buscar de novo" tira o pedido da pausa (conta como
+      // uma das 3 trocas, no servidor).
+      try {
+        await login.chamarFuncao('buscar_de_novo', {'p_pedido': pedido});
+        _situacao = 'buscando';
+      } on ErroLogin catch (e) {
+        _falhou = id;
+        _recado = null;
+        _emitir({'tipo': 'erro', 'id': id, 'mensagem': e.mensagem});
+        return;
+      }
     }
     _acompanhar();
   }
@@ -258,7 +278,15 @@ class PonteServidor implements Ponte {
         _avisado = chave;
         _soltou = false;
         ladoClienteEncontrado = profissionalDoServidor(f);
+        escolhaRestanteServidor = _segundos(j['restante_escolha']);
         _emitir({'tipo': 'aceito', 'id': recado});
+      case 'pausado':
+        // RN-308: o tempo para escolher acabou; o pedido espera "Buscar de
+        // novo" ou "Cancelar pedido" (fica guardado aqui para os dois).
+        _pararDeAcompanhar();
+        if (antes != 'pausado' && escolhaCliente.escolhendo) {
+          escolhaCliente.acabou();
+        }
       case 'buscando':
         // RN-302/RN-21: o profissional desistiu ou o tempo acabou.
         if (antes == 'aguardando_cliente' && !_soltou) {
@@ -292,6 +320,76 @@ class PonteServidor implements Ponte {
       _emitir({'tipo': 'erro', 'mensagem': e.mensagem});
       _acompanhar();
     }
+  }
+
+  /// RN-343: a cliente abriu "Encontramos…" (o aviso de 1 minuto não sai).
+  Future<void> _viu() async {
+    final p = pedido;
+    if (p == null) return;
+    try {
+      await login.chamarFuncao('vi_quem_aceitou', {'p_pedido': p});
+    } on ErroLogin {
+      // Sem internet: no pior caso, chega o aviso de 1 minuto.
+    }
+  }
+
+  static Duration? _segundos(Object? v) =>
+      v is num ? Duration(seconds: v.toInt()) : null;
+
+  /// RN-343: o pedido aberto da cliente no servidor (buscando, esperando a
+  /// escolha ou pausado), ao abrir o app ou tocar num aviso. Volta a
+  /// acompanhar daqui; nulo = nenhum (ou sem conexão).
+  Future<PedidoAberto?> retomar() async {
+    final Object? j;
+    try {
+      j = await login.chamarFuncao('meu_pedido_buscando', {});
+    } on ErroLogin {
+      return null;
+    }
+    if (j is! Map) return null;
+    final situacao = switch (j['situacao']) {
+      'buscando' => SituacaoAberto.buscando,
+      'aguardando_cliente' => SituacaoAberto.escolhendo,
+      'pausado' => SituacaoAberto.pausado,
+      _ => null,
+    };
+    final id = j['pedido'] as String?;
+    if (situacao == null || id == null) return null;
+    final f = j['profissional'];
+    final encontrado = f is Map ? profissionalDoServidor(f) : null;
+    if (situacao == SituacaoAberto.escolhendo && encontrado == null) {
+      return null;
+    }
+    _pararDeAcompanhar();
+    pedido = id;
+    _situacao = j['situacao'] as String;
+    _soltou = false;
+    _falhou = null;
+    // Um recado próprio: "desistiu" e "escolheu" passam por ele.
+    _recado = 'retomado-$id';
+    _avisado = f is Map ? '$_recado|${f['id']}|${j['aceito_em']}' : null;
+    if (situacao != SituacaoAberto.pausado) _acompanhar();
+    final l = j['liberado'];
+    final distancia = j['modo'] == 'distancia';
+    final rua = j['rua'] as String? ?? '';
+    return PedidoAberto(
+      id: id,
+      recado: _recado!,
+      situacao: situacao,
+      servico: j['profissao'] as String? ?? '',
+      descricao: j['descricao'] as String? ?? '',
+      endereco: distancia
+          ? 'À distância'
+          : rua.isNotEmpty
+          ? rua
+          : j['bairro'] as String? ?? '',
+      distancia: distancia,
+      trocas: (j['trocas'] as num?)?.toInt() ?? 0,
+      restante: _segundos(j['restante_escolha']),
+      encontrado: encontrado,
+      liberado: l is Map ? l['nome'] as String? ?? '' : '',
+      liberadoFeminino: l is Map && l['genero'] == 'mulher',
+    );
   }
 
   Future<void> _verOutro() async {
@@ -688,6 +786,53 @@ ProfissionalEncontrado? ladoClienteEncontrado;
 
 /// Fase 4: o pedido da conversa em andamento.
 String? pedidoEmConversa;
+
+/// RN-21/RN-343: quanto falta para escolher, contado no servidor (a tela
+/// "Encontramos…" começa o relógio daqui; nulo = 3 minutos cheios).
+Duration? escolhaRestanteServidor;
+
+enum SituacaoAberto { buscando, escolhendo, pausado }
+
+/// RN-343: o pedido aberto da cliente, como o servidor devolveu.
+class PedidoAberto {
+  const PedidoAberto({
+    required this.id,
+    required this.recado,
+    required this.situacao,
+    required this.servico,
+    required this.descricao,
+    required this.endereco,
+    required this.distancia,
+    required this.trocas,
+    this.restante,
+    this.encontrado,
+    this.liberado = '',
+    this.liberadoFeminino = false,
+  });
+
+  final String id;
+
+  /// Id do recado que a ponte usa para este pedido ("aceito", "desistiu").
+  final String recado;
+  final SituacaoAberto situacao;
+  final String servico;
+  final String descricao;
+  final String endereco;
+  final bool distancia;
+
+  /// RN-239: trocas já usadas.
+  final int trocas;
+
+  /// Esperando a escolha: quanto falta (contado no servidor).
+  final Duration? restante;
+
+  /// Esperando a escolha: quem aceitou.
+  final ProfissionalEncontrado? encontrado;
+
+  /// Pausado: quem foi liberado (nome completo) e se é mulher.
+  final String liberado;
+  final bool liberadoFeminino;
+}
 
 /// RN-28: endereço exato do pedido, só com o valor confirmado (ao
 /// profissional). Nulo = ainda não liberado.

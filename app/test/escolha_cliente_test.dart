@@ -114,28 +114,36 @@ void main() {
     await t.pump(Prazos.escolhaCliente);
     await t.pump();
     expect(escolhaCliente.tempoAcabou, isTrue);
-    // RN-305: o profissional da outra janela é liberado.
+    // RN-305/RN-308: o profissional é liberado (sem contar troca).
     expect(daqui.enviados, [
-      {'tipo': 'escolheu_outro', 'id': '4'},
+      {'tipo': 'tempo_acabou', 'id': '4'},
     ]);
-    expect(find.text('Tempo para escolher acabou'), findsOneWidget);
-    expect(find.text('Encanador · pedido salvo'), findsOneWidget);
+    expect(find.text('Pedido pausado'), findsOneWidget);
+    expect(
+      find.text('Encanador · o tempo para escolher acabou'),
+      findsOneWidget,
+    );
 
-    await t.tap(find.bySemanticsLabel(RegExp('Tempo para escolher')));
+    await t.tap(find.bySemanticsLabel(RegExp('Pedido pausado')));
     await t.pumpAndSettle();
     expect(find.text('O tempo para escolher acabou'), findsOneWidget);
     expect(
       find.text(
         'A Luiza foi liberada para outros chamados.\n'
-        'Seu pedido continua salvo.',
+        'Seu pedido está pausado.',
       ),
       findsOneWidget,
     );
     expect(find.text('Vazamento na pia'), findsOneWidget);
-    // Voltar mantém o pedido salvo (a faixa continua).
+    expect(find.text('Pausado'), findsOneWidget);
+    expect(
+      find.text('Buscar de novo conta como 1 das 3 trocas do pedido.'),
+      findsOneWidget,
+    );
+    // Voltar mantém o pedido pausado (a faixa continua).
     await t.tap(find.bySemanticsLabel('Voltar'));
     await t.pumpAndSettle();
-    expect(find.text('Tempo para escolher acabou'), findsOneWidget);
+    expect(find.text('Pedido pausado'), findsOneWidget);
   });
 
   testWidgets('RN-309: "Buscar de novo" conta uma troca e chama outro', (
@@ -165,7 +173,7 @@ void main() {
     expect(find.text('Pedido cancelado'), findsOneWidget);
     expect(find.text('Nada foi cobrado.'), findsOneWidget);
     expect(escolhaCliente.pedido, isNull);
-    expect(find.text('Tempo para escolher acabou'), findsNothing);
+    expect(find.text('Pedido pausado'), findsNothing);
     await t.pump(const Duration(seconds: 4));
     await t.pumpAndSettle();
   });

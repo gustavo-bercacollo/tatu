@@ -54,11 +54,19 @@ self.addEventListener('notificationclick', (e) => {
       type: 'window',
       includeUncontrolled: true,
     });
+    // Abre direto na tela do aviso (conversa do pedido).
+    const dados = e.notification.data || {};
     const aberta = janelas.find((j) => j.url.startsWith(raizDoApp));
     if (aberta) {
       await aberta.focus();
+      aberta.postMessage({ tipo: 'aviso', dados });
       return;
     }
-    await self.clients.openWindow(raizDoApp);
+    const q = new URLSearchParams();
+    if (dados.tela) q.set('aviso', dados.tela);
+    if (dados.pedido) q.set('pedido', dados.pedido);
+    if (dados.modo) q.set('modo', dados.modo);
+    const extra = q.toString();
+    await self.clients.openWindow(raizDoApp + (extra ? '?' + extra : ''));
   })());
 });

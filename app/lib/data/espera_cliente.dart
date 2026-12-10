@@ -65,7 +65,10 @@ class EsperaCliente extends ChangeNotifier {
       _recados = p.recados.listen((r) {
         if (r['id'] != this.idRemoto) return;
         if (r['tipo'] == 'escolheu') escolheu();
-        if (r['tipo'] == 'escolheu_outro') escolheuOutro();
+        // RN-305/RN-308: escolheu outro ou o tempo dela acabou.
+        if (r['tipo'] == 'escolheu_outro' || r['tipo'] == 'tempo_acabou') {
+          escolheuOutro();
+        }
       });
     } else if (escolheEm case final d?) {
       _simulada = Timer(d, escolheu);

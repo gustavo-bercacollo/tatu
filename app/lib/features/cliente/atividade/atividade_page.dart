@@ -549,20 +549,8 @@ class _LinhaBuscando extends StatelessWidget {
 
   final BuscaSegundoPlano busca;
 
-  void _abrir(BuildContext context) {
-    // A busca volta para a tela; ao sair dela, volta para cá (RN-20).
-    pedidos.cancelarBusca(busca);
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ProcurandoPage(
-          servico: busca.servico,
-          endereco: busca.endereco,
-          descricao: busca.descricao,
-          anexos: busca.anexos,
-        ),
-      ),
-    );
-  }
+  // A busca volta para a tela; ao sair dela, volta para cá (RN-20).
+  void _abrir(BuildContext context) => abrirBuscaSegundoPlano(context, busca);
 
   @override
   Widget build(BuildContext context) {
