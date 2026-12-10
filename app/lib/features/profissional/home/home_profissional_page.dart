@@ -32,6 +32,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
 import '../../../shared/widgets/avatar_usuario.dart';
+import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../abas.dart';
@@ -43,6 +44,7 @@ import '../../../data/conversas_profissional.dart';
 import '../chamado/chat_profissional_page.dart';
 import '../chamado/novo_chamado_page.dart';
 import '../../../data/espera_cliente.dart';
+import '../../../data/aviso_chamado.dart';
 import 'espera_cliente_painel.dart';
 import '../../../data/aceites.dart';
 import '../../entrada/documentos_legais_page.dart';
@@ -81,6 +83,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     profissional.addListener(_mudou);
     esperaCliente.addListener(_escolheu);
     _recados = ponte?.recados.listen(_chegou);
+    chamadoIndisponivel.addListener(_indisponivel);
     _mudou();
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -92,6 +95,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   void dispose() {
     profissional.removeListener(_mudou);
     esperaCliente.removeListener(_escolheu);
+    chamadoIndisponivel.removeListener(_indisponivel);
     _recados?.cancel();
     _chamado?.cancel();
     super.dispose();
@@ -126,6 +130,16 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     );
   }
 
+  /// RN-340: abriu por "Ver chamado", mas o chamado já saiu.
+  void _indisponivel() {
+    if (!mounted) return;
+    mostrarAvisoTopo(
+      context,
+      titulo: 'Este chamado não está mais disponível',
+      texto: 'Outro profissional aceitou ou o tempo acabou.',
+    );
+  }
+
   /// RN-305: o aviso "escolheu outro" some no próximo chamado.
   void _abrirChamado(Widget tela) {
     if (esperaCliente.escolheuOutroDe != null) esperaCliente.fecharAviso();
@@ -149,7 +163,12 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     if (!_vistos.add(id)) return;
     // RN-310: descrição inteira, anexos e dados da cliente do pedido.
     _abrirChamado(
-      NovoChamadoPage(idRemoto: id, chamado: ChamadoNovo.deRecado(r)),
+      NovoChamadoPage(
+        idRemoto: id,
+        chamado: ChamadoNovo.deRecado(r),
+        // RN-18: abriu depois (pelo aviso): o relógio segue o do servidor.
+        restante: (r['restante'] as num?)?.toInt(),
+      ),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/escolha_cliente.dart';
 import 'package:tatu/data/pedido_servidor.dart';
 import 'package:tatu/data/servico_profissional.dart';
@@ -8,6 +9,7 @@ import 'package:tatu/features/cliente/chamar/encontrado_page.dart';
 import 'package:tatu/features/cliente/chamar/procurando_page.dart';
 import 'package:tatu/features/cliente/chamar/som_encontrado.dart';
 import 'package:tatu/features/profissional/chamado/novo_chamado_page.dart';
+import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
 
 /// Fase 3b nas telas: quem aceitou no servidor aparece no "Profissional
 /// encontrado" e o chamado do servidor não mostra dado inventado.
@@ -75,5 +77,68 @@ void main() {
     expect(find.textContaining('Estimativa'), findsNothing);
     expect(find.textContaining('Vila Mariana'), findsNothing);
     await t.pumpWidget(const SizedBox());
+  });
+  // RN-340: o cliente cancelou (ou outro aceitou): a tela do chamado fecha.
+  testWidgets('chamado que saiu da lista fecha a tela', (t) async {
+    ToqueChamado.ativo = false;
+    final (servidor, app) = PonteMemoria.par();
+    ponte = app;
+    addTearDown(() => ponte = null);
+    final c = ChamadoNovo.deRecado(
+      chamadoDoServidor(const {
+        'pedido': 'ped1',
+        'profissao': 'Encanador',
+        'descricao': 'Pia vazando',
+        'modo': 'local',
+        'bairro': 'Centro',
+        'distancia_km': 1.0,
+        'cliente': 'Ana',
+        'cliente_pedidos': 0,
+        'cliente_nota': null,
+      }),
+    );
+    await _abrir(
+      t,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => NovoChamadoPage(chamado: c, idRemoto: 'ped1'),
+              ),
+            ),
+            child: const Text('abrir'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('abrir'));
+    await t.pumpAndSettle();
+    expect(find.byType(NovoChamadoPage), findsOneWidget);
+    // Outro pedido saiu: continua.
+    servidor.enviar({'tipo': 'chamado_saiu', 'id': 'ped2'});
+    await t.pumpAndSettle();
+    expect(find.byType(NovoChamadoPage), findsOneWidget);
+    servidor.enviar({'tipo': 'chamado_saiu', 'id': 'ped1'});
+    await t.pumpAndSettle();
+    expect(find.byType(NovoChamadoPage), findsNothing);
+    expect(find.text(NovoChamadoPage.textoIndisponivel), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  // RN-18: o tempo do chamado vem do servidor (90 s) e o relógio começa
+  // do que ainda falta.
+  test('chamado do servidor traz o tempo', () {
+    final r = chamadoDoServidor(const {
+      'pedido': 'ped1',
+      'profissao': 'Encanador',
+      'segundos': 90,
+      'restante': 70,
+    });
+    expect(r['restante'], 70);
+    expect(ChamadoNovo.deRecado(r).segundos, 90);
+    final semTempo = chamadoDoServidor(const {'pedido': 'p', 'profissao': 'X'});
+    expect(ChamadoNovo.deRecado(semTempo).segundos, segundosParaAceitar);
+    expect(segundosParaAceitar, 90);
   });
 }

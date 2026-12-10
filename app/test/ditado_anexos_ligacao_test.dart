@@ -235,7 +235,7 @@ void main() {
       expect(find.text('3 de 5'), findsOneWidget);
       // O tempo acaba com a foto aberta: a foto fecha junto (aqui o
       // chamado é a 1ª tela, então ele fica).
-      await t.pump(const Duration(seconds: 31));
+      await t.pump(const Duration(seconds: 91));
       await t.pumpAndSettle();
       expect(find.byType(VerAnexosPage), findsNothing);
     });

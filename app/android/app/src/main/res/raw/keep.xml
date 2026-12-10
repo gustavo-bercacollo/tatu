@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RN-339: sons do tipo "Chamados" (usados só pelo nome; o build não pode apagar). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/chamado_alerta,@raw/chamado_sino,@raw/chamado_buzina,@raw/chamado_alerta_30,@raw/chamado_sino_30,@raw/chamado_buzina_30" />

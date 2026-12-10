@@ -494,7 +494,7 @@ Cada caso tem o mesmo formato:
 **Quem:** profissional · **P2** · **Chega por:** Um chamado recente ou Outro assunto
 - **Exemplos:** "Estou online e não chega nada."
 - **O app já faz:** o app sempre abre offline (RN-10); só recebe das profissões ligadas (RN-11); não recebe esperando a escolha do cliente (RN-302); cancelamentos frequentes baixam a posição (RN-64).
-- **Analisar:** se estava online; profissões ligadas e modo (no local, à distância, RN-97); localização ativa; verificação ou registro em análise (RN-157); conta pausada (S-08); dívida (RN-192); notificações desligadas; demanda da região no período (RN-276).
+- **Analisar:** se estava online; profissões ligadas e modo (no local, à distância, RN-97); localização ativa; verificação ou registro em análise (RN-157); conta pausada (S-08); dívida (RN-192); notificações desligadas; notificações do Tatu ou o tipo "Chamados" desligados no celular; modo silencioso ou Não perturbe (RN-339, RN-341); demanda da região no período (RN-276).
 - **Sim:** achar a causa e dizer como resolver ("Sua localização está desligada", "Eletricista está em análise").
 - **Não:** se tudo está certo e só há pouca procura, dizer isso com os números da região, sem prometer chamados.
 - **Resposta:**

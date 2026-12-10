@@ -158,7 +158,8 @@ void main() {
   testWidgets('Chamado normal não tem a etiqueta', (t) async {
     await _abrir(t, const NovoChamadoPage());
     expect(find.textContaining('Pediu você de novo'), findsNothing);
-    expect(find.text('30s'), findsOneWidget);
+    // RN-18: 90 segundos para analisar.
+    expect(find.text('1:30'), findsOneWidget);
     await t.tap(find.text('Recusar'));
     await t.pumpAndSettle();
   });

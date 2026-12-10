@@ -35,6 +35,18 @@ const avisosExtrasProfissional = [
 /// Som que toca quando chega um chamado.
 enum SomChamado { alerta, sino, buzina, padrao }
 
+/// RN-339: "Quanto tempo tocar" o aviso do chamado.
+enum TocarChamado {
+  /// Durante todo o tempo do chamado (RN-18), até o profissional agir.
+  ateResponder('Até eu responder'),
+
+  /// Só nos primeiros 30 segundos; depois, em silêncio.
+  soNoComeco('Só no começo (30 s)');
+
+  const TocarChamado(this.texto);
+  final String texto;
+}
+
 extension SomChamadoTexto on SomChamado {
   String get nome => switch (this) {
     SomChamado.alerta => 'Alerta Tatu',
@@ -69,6 +81,7 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
     'avisos': Map.of(_ligado),
     'som': som.name,
     'vibrar': vibrar,
+    'tocar': tocar.name,
   };
 
   /// Ao entrar ou abrir o app: as escolhas guardadas na conta.
@@ -79,6 +92,9 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
       if (s.name == j['som']) som = s;
     }
     if (j['vibrar'] case final bool v) vibrar = v;
+    for (final t in TocarChamado.values) {
+      if (t.name == j['tocar']) tocar = t;
+    }
     notifyListeners();
   }
 
@@ -87,6 +103,7 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
     _ligado = _padrao();
     som = SomChamado.alerta;
     vibrar = true;
+    tocar = TocarChamado.ateResponder;
     notifyListeners();
   }
 
@@ -109,6 +126,9 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
   SomChamado som = SomChamado.alerta;
   bool vibrar = true;
 
+  /// RN-339: "Quanto tempo tocar".
+  TocarChamado tocar = TocarChamado.ateResponder;
+
   bool ligado(String id) => permitidoNoCelular && (_ligado[id] ?? false);
 
   /// Resumo para o Perfil.
@@ -120,6 +140,7 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
     permitidoNoCelular = true;
     som = SomChamado.alerta;
     vibrar = true;
+    tocar = TocarChamado.ateResponder;
     notifyListeners();
   }
 
@@ -154,6 +175,11 @@ class NotificacoesProfissionalRepo extends ChangeNotifier {
 
   void definirVibrar(bool v) {
     vibrar = v;
+    _mudou();
+  }
+
+  void escolherTocar(TocarChamado t) {
+    tocar = t;
     _mudou();
   }
 }

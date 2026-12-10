@@ -1,47 +1,18 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 
 import 'avisos_push.dart';
+import 'firebase_tatu.dart';
 
 /// Issue #87: no app do Android (Play Store), os avisos com o app fechado
 /// vêm pelo Firebase Cloud Messaging. Com o app fechado, o próprio Android
-/// mostra o aviso; tocar nele abre o app.
-///
-/// A configuração do projeto do Firebase vem do `chaves.json` (fora do
-/// git, `--dart-define-from-file`), como a chave do Google Maps. Sem ela
-/// (e nos testes), não há avisos com o app fechado.
+/// mostra o aviso; tocar nele abre o app. O chamado tem aviso próprio
+/// (`aviso_chamado_android.dart`, RN-339).
 AparelhoPush aparelhoPushPadrao() => _Firebase();
 
-const _apiKey = String.fromEnvironment('FIREBASE_API_KEY');
-const _appId = String.fromEnvironment('FIREBASE_APP_ID');
-const _remetente = String.fromEnvironment('FIREBASE_SENDER_ID');
-const _projeto = String.fromEnvironment('FIREBASE_PROJECT_ID');
-
 class _Firebase implements AparelhoPush {
-  /// Só no Android e com a configuração do Firebase (iPhone: depois).
-  bool get _configurado =>
-      defaultTargetPlatform == TargetPlatform.android &&
-      _apiKey.isNotEmpty &&
-      _appId.isNotEmpty &&
-      _remetente.isNotEmpty &&
-      _projeto.isNotEmpty;
+  bool get _configurado => firebaseConfigurado;
 
-  Future<FirebaseMessaging>? _iniciando;
-
-  Future<FirebaseMessaging> _mensagens() => _iniciando ??= () async {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: const FirebaseOptions(
-          apiKey: _apiKey,
-          appId: _appId,
-          messagingSenderId: _remetente,
-          projectId: _projeto,
-        ),
-      );
-    }
-    return FirebaseMessaging.instance;
-  }();
+  Future<FirebaseMessaging> _mensagens() => firebaseDoTatu();
 
   static PermissaoPush _ler(AuthorizationStatus s) => switch (s) {
     AuthorizationStatus.authorized ||
@@ -75,10 +46,12 @@ class _Firebase implements AparelhoPush {
   Future<Map<String, String>?> inscrever(String? chavePublica) async {
     if (!_configurado) return null;
     final m = await _mensagens();
-    final token = m.onRegistered.first.timeout(const Duration(seconds: 20));
-    await m.register();
-    final t = await token;
-    if (t.isEmpty) return null;
+    // O token de registro, que o envio do servidor (FCM HTTP v1,
+    // `message.token`) espera. O `register()` novo devolve o ID da
+    // instalação, que esse envio não aceita (e no Android nem respondeu).
+    // ignore: deprecated_member_use
+    final t = await m.getToken().timeout(const Duration(seconds: 20));
+    if (t == null || t.isEmpty) return null;
     _token = t;
     return {'endpoint': t};
   }
@@ -89,7 +62,8 @@ class _Firebase implements AparelhoPush {
     final m = await _mensagens();
     final t = _token;
     _token = null;
-    await m.unregister();
+    // ignore: deprecated_member_use
+    await m.deleteToken();
     return t;
   }
 }

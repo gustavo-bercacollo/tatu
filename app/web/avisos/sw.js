@@ -26,6 +26,12 @@ self.addEventListener('push', (e) => {
       return;
     }
     const dados = a.dados || {};
+    // RN-340: o chamado deixou de estar disponível: tira o aviso dele.
+    if (dados.tela === 'chamado_fim') {
+      const abertos = await self.registration.getNotifications({ tag: a.tag });
+      abertos.forEach((n) => n.close());
+      return;
+    }
     await self.registration.showNotification(a.titulo || 'tatu', {
       body: a.corpo || '',
       tag: a.tag,

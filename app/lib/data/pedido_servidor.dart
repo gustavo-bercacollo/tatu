@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'aviso_chamado.dart';
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
 import 'avisos_push.dart';
@@ -344,6 +345,23 @@ class PonteServidor implements Ponte {
     try {
       final lista = await login.chamarFuncao('meus_chamados');
       if (lista is! List || !profissional.online) return;
+      // RN-340: abriu por "Ver chamado" e o chamado já saiu?
+      conferirChamadoDoAviso([
+        for (final c in lista)
+          if (c is Map) '${c['pedido']}',
+      ]);
+      // RN-340: o chamado que estava na tela saiu da lista (o cliente
+      // cancelou, outro aceitou ou o tempo acabou): a tela fecha.
+      final agora = {
+        for (final c in lista)
+          if (c is Map) '${c['pedido']}',
+      };
+      for (final id in _naLista.difference(agora)) {
+        _emitir({'tipo': 'chamado_saiu', 'id': id});
+      }
+      _naLista
+        ..clear()
+        ..addAll(agora);
       for (final c in lista) {
         if (c is Map) _chamadoRecebido(c);
       }
@@ -353,6 +371,9 @@ class PonteServidor implements Ponte {
       _buscandoChamados = false;
     }
   }
+
+  /// Chamados da última leitura (para saber quais saíram, RN-340).
+  final _naLista = <String>{};
 
   /// Fase 5: fotos do pedido já baixadas, por pedido.
   final _anexos = <String, List<Map<String, Object?>>>{};
@@ -734,5 +755,8 @@ Recado chamadoDoServidor(
     // Estimativa da plataforma ainda sem servidor: não aparece.
     'estimativa_min': 0,
     'estimativa_max': 0,
+    // RN-18: tempo do chamado e quanto ainda falta (configuração única).
+    if (c['segundos'] case final num s) 'segundos': s.toInt(),
+    if (c['restante'] case final num r) 'restante': r.toInt(),
   };
 }

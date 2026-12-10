@@ -24,6 +24,7 @@ import '../../core/theme/tatu_theme.dart';
 import '../../data/anexos.dart';
 import '../../data/arquivos_seguros.dart';
 import '../../data/ditado.dart';
+import '../../data/limite_descricao.dart';
 import '../../data/duvidas.dart';
 import '../../data/filtro_palavras.dart';
 import '../../shared/widgets/miniatura_anexo.dart';
@@ -465,7 +466,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
       (_) => setState(() => _segundos++),
     );
     _ouvindo = ditado.ouvir().listen(
-      (t) => setState(() => _parcial = t),
+      (t) {
+        setState(() => _parcial = RegrasDescricao.cortar(t));
+        // RN-342: chegou a 500, o microfone para e usa o que cabe.
+        if (t.length >= RegrasDescricao.maximo) {
+          _pararDitado(usar: true);
+          _avisar(RegrasDescricao.textoDitadoParou);
+        }
+      },
       onError: (Object e) {
         // Negou o microfone ou falhou no meio: para sem usar nada.
         _pararDitado(usar: false);
@@ -474,8 +482,21 @@ class _HomeClientePageState extends State<HomeClientePage> {
     );
   }
 
+  void _avisar(String texto) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  /// RN-342: colou texto maior que o limite.
+  late final _limite = LimiteDescricao(
+    aoCortar: () => _avisar(RegrasDescricao.textoColadoCortado),
+  );
+
   /// ✓: o texto vai para a descrição (editável) e a IA sugere o serviço.
   Future<void> _pararDitado({required bool usar}) async {
+    if (!_gravando) return;
     _relogio?.cancel();
     unawaited(_ouvindo?.cancel());
     await ditado.parar();
@@ -1070,6 +1091,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
             controller: _descricao,
             focusNode: _focoDescricao,
             onChanged: _descreveu,
+            inputFormatters: [_limite],
             maxLines: null,
             textCapitalization: TextCapitalization.sentences,
             cursorColor: TatuColors.textPrimary,
@@ -1180,6 +1202,18 @@ class _HomeClientePageState extends State<HomeClientePage> {
               ],
             ),
           ),
+        ),
+        // RN-342: "100 restantes" a partir de 400 caracteres.
+        ListenableBuilder(
+          listenable: _descricao,
+          builder: (context, _) {
+            final c = RegrasDescricao.contador(_descricao.text.length);
+            if (c == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 10),
+              child: Text(c, style: TatuTexto.legenda),
+            );
+          },
         ),
         const SizedBox(width: 8),
         // RN-137: microfone à direita; nome "Ditar" no leitor de tela.

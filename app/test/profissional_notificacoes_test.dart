@@ -82,4 +82,31 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Buzina'), findsOneWidget);
   });
+
+  // RN-339: "Quanto tempo tocar" (padrão: até eu responder).
+  testWidgets('Quanto tempo tocar: escolher e guardar na conta', (t) async {
+    await _perfil(t);
+    notificacoesProfissional.responderPermissao(permitiu: true);
+    await _abrirNotificacoes(t);
+    expect(find.text('Quanto tempo tocar'), findsOneWidget);
+    expect(find.text('Até responder'), findsOneWidget);
+    await t.tap(find.text('Quanto tempo tocar'));
+    await t.pumpAndSettle();
+    expect(find.text('Até eu responder'), findsOneWidget);
+    await t.tap(find.text('Só no começo (30 s)'));
+    await t.pump();
+    expect(notificacoesProfissional.tocar, TocarChamado.soNoComeco);
+    expect(notificacoesProfissional.toJson()['tocar'], 'soNoComeco');
+    // RN-341: o teste fica junto da escolha.
+    expect(find.text('Testar som do chamado'), findsOneWidget);
+    await t.tap(find.byType(BackCircleButton));
+    await t.pumpAndSettle();
+    expect(find.text('Só no começo'), findsOneWidget);
+    // Volta da conta como estava; sair da conta volta ao padrão.
+    notificacoesProfissional.voltarAoPadrao();
+    expect(notificacoesProfissional.tocar, TocarChamado.ateResponder);
+    notificacoesProfissional.doServidor({'tocar': 'soNoComeco'});
+    expect(notificacoesProfissional.tocar, TocarChamado.soNoComeco);
+    notificacoesProfissional.restaurar();
+  });
 }

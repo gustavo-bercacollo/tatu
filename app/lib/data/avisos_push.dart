@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'conta.dart';
 import 'login.dart';
 import 'notificacoes.dart';
@@ -52,14 +54,14 @@ class AvisosPush {
   /// Verdadeiro se o aparelho ficou recebendo.
   Future<bool> ativar({bool pedir = false}) async {
     if (!_noServidor) return false;
-    var p = await aparelho.lerPermissao();
-    if (p == PermissaoPush.indisponivel) return false;
-    if (p == PermissaoPush.naoPerguntada && pedir) {
-      p = await aparelho.pedirPermissao();
-    }
-    _mostrarPermissao(p);
-    if (p != PermissaoPush.permitida) return false;
     try {
+      var p = await aparelho.lerPermissao();
+      if (p == PermissaoPush.indisponivel) return false;
+      if (p == PermissaoPush.naoPerguntada && pedir) {
+        p = await aparelho.pedirPermissao();
+      }
+      _mostrarPermissao(p);
+      if (p != PermissaoPush.permitida) return false;
       String? chave;
       if (aparelho.tipo == 'web') {
         final c = await login.chamarFuncao('chave_publica_push');
@@ -76,8 +78,10 @@ class AvisosPush {
       });
       endpoint = s['endpoint'];
       return true;
-    } catch (_) {
-      // Sem internet ou o navegador recusou: tenta de novo ao abrir o app.
+    } catch (e) {
+      // Sem internet, Firebase fora ou o navegador recusou: tenta de novo
+      // ao abrir o app.
+      debugPrint('Avisos: não ativou ($e)');
       return false;
     }
   }

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../data/aviso_chamado.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -102,6 +103,26 @@ class NotificacoesProfissionalPage extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const SomChamadoPage()),
                 ),
               ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              // RN-339: tocar até responder ou só nos primeiros 30 s.
+              _LinhaSom(
+                titulo: 'Quanto tempo tocar',
+                icone: TablerIcons.clock,
+                som: n.tocar == TocarChamado.ateResponder
+                    ? 'Até responder'
+                    : 'Só no começo',
+                habilitado: permitido,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TocarChamadoPage()),
+                ),
+              ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              // RN-341: confere volume e se o celular silencia o Tatu.
+              FilledButton(
+                style: tatuBotaoSecundario(),
+                onPressed: permitido ? () => testarSomDoChamado(context) : null,
+                child: const Text('Testar som do chamado'),
+              ),
               const SizedBox(height: TatuMedidas.entreSecoes + 8),
               GrupoCartao(titulo: 'Ganhos', linhas: linhas(avisosDeGanhos)),
               const SizedBox(height: TatuMedidas.entreSecoes + 8),
@@ -122,8 +143,12 @@ class _LinhaSom extends StatelessWidget {
     required this.som,
     required this.habilitado,
     required this.onTap,
+    this.titulo = 'Som do novo chamado',
+    this.icone = TablerIcons.bell,
   });
 
+  final String titulo;
+  final IconData icone;
   final String som;
   final bool habilitado;
   final VoidCallback onTap;
@@ -143,14 +168,14 @@ class _LinhaSom extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
-                Icon(TablerIcons.bell, size: 22, color: cor),
+                Icon(icone, size: 22, color: cor),
                 const SizedBox(width: 14),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Som do novo chamado',
+                      titulo,
                       maxLines: 1,
                       style: TextStyle(fontSize: 17, color: cor),
                     ),
@@ -244,6 +269,31 @@ class AvisoNotificacoesBloqueadas extends StatelessWidget {
   }
 }
 
+/// RN-341: mostra no celular um aviso igual ao de um chamado. Com as
+/// notificações do Tatu ou o tipo "Chamados" desligados, avisa e leva aos
+/// ajustes. Onde não há o tipo "Chamados" (navegador), toca o som do app.
+Future<void> testarSomDoChamado(BuildContext context) async {
+  if (!temAvisoChamado) {
+    await ToqueChamado().tocar(repetir: false);
+    return;
+  }
+  if (await avisoChamado.silenciado()) {
+    if (!context.mounted) return;
+    final abrir = await confirmar(
+      context,
+      titulo: 'Os chamados do Tatu estão silenciados',
+      texto:
+          'Ligue as notificações do Tatu e o tipo "Chamados" nos ajustes '
+          'do celular.',
+      confirmar: 'Abrir ajustes',
+      cancelar: 'Agora não',
+    );
+    if (abrir) await avisoChamado.abrirAjustes();
+    return;
+  }
+  await avisoChamado.testar();
+}
+
 /// Som do novo chamado: escolher o som, vibrar e ouvir.
 class SomChamadoPage extends StatefulWidget {
   const SomChamadoPage({super.key});
@@ -276,7 +326,7 @@ class _SomChamadoPageState extends State<SomChamadoPage> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
-                  'Toca até você aceitar ou recusar o chamado.',
+                  'O som que toca quando chega um chamado.',
                   style: TatuTexto.detalhe,
                 ),
               ),
@@ -342,6 +392,50 @@ class _SomChamadoPageState extends State<SomChamadoPage> {
                     ),
                   ),
                 ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// RN-339: "Quanto tempo tocar" o aviso do chamado.
+class TocarChamadoPage extends StatelessWidget {
+  const TocarChamadoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: notificacoesProfissional,
+      builder: (context, _) {
+        final n = notificacoesProfissional;
+        return TelaInterna(
+          titulo: 'Quanto tempo tocar',
+          fundoCinza: true,
+          corpo: ListView(
+            padding: const EdgeInsets.only(top: TatuMedidas.entreSecoes),
+            children: [
+              GrupoCartao(
+                linhas: [
+                  for (final t in TocarChamado.values)
+                    _OpcaoSom(
+                      titulo: t.texto,
+                      detalhe: t == TocarChamado.ateResponder
+                          ? 'Toca enquanto o chamado estiver disponível'
+                          : 'Depois, o aviso fica na tela em silêncio',
+                      escolhido: t == n.tocar,
+                      onTap: () => n.escolherTocar(t),
+                    ),
+                ],
+              ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              // RN-341: o teste usa a opção escolhida.
+              FilledButton(
+                style: tatuBotaoSecundario(),
+                onPressed: () => testarSomDoChamado(context),
+                child: const Text('Testar som do chamado'),
               ),
             ],
           ),

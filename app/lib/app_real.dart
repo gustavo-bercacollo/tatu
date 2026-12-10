@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import 'data/notificacoes_profissional.dart';
+import 'data/aviso_chamado.dart';
+import 'data/aviso_chamado_android.dart';
+import 'data/firebase_tatu.dart';
 import 'core/localizacao_fundo.dart';
 import 'data/aceites.dart';
 import 'data/aceites_servidor.dart';
@@ -57,6 +61,8 @@ void comecarSemExemplos() {
   Exemplos.ligados = false;
   // RN-337: localização do profissional online com o app fechado.
   localizacaoFundo = LocalizacaoFundoAparelho();
+  // RN-339 a RN-341: o aviso do chamado com o app fechado (Android).
+  if (firebaseConfigurado) _ligarAvisoChamado();
 
   // Ninguém inventado: sem conta logada (RN-271), pedidos, conversas,
   // avaliações, cartões, endereços, contatos nem retornos.
@@ -197,4 +203,21 @@ Future<Widget?> telaDeEntrada(GuardaModo guarda) async {
     case null:
       return const BoasVindasPage();
   }
+}
+
+/// RN-339: o tipo "Chamados" acompanha o som e a vibração escolhidos.
+void _ligarAvisoChamado() {
+  final a = AvisoChamadoAndroid();
+  avisoChamado = a;
+  String? atual;
+  void preparar() {
+    final n = notificacoesProfissional;
+    final chave = '${n.som.name}-${n.vibrar}-${n.tocar.name}';
+    if (chave == atual) return;
+    atual = chave;
+    a.prepararCanal(n.som, vibrar: n.vibrar, tocar: n.tocar).catchError((_) {});
+  }
+
+  preparar();
+  notificacoesProfissional.addListener(preparar);
 }

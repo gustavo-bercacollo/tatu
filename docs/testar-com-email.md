@@ -101,3 +101,28 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Com o app aberto e na frente (link de teste), não aparece aviso repetido do sistema.
 - [ ] A sai da conta: o aparelho para de receber os avisos de A.
 - [ ] No banco: `select tipo, pessoa_id from aparelhos_push` mostra o aparelho; `select titulo, enviado_em from avisos_push order by id desc limit 5` mostra os avisos enviados.
+
+## 14. Aviso do chamado chamativo (RN-336, RN-339 a RN-341)
+- [ ] Android: B online fecha o app. A chama: o celular de B mostra só "Novo chamado · [profissão] · X km" (sem descrição nem bairro), com o som do chamado repetindo e vibração longa até tocar no aviso.
+- [ ] Ninguém toca: o aviso some sozinho em 45 s.
+- [ ] "Ver chamado": o app abre online, direto no chamado.
+- [ ] "Recusar" com o app fechado: o chamado sai e não volta para B. No banco: `select situacao from chamados order by enviado_em desc limit 1` = recusado.
+- [ ] Dois profissionais recebem; um aceita: o aviso some do outro celular. Se ele abrir pelo aviso antes de sumir: "Este chamado não está mais disponível".
+- [ ] A cancela durante a busca: o aviso some do celular de B.
+- [ ] B troca o som em "Som do novo chamado" (e desliga "Vibrar também"): o próximo chamado chega com o som novo e sem vibrar.
+- [ ] Notificações → "Testar som do chamado": chega um aviso igual ao de um chamado. Com o tipo "Chamados" desligado nos ajustes do Android: aparece "Os chamados do Tatu estão silenciados" e "Abrir ajustes" abre os ajustes do Tatu.
+- [ ] Celular no silencioso ou no Não perturbe: o aviso aparece sem som (RN-339).
+
+## 15. Limite da descrição (RN-342)
+- [ ] A escreve na caixa da Home: o contador só aparece a partir de 400 ("100 restantes"); em 500 o teclado não escreve mais.
+- [ ] A cola um texto grande: entra cortado em 500 e aparece "Cortamos em 500 caracteres. Mande o resto no chat.".
+- [ ] A dita um texto longo: em 500 o microfone para e aparece "O ditado parou em 500 caracteres. Mande o resto no chat.".
+- [ ] Com 500 caracteres, Chamar funciona; no banco, `select char_length(descricao) from pedidos order by criado_em desc limit 1` = 500.
+
+## 16. Chamado com 90 segundos e "Quanto tempo tocar" (RN-18, RN-339)
+- [ ] B recebe um chamado: o card "Novo chamado" conta 1:30. Abrindo pelo aviso depois de uns segundos, o relógio começa do que falta.
+- [ ] "Até eu responder" (padrão), app fechado: o som toca até B abrir a barra de notificações, tocar no aviso ou os 90 s acabarem.
+- [ ] B escolhe "Só no começo (30 s)": o som toca 30 s e para; o aviso fica na tela em silêncio até os 90 s.
+- [ ] "Testar som do chamado" toca do jeito escolhido.
+- [ ] O raio continua ampliando a cada 30 s (1, 2 e 3 km) para outros profissionais.
+- [ ] No banco: `update configuracoes set valor = 60 where chave = 'chamado_segundos'`; o próximo chamado conta 1:00. Voltar para 90.

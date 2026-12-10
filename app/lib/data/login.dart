@@ -51,6 +51,9 @@ const mensagensDoServidor = {
       'Você tem um pedido em andamento. Dá para excluir quando ele terminar.',
   'tem_historico': 'Ainda não dá para excluir pelo app uma conta com pedidos.',
   'sem_conta': 'Entre na sua conta de novo.',
+  // RN-342.
+  'descricao_longa':
+      'A descrição passou de 500 caracteres. Mande o resto no chat.',
   // Fase 2: cadastro do profissional.
   'sem_cpf': 'Falta o CPF da sua conta.',
   'profissoes_invalidas': 'Escolha de 1 a 3 profissões.',

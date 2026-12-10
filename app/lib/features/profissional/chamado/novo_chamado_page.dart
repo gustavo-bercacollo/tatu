@@ -44,6 +44,9 @@ class NovoChamadoPage extends StatefulWidget {
   /// o prazo inteiro do chamado ([ChamadoNovo.segundos]).
   final int? restante;
 
+  /// RN-340: o cliente cancelou ou outro profissional aceitou.
+  static const textoIndisponivel = 'Este chamado não está mais disponível';
+
   @override
   State<NovoChamadoPage> createState() => _NovoChamadoPageState();
 }
@@ -51,12 +54,28 @@ class NovoChamadoPage extends StatefulWidget {
 class _NovoChamadoPageState extends State<NovoChamadoPage> {
   late int _restante = widget.restante ?? widget.chamado.segundos;
   Timer? _timer;
+  StreamSubscription<Recado>? _saiu;
   final _toque = ToqueChamado();
 
   @override
   void initState() {
     super.initState();
     _toque.tocar();
+    _saiu = ponte?.recados.listen((r) {
+      if (r['tipo'] != 'chamado_saiu' || r['id'] != widget.idRemoto) return;
+      if (!mounted || widget.idRemoto == null) return;
+      _timer?.cancel();
+      _toque.parar();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text(NovoChamadoPage.textoIndisponivel)),
+        );
+      final nav = Navigator.of(context);
+      final rota = ModalRoute.of(context);
+      nav.popUntil((r) => r == rota);
+      nav.maybePop();
+    });
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_restante <= 1) {
@@ -77,6 +96,7 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
   void dispose() {
     _toque.parar();
     _timer?.cancel();
+    _saiu?.cancel();
     super.dispose();
   }
 

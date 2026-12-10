@@ -116,7 +116,12 @@ class ChamadoNovo {
     this.distancia = false,
     this.pediuDeNovoEm,
     this.valorAnterior,
+    this.prazo,
   });
+
+  /// RN-18: segundos do chamado vindos do servidor (configuração única,
+  /// RN-247). Nulo = [segundosParaAceitar].
+  final int? prazo;
 
   /// RN-28: o mesmo chamado com o endereço exato (liberado com o valor
   /// confirmado).
@@ -146,6 +151,7 @@ class ChamadoNovo {
     distancia: distancia,
     pediuDeNovoEm: pediuDeNovoEm,
     valorAnterior: valorAnterior,
+    prazo: prazo,
   );
 
   /// RN-178: veio de "Pedir de novo": dia em que o profissional atendeu
@@ -159,7 +165,8 @@ class ChamadoNovo {
   bool get pediuDeNovo => pediuDeNovoEm != null;
 
   /// Segundos para aceitar: 2 min quando é "Pedir de novo" (RN-177).
-  int get segundos => pediuDeNovo ? segundosExclusivo : segundosParaAceitar;
+  int get segundos =>
+      pediuDeNovo ? segundosExclusivo : prazo ?? segundosParaAceitar;
 
   final bool feminino;
 
@@ -228,6 +235,7 @@ class ChamadoNovo {
       estimativaMin: (r['estimativa_min'] as num?)?.toInt() ?? 80,
       estimativaMax: (r['estimativa_max'] as num?)?.toInt() ?? 250,
       cidade: r['cidade'] as String? ?? '',
+      prazo: (r['segundos'] as num?)?.toInt(),
     );
   }
 }
@@ -270,8 +278,9 @@ const chamadoDistanciaExemplo = ChamadoNovo(
   distancia: true,
 );
 
-/// Segundos para aceitar um chamado (provisório: prazo em aberto).
-const segundosParaAceitar = 30;
+/// RN-18: segundos para analisar e aceitar um chamado (exemplo; o do
+/// servidor vem em cada chamado, configuração `chamado_segundos`).
+const segundosParaAceitar = 90;
 
 /// RN-177: "Pedir de novo" fica só para a mesma pessoa por 2 minutos.
 const segundosExclusivo = 120;

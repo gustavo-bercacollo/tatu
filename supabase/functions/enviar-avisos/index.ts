@@ -117,6 +117,15 @@ async function enviarFcm(a: Aviso, p: Aparelho, tag: string): Promise<void> {
   if (!c) return;
   const dados: Record<string, string> = {};
   for (const [k, v] of Object.entries(a.dados ?? {})) dados[k] = String(v);
+  // RN-339/RN-340: o chamado vai só com dados; o app monta o aviso no tipo
+  // "Chamados" (som repetindo, botões, some em 45 s) ou tira o que estava
+  // na tela ('chamado_fim').
+  const soDados = a.dados?.tela === "chamado" || a.dados?.tela === "chamado_fim";
+  if (soDados) {
+    dados.titulo = a.titulo;
+    dados.corpo = a.corpo;
+    dados.vale_segundos = String(a.vale_segundos);
+  }
   const r = await fetch(
     `https://fcm.googleapis.com/v1/projects/${c.project_id}/messages:send`,
     {
@@ -128,12 +137,12 @@ async function enviarFcm(a: Aviso, p: Aparelho, tag: string): Promise<void> {
       body: JSON.stringify({
         message: {
           token: p.endpoint,
-          notification: { title: a.titulo, body: a.corpo },
+          ...(soDados ? {} : { notification: { title: a.titulo, body: a.corpo } }),
           data: dados,
           android: {
             priority: "HIGH",
             ttl: `${Math.max(a.vale_segundos, 1)}s`,
-            notification: { tag, sound: "default" },
+            ...(soDados ? {} : { notification: { tag, sound: "default" } }),
           },
         },
       }),
@@ -154,8 +163,13 @@ async function enviarFcm(a: Aviso, p: Aparelho, tag: string): Promise<void> {
 async function enviar(a: Aviso, p: Aparelho): Promise<void> {
   const tela = a.dados?.tela;
   const pedido = a.dados?.pedido;
-  // Um aviso por pedido e tela: o novo substitui o anterior.
-  const tag = pedido ? `${tela}-${pedido}` : `aviso-${a.id}`;
+  // Um aviso por pedido e tela: o novo substitui o anterior. O fim do
+  // chamado usa a mesma etiqueta do chamado, para tirá-lo (RN-340).
+  const tag = !pedido
+    ? `aviso-${a.id}`
+    : tela === "chamado_fim"
+    ? `chamado-${pedido}`
+    : `${tela}-${pedido}`;
   try {
     if (p.tipo === "fcm") return await enviarFcm(a, p, tag);
     await webpush.sendNotification(
