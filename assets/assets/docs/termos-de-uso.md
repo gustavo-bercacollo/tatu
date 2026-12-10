@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.10 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.11 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -241,6 +241,8 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 15.1. **Botão de segurança.** Durante atendimentos no local, Cliente e Profissional têm acesso a: ligar para 190, ligar para 180, alerta silencioso, compartilhar o atendimento com contatos de confiança e encerrar ou sair do atendimento. Usar essas ferramentas nunca gera penalidade para quem se protegeu. **O Tatu não substitui a polícia nem serviços de emergência.**
 
+15.1.2. **Perigo no pedido.** Quando a descrição do pedido mostra que alguém corre perigo (gás, incêndio, desabamento, pessoa presa, choque, enchente, invasão, violência, pessoa ferida ou passando mal), o app mostra uma orientação e um botão para ligar para a autoridade certa (193 Bombeiros, 192 SAMU, 190 Polícia ou 199 Defesa Civil). É só uma recomendação, feita por leitura automática que pode errar ou deixar de avisar: o Tatu não liga por você. Em perigo, ligue para a emergência antes de chamar um Profissional.
+
 15.1.1. **Contatos de confiança.** Você pode ter até 5. Só adicione quem concordaria em receber seus avisos: cada contato recebe um SMS dizendo que foi adicionado e pode responder SAIR. Quem sai não pode ser adicionado de novo por você por 30 dias, e você recebe um aviso.
 
 15.2. **Atendimento entre mulheres.** Clientes e Profissionais podem preferir atender ou ser atendidas só por mulheres, depois de verificar a identidade com documento e selfie. Quem usar identidade falsa para se aproximar de uma mulher é banido e denunciado à polícia.
@@ -378,6 +380,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.11 | 10/12/2026 (rascunho) | Perigo no pedido: orientação e botão para ligar para 193, 192, 190 ou 199, conforme o caso (15.1.2; RN-260). |
 | 1.10 | 09/12/2026 (rascunho) | O tempo para escolher o Profissional acabou: o pedido fica pausado até o Cliente buscar de novo ou cancelar (7.3; RN-308, RN-343). |
 | 1.9 | 09/12/2026 (rascunho) | Suporte: assistente virtual, falar com uma pessoa, decisões por pessoas e revisão (21.1 a 21.4). Anexo I corrigido (retorno e suspensão da decisão do Tatu, RN-263 a RN-268). O Profissional continua online com o app fechado até tocar em "Ficar offline"; chamados usam a última localização enviada (6.4; RN-10, RN-336 a RN-338). |
 | 1.8 | 08/12/2026 (rascunho) | Contatos de confiança: SMS ao ser adicionado, resposta SAIR e espera de 30 dias (15.1.1; RN-329, RN-330). |
