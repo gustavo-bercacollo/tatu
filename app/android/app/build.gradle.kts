@@ -62,6 +62,17 @@ kotlin {
     }
 }
 
+// Issue #158: APK sem a chave do mapa não sai (o cliente veria o mapa
+// desenhado). Gerar sempre com --dart-define-from-file=chaves.json.
+gradle.taskGraph.whenReady {
+    val gerandoRelease = allTasks.any { it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") }
+    if (gerandoRelease && dartDefines["GOOGLE_MAPS_KEY_ANDROID"].isNullOrBlank()) {
+        throw GradleException(
+            "Falta GOOGLE_MAPS_KEY_ANDROID: gere o APK com --dart-define-from-file=chaves.json"
+        )
+    }
+}
+
 flutter {
     source = "../.."
 }
