@@ -79,7 +79,7 @@ class HomeClientePage extends StatefulWidget {
 
   final SugestaoServico ia;
 
-  /// Abre já no modo "À distância" (fluxograma e testes).
+  /// Abre já no modo "À distância" (testes).
   final bool distancia;
 
   @override

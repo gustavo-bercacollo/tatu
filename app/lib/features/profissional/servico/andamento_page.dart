@@ -63,20 +63,19 @@ class ACaminhoPage extends StatefulWidget {
     this.longe = false,
   });
 
-  /// RN-253: abre com o profissional longe do endereço (fluxograma e
-  /// testes).
+  /// RN-253: abre com o profissional longe do endereço (testes).
   final bool longe;
 
-  /// Com [chegou]: quanto da espera já passou (fluxograma e testes).
+  /// Com [chegou]: quanto da espera já passou (testes).
   final Duration esperou;
 
   final ServicoAceito servico;
   final Duration chegaEm;
 
-  /// Abre já perto do local (fluxograma e testes).
+  /// Abre já perto do local (testes).
   final bool perto;
 
-  /// Abre já no local (para o fluxograma e testes).
+  /// Abre já no local (para os testes).
   final bool chegou;
 
   @override

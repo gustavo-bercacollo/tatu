@@ -29,7 +29,7 @@ class ConclusaoServicoPage extends StatefulWidget {
 
   final ServicoAceito servico;
 
-  /// Abre já confirmado (fluxograma e testes).
+  /// Abre já confirmado (testes).
   final bool confirmado;
 
   /// Protótipo: o cliente confirma depois deste tempo de verdade (nulo
