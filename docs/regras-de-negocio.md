@@ -531,40 +531,40 @@ Cada dado é usado só para o motivo pelo qual foi pedido.
 
 O que ainda não foi decidido. Quando decidir, a regra sobe para a seção certa e sai daqui.
 
-- [ ] **Foto da cliente no modo só mulheres.** Recomendação: a profissional vê só o selo "Cliente verificada", nunca a selfie. Opcional: a cliente escolhe mostrar uma foto de perfil conferida com a selfie. As telas atuais ainda mostram a foto.
-- [ ] **Parcelamento.** Valor mínimo, número de parcelas e quem paga os juros (o Tatu não paga). Hoje: a partir de R$ 300, até 6 vezes, como exemplo.
-- [ ] **Valor da comissão.** 10% é exemplo.
-- [ ] **Visão anual em Ganhos.** Hoje Ganhos mostra hoje, semana e mês. Avaliar depois se o profissional precisa do total do ano (RN-174).
-- [ ] **Prazos finais.** Tempo do profissional para aceitar um chamado, tempo do cliente para aceitar (hoje 3 minutos), retenção antes do repasse (hoje 24 horas).
-- [ ] **Recuperação de conta.** O que fazer quando a pessoa perde o celular: recuperar pelo e-mail, selfie para profissional, "Sair de todos os aparelhos".
-- [ ] **Conta bancária.** Hoje o profissional recebe só por Pix. Avaliar conta bancária depois.
-- [ ] **Abandono à distância.** O que acontece quando o profissional aceita e não responde no chat. Sugestão: mesmo "Ainda vai?" da RN-77 e contar como abandono.
-- [ ] **Profissões à distância no lançamento.** As telas usam Designer, Programador, Professor, Contador e Advogado como exemplo.
-- [ ] **Arquivos e links no chat à distância.** Como conviver com o contato oculto (RN-85, fase 2).
-- [ ] **Print no iPhone.** O Android bloqueia print de verdade. O iPhone não deixa bloquear, só esconder o conteúdo no print e na gravação. Foto com outro celular sempre funciona, por isso a marca d'água com o nome do cliente.
-- [ ] **Números do serviço à distância.** Sinal de até 30%, prévia de 24 horas, aprovação automática em 48 horas, resposta do suporte em 2 dias úteis: todos são exemplos.
-- [ ] **Conferir a idade pelo CPF.** Escolher o serviço que consulta o CPF na Receita e devolve a data de nascimento (ex.: Consulta CPF do Serpro ou outro fornecedor; custo por consulta).
-- [ ] **Canal do Tatu.** Se a pessoa pode silenciar o canal e quantas mensagens por mês no máximo.
-- [ ] **Moderação de arquivos.** Escolher os fornecedores (antivírus, nudez, abuso infantil), quanto tempo guardar as provas e como fazer a comunicação às autoridades. Revisar com advogado.
-- [ ] **Acessibilidade · próximas ideias** (registradas, não implementar agora):
+- [ ] **Foto da cliente no modo só mulheres.** (#144) Recomendação: a profissional vê só o selo "Cliente verificada", nunca a selfie. Opcional: a cliente escolhe mostrar uma foto de perfil conferida com a selfie. As telas atuais ainda mostram a foto.
+- [ ] **Parcelamento.** (#125) Valor mínimo, número de parcelas e quem paga os juros (o Tatu não paga). Hoje: a partir de R$ 300, até 6 vezes, como exemplo.
+- [ ] **Valor da comissão.** (#125) 10% é exemplo.
+- [ ] **Visão anual em Ganhos.** (#151) Hoje Ganhos mostra hoje, semana e mês. Avaliar depois se o profissional precisa do total do ano (RN-174).
+- [ ] **Prazos finais.** (#125) Tempo do profissional para aceitar um chamado, tempo do cliente para aceitar (hoje 3 minutos), retenção antes do repasse (hoje 24 horas).
+- [ ] **Recuperação de conta.** (#136) O que fazer quando a pessoa perde o celular: recuperar pelo e-mail, selfie para profissional, "Sair de todos os aparelhos".
+- [ ] **Conta bancária.** (#125) Hoje o profissional recebe só por Pix. Avaliar conta bancária depois.
+- [ ] **Abandono à distância.** (#146) O que acontece quando o profissional aceita e não responde no chat. Sugestão: mesmo "Ainda vai?" da RN-77 e contar como abandono.
+- [ ] **Profissões à distância no lançamento.** (#146) As telas usam Designer, Programador, Professor, Contador e Advogado como exemplo.
+- [ ] **Arquivos e links no chat à distância.** (#146) Como conviver com o contato oculto (RN-85, fase 2).
+- [ ] **Print no iPhone.** (#149) O Android bloqueia print de verdade. O iPhone não deixa bloquear, só esconder o conteúdo no print e na gravação. Foto com outro celular sempre funciona, por isso a marca d'água com o nome do cliente.
+- [ ] **Números do serviço à distância.** (#146) Sinal de até 30%, prévia de 24 horas, aprovação automática em 48 horas, resposta do suporte em 2 dias úteis: todos são exemplos.
+- [ ] **Conferir a idade pelo CPF.** (#90) Escolher o serviço que consulta o CPF na Receita e devolve a data de nascimento (ex.: Consulta CPF do Serpro ou outro fornecedor; custo por consulta).
+- [ ] **Canal do Tatu.** (#151) Se a pessoa pode silenciar o canal e quantas mensagens por mês no máximo.
+- [ ] **Moderação de arquivos.** (#101) Escolher os fornecedores (antivírus, nudez, abuso infantil), quanto tempo guardar as provas e como fazer a comunicação às autoridades. Revisar com advogado.
+- [ ] **Acessibilidade · próximas ideias** (#150) (registradas, não implementar agora):
   - "Ouvir mensagem": ao segurar uma mensagem, o celular lê em voz alta (baixa visão, dificuldade de leitura).
   - Aviso de acessibilidade no perfil (opcional): "Sou surdo(a) · prefiro mensagens", "Tenho baixa visão", "Uso cadeira de rodas · posso demorar para abrir a porta". Aparece para o outro lado no pedido e no chat; quem demora para abrir a porta ganha mais tempo antes de contar ausência (ex.: 20 min em vez de 10).
   - Base técnica: leitor de tela (VoiceOver/TalkBack) com nome em todos os botões, inclusive mapa e contadores; respeitar o tamanho de letra e o alto contraste do celular; botões grandes; avisos importantes também vibram.
-- [ ] **Perfil por seções e certificações (adiado).** Perfil do profissional estilo LinkedIn: cada seção (sobre, especialidades, fotos, certificações) só aparece se estiver preenchida; avaliações e verificação sempre aparecem. Certificações com selo "Informado pelo profissional" ou "Conferido pelo Tatu". Telas de prévia feitas em 17/11/2026, não aprovadas para agora.
-- [ ] **Contas com CNPJ (adiado).** Proposta: a conta continua sendo de uma pessoa verificada (CPF); o CNPJ entra como dado opcional. Profissional MEI/CNPJ recebe no Pix do CNPJ e emite nota (selo "Emite nota fiscal"); cliente pode pedir nota para CNPJ (condomínio, loja). Profissional sem CNPJ: avisar "Este profissional não emite nota fiscal". Empresa com equipe e conta de empresa com vários usuários: fase 2. Nota do serviço é do profissional; o Tatu emite só a da comissão. Confirmar com contador.
-- [ ] **Plano fixo · detalhes.** Comissão menor no plano fixo como incentivo?
-- [ ] **Termos e Política · dados para publicar.** Razão social, CNPJ, endereço, e-mails de suporte e do encarregado (DPO), fornecedores (pagamento, consulta de CPF, verificação, moderação, ditado, ligação, nuvem), prazos de guarda e URL pública. Revisão por advogado antes de publicar.
-- [ ] **Entrar com Google e Apple (adiado).** Proposta: "Continuar com Google" e "Continuar com Apple" (a Apple exige a dela se houver login social), aproveitando nome, e-mail confirmado e foto; falta só CPF e aceite; celular confirmado antes do primeiro pedido; e-mail que já tem conta vincula com código, sem duplicar. Layout das telas ainda não aprovado (opções A: folha na boas-vindas, B: tela com 3 botões, C: celular com ícones).
-- [ ] **Antecedentes criminais (adiado).** Pedir certidão de antecedentes de quem cuida de criança, idoso ou pessoa com deficiência, ou de todos que vão até a casa do cliente. Atualizar a Política de Privacidade se for adotado.
-- [ ] **Uso fora da finalidade (adiado).** Proposta: (1) IA confere se o pedido é um serviço do catálogo e bloqueia termos proibidos ("Esse pedido não é um serviço do Tatu"); (2) profissões sensíveis (ex.: massagem) com regra extra e "acompanhante" fora do catálogo; (3) trava de autopagamento (mesmo CPF, celular, aparelho, cartão ou Pix dos dois lados); (4) revisão de serviços sem chegada/código, valores muito acima do normal e muitos serviços caros entre as mesmas pessoas; (5) teto de valor e sem parcelamento nos primeiros serviços de conta nova; (6) fila de revisão, banimento e comunicação às autoridades; parceiro de pagamentos com antifraude.
-- [ ] **Números do retorno.** Exemplos a confirmar: 48 horas para o profissional responder, 7 dias para marcar, 48 horas para o cliente responder "Resolveu?", 12 horas de antecedência para remarcar, 3 dias úteis de mediação, 3 faltas em 90 dias, 3 "não procede" em 6 meses, reserva de 1% da comissão. Tempo para pagar depois de recusado: 10 minutos (exemplo). Validade do valor enviado: 30 minutos (imediato) e 24 horas (agendado, à distância, plano) (exemplos). Classificação 30/90 dias do catálogo a validar com o advogado. Prazo de guarda das fotos (5 anos é exemplo, J-06). Limites da auditoria (exemplos): 24 horas e 7 dias depois de "Sem acordo", 3 trocas de profissional, 2 novos valores recusados, 2 sugestões de horário, pausa do plano de 60 dias, volta da pausa em 7 e 30 dias, limites de SMS, cartão e pedidos (RN-237 a RN-248).
-- [ ] **Seus profissionais (adiado).** Lista em Atividade com quem já atendeu o cliente e botão Chamar (RN-83). Saiu do app em 24/11/2026; decidir depois se volta e como.
-- [ ] **Último valor sem resposta.** O que acontece quando o cliente não confirma nem recusa o 3º valor. Sugestão: depois de um prazo (ex.: 10 minutos) vale como recusa e o pedido volta à busca (RN-300).
-- [ ] **Mais lugares para "Tornar fixa" (adiado).** Ideias avaliadas e guardadas: sugestão "Quer a [nome] sempre?" depois de avaliar com 4 ou 5 estrelas; dica "Chama a [nome] sempre?" no chat a partir do 2º serviço. Testar a de depois de avaliar primeiro se poucos clientes criarem plano.
-- [ ] **Números dos selos.** Exemplos a confirmar: 95% de pontualidade nos últimos 20 agendados; 20 serviços em 90 dias sem retorno contra; 30% de recontratação com mínimo de 10 clientes. Validar com o advogado (J-07).
-- [ ] **Suporte · decisões pendentes.** Lista D-01 a D-16 em `docs/suporte/manual-de-suporte.md` (seção 13.1): recuperação de conta, horário e tamanho do time, limites de dinheiro, cortesia, compensação ao profissional na revisão, chargeback, contestação de avaliação pelo cliente, protocolo do alerta silencioso, nome social, titular que morreu, dívida, revisão fora do retorno.
-- [ ] **Chamado em tela cheia, como uma ligação.** Com o celular bloqueado, acender a tela com o chamado e tocar até aceitar, recusar ou o tempo acabar. Depende da permissão do Android 14 (tela cheia só liberada direto para apps de ligação e despertador) e da regra da Play Store. Hoje vale a RN-339.
-- [ ] **Ligação pelo app.** Escolher como fazer a ligação sem mostrar o número: pela internet (mais barato) ou número intermediário (custo por minuto).
+- [ ] **Perfil por seções e certificações (adiado).** (#151) Perfil do profissional estilo LinkedIn: cada seção (sobre, especialidades, fotos, certificações) só aparece se estiver preenchida; avaliações e verificação sempre aparecem. Certificações com selo "Informado pelo profissional" ou "Conferido pelo Tatu". Telas de prévia feitas em 17/11/2026, não aprovadas para agora.
+- [ ] **Contas com CNPJ (adiado).** (#151) Proposta: a conta continua sendo de uma pessoa verificada (CPF); o CNPJ entra como dado opcional. Profissional MEI/CNPJ recebe no Pix do CNPJ e emite nota (selo "Emite nota fiscal"); cliente pode pedir nota para CNPJ (condomínio, loja). Profissional sem CNPJ: avisar "Este profissional não emite nota fiscal". Empresa com equipe e conta de empresa com vários usuários: fase 2. Nota do serviço é do profissional; o Tatu emite só a da comissão. Confirmar com contador.
+- [ ] **Plano fixo · detalhes.** (#147) Comissão menor no plano fixo como incentivo?
+- [ ] **Termos e Política · dados para publicar.** (#130) Razão social, CNPJ, endereço, e-mails de suporte e do encarregado (DPO), fornecedores (pagamento, consulta de CPF, verificação, moderação, ditado, ligação, nuvem), prazos de guarda e URL pública. Revisão por advogado antes de publicar.
+- [ ] **Entrar com Google e Apple (adiado).** (#151) Proposta: "Continuar com Google" e "Continuar com Apple" (a Apple exige a dela se houver login social), aproveitando nome, e-mail confirmado e foto; falta só CPF e aceite; celular confirmado antes do primeiro pedido; e-mail que já tem conta vincula com código, sem duplicar. Layout das telas ainda não aprovado (opções A: folha na boas-vindas, B: tela com 3 botões, C: celular com ícones).
+- [ ] **Antecedentes criminais (adiado).** (#104) Pedir certidão de antecedentes de quem cuida de criança, idoso ou pessoa com deficiência, ou de todos que vão até a casa do cliente. Atualizar a Política de Privacidade se for adotado.
+- [ ] **Uso fora da finalidade (adiado).** (#151) Proposta: (1) IA confere se o pedido é um serviço do catálogo e bloqueia termos proibidos ("Esse pedido não é um serviço do Tatu"); (2) profissões sensíveis (ex.: massagem) com regra extra e "acompanhante" fora do catálogo; (3) trava de autopagamento (mesmo CPF, celular, aparelho, cartão ou Pix dos dois lados); (4) revisão de serviços sem chegada/código, valores muito acima do normal e muitos serviços caros entre as mesmas pessoas; (5) teto de valor e sem parcelamento nos primeiros serviços de conta nova; (6) fila de revisão, banimento e comunicação às autoridades; parceiro de pagamentos com antifraude.
+- [ ] **Números do retorno.** (#148) Exemplos a confirmar: 48 horas para o profissional responder, 7 dias para marcar, 48 horas para o cliente responder "Resolveu?", 12 horas de antecedência para remarcar, 3 dias úteis de mediação, 3 faltas em 90 dias, 3 "não procede" em 6 meses, reserva de 1% da comissão. Tempo para pagar depois de recusado: 10 minutos (exemplo). Validade do valor enviado: 30 minutos (imediato) e 24 horas (agendado, à distância, plano) (exemplos). Classificação 30/90 dias do catálogo a validar com o advogado. Prazo de guarda das fotos (5 anos é exemplo, J-06). Limites da auditoria (exemplos): 24 horas e 7 dias depois de "Sem acordo", 3 trocas de profissional, 2 novos valores recusados, 2 sugestões de horário, pausa do plano de 60 dias, volta da pausa em 7 e 30 dias, limites de SMS, cartão e pedidos (RN-237 a RN-248).
+- [ ] **Seus profissionais (adiado).** (#151) Lista em Atividade com quem já atendeu o cliente e botão Chamar (RN-83). Saiu do app em 24/11/2026; decidir depois se volta e como.
+- [ ] **Último valor sem resposta.** (#123) O que acontece quando o cliente não confirma nem recusa o 3º valor. Sugestão: depois de um prazo (ex.: 10 minutos) vale como recusa e o pedido volta à busca (RN-300).
+- [ ] **Mais lugares para "Tornar fixa" (adiado).** (#147) Ideias avaliadas e guardadas: sugestão "Quer a [nome] sempre?" depois de avaliar com 4 ou 5 estrelas; dica "Chama a [nome] sempre?" no chat a partir do 2º serviço. Testar a de depois de avaliar primeiro se poucos clientes criarem plano.
+- [ ] **Números dos selos.** (#151) Exemplos a confirmar: 95% de pontualidade nos últimos 20 agendados; 20 serviços em 90 dias sem retorno contra; 30% de recontratação com mínimo de 10 clientes. Validar com o advogado (J-07).
+- [ ] **Suporte · decisões pendentes.** (#135) Lista D-01 a D-16 em `docs/suporte/manual-de-suporte.md` (seção 13.1): recuperação de conta, horário e tamanho do time, limites de dinheiro, cortesia, compensação ao profissional na revisão, chargeback, contestação de avaliação pelo cliente, protocolo do alerta silencioso, nome social, titular que morreu, dívida, revisão fora do retorno.
+- [ ] **Chamado em tela cheia, como uma ligação.** (#151) Com o celular bloqueado, acender a tela com o chamado e tocar até aceitar, recusar ou o tempo acabar. Depende da permissão do Android 14 (tela cheia só liberada direto para apps de ligação e despertador) e da regra da Play Store. Hoje vale a RN-339.
+- [ ] **Ligação pelo app.** (#151) Escolher como fazer a ligação sem mostrar o número: pela internet (mais barato) ou número intermediário (custo por minuto).
 
 ## 11. Problemas mapeados
 
@@ -572,23 +572,23 @@ Situações que podem dar errado no uso real do app. Resolvemos um por vez, em o
 
 | Nº | Problema | Situação | Regras |
 | --- | --- | --- | --- |
-| P-03 | Cliente e profissional fecham por fora na próxima vez, sem o app. | Decidido · fase 2 | RN-83 a RN-86 |
-| P-04 | O profissional quebra algo na casa durante o serviço. | Adiado: fora do escopo por enquanto | — |
+| P-03 (#151) | Cliente e profissional fecham por fora na próxima vez, sem o app. | Decidido · fase 2 | RN-83 a RN-86 |
+| P-04 (#151) | O profissional quebra algo na casa durante o serviço. | Adiado: fora do escopo por enquanto | — |
 | P-05 | O problema volta dias depois do serviço; o profissional se recusa a voltar; brechas e excesso de análises no suporte. | Resolvido · validação jurídica pendente (J-01 a J-05) | RN-40, RN-45 a RN-49, RN-107, RN-108, RN-183 a RN-199 |
-| P-06 | Preço abusivo, principalmente em emergência. | Adiado · decidir depois | — |
-| P-07 | Material comprado no meio do serviço, fora do combinado. | A resolver | — |
-| P-10 | Fraude no cadastro do profissional (documento de outra pessoa). | A resolver | — |
-| P-11 | Sem internet no local para tocar "Concluir serviço". | A resolver | — |
-| P-19 | Acessibilidade. | Em parte · ditado feito; outras ideias em Decisões em aberto | RN-137, RN-138 |
-| P-23 | Termos de Uso e Política de Privacidade completos e sempre atualizados. | Rascunho v1.0 feito · revisão jurídica pendente | RN-150, RN-151 |
+| P-06 (#151) | Preço abusivo, principalmente em emergência. | Adiado · decidir depois | — |
+| P-07 (#141) | Material comprado no meio do serviço, fora do combinado. | A resolver | — |
+| P-10 (#142) | Fraude no cadastro do profissional (documento de outra pessoa). | A resolver | — |
+| P-11 (#143) | Sem internet no local para tocar "Concluir serviço". | A resolver | — |
+| P-19 (#150) | Acessibilidade. | Em parte · ditado feito; outras ideias em Decisões em aberto | RN-137, RN-138 |
+| P-23 (#128) | Termos de Uso e Política de Privacidade completos e sempre atualizados. | Rascunho v1.0 feito · revisão jurídica pendente | RN-150, RN-151 |
 | P-34 | Medalhas e conquistas: reconhecer bons profissionais sem incentivar pressa, volume ou fraude. | Resolvido · validação jurídica pendente (J-07) | RN-217 a RN-220 |
-| P-41 | O limite de 2 visitas conta visitas e não dias, e não define a semana; o retorno pode virar a 3ª visita e ficar bloqueado. | A resolver · telas | RN-145 |
+| P-41 (#147) | O limite de 2 visitas conta visitas e não dias, e não define a semana; o retorno pode virar a 3ª visita e ficar bloqueado. | A resolver · telas | RN-145 |
 | P-42 | "Cliente não apareceu" (e "só menor em casa") sem defesa do cliente. | Resolvido · a ausência rende só o deslocamento | RN-81, RN-234, RN-250 a RN-255 |
-| P-43 | A reserva no cartão vence antes do serviço marcado para muitos dias depois. | A resolver · telas | RN-30 |
-| P-44 | Pagamento por intermediador autorizado (split), Banco Central, tributos e margem real (taxa, antecipação, parcelamento). | A resolver · advogado e contador (J-09, J-10) | RN-29 a RN-36 |
-| P-45 | Cartão roubado, profissional laranja, chargeback (quem paga) e reserva pequena. | A resolver | RN-194, RN-196 |
-| P-46 | Profissões reguladas pagando comissão (OAB, saúde) e profissões com pessoas vulneráveis sem antecedentes. | A resolver · advogado (J-11, J-12) | RN-156 a RN-160 |
-| P-47 | Denúncia usada como arma; suspensão na hora e "não era mulher". | A resolver · advogado (J-13) | RN-56, RN-60 |
-| P-48 | Escopo do lançamento grande demais e suporte manual para uma pessoa só. | A resolver | — |
-| P-49 | Conta roubada (troca de chip), sem recuperação de conta definida. | A resolver | RN-02 |
-| P-50 | Bloqueio da conta depois de 5 códigos errados (RN-02) vale só no app: o Supabase limita a conferência por IP (30 a cada 5 minutos), não por conta. Risco baixo (código de 6 dígitos, vale 10 minutos). Se aparecer abuso: CAPTCHA no login. | A resolver | RN-02, RN-345 |
+| P-43 (#127) | A reserva no cartão vence antes do serviço marcado para muitos dias depois. | A resolver · telas | RN-30 |
+| P-44 (#124) | Pagamento por intermediador autorizado (split), Banco Central, tributos e margem real (taxa, antecipação, parcelamento). | A resolver · advogado e contador (J-09, J-10) | RN-29 a RN-36 |
+| P-45 (#126) | Cartão roubado, profissional laranja, chargeback (quem paga) e reserva pequena. | A resolver | RN-194, RN-196 |
+| P-46 (#128) | Profissões reguladas pagando comissão (OAB, saúde) e profissões com pessoas vulneráveis sem antecedentes. | A resolver · advogado (J-11, J-12) | RN-156 a RN-160 |
+| P-47 (#128) | Denúncia usada como arma; suspensão na hora e "não era mulher". | A resolver · advogado (J-13) | RN-56, RN-60 |
+| P-48 (#133) | Escopo do lançamento grande demais e suporte manual para uma pessoa só. | A resolver | — |
+| P-49 (#136) | Conta roubada (troca de chip), sem recuperação de conta definida. | A resolver | RN-02 |
+| P-50 (#151) | Bloqueio da conta depois de 5 códigos errados (RN-02) vale só no app: o Supabase limita a conferência por IP (30 a cada 5 minutos), não por conta. Risco baixo (código de 6 dígitos, vale 10 minutos). Se aparecer abuso: CAPTCHA no login. | A resolver | RN-02, RN-345 |
