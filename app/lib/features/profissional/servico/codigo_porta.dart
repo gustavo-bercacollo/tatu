@@ -67,7 +67,7 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
 
   void _conferir() {
     final a = atendimentoProfissional;
-    // Protótipo: tela aberta direto (fluxograma e testes).
+    // Protótipo: tela aberta direto (testes).
     if (a.codigo == null) {
       a
         ..irAteCliente(widget.servico)

@@ -34,7 +34,7 @@ Future<void> main() async {
   await iconesProfissoes.carregar();
   // Fase real: sem dados de exemplo nem simulações (app_real.dart).
   comecarSemExemplos();
-  // MODO DE TESTE (docs/modo-duas-telas.md): ?tela=cliente numa janela e
+  // MODO DE TESTE (docs/arquitetura.md, seção 9): ?tela=cliente numa janela e
   // ?tela=profissional na outra.
   final tela = Uri.base.queryParameters['tela'];
   final duasTelas = tela == 'cliente' || tela == 'profissional';

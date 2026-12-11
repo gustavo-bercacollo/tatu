@@ -3,8 +3,8 @@
 /// parte passa a usar o servidor (Supabase) na sua fase; parte que ainda
 /// não tem servidor fica vazia, nunca com dado inventado.
 ///
-/// Os exemplos continuam só nos testes automáticos e nas capturas do
-/// fluxograma: [ligados] começa verdadeiro e `main()` desliga.
+/// Os exemplos continuam só nos testes automáticos: [ligados] começa
+/// verdadeiro e `main()` desliga.
 abstract final class Exemplos {
   static bool ligados = true;
 }

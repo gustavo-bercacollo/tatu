@@ -1,4 +1,4 @@
-// Modo de teste "duas telas" (docs/modo-duas-telas.md).
+// Modo de teste "duas telas" (docs/arquitetura.md, seção 9).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/som/som_mensagem.dart';

@@ -1,0 +1,42 @@
+# Tatu · Decisões tomadas
+
+Registro das decisões grandes: o que se decidiu, quando e por quê. Decisão nova entra **no topo**. As decisões em aberto ficam nas regras (seção 10) e nas issues com a etiqueta `decisão`.
+
+Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o essencial e o motivo.
+
+| Data | Decisão | Por quê | Onde |
+|---|---|---|---|
+| 11/12/2026 | **Primeira versão só com o serviço no local**, no Android, numa região. À distância, plano fixo, retorno e "Algo errado" completo ficam para depois, com a entrada escondida no app | Lançar antes; o app crescia mais rápido do que era testado | `roteiro.md` |
+| 11/12/2026 | **Marcos M1 a M5** no GitHub (Milestones), quadro em Kanban (Ideias → Desenhando → Aprovado → Programando → Testar no celular → Pronto) e rotina semanal | Organizar um projeto de uma pessoa só com duas sessões do Claude | `roteiro.md`, `como-trabalhamos.md` |
+| 11/12/2026 | **Fluxograma retirado** (`docs/fluxo/` e as capturas) | Telas demais para alguém seguir; custava caro manter. Para investidor: vídeo curto do fluxo principal (M4) | — |
+| 11/12/2026 | **Telas antigas apagadas** de `design/` (o histórico fica no git) | Só ficam telas do app atual e as desenhadas para o "Depois" | — |
+| 11/12/2026 | **O teclado nunca troca a palavra sozinho**: fica o sublinhado vermelho, a faixa de sugestões do teclado e as sugestões ao tocar na palavra, no estilo do Tatu | A correção automática trocava o que a pessoa queria escrever | RN-354 |
+| 11/12/2026 | **App em português do Brasil** para o sistema (menus, calendário, corretor) | O corretor do Android só marcava em inglês | RN-354 |
+| 11/12/2026 | **Dados guardados no celular** para abrir na hora; o servidor confere por trás; nunca guarda cartão, CPF completo, documentos ou códigos | Melhor experiência sem perder segurança | RN-355 |
+| 10/12/2026 | **Publicar = link e APK juntos**; o APK fica num link fixo (release `app-android` do GitHub) para baixar no celular | Testar sempre no Android de verdade, sem cabo | `arquitetura.md` |
+| 10/12/2026 | **Correção ao digitar** só em texto livre; nos dados, sem correção | O sublinhado atrapalha nome, e-mail e endereço | RN-354 |
+| 10/12/2026 | **Limites de uso no servidor** para cada ação; segurança nunca limitada; limite não pune | Evitar lentidão e custo por abuso ou erro | RN-344 a RN-353 |
+| 10/12/2026 | **E-mail do código por serviço próprio** (ex.: Resend), pelo gancho de envio do Supabase. Sai o Gmail | Contar os códigos no servidor; o Gmail tem teto de cerca de 500 por dia | RN-345 |
+| 10/12/2026 | **Até 3 pedidos abertos** ao mesmo tempo por cliente | Evitar abuso sem travar quem precisa de mais de um serviço | RN-346 |
+| 10/12/2026 | **Chat aceita até 25 MB**, com imagens, PDF e vídeo curto (até 30 s) | Seguir a RN-119 | RN-119, RN-351 |
+| 10/12/2026 | **Sem CAPTCHA no login** por enquanto | Risco baixo; ligar se aparecer abuso | P-50 |
+| 10/12/2026 | **E-mail do código com o tatu em estilo naive** (ilustração própria) | Identidade simples, jovem e própria | `docs/email/` |
+| 10/12/2026 | **Plano fixo só a partir de um serviço concluído** com a pessoa; cada passo da negociação avisa o outro lado | Combinar plano com quem já trabalhou junto; sem aviso, a outra pessoa não via o pedido | RN-210 |
+| 09/12/2026 | **Pedido pausado não volta a buscar sozinho** quando o tempo de escolha acaba | Não chamar profissionais à toa | RN-308, RN-343 |
+| 09/12/2026 | **Chamado com 90 segundos**, tocando até o profissional responder (opção de só 30 s) | 45 s era pouco para analisar | RN-18, RN-339 a RN-341 |
+| 09/12/2026 | **Descrição do pedido com até 500 caracteres** | Suficiente para explicar; o resto vai no chat | RN-342 |
+| 09/12/2026 | **Profissional fica online até tocar em "Ficar offline"**, também com o app fechado | Não perder chamado por o app ter fechado | RN-10, RN-336 a RN-338 |
+| 09/12/2026 | **Suporte começa com assistente virtual**, com "Falar com uma pessoa" sempre à mão | Atender rápido com pouca gente | RN-331 a RN-335 |
+| 08/12/2026 | **Profissional com 4 abas** (Início, Atividade, Ganhos, Mensagens); Perfil pela foto | Ganhos à mão; menos abas | RN-174 |
+| 08/12/2026 | **Código de acesso sai do Gmail do Tatu** (SMTP no Supabase), não mais do Gmail pessoal | Testar com contas reais antes de ter um serviço de e-mail | RN-02 |
+| 05/12/2026 | **Servidor no Supabase** (substitui FastAPI + MongoDB) e **app de verdade, sem dados de exemplo** | Banco, login, arquivos e funções num lugar só, com plano grátis | `arquitetura.md` |
+| 05/12/2026 | **Entrar por código no e-mail** por enquanto; celular (SMS) depois | O Twilio de teste não deixou configurar | RN-02 |
+| 05/12/2026 | **O link do GitHub Pages é o app de verdade**, não uma demonstração | Com o Supabase, os dados de exemplo saíram | `arquitetura.md` |
+| 25/11/2026 | **Tarefas simples de leitura vão para um subagente mais barato** | Economia de uso | `CLAUDE.md` |
+| 24/11/2026 | **"Seus profissionais" saiu da Atividade** | Simplificar; decidir depois se volta | Regras, seção 10 |
+| 26/11/2026 | **Regras sem histórico de mudanças** e sem problemas já resolvidos | O git guarda o histórico; as regras ficam só com o que vale | Regras |
+| 13/11/2026 | **Todo pagamento pelo app**, sem pagamento por fora; comissão sobre todo serviço | Segurança das duas partes e modelo de negócio | Regras, seção 3 |
+| — | **Marca é só o nome "tatu"**, sem ícone nem frase; visual minimalista, sem cor de marca | Simples e próprio | `guia-de-design.md` |
+| — | **Fonte Inter embutida** no app (sem `google_fonts`) | O pacote é incompatível e baixa fonte da internet | `guia-de-design.md` |
+| — | **Um app só** (Flutter) com modo cliente e modo profissional; **Android primeiro** | Um código só; a maior parte do público usa Android | `arquitetura.md` |
+| — | **Um profissional por vez**, sem orçamentos para comparar; o cliente não configura raio | Diferencial do Tatu: rapidez | Regras, seção 2 |

@@ -40,7 +40,7 @@ class NovoChamadoPage extends StatefulWidget {
 
   final ChamadoNovo chamado;
 
-  /// Segundos que faltam ao abrir (para o fluxograma e testes); nulo =
+  /// Segundos que faltam ao abrir (para os testes); nulo =
   /// o prazo inteiro do chamado ([ChamadoNovo.segundos]).
   final int? restante;
 
