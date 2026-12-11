@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_real.dart';
+import 'data/configuracoes_servidor.dart';
 import 'features/entrada/abrir_aviso.dart';
 import 'data/aceites_servidor.dart';
 import 'data/guardado/cofre.dart';
@@ -70,6 +71,8 @@ Future<void> main() async {
   // RN-151: a Home confere os Termos só depois disso (aceitesProntos).
   if (!duasTelas) {
     aceitesProntos = retomarSessao().catchError((Object _) {});
+    // RN-247/RN-347: limites do chat vêm do servidor.
+    carregarConfiguracoes().ignore();
   }
 }
 

@@ -4,7 +4,7 @@ Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/hi
 
 ## Estado atual (11/12/2026)
 - **Marco atual:** M1 · Fluxo no local em 2 celulares (até 15/01/2027). Aba "Marco atual" do quadro "Tatu".
-- **Regras:** v84 · Termos 1.12 · Política 1.7.
+- **Regras:** v85 · Termos 1.12 · Política 1.7.
 - **Funciona de verdade (Supabase):** entrar com código no e-mail (SMTP do Gmail do Tatu), cadastro do cliente e do profissional com verificação, Home e pedido com fotos e ditado, busca com raio que expande, chamado tocando, aceite e escolha do cliente, pedido pausado, chat e valor, andamento no local (a caminho, código, concluir), avaliações, Atividade e Mensagens, avisos no celular (Android e navegador), contatos de confiança, limites de uso, dados guardados no celular.
 - **Ainda simulado:** pagamento (reserva, cobrança, Pix, repasse), IA que marca o serviço (palavras-chave), suporte (respostas fixas), SMS dos contatos (fica na fila), aprovação do profissional (automática), consulta do CPF, partes do plano fixo, retorno e à distância (ficam para depois).
 - **App:** link https://gustavo-bercacollo.github.io/tatu/ · APK https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk

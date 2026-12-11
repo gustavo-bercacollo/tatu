@@ -755,6 +755,10 @@ void main() {
         'próxima.',
       );
       expect(avisoLimiteChat.travado, isTrue);
+      // Issue #154: a recusada não fica na conversa; o texto volta.
+      expect(avisoLimiteChat.devolvido, 'Oi');
+      expect(avisoLimiteChat.pegarDevolvido(), 'Oi');
+      expect(avisoLimiteChat.devolvido, isNull);
       // Liberou: a próxima vai e o aviso some.
       servidor.respostas.remove('enviar_mensagem');
       avisoLimiteChat.recusou(
