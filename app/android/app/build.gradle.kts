@@ -1,8 +1,22 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Issue #158: as chaves do `--dart-define-from-file=chaves.json` chegam ao
+// Gradle em base64; a do mapa do Android entra no manifesto.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String? ?: "")
+        .split(",")
+        .filter { it.isNotEmpty() }
+        .associate {
+            val par = String(Base64.getDecoder().decode(it))
+            val i = par.indexOf('=')
+            par.substring(0, i) to par.substring(i + 1)
+        }
 
 android {
     namespace = "com.tatu.tatu"
@@ -29,6 +43,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_KEY_ANDROID"] =
+            dartDefines["GOOGLE_MAPS_KEY_ANDROID"] ?: ""
     }
 
     buildTypes {
@@ -43,6 +59,17 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+// Issue #158: APK sem a chave do mapa não sai (o cliente veria o mapa
+// desenhado). Gerar sempre com --dart-define-from-file=chaves.json.
+gradle.taskGraph.whenReady {
+    val gerandoRelease = allTasks.any { it.name.startsWith("assembleRelease") || it.name.startsWith("bundleRelease") }
+    if (gerandoRelease && dartDefines["GOOGLE_MAPS_KEY_ANDROID"].isNullOrBlank()) {
+        throw GradleException(
+            "Falta GOOGLE_MAPS_KEY_ANDROID: gere o APK com --dart-define-from-file=chaves.json"
+        )
     }
 }
 

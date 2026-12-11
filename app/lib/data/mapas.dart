@@ -75,23 +75,55 @@ class MapasExemplo extends ServicoMapas {
 /// (`--dart-define=GOOGLE_MAPS_KEY=...`), presa ao site do app no Google
 /// Cloud; sem chave, a busca não acha nada.
 class MapasGoogle extends ServicoMapas {
-  MapasGoogle({http.Client? cliente, String? chave})
-    : _cliente = cliente ?? http.Client(),
-      _chave = chave ?? const String.fromEnvironment('GOOGLE_MAPS_KEY');
+  MapasGoogle({
+    http.Client? cliente,
+    String? chave,
+    String? chaveAndroid,
+    String? sha1Android,
+    bool? noAndroid,
+  }) : _cliente = cliente ?? http.Client(),
+       _chaveWeb = chave ?? const String.fromEnvironment('GOOGLE_MAPS_KEY'),
+       _chaveAndroid =
+           chaveAndroid ??
+           const String.fromEnvironment('GOOGLE_MAPS_KEY_ANDROID'),
+       _sha1 = sha1Android ?? const String.fromEnvironment('GOOGLE_MAPS_SHA1'),
+       _noAndroid =
+           noAndroid ??
+           (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   final http.Client _cliente;
-  final String _chave;
+  final String _chaveWeb;
+  final String _chaveAndroid;
+  final String _sha1;
+  final bool _noAndroid;
+
+  /// Issue #158: no app do Android vale a chave presa ao app (pacote e
+  /// assinatura); sem ela, o mapa de verdade não liga e a chave do site
+  /// segue nas buscas, como antes.
+  String get _chave =>
+      _noAndroid && _chaveAndroid.isNotEmpty ? _chaveAndroid : _chaveWeb;
 
   bool get temChave => _chave.isNotEmpty;
 
-  /// Issue #98: o mapa de verdade só no navegador por enquanto (no
-  /// Android, falta pôr a chave no app nativo).
+  /// Chave presa ao app Android: o Google confere o pacote e a assinatura
+  /// nestes cabeçalhos (as chamadas por REST).
+  Map<String, String> get _cabecalhosApp => {
+    if (_noAndroid && _chaveAndroid.isNotEmpty) ...{
+      'X-Android-Package': 'com.tatu.tatu',
+      if (_sha1.isNotEmpty) 'X-Android-Cert': _sha1,
+    },
+  };
+
+  /// Issue #98/#158: mapa de verdade no navegador e, com a chave do
+  /// Android, no app.
   @override
-  bool get mapaDeVerdade => kIsWeb && temChave;
+  bool get mapaDeVerdade =>
+      (kIsWeb && temChave) || (_noAndroid && _chaveAndroid.isNotEmpty);
 
   @override
-  Future<bool> prepararMapa() =>
-      mapaDeVerdade ? carregarMapsJs(_chave) : Future.value(false);
+  Future<bool> prepararMapa() => kIsWeb
+      ? (mapaDeVerdade ? carregarMapsJs(_chave) : Future.value(false))
+      : Future.value(mapaDeVerdade);
 
   /// Agrupa a busca e o detalhe numa cobrança só (sessão do Google).
   String _sessao = _novaSessao();
@@ -113,6 +145,7 @@ class MapasGoogle extends ServicoMapas {
             headers: {
               'Content-Type': 'application/json',
               'X-Goog-Api-Key': _chave,
+              ..._cabecalhosApp,
             },
             body: jsonEncode({
               'input': t,
@@ -169,6 +202,7 @@ class MapasGoogle extends ServicoMapas {
             headers: {
               'X-Goog-Api-Key': _chave,
               'X-Goog-FieldMask': 'location,addressComponents',
+              ..._cabecalhosApp,
             },
           )
           .timeout(const Duration(seconds: 10));
@@ -213,6 +247,7 @@ class MapasGoogle extends ServicoMapas {
               '?latlng=$lat,$lng&language=pt-BR'
               '&result_type=street_address|premise|route&key=$_chave',
             ),
+            headers: _cabecalhosApp,
           )
           .timeout(const Duration(seconds: 10));
     } catch (_) {
