@@ -1,8 +1,22 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Issue #158: as chaves do `--dart-define-from-file=chaves.json` chegam ao
+// Gradle em base64; a do mapa do Android entra no manifesto.
+val dartDefines: Map<String, String> =
+    (project.findProperty("dart-defines") as String? ?: "")
+        .split(",")
+        .filter { it.isNotEmpty() }
+        .associate {
+            val par = String(Base64.getDecoder().decode(it))
+            val i = par.indexOf('=')
+            par.substring(0, i) to par.substring(i + 1)
+        }
 
 android {
     namespace = "com.tatu.tatu"
@@ -29,6 +43,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["MAPS_KEY_ANDROID"] =
+            dartDefines["GOOGLE_MAPS_KEY_ANDROID"] ?: ""
     }
 
     buildTypes {
