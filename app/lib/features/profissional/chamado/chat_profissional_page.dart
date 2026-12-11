@@ -2,6 +2,7 @@ import '../../../core/som/som_mensagem.dart';
 import '../../../data/aviso_limite_chat.dart';
 import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/guardado/fila_mensagens.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/nota_icone.dart';
@@ -290,6 +291,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   @override
   void dispose() {
     avisoLimiteChat.removeListener(_devolverTexto);
+    filaMensagens.removeListener(_mudouFila);
     conversasProfissional.removeListener(_doServidor);
     // Modo duas telas: a negociação continua de onde parou ao reabrir.
     widget.conversa?.estadoChat = {
@@ -329,6 +331,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     super.initState();
     _antes = _mensagens.length;
     avisoLimiteChat.addListener(_devolverTexto);
+    filaMensagens.addListener(_mudouFila);
     // RN-355: a mensagem não enviada desta conversa volta como estava.
     _campo.text = guardados.rascunho(_ondeRascunho);
     _campo.addListener(
@@ -608,6 +611,21 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void _emBreve(String o) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text('$o: em breve')));
+
+  /// Issue #119: pedido desta conversa (para achar o que está na fila).
+  String? get _pedido =>
+      widget.servidor?.idPedido ??
+      widget.conversa?.idPedido ??
+      pedidoEmConversa;
+
+  /// Índices das minhas mensagens que ainda estão na fila.
+  Set<int> get _enviando =>
+      enviandoNoFim(_mensagens, filaMensagens.pendentes(_pedido));
+
+  /// A fila mudou (saiu uma mensagem): o "Enviando…" atualiza.
+  void _mudouFila() {
+    if (mounted) setState(() {});
+  }
 
   /// Issue #154: recusada por limite, a mensagem sai da conversa e o texto
   /// volta para o campo.
@@ -1338,6 +1356,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                       texto: m.$1,
                       minha: m.$2,
                       outro: '${c.feminino ? 'a' : 'o'} $_nome',
+                      // Issue #119 (RN-355): ainda na fila, sem internet.
+                      enviando: _enviando.contains(i),
                     ),
                   ),
           ),

@@ -7,6 +7,7 @@ import '../shared/formatadores.dart';
 import 'package:flutter/foundation.dart';
 
 import 'conta.dart';
+import 'guardado/fila_mensagens.dart';
 import 'conversa_servidor.dart';
 import 'foto_perfil.dart';
 import 'profissional.dart' show profissaoNoGenero;
@@ -1167,6 +1168,32 @@ class ConversasRepo extends ChangeNotifier {
         mudou = true;
       }
       c.vistosServidor = s.totalMensagens;
+    }
+    if (mudou) notifyListeners();
+    mostrarFila();
+  }
+
+  /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
+  /// conversa com "Enviando…", também depois de reabrir o app.
+  void mostrarFila() {
+    var mudou = false;
+    for (final c in conversas) {
+      final fila = filaMensagens.pendentes(c.idPedido);
+      if (c.idPedido == null || fila.isEmpty) continue;
+      final noFim = <String>[];
+      for (final m in c.mensagens.reversed) {
+        if (!m.minha) break;
+        if (m.envio == EnvioMensagem.enviando && m.texto != null) {
+          noFim.insert(0, m.texto!);
+        }
+      }
+      for (final t in faltamNaConversa(fila, noFim)) {
+        c.mensagens.add(
+          MensagemChat(texto: t, minha: true, hora: horaAgora())
+            ..envio = EnvioMensagem.enviando,
+        );
+        mudou = true;
+      }
     }
     if (mudou) notifyListeners();
   }

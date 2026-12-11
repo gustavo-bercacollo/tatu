@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../aviso_limite_chat.dart';
 import '../conversas.dart';
 import '../login.dart';
@@ -8,7 +10,7 @@ import 'guardados.dart';
 /// RN-355 (5): mensagem escrita sem internet fica "Enviando…" e sai
 /// sozinha quando a internet volta, com a mesma chave única (RN-352): o
 /// servidor nunca cria duas. A fila fica no cofre e volta ao abrir o app.
-class FilaMensagens {
+class FilaMensagens extends ChangeNotifier {
   /// De quanto em quanto tempo tenta de novo.
   static Duration intervalo = const Duration(seconds: 5);
 
@@ -17,6 +19,12 @@ class FilaMensagens {
   bool _tentando = false;
 
   int get tamanho => _itens.length;
+
+  /// Issue #119: textos ainda na fila da conversa do [pedido], na ordem.
+  List<String> pendentes(String? pedido) => [
+    for (final i in _itens)
+      if (pedido == null || i['pedido'] == pedido) i['texto']!,
+  ];
 
   /// Não chegou ao servidor: entra na fila (a mesma chave nunca entra
   /// duas vezes).
@@ -31,6 +39,7 @@ class FilaMensagens {
     conversas.definirSemInternet(true);
     _guardar();
     _agendar();
+    notifyListeners();
   }
 
   void _agendar() {
@@ -69,6 +78,7 @@ class FilaMensagens {
         }
         _itens.removeAt(0);
         _guardar();
+        notifyListeners();
       }
       conversas.definirSemInternet(false);
     } finally {
@@ -98,13 +108,43 @@ class FilaMensagens {
       }
     }
     _agendar();
+    notifyListeners();
   }
 
   /// Sair da conta: a fila é da conta.
   void esquecer() {
     _timer?.cancel();
     _itens.clear();
+    notifyListeners();
   }
+}
+
+/// Issue #119: das mensagens da [fila], as que não aparecem entre as
+/// minhas do fim da conversa ([minhasNoFim], na ordem). Elas somem quando a
+/// conversa é montada de novo pelo servidor (ex.: ao reabrir o app).
+List<String> faltamNaConversa(List<String> fila, List<String> minhasNoFim) {
+  final restantes = [...minhasNoFim];
+  return [
+    for (final t in fila)
+      if (!restantes.remove(t)) t,
+  ];
+}
+
+/// Issue #119: índices das minhas mensagens do fim da conversa
+/// ((texto, minha)) que ainda estão na [fila] ("Enviando…"). Sem internet
+/// nada chega da outra pessoa, então as da fila são sempre as últimas.
+Set<int> enviandoNoFim(List<(String, bool)> mensagens, List<String> fila) {
+  final resta = [...fila];
+  final marcadas = <int>{};
+  for (var i = mensagens.length - 1; i >= 0 && resta.isNotEmpty; i--) {
+    final (texto, minha) = mensagens[i];
+    if (!minha) break;
+    final k = resta.lastIndexOf(texto);
+    if (k < 0) continue;
+    resta.removeAt(k);
+    marcadas.add(i);
+  }
+  return marcadas;
 }
 
 final filaMensagens = FilaMensagens();

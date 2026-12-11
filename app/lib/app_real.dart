@@ -98,6 +98,11 @@ void comecarSemExemplos() {
   // RN-329/RN-330: contatos de confiança.
   ligarContatosNoServidor();
   ligarCanalTatuNoServidor();
+  // Issue #119 (RN-355): o que está na fila aparece nas conversas, também
+  // depois de reabrir o app.
+  filaMensagens
+    ..addListener(conversas.mostrarFila)
+    ..addListener(conversasProfissional.mostrarFila);
   // #92: negociação do plano fixo.
   ligarPlanosNoServidor();
   // RN-144: o pedido do plano não chegou ao profissional: o cliente sabe.
