@@ -1,5 +1,6 @@
 import '../../../core/som/som_mensagem.dart';
 import '../../../data/aviso_limite_chat.dart';
+import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../data/pedido_servidor.dart';
@@ -288,6 +289,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   @override
   void dispose() {
+    avisoLimiteChat.removeListener(_devolverTexto);
     conversasProfissional.removeListener(_doServidor);
     // Modo duas telas: a negociação continua de onde parou ao reabrir.
     widget.conversa?.estadoChat = {
@@ -326,6 +328,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void initState() {
     super.initState();
     _antes = _mensagens.length;
+    avisoLimiteChat.addListener(_devolverTexto);
     // RN-355: a mensagem não enviada desta conversa volta como estava.
     _campo.text = guardados.rascunho(_ondeRascunho);
     _campo.addListener(
@@ -606,10 +609,26 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text('$o: em breve')));
 
+  /// Issue #154: recusada por limite, a mensagem sai da conversa e o texto
+  /// volta para o campo.
+  void _devolverTexto() {
+    final t = avisoLimiteChat.pegarDevolvido();
+    if (t == null || !mounted) return;
+    final i = _mensagens.lastIndexWhere((m) => m.$2 && m.$1 == t);
+    setState(() {
+      if (i >= 0) _mensagens.removeAt(i);
+      if (_campo.text.isEmpty) _campo.text = t;
+    });
+  }
+
   void _enviar([String? pronto]) {
     final texto = (pronto ?? _campo.text).trim();
     // RN-352: nunca manda antes da hora que o servidor deu.
     if (texto.isEmpty || avisoLimiteChat.travado) return;
+    // Issue #154: passou do limite, nada entra na conversa e o texto fica.
+    if (!limiteChat.podeEnviarMensagem(widget.servidor?.idPedido ?? _nome)) {
+      return;
+    }
     setState(() => _mensagens.add((texto, true)));
     ponte?.enviar({
       'tipo': 'msg',
@@ -845,6 +864,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   /// P112 · "O que você vai mandar?": prévia protegida ou entrega.
   Future<void> _anexo() async {
+    // RN-347: antes de subir, confere o limite de arquivos.
+    if (!limiteChat.podeEnviarArquivo(widget.servidor?.idPedido ?? _nome)) {
+      return;
+    }
     final restantes =
         RegrasDistancia.maxEntregas - atendimentoProfissional.entregas;
     final escolha = await mostrarFolha<String>(
@@ -1369,83 +1392,99 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
               secundario: true,
               onBotao: () => Navigator.of(context).popUntil((r) => r.isFirst),
             )
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_estado == EstadoValor.inicio && _concluida) ...[
-                  // RN-87: cada valor combinado é um pagamento novo.
-                  FilledButton(
-                    onPressed: _enviarValor,
-                    child: const Text('Enviar novo valor'),
-                  ),
-                  const SizedBox(height: TatuMedidas.entreItens),
-                ] else if (_estado == EstadoValor.inicio) ...[
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        if (!c.distancia)
-                          TatuChip(
-                            label: 'Estou a caminho',
-                            onTap: () => _enviar('Estou a caminho'),
-                          ),
-                        TatuChip(
-                          label: c.distancia ? 'Mandar arquivo' : 'Mandar foto',
-                          onTap: () => _emBreve('Mandar foto'),
+          // Issue #155: com o aviso de limite, só ele e a barra aparecem.
+          : ListenableBuilder(
+              listenable: avisoLimiteChat,
+              builder: (context, _) {
+                final semAviso = avisoLimiteChat.texto == null;
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (semAviso &&
+                        _estado == EstadoValor.inicio &&
+                        _concluida) ...[
+                      // RN-87: cada valor combinado é um pagamento novo.
+                      FilledButton(
+                        onPressed: _enviarValor,
+                        child: const Text('Enviar novo valor'),
+                      ),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                    ] else if (semAviso && _estado == EstadoValor.inicio) ...[
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            if (!c.distancia)
+                              TatuChip(
+                                label: 'Estou a caminho',
+                                onTap: () => _enviar('Estou a caminho'),
+                              ),
+                            TatuChip(
+                              label: c.distancia
+                                  ? 'Mandar arquivo'
+                                  : 'Mandar foto',
+                              onTap: () => _emBreve('Mandar foto'),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: TatuMedidas.entreItens),
-                  FilledButton(
-                    onPressed: _enviarValor,
-                    child: const Text('Enviar valor'),
-                  ),
-                  const SizedBox(height: TatuMedidas.entreItens),
-                ],
-                // RN-222: só começa com o pagamento garantido.
-                if (_estado == EstadoValor.combinado && _garantido) ...[
-                  FilledButton(
-                    onPressed: c.distancia ? _comecarDistancia : _irAteOCliente,
-                    child: Text(
-                      c.distancia ? 'Ver em andamento' : 'Estou a caminho',
-                    ),
-                  ),
-                  const SizedBox(height: TatuMedidas.entreItens),
-                ],
-                // RN-347 (tela L4): passou do limite de mensagens.
-                ListenableBuilder(
-                  listenable: avisoLimiteChat,
-                  builder: (context, _) {
-                    final aviso = avisoLimiteChat.texto;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (aviso != null) ...[
-                          CaixaAviso(aviso, icone: TablerIcons.clock),
-                          const SizedBox(height: TatuMedidas.entreItens),
-                        ],
-                        // RN-85: contato não passa pelo chat.
-                        BarraMensagem(
-                          travado: avisoLimiteChat.travado,
-                          controller: _campo,
-                          onEnviar: _enviar,
-                          // RN-99/RN-100: à distância, anexo é prévia ou entrega.
-                          onCamera:
-                              c.distancia && _estado == EstadoValor.combinado
-                              ? _anexo
-                              : () => _emBreve('Mandar foto'),
-                          porQue:
-                              'Pelo Tatu você recebe garantido, e o serviço conta '
-                              'para sua nota.',
+                      ),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                      FilledButton(
+                        onPressed: _enviarValor,
+                        child: const Text('Enviar valor'),
+                      ),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                    ],
+                    // RN-222: só começa com o pagamento garantido.
+                    if (semAviso &&
+                        _estado == EstadoValor.combinado &&
+                        _garantido) ...[
+                      FilledButton(
+                        onPressed: c.distancia
+                            ? _comecarDistancia
+                            : _irAteOCliente,
+                        child: Text(
+                          c.distancia ? 'Ver em andamento' : 'Estou a caminho',
                         ),
-                      ],
-                    );
-                  },
-                ),
-              ],
+                      ),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                    ],
+                    // RN-347 (tela L4): passou do limite de mensagens.
+                    ListenableBuilder(
+                      listenable: avisoLimiteChat,
+                      builder: (context, _) {
+                        final aviso = avisoLimiteChat.texto;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (aviso != null) ...[
+                              CaixaAviso(aviso, icone: TablerIcons.clock),
+                              const SizedBox(height: TatuMedidas.entreItens),
+                            ],
+                            // RN-85: contato não passa pelo chat.
+                            BarraMensagem(
+                              travado: avisoLimiteChat.travado,
+                              controller: _campo,
+                              onEnviar: _enviar,
+                              // RN-99/RN-100: à distância, anexo é prévia ou entrega.
+                              onCamera:
+                                  c.distancia &&
+                                      _estado == EstadoValor.combinado
+                                  ? _anexo
+                                  : () => _emBreve('Mandar foto'),
+                              porQue:
+                                  'Pelo Tatu você recebe garantido, e o serviço conta '
+                                  'para sua nota.',
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
             ),
     );
   }

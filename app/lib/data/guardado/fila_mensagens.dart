@@ -58,8 +58,14 @@ class FilaMensagens {
           return;
         } on ErroLogin catch (e) {
           // O servidor recusou (ex.: limite): sai da fila como recusada.
-          conversas.marcarRecusada(i['texto']!);
-          if (e is ErroLimite) avisoLimiteChat.recusou(e.mensagem, e.liberaEm);
+          if (e is ErroLimite) {
+            conversas.removerRecusada(i['texto']!);
+            avisoLimiteChat
+              ..recusou(e.mensagem, e.liberaEm)
+              ..devolver(i['texto']!);
+          } else {
+            conversas.marcarRecusada(i['texto']!);
+          }
         }
         _itens.removeAt(0);
         _guardar();

@@ -634,8 +634,16 @@ class PonteServidor implements Ponte {
       // RN-347/RN-352: a recusa aparece no chat (antes ficava escondida e
       // a mensagem parecia enviada).
       if (funcao == 'enviar_mensagem') {
-        conversas.marcarRecusada(dados['p_texto'] as String? ?? '');
-        if (e is ErroLimite) avisoLimiteChat.recusou(e.mensagem, e.liberaEm);
+        final texto = dados['p_texto'] as String? ?? '';
+        if (e is ErroLimite) {
+          // Issue #154: passou do limite: a mensagem não entra na conversa.
+          conversas.removerRecusada(texto);
+          avisoLimiteChat
+            ..recusou(e.mensagem, e.liberaEm)
+            ..devolver(texto);
+        } else {
+          conversas.marcarRecusada(texto);
+        }
       }
       _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     }

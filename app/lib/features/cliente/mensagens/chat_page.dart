@@ -1,4 +1,5 @@
 import '../../../data/aviso_limite_chat.dart';
+import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
@@ -162,6 +163,7 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     conversas.conversaNaTela = _naTela;
+    avisoLimiteChat.addListener(_devolverTexto);
     // RN-355: a mensagem não enviada desta conversa volta como estava.
     _campo.text = guardados.rascunho(_ondeRascunho);
     _campo.addListener(
@@ -191,11 +193,18 @@ class _ChatPageState extends State<ChatPage> {
 
   Conversa get _c => widget.conversa;
 
+  /// Issue #154: o texto recusado por limite volta para o campo.
+  void _devolverTexto() {
+    final t = avisoLimiteChat.pegarDevolvido();
+    if (t != null && _campo.text.isEmpty) _campo.text = t;
+  }
+
   /// RN-184: o pedido de retorno com este profissional (nulo = nenhum).
   PedidoRetorno? get _retorno => retornos.comProfissional(_c.nome);
 
   @override
   void dispose() {
+    avisoLimiteChat.removeListener(_devolverTexto);
     if (conversas.conversaNaTela == _naTela) conversas.conversaNaTela = null;
     _timer?.cancel();
     _campo.dispose();
@@ -867,6 +876,8 @@ class _ChatPageState extends State<ChatPage> {
     final texto = _campo.text.trim();
     // RN-352: nunca manda antes da hora que o servidor deu.
     if (texto.isEmpty || avisoLimiteChat.travado) return;
+    // Issue #154: passou do limite, nada entra na conversa e o texto fica.
+    if (!limiteChat.podeEnviarMensagem(_c.idPedido ?? _c.nome)) return;
     conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
     ponte?.enviar({
       'tipo': 'msg',
@@ -879,6 +890,8 @@ class _ChatPageState extends State<ChatPage> {
 
   /// RN-119 a RN-122: o arquivo passa pela moderação antes de chegar.
   Future<void> _enviarArquivo(ArquivoEnviado a, MensagemChat m) async {
+    // RN-347: antes de subir, confere o limite de arquivos.
+    if (!limiteChat.podeEnviarArquivo(_c.idPedido ?? _c.nome)) return;
     final r = await segurancaConteudo.enviarNoChat(a);
     if (!mounted) return;
     switch (r) {

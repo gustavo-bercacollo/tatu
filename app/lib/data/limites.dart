@@ -83,6 +83,19 @@ abstract final class Limites {
   static int naoApareceuSuspeitos = 3;
   static Duration janelaNaoApareceu = const Duration(days: 30);
 
+  /// RN-347: limites do chat (o app bloqueia antes de enviar).
+  static int mensagensPorMinuto = 20;
+  static int arquivosPor10Min = 10;
+  static int arquivosPorChat = 100;
+
+  /// RN-347: números do chat vindos da tabela `configuracoes`.
+  static void aplicarDoServidor(Map<String, Object?> c) {
+    int i(String k, int atual) => (c[k] as num?)?.toInt() ?? atual;
+    mensagensPorMinuto = i('limite_mensagens_minuto', mensagensPorMinuto);
+    arquivosPor10Min = i('limite_arquivos_10min', arquivosPor10Min);
+    arquivosPorChat = i('limite_arquivos_chat', arquivosPorChat);
+  }
+
   /// RN-247: aplica a configuração que veio do servidor. Chave
   /// desconhecida é ignorada; durações vêm em minutos.
   static void aplicar(Map<String, Object?> c) {
@@ -132,6 +145,9 @@ abstract final class Limites {
 
   /// Volta aos exemplos das regras (testes).
   static void restaurar() {
+    mensagensPorMinuto = 20;
+    arquivosPor10Min = 10;
+    arquivosPorChat = 100;
     pedirDeNovoPorCard = 1;
     esperaSemAcordo = const Duration(hours: 24);
     esperaPropostaPlano = const Duration(days: 7);
