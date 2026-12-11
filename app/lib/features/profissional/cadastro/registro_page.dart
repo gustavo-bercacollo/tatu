@@ -63,16 +63,15 @@ class _RegistroProfissionalPageState extends State<RegistroProfissionalPage> {
     final uf = await mostrarFolha<String>(
       context,
       alturaRelativa: 0.6,
-      builder: (ctx) => ListView(
+      builder: (ctx) => FolhaComLista(
         padding: const EdgeInsets.fromLTRB(
           TatuMedidas.margem,
           10,
           TatuMedidas.margem,
           TatuMedidas.base,
         ),
+        espacoAlca: TatuMedidas.entreItens,
         children: [
-          const AlcaFolha(),
-          const SizedBox(height: TatuMedidas.entreItens),
           const Text('Estado', style: TatuTexto.tituloFolha),
           for (final u in RegrasRegistro.ufs)
             ListTile(
@@ -89,7 +88,11 @@ class _RegistroProfissionalPageState extends State<RegistroProfissionalPage> {
   void _enviar() {
     final p = widget.profissao;
     if (_atual != null) {
-      profissional.corrigirRegistro(p, uf: _cnh ? 'BR' : _uf, numero: _numero.text);
+      profissional.corrigirRegistro(
+        p,
+        uf: _cnh ? 'BR' : _uf,
+        numero: _numero.text,
+      );
     } else {
       profissional.enviarRegistro(
         profissao: p,

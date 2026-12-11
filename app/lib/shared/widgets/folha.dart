@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
@@ -7,21 +9,176 @@ import '../../core/theme/tatu_texto.dart';
 import 'lista_agrupada.dart';
 import 'nota_icone.dart';
 
-/// Alça cinza no topo das folhas.
-class AlcaFolha extends StatelessWidget {
+/// Alça cinza no topo das folhas. Issue #161: arrastar a alça leva a
+/// folha junto com o dedo e, soltando embaixo, fecha — mesmo quando ela
+/// fica dentro de uma lista que rola (a lista não "rouba" o arraste).
+class AlcaFolha extends StatefulWidget {
   const AlcaFolha({super.key});
 
+  /// Quanto além do desenho (5 px) o dedo ainda pega a alça.
+  static const areaExtra = 16.0;
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      width: 36,
-      height: 5,
-      decoration: BoxDecoration(
-        color: TatuColors.fillStrong,
-        borderRadius: BorderRadius.circular(3),
+  State<AlcaFolha> createState() => _AlcaFolhaState();
+}
+
+class _AlcaFolhaState extends State<AlcaFolha> {
+  late final _arraste = VerticalDragGestureRecognizer(debugOwner: this)
+    ..onStart = _comecou
+    ..onUpdate = _moveu
+    ..onEnd = _soltou;
+
+  /// A folha em volta (nulo fora de uma folha ou se ela não fecha
+  /// arrastando). Faz o mesmo que o arraste do próprio Flutter.
+  BottomSheet? get _folha {
+    final f = context.findAncestorWidgetOfExactType<BottomSheet>();
+    if (f == null || !f.enableDrag || f.animationController == null) {
+      return null;
+    }
+    return f;
+  }
+
+  double get _alturaFolha =>
+      context
+          .findAncestorStateOfType<State<BottomSheet>>()
+          ?.context
+          .size
+          ?.height ??
+      MediaQuery.sizeOf(context).height;
+
+  bool _fechando(BottomSheet f) =>
+      f.animationController!.status == AnimationStatus.reverse;
+
+  void _comecou(DragStartDetails d) {
+    final f = _folha;
+    // Faz a folha seguir o dedo sem a curva da animação.
+    if (f != null && !_fechando(f)) f.onDragStart?.call(d);
+  }
+
+  void _moveu(DragUpdateDetails d) {
+    final f = _folha;
+    if (f == null || _fechando(f)) return;
+    f.animationController!.value -= (d.primaryDelta ?? 0) / _alturaFolha;
+  }
+
+  void _soltou(DragEndDetails d) {
+    final f = _folha;
+    if (f == null || _fechando(f)) return;
+    final a = f.animationController!;
+    final v = d.velocity.pixelsPerSecond.dy;
+    var fecha = false;
+    if (v > 700) {
+      if (a.value > 0) a.fling(velocity: -v / _alturaFolha);
+      fecha = true;
+    } else if (a.value < 0.5) {
+      if (a.value > 0) a.fling(velocity: -1);
+      fecha = true;
+    } else {
+      a.forward();
+    }
+    f.onDragEnd?.call(d, isClosing: fecha);
+    if (fecha) f.onClosing();
+  }
+
+  @override
+  void dispose() {
+    _arraste.dispose();
+    super.dispose();
+  }
+
+  // A área maior fica por fora: qualquer caixa em volta dela limitaria o
+  // toque ao desenho de 5 px.
+  @override
+  Widget build(BuildContext context) => _AreaDaAlca(
+    extra: AlcaFolha.areaExtra,
+    aoTocar: _arraste.addPointer,
+    child: Semantics(
+      label: 'Arrastar para fechar',
+      child: Center(
+        child: Container(
+          width: 36,
+          height: 5,
+          decoration: BoxDecoration(
+            color: TatuColors.fillStrong,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
       ),
     ),
   );
+}
+
+/// Issue #161: folha cujo conteúdo rola. A alça fica fixa no topo, fora da
+/// lista, para o dedo nela sempre arrastar a folha (e não rolar a lista).
+/// [padding] é o da lista; o topo dele vai acima da alça e [espacoAlca]
+/// fica entre a alça e o conteúdo.
+class FolhaComLista extends StatelessWidget {
+  const FolhaComLista({
+    super.key,
+    required this.padding,
+    required this.children,
+    this.espacoAlca = TatuMedidas.entreSecoes,
+  });
+
+  final EdgeInsets padding;
+  final double espacoAlca;
+  final List<Widget> children;
+
+  /// Altura do desenho da alça.
+  static const _alca = 5.0;
+
+  // A alça vem por último na pilha: o toque é dela antes de ser da lista,
+  // também logo abaixo do desenho.
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        top: padding.top + _alca,
+        child: ListView(
+          padding: padding.copyWith(top: espacoAlca),
+          children: children,
+        ),
+      ),
+      Positioned(top: padding.top, left: 0, right: 0, child: const AlcaFolha()),
+    ],
+  );
+}
+
+/// Pega o toque num retângulo maior que o desenho, sem mudar o espaço que
+/// a alça ocupa na tela.
+class _AreaDaAlca extends SingleChildRenderObjectWidget {
+  const _AreaDaAlca({required this.extra, required this.aoTocar, super.child});
+
+  final double extra;
+  final void Function(PointerDownEvent) aoTocar;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderAreaDaAlca(extra, aoTocar);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderAreaDaAlca r) => r
+    ..extra = extra
+    ..aoTocar = aoTocar;
+}
+
+class _RenderAreaDaAlca extends RenderProxyBox {
+  _RenderAreaDaAlca(this.extra, this.aoTocar);
+
+  double extra;
+  void Function(PointerDownEvent) aoTocar;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!(Offset.zero & size).inflate(extra).contains(position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+    return true;
+  }
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerDownEvent) aoTocar(event);
+  }
 }
 
 /// Abre uma folha (bottom sheet) com o visual padrão do Tatu.
