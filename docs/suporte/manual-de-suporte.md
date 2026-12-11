@@ -1306,8 +1306,8 @@ Quando um caso aparece muitas vezes, a pergunta é "o que o app podia ter feito 
 
 | Onde | O que dizia | O que a regra diz | Situação |
 | --- | --- | --- | --- |
-| Ajuda do profissional, "Quando recebo meu dinheiro?" | "Cai no seu Pix em até 1 dia útil depois que o serviço é concluído" | 24 horas depois da conclusão (RN-35) | Pendente: corrigir o texto no app |
-| Ajuda do cliente, "Como cancelar um pedido?" | "Em Atividade, abra o pedido e toque em Cancelar pedido" | Cancelar fica no menu ⋯ do chat (RN-319) e na tela da busca (RN-311) | Pendente: corrigir o texto no app |
+| Ajuda do profissional, "Quando recebo meu dinheiro?" | "Cai no seu Pix em até 1 dia útil depois que o serviço é concluído" | 24 horas depois da conclusão (RN-35) | Corrigido no app (#121) |
+| Ajuda do cliente, "Como cancelar um pedido?" | "Em Atividade, abra o pedido e toque em Cancelar pedido" | Cancelar fica no menu ⋯ do chat (RN-319) e na tela da busca (RN-311) | Corrigido no app (#121) |
 | Termos, Anexo I | "Suspensão do retorno mediado: 3 pedidos improcedentes em 6 meses" | 2 decisões "não tem defeito" em 6 meses (RN-268) | Corrigido nos Termos 1.9 |
 | Termos, Anexo I | "Horário do retorno: profissional sugere até 2 vezes" | Sem vai e volta de horários (RN-264) | Corrigido nos Termos 1.9 |
 | Termos, Anexo I | Prazos do retorno apontavam para RN-186 e RN-187 | RN-263 a RN-265 | Corrigido nos Termos 1.9 |
