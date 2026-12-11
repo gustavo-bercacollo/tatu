@@ -256,6 +256,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
                     children: [
                       Row(
                         children: [
+                          // Issue #153: foto à direita, como no cliente.
+                          _Situacao(online: p.online),
+                          const Spacer(),
                           _Avatar(
                             nome: p.nome,
                             onTap: () => Navigator.of(context).push(
@@ -264,8 +267,6 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
                               ),
                             ),
                           ),
-                          const Spacer(),
-                          _Situacao(online: p.online),
                         ],
                       ),
                       if (p.pausada) ...[

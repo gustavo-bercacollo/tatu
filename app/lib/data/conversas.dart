@@ -1239,6 +1239,20 @@ class ConversasRepo extends ChangeNotifier {
   void marcarRecusada(String texto) =>
       marcarEnvio(texto, EnvioMensagem.recusada);
 
+  /// Issue #154: recusada por limite, a mensagem sai da conversa.
+  void removerRecusada(String texto) {
+    for (final c in conversas) {
+      for (var i = c.mensagens.length - 1; i >= 0; i--) {
+        final m = c.mensagens[i];
+        if (m.minha && m.texto == texto) {
+          c.mensagens.removeAt(i);
+          notifyListeners();
+          return;
+        }
+      }
+    }
+  }
+
   /// A última minha com o texto [texto] passa para [envio].
   void marcarEnvio(String texto, EnvioMensagem envio) {
     for (final c in conversas) {

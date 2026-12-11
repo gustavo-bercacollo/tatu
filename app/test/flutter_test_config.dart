@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/data/base_tecnica.dart';
 import 'package:tatu/data/catalogo_servicos.dart';
 import 'package:tatu/data/icones_profissoes.dart';
+import 'package:tatu/data/limite_chat.dart';
 import 'package:tatu/data/limites.dart';
 import 'package:tatu/data/limites_uso.dart';
 import 'package:tatu/data/retorno.dart';
@@ -41,6 +42,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // RN-247/RN-248: números de exemplo e contadores zerados em cada teste.
   setUp(() {
     Limites.restaurar();
+    limiteChat.restaurar();
     limitesUso.restaurar();
     aceitesChamado.restaurar();
     idempotencia.restaurar();
