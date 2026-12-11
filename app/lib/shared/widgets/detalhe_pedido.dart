@@ -6,6 +6,7 @@ import 'avatar_iniciais.dart';
 import 'estrelas.dart';
 import 'grupo_cartao.dart';
 import 'linha_do_tempo.dart';
+import '../../data/foto_perfil.dart';
 
 /// RN-322 a RN-324: topo do detalhe de um pedido (cliente) ou chamado
 /// (profissional): foto, nome e "[profissão] · [dia, hora]"; com
@@ -16,11 +17,15 @@ class CartaoPessoaPedido extends StatelessWidget {
     required this.nome,
     required this.detalhe,
     this.avaliacao,
+    this.foto,
   });
 
   final String nome;
   final String detalhe;
   final int? avaliacao;
+
+  /// RN-05: foto ou avatar; nulo = as iniciais.
+  final FotoPerfil? foto;
 
   @override
   Widget build(BuildContext context) => GrupoCartao(
@@ -29,7 +34,7 @@ class CartaoPessoaPedido extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            AvatarIniciais(nome: nome, tamanho: 44),
+            AvatarIniciais(nome: nome, tamanho: 44, foto: foto),
             const SizedBox(width: TatuMedidas.entreItens),
             Expanded(
               child: Column(

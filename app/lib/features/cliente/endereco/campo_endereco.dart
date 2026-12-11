@@ -5,6 +5,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/enderecos.dart';
+import '../../../shared/campo_texto.dart';
 
 /// RN-274: "Endereço do serviço" no cadastro: rua e número vindos do GPS
 /// (nunca "Localização atual"), bairro e cidade embaixo, "Alterar" à
@@ -93,6 +94,10 @@ class CampoEndereco extends StatelessWidget {
               const Divider(height: 1, color: TatuColors.hairline),
               TextField(
                 controller: complemento,
+                // RN-354: dado, sem correção.
+                spellCheckConfiguration: CampoTexto.dado.correcao,
+                autocorrect: CampoTexto.dado.autocorrige,
+                enableSuggestions: CampoTexto.dado.sugestoes,
                 textCapitalization: TextCapitalization.sentences,
                 cursorColor: TatuColors.textPrimary,
                 style: TatuTexto.opcao.copyWith(fontWeight: FontWeight.w400),

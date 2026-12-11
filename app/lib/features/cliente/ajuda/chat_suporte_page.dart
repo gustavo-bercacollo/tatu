@@ -85,11 +85,9 @@ class _ChatSuportePageState extends State<ChatSuportePage> {
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_rolagem.hasClients) {
-        _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => descerAteOFim(_rolagem),
+    );
   }
 
   void _depois(VoidCallback f) {

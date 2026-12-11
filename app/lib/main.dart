@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_real.dart';
 import 'features/entrada/abrir_aviso.dart';
 import 'data/aceites_servidor.dart';
+import 'data/guardado/cofre.dart';
+import 'data/guardado/guardados.dart';
 import 'data/modo_app.dart';
 import 'core/som/som.dart';
 import 'core/theme/tatu_theme.dart';
@@ -40,6 +43,9 @@ Future<void> main() async {
   if (!duasTelas) {
     // No último modo usado; sem modo salvo, "Como você quer usar o Tatu?".
     inicio = await telaDeEntrada(guardaModo);
+    // A última conta aparece na hora; o servidor confere depois.
+    // RN-355: o que a última conta tinha aparece na hora.
+    await guardados.abrir(Cofre());
     // Fase 3b: pedido e aceite pelo servidor.
     final p = PonteServidor();
     ponte = p;
@@ -81,6 +87,11 @@ class TatuApp extends StatelessWidget {
       // #87: o toque num aviso abre a tela dele (abrir_aviso.dart).
       navigatorKey: chaveNavegacao,
       theme: tatuTheme(),
+      // RN-354: o app é em português do Brasil. Sem isso o Flutter pede a
+      // correção ao corretor do celular em inglês e não marca nada.
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Com conta neste aparelho, abre na Home (sem conta, inicio é a
       // tela de boas-vindas).
       home: inicio ?? const HomeClientePage(),

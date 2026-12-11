@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
@@ -17,12 +18,15 @@ import '../../data/retornos_servidor.dart';
 import '../../data/conversas_servidor.dart';
 import '../../data/conta.dart';
 import '../../data/fotos_servidor.dart';
+import '../../data/limites_servidor.dart';
 import '../../data/limites_uso.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
+import '../../shared/widgets/nota_icone.dart';
 import '../cliente/home_page.dart';
 import 'dados_cliente_page.dart';
+import '../../shared/campo_texto.dart';
 
 /// Cadastro · código de 6 dígitos, enviado por SMS ou por e-mail.
 class CodigoPage extends StatefulWidget {
@@ -94,6 +98,9 @@ class _CodigoPageState extends State<CodigoPage> {
 
   bool get _completo => _controller.text.length == _tamanho;
 
+  /// RN-345 (tela L1): passou do limite de códigos pedidos.
+  String? _limite;
+
   @override
   void initState() {
     super.initState();
@@ -123,23 +130,17 @@ class _CodigoPageState extends State<CodigoPage> {
     // RN-248: até 3 envios a cada 15 min e 10 por dia (número e aparelho).
     final libera = limitesUso.codigoLiberadoEm(widget.destino);
     if (libera != null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Muitos códigos pedidos. Tente de novo às '
-              '${libera.hour.toString().padLeft(2, '0')}:'
-              '${libera.minute.toString().padLeft(2, '0')}.',
-            ),
-          ),
-        );
+      // RN-345 (tela L1): cartão laranja no lugar de "Reenviar código".
+      setState(() => _limite = textoLimite('muitos_codigos', libera));
       return;
     }
     limitesUso.enviarCodigo(widget.destino);
     if (_real) {
       try {
         await login.enviarCodigo(widget.destino);
+      } on ErroLimite catch (e) {
+        if (mounted) setState(() => _limite = e.mensagem);
+        return;
       } on ErroLogin catch (e) {
         return _avisar(e.mensagem);
       }
@@ -254,19 +255,22 @@ class _CodigoPageState extends State<CodigoPage> {
           onCompleto: _continuar,
         ),
         const SizedBox(height: 22),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _segundos > 0
-              ? Text(
-                  'Reenviar código em $_tempo',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: TatuColors.textSecondary,
-                  ),
-                )
-              : _Link('Reenviar código', onTap: _reenviar),
-        ),
+        if (_limite != null)
+          CaixaAviso(_limite!, icone: TablerIcons.clock)
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _segundos > 0
+                ? Text(
+                    'Reenviar código em $_tempo',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: TatuColors.textSecondary,
+                    ),
+                  )
+                : _Link('Reenviar código', onTap: _reenviar),
+          ),
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerLeft,
@@ -315,6 +319,10 @@ class _CaixasCodigo extends StatelessWidget {
               opacity: 0,
               child: TextField(
                 controller: controller,
+                // RN-354: dado, sem correção.
+                spellCheckConfiguration: CampoTexto.dado.correcao,
+                autocorrect: CampoTexto.dado.autocorrige,
+                enableSuggestions: CampoTexto.dado.sugestoes,
                 focusNode: focus,
                 autofocus: true,
                 keyboardType: TextInputType.number,

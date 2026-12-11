@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'conta.dart';
 import 'conversa_servidor.dart';
+import 'foto_perfil.dart';
 import 'profissional.dart' show profissaoNoGenero;
 import 'base_tecnica.dart';
 import 'plano_fixo.dart' show diaMes;
@@ -20,7 +21,10 @@ import 'pagamento.dart';
 import 'pagamentos.dart';
 
 /// Situação de uma mensagem enviada pela pessoa.
-enum EnvioMensagem { enviada, falhou }
+/// [falhou]: sem internet. [recusada]: o servidor não aceitou (ex.: limite
+/// de mensagens, RN-347); não é falta de internet. [enviando]: escrita sem
+/// internet, na fila; sai sozinha quando a internet volta (RN-355 (5)).
+enum EnvioMensagem { enviada, falhou, recusada, enviando }
 
 /// Mensagem do chat com o profissional: texto ou foto.
 class MensagemChat {
@@ -392,6 +396,10 @@ class Conversa {
   /// quantas mensagens.
   final ancoras = <String, int>{};
 
+  /// RN-05: foto ou avatar da outra pessoa (do servidor); nulo = as
+  /// iniciais.
+  FotoPerfil? foto;
+
   final String nome;
   final String profissao;
 
@@ -428,6 +436,8 @@ class Conversa {
   String get artigo => feminino ? 'a' : 'o';
 
   String get ultima {
+    // Pedido cancelado antes de qualquer mensagem: mostra o que foi pedido.
+    if (mensagens.isEmpty) return descricao;
     final m = mensagens.lastWhere(
       (m) => m.concluido == null && m.dia == null && m.divisor == null,
       orElse: () => mensagens.last,
@@ -528,6 +538,7 @@ class ConversasRepo extends ChangeNotifier {
     required String rua,
     bool distancia = false,
     String? descricao,
+    FotoPerfil? foto,
   }) {
     // RN-179: "Pedir de novo" aceito pela mesma pessoa de um serviço já
     // concluído: a conversa é a mesma, mas o atendimento é novo.
@@ -537,6 +548,7 @@ class ConversasRepo extends ChangeNotifier {
     if (anterior != null) {
       anterior
         .._emAndamento = true
+        ..foto = foto ?? anterior.foto
         // Issue #95: as mensagens passam a sair pelo pedido novo.
         ..idPedido = null
         ..servicoConcluido = false
@@ -568,6 +580,7 @@ class ConversasRepo extends ChangeNotifier {
         .where((c) => c.nome == nome && c.emAndamento)
         .firstOrNull;
     if (atual != null) {
+      atual.foto = foto ?? atual.foto;
       atual.mensagens.add(
         MensagemChat(
           texto: 'Oi! Aceitei também o seu pedido de ${servico.toLowerCase()}.',
@@ -607,7 +620,7 @@ class ConversasRepo extends ChangeNotifier {
       valor: distancia
           ? ValorProposta(visita: 0, servico: 250, distancia: true, sinal: 75)
           : ValorProposta(visita: 40, servico: 150),
-    );
+    )..foto = foto;
     conversas = [c, ...conversas];
     notifyListeners();
     return c;
@@ -1131,22 +1144,29 @@ class ConversasRepo extends ChangeNotifier {
         continue;
       }
       final nova = c.idServidor == null;
+      // RN-05: a outra pessoa trocou a foto.
+      if (c.foto != s.foto) {
+        c.foto = s.foto;
+        mudou = true;
+      }
       c
         ..idServidor = s.id
         ..idPedido = s.pedido;
       // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
       // agora: as mensagens chegam pelo chat do pedido.
       if (nova || s.pedido == pedidoAoVivo) {
-        c.vistosServidor = s.mensagens.length;
+        c.vistosServidor = s.totalMensagens;
         continue;
       }
-      for (final m in s.mensagens.skip(c.vistosServidor)) {
+      for (final m in s.mensagens.skip(
+        (c.vistosServidor - s.pulou).clamp(0, s.mensagens.length),
+      )) {
         if (m.$2) continue;
         c.mensagens.add(MensagemChat(texto: m.$1, hora: horaDe(m.$3)));
         if (vendo != c) c.naoLidas++;
         mudou = true;
       }
-      c.vistosServidor = s.mensagens.length;
+      c.vistosServidor = s.totalMensagens;
     }
     if (mudou) notifyListeners();
   }
@@ -1183,7 +1203,8 @@ class ConversasRepo extends ChangeNotifier {
       )
       ..idServidor = s.id
       ..idPedido = s.pedido
-      ..vistosServidor = s.mensagens.length
+      ..vistosServidor = s.totalMensagens
+      ..foto = s.foto
       ..servicoConcluido = s.concluido;
   }
 
@@ -1201,10 +1222,35 @@ class ConversasRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-355 (5): com o servidor, a mensagem sem internet entra na fila
+  /// ("Enviando…") em vez de "Não enviada".
+  static bool filaLigada = false;
+
   void enviar(Conversa c, MensagemChat m) {
-    if (semInternet) m.envio = EnvioMensagem.falhou;
+    if (semInternet) {
+      m.envio = filaLigada ? EnvioMensagem.enviando : EnvioMensagem.falhou;
+    }
     c.mensagens.add(m);
     notifyListeners();
+  }
+
+  /// RN-347/RN-352: o servidor não aceitou a mensagem [texto]: a última
+  /// minha com esse texto fica "Não enviada · Tentar de novo".
+  void marcarRecusada(String texto) =>
+      marcarEnvio(texto, EnvioMensagem.recusada);
+
+  /// A última minha com o texto [texto] passa para [envio].
+  void marcarEnvio(String texto, EnvioMensagem envio) {
+    for (final c in conversas) {
+      for (final m in c.mensagens.reversed) {
+        if (m.minha && m.texto == texto) {
+          if (m.envio == envio) return;
+          m.envio = envio;
+          notifyListeners();
+          return;
+        }
+      }
+    }
   }
 
   /// "Tentar de novo": envia se a internet voltou.

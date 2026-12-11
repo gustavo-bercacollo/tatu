@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import 'limites.dart';
+import 'limites_servidor.dart';
 
 /// RN-248: limites contra robôs e teste de cartão. No backend, o servidor
 /// conta por número, por aparelho e por conta; aqui, o protótipo conta no
@@ -36,11 +37,12 @@ class LimitesUsoRepo extends ChangeNotifier {
         final l = janela.first.add(Limites.janelaCodigos);
         if (libera == null || l.isAfter(libera)) libera = l;
       }
-      final dia = lista
-          .where((d) => hoje.difference(d) < const Duration(days: 1))
-          .toList();
+      // RN-344: "no dia" vai de 00:00 a 23:59 de Brasília; libera à
+      // meia-noite.
+      final inicio = inicioDoDiaBrasilia(hoje);
+      final dia = lista.where((d) => !d.isBefore(inicio)).toList();
       if (dia.length >= Limites.codigosPorDia) {
-        final l = dia.first.add(const Duration(days: 1));
+        final l = inicio.add(const Duration(days: 1));
         if (libera == null || l.isAfter(libera)) libera = l;
       }
     }

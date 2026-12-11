@@ -9,10 +9,10 @@ import 'package:flutter/services.dart';
 enum TipoDocumento { termos, politica }
 
 extension TipoDocumentoInfo on TipoDocumento {
-  /// Caminho do asset (o `pubspec.yaml` empacota `../docs/*.md`).
+  /// Caminho do asset (cópia de `docs/` em `assets/docs/`).
   String get arquivo => switch (this) {
-    TipoDocumento.termos => '../docs/termos-de-uso.md',
-    TipoDocumento.politica => '../docs/politica-de-privacidade.md',
+    TipoDocumento.termos => 'assets/docs/termos-de-uso.md',
+    TipoDocumento.politica => 'assets/docs/politica-de-privacidade.md',
   };
 
   /// Título na tela.
@@ -66,8 +66,18 @@ class VersaoDocumento {
 }
 
 const _meses = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
-  'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ];
 
 /// "18 de novembro de 2026" → data; campo a preencher → nulo.
@@ -94,7 +104,8 @@ DateTime? lerData(String texto) {
 }
 
 /// "18 de novembro de 2026".
-String dataPorExtenso(DateTime d) => '${d.day} de ${_meses[d.month - 1]} de ${d.year}';
+String dataPorExtenso(DateTime d) =>
+    '${d.day} de ${_meses[d.month - 1]} de ${d.year}';
 
 /// Documento lido do `.md`.
 @immutable

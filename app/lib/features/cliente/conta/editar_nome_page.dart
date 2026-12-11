@@ -4,6 +4,7 @@ import '../../../data/conta.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/formatadores.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Seu nome: editar nome e sobrenome (o que o profissional vê).
 class EditarNomePage extends StatefulWidget {
@@ -41,6 +42,7 @@ class _EditarNomePageState extends State<EditarNomePage> {
       onBotao: _valido ? _salvar : null,
       children: [
         TatuField(
+          tipo: CampoTexto.nome,
           label: 'Nome',
           controller: _nome,
           autofocus: true,
@@ -54,6 +56,7 @@ class _EditarNomePageState extends State<EditarNomePage> {
         ),
         const SizedBox(height: 12),
         TatuField(
+          tipo: CampoTexto.nome,
           label: 'Sobrenome (opcional)',
           controller: _sobrenome,
           keyboardType: TextInputType.name,

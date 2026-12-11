@@ -67,7 +67,7 @@ void main() {
 
   group('RN-150: documentos lidos do .md', () {
     test('Termos: versão, essencial, 23 seções e histórico', () {
-      expect(termos.versao, '1.10');
+      expect(termos.versao, '1.12');
       expect(termos.essencial, hasLength(7));
       expect(termos.numeradas, 23);
       expect(
@@ -75,11 +75,11 @@ void main() {
         contains('8. Valor, pagamento e taxa'),
       );
       expect(termos.secoes.last.titulo, startsWith('Anexo I'));
-      expect(termos.desta?.versao, '1.10');
+      expect(termos.desta?.versao, '1.12');
     });
 
     test('Política: versão, essencial e seções', () {
-      expect(politica.versao, '1.5');
+      expect(politica.versao, '1.7');
       expect(politica.essencial, isNotEmpty);
       expect(politica.numeradas, 14);
     });
@@ -126,8 +126,8 @@ void main() {
         await t.pumpAndSettle();
       });
       final a = aceites.ultimo(_cpf, TipoAceite.cliente)!;
-      expect(a.versaoTermos, '1.10');
-      expect(a.versaoPolitica, '1.5');
+      expect(a.versaoTermos, '1.12');
+      expect(a.versaoPolitica, '1.7');
       expect(a.em, DateTime(2026, 11, 20, 14, 32));
       expect(a.conta, _cpf);
     });
@@ -146,7 +146,7 @@ void main() {
       await t.pumpAndSettle();
       expect(enviou, isTrue);
       final a = aceites.ultimo(contaDoAceite(), TipoAceite.profissional)!;
-      expect(a.versaoTermos, '1.10');
+      expect(a.versaoTermos, '1.12');
     });
   });
 
@@ -175,8 +175,8 @@ void main() {
         expect(find.byType(TermosAtualizadosPage), findsNothing);
         expect(find.text('Do que você precisa?'), findsOneWidget);
         final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
-        expect(a.versaoTermos, '1.11');
-        expect(a.versaoPolitica, '1.5');
+        expect(a.versaoTermos, '1.13');
+        expect(a.versaoPolitica, '1.7');
         expect(a.em, DateTime(2026, 12, 5, 9));
       });
     });
@@ -198,8 +198,8 @@ void main() {
 
     test('pedido em andamento segue a versão em que foi feito', () {
       final nova = versaoNovaDemo(termos, vigencia: DateTime(2026, 12, 3));
-      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.10');
-      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.11');
+      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.12');
+      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.13');
     });
   });
 

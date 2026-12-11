@@ -1,4 +1,6 @@
 import '../../../shared/widgets/selo_plano_fixo.dart';
+import '../../../shared/widgets/esqueleto.dart';
+import '../../../data/guardado/guardados.dart';
 import '../../../data/plano_fixo.dart';
 
 import 'package:flutter/material.dart';
@@ -78,6 +80,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: ListenableBuilder(
               listenable: Listenable.merge([
+                guardados,
                 conversasProfissional,
                 planosFixos,
               ]),
@@ -113,16 +116,20 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
           titulo,
           const SizedBox(height: TatuMedidas.entreItens),
           tatu,
-          const Expanded(
-            child: Center(
-              child: Text(
-                'Quando você aceitar um chamado,\n'
-                'a conversa com o cliente aparece aqui.',
-                textAlign: TextAlign.center,
-                style: TatuTexto.detalhe,
+          // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
+          if (!guardados.pronto('conversas'))
+            const EsqueletoLista()
+          else
+            const Expanded(
+              child: Center(
+                child: Text(
+                  'Quando você aceitar um chamado,\n'
+                  'a conversa com o cliente aparece aqui.',
+                  textAlign: TextAlign.center,
+                  style: TatuTexto.detalhe,
+                ),
               ),
             ),
-          ),
         ],
       );
     }
@@ -140,6 +147,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
       nome: encerrada(c) ? contaIndisponivel : c.nome,
       iniciais: c.nome,
       avatar: encerrada(c) ? const AvatarIndisponivel(tamanho: 48) : null,
+      foto: c.foto,
       ultima: c.ultima,
       quando: c.quando,
       naoLidas: c.naoLidas,
@@ -147,8 +155,9 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
           ? null
           : switch (c.selo) {
               // RN-200/RN-201: sem outro status, o selo do plano fixo.
-              SeloConversa.nenhum => SeloPlanoFixo.de(
+              SeloConversa.nenhum => SeloPlanoFixo.naLista(
                 planosFixos.ultimoCom(cliente: c.nome),
+                cliente: false,
               ),
               SeloConversa.combinado => SeloVerde(c.textoSelo, pequeno: true),
               SeloConversa.proposta => SeloVerde(

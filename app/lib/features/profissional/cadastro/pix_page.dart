@@ -17,6 +17,7 @@ import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import 'taxas_sheet.dart';
 import 'verificacao_page.dart';
+import '../../../shared/campo_texto.dart';
 
 enum _Fase { normal, confirmando, salva }
 
@@ -134,6 +135,7 @@ class _PixPageState extends State<PixPage> {
       TipoPix.email => TatuField(
         key: const ValueKey('pix-email'),
         label: rotulo,
+        tipo: CampoTexto.email,
         hintText: 'nome@email.com',
         controller: _chave,
         errorText: erro,

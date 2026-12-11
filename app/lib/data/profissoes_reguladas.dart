@@ -75,9 +75,11 @@ String normalizarProfissao(String s) {
   // Gênero: tira a última vogal de cada palavra (advogado/advogada).
   return t
       .split(' ')
-      .map((p) => p.length > 3 && RegExp(r'[ao]$').hasMatch(p)
-          ? p.substring(0, p.length - 1)
-          : p)
+      .map(
+        (p) => p.length > 3 && RegExp(r'[ao]$').hasMatch(p)
+            ? p.substring(0, p.length - 1)
+            : p,
+      )
       .join(' ');
 }
 
@@ -175,8 +177,10 @@ class FonteProfissoesAssets implements FonteProfissoes {
   const FonteProfissoesAssets();
 
   @override
-  Future<String> ler() =>
-      rootBundle.loadString('../docs/profissoes-reguladas.md', cache: false);
+  Future<String> ler() => rootBundle.loadString(
+    'assets/docs/profissoes-reguladas.md',
+    cache: false,
+  );
 }
 
 /// Lista carregada. Versão simulada.
@@ -200,8 +204,8 @@ class ProfissoesReguladasRepo extends ChangeNotifier {
       lista.where((p) => p.chamaSe(nome)).firstOrNull;
 
   /// RN-156: exige registro?
-  bool regulada(String nome) => porNome(nome)?.regulada == true &&
-      porNome(nome)?.permitida == true;
+  bool regulada(String nome) =>
+      porNome(nome)?.regulada == true && porNome(nome)?.permitida == true;
 
   /// RN-160: pode ser cadastrada? (fora da lista = profissão livre)
   bool permitida(String nome) => porNome(nome)?.permitida ?? true;

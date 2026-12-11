@@ -4,6 +4,7 @@ import 'package:tatu/data/codigo_porta.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/espera_cliente.dart';
+import 'package:tatu/data/aviso_limite_chat.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/pedido_servidor.dart';
 import 'package:tatu/data/profissional.dart';
@@ -27,6 +28,7 @@ class _Servidor implements Login {
   ]) async {
     chamadas.add((nome, dados));
     final r = respostas[nome];
+    if (r is ErroLimite) throw r;
     if (r is String && r.startsWith('!')) {
       throw ErroLogin(mensagensDoServidor[r.substring(1)] ?? r);
     }
@@ -500,6 +502,8 @@ void main() {
       expect(servidor.dadosDe('enviar_mensagem'), {
         'p_pedido': 'ped1',
         'p_texto': 'Oi',
+        // RN-352: chave única gerada no toque.
+        'p_chave': isA<String>(),
       });
       servidor.respostas['conversa_do_pedido'] = {
         'situacao': 'negociando',
@@ -589,6 +593,7 @@ void main() {
         'p_pedido': 'ped1',
         'p_visita_centavos': 5000,
         'p_servico_centavos': 15000,
+        'p_chave': isA<String>(),
       });
 
       servidor.respostas['conversa_do_pedido'] = {
@@ -732,6 +737,34 @@ void main() {
       expect(recebidos, [
         {'tipo': 'profissional_cancelou'},
       ]);
+    });
+
+    test('a 21ª recusada: cartão laranja, enviar travado até a hora', () async {
+      avisoLimiteChat.limpar();
+      await clienteEscolheu();
+      final libera = DateTime.now().add(const Duration(seconds: 40));
+      servidor.respostas['enviar_mensagem'] = ErroLimite(
+        'muitas_mensagens',
+        libera,
+      );
+      p.enviar({'tipo': 'msg', 'texto': 'Oi'});
+      await _passar();
+      expect(
+        avisoLimiteChat.texto,
+        'Muitas mensagens seguidas. Espere alguns segundos para mandar a '
+        'próxima.',
+      );
+      expect(avisoLimiteChat.travado, isTrue);
+      // Liberou: a próxima vai e o aviso some.
+      servidor.respostas.remove('enviar_mensagem');
+      avisoLimiteChat.recusou(
+        avisoLimiteChat.texto!,
+        DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      expect(avisoLimiteChat.travado, isFalse);
+      p.enviar({'tipo': 'msg', 'texto': 'De novo'});
+      await _passar();
+      expect(avisoLimiteChat.texto, isNull);
     });
 
     test('erro do servidor no chat vira "erro_chat"', () async {

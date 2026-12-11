@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../campo_texto.dart';
 
 /// Campo de texto do guia: fundo cinza, rótulo pequeno dentro e valor
 /// embaixo; contorno preto no foco e vermelho com [errorText] (texto vazio
@@ -25,6 +26,7 @@ class TatuField extends StatefulWidget {
     this.obscureText = false,
     this.onChanged,
     this.onSubmitted,
+    this.tipo = CampoTexto.dado,
   });
 
   final String? label;
@@ -45,6 +47,9 @@ class TatuField extends StatefulWidget {
   final bool obscureText;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// RN-354: texto livre (com corretor) ou dado (sem correção).
+  final CampoTexto tipo;
 
   @override
   State<TatuField> createState() => _TatuFieldState();
@@ -110,9 +115,16 @@ class _TatuFieldState extends State<TatuField> {
                   obscureText: widget.obscureText,
                   obscuringCharacter: '•',
                   showCursor: !widget.readOnly,
-                  keyboardType: widget.keyboardType,
+                  keyboardType: widget.keyboardType ?? widget.tipo.teclado,
                   textInputAction: widget.textInputAction,
-                  textCapitalization: widget.textCapitalization,
+                  textCapitalization:
+                      widget.textCapitalization == TextCapitalization.none
+                      ? widget.tipo.maiusculas
+                      : widget.textCapitalization,
+                  // RN-354: corretor só no texto livre.
+                  spellCheckConfiguration: widget.tipo.correcao,
+                  autocorrect: widget.tipo.autocorrige,
+                  enableSuggestions: widget.tipo.sugestoes,
                   autofillHints: widget.autofillHints,
                   inputFormatters: widget.inputFormatters,
                   onChanged: widget.onChanged,

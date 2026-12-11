@@ -24,6 +24,7 @@ import '../endereco/onde_sheet.dart';
 import '../../entrada/codigo_page.dart';
 import '../../entrada/documentos_legais_page.dart';
 import '../../entrada/menor_de_idade_page.dart';
+import '../../../shared/campo_texto.dart';
 
 /// RN-274: cadastro no primeiro "Chamar", em folhas por cima da Home.
 /// Passo 1 "Falta pouco" (celular e código); passo 2 "Quase lá" (CPF,
@@ -126,6 +127,7 @@ class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
     ),
     const SizedBox(height: TatuMedidas.entreSecoes),
     TatuField(
+      tipo: CampoTexto.email,
       label: 'Seu e-mail',
       hintText: 'ana@email.com',
       controller: _email,

@@ -6,6 +6,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../data/plano_fixo.dart';
 import '../formatadores.dart';
 import 'avatar_iniciais.dart';
+import 'linha_do_tempo.dart' show SeloVerde;
 
 /// RN-200: selo único "Plano fixo": pílula cinza com ícone de repetição,
 /// igual para cliente e profissional. Vai embaixo do nome ou da última
@@ -29,6 +30,27 @@ class SeloPlanoFixo extends StatelessWidget {
       complemento == null ? s : '$s · $complemento',
       apagado: plano!.seloApagado,
     );
+  }
+
+  /// RN-210: na lista de Mensagens, a negociação do plano esperando quem
+  /// está vendo aparece em laranja ("Plano fixo · responda" para o
+  /// profissional, "Plano fixo · confirme o valor" para o cliente), como
+  /// "Proposta 2 de 3" no avulso; senão, o selo de sempre ([de]).
+  static Widget? naLista(PlanoFixo? plano, {required bool cliente}) {
+    final n = plano?.negociacaoAberta;
+    if (n != null && !n.recusada) {
+      final minhaVez = cliente
+          ? n.vezDoCliente || n.aceita
+          : n.vezDoProfissional && !n.aceita;
+      if (minhaVez) {
+        return SeloVerde(
+          cliente ? 'Plano fixo · confirme o valor' : 'Plano fixo · responda',
+          aviso: true,
+          pequeno: true,
+        );
+      }
+    }
+    return de(plano);
   }
 
   @override
@@ -55,7 +77,9 @@ class SeloPlanoFixo extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: apagado ? TatuColors.textDisabled : TatuColors.textPrimary,
+                    color: apagado
+                        ? TatuColors.textDisabled
+                        : TatuColors.textPrimary,
                   ),
                 ),
               ),
@@ -77,13 +101,18 @@ class BarraPlanoFixo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = barra.laranja ? TatuColors.warningTexto : TatuColors.textPrimary;
+    final cor = barra.laranja
+        ? TatuColors.warningTexto
+        : TatuColors.textPrimary;
     return Semantics(
       button: true,
-      label: '${barra.texto}${barra.direita == null ? '' : ' · ${barra.direita}'}',
+      label:
+          '${barra.texto}${barra.direita == null ? '' : ' · ${barra.direita}'}',
       child: ExcludeSemantics(
         child: Material(
-          color: barra.laranja ? TatuColors.warningSoft : TatuColors.surfaceGrouped,
+          color: barra.laranja
+              ? TatuColors.warningSoft
+              : TatuColors.surfaceGrouped,
           borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

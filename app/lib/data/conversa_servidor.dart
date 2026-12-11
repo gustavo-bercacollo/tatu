@@ -1,3 +1,5 @@
+import 'foto_perfil.dart';
+
 /// Uma conversa como veio do servidor (`minhas_conversas`, issue #95): um
 /// cliente com um profissional, o último pedido e as mensagens.
 class ConversaServidor {
@@ -16,7 +18,19 @@ class ConversaServidor {
     this.concluidoEm,
     this.valor,
     this.naoLidas = 0,
+    this.foto,
+    this.pulou = 0,
   });
+
+  /// RN-355: guardada só com as últimas mensagens; quantas ficaram de fora
+  /// (o servidor conta todas).
+  final int pulou;
+
+  /// Quantas mensagens o servidor tem nesta conversa.
+  int get totalMensagens => mensagens.length + pulou;
+
+  /// RN-05: foto ou avatar da outra pessoa; nulo = as iniciais.
+  final FotoPerfil? foto;
 
   final String id;
   final bool souCliente;

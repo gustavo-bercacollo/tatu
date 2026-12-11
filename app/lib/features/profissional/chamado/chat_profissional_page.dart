@@ -1,6 +1,9 @@
 import '../../../core/som/som_mensagem.dart';
+import '../../../data/aviso_limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/guardado/guardados.dart';
 import '../../../data/pedido_servidor.dart';
+import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/dicas.dart' show RegrasDicas;
 import '../../../shared/widgets/dica.dart';
@@ -163,6 +166,10 @@ class ChatProfissionalPage extends StatefulWidget {
 
 class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   final _campo = TextEditingController();
+
+  /// RN-355: chave do rascunho desta conversa.
+  String get _ondeRascunho =>
+      'conversa:${(widget.servidor ?? widget.conversa)?.idServidor ?? widget.chamado.cliente}';
   Timer? _timer;
 
   /// RN-76: prazo para tocar "Estou a caminho" depois de combinar.
@@ -218,8 +225,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final n = _mensagens.length;
     final antes = _qtdMensagens;
     _qtdMensagens = n;
-    if (antes == null || n <= antes || !_rolagem.hasClients) return;
-    _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+    // Ao abrir, a conversa começa na última mensagem.
+    if (antes != null && n <= antes) return;
+    descerAteOFim(_rolagem);
   }
 
   int _rodada = 0; // quantos valores o profissional já enviou
@@ -318,6 +326,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void initState() {
     super.initState();
     _antes = _mensagens.length;
+    // RN-355: a mensagem não enviada desta conversa volta como estava.
+    _campo.text = guardados.rascunho(_ondeRascunho);
+    _campo.addListener(
+      () => guardados.definirRascunho(_ondeRascunho, _campo.text),
+    );
     if (widget.servidor != null) {
       conversasProfissional.addListener(_doServidor);
     }
@@ -595,7 +608,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   void _enviar([String? pronto]) {
     final texto = (pronto ?? _campo.text).trim();
-    if (texto.isEmpty) return;
+    // RN-352: nunca manda antes da hora que o servidor deu.
+    if (texto.isEmpty || avisoLimiteChat.travado) return;
     setState(() => _mensagens.add((texto, true)));
     ponte?.enviar({
       'tipo': 'msg',
@@ -1165,6 +1179,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
     return TelaChat(
       controle: _rolagem,
+      // RN-355: 1ª vez, ainda sem as mensagens: balões em cinza.
+      carregando: _mensagens.isEmpty && !guardados.pronto('conversas'),
       rodapeColado: fim != null || cancelado != null,
       // P31 · RN-140: o ligar acabou de ser liberado.
       sobre: _podeLigar && !_dicaLigarVista
@@ -1186,7 +1202,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            AvatarIniciais(nome: c.cliente),
+                            AvatarIniciais(
+                              nome: c.cliente,
+                              foto:
+                                  (widget.servidor ?? widget.conversa)?.foto ??
+                                  c.fotoCliente,
+                            ),
                             const SizedBox(width: 10),
                             Flexible(
                               child: Column(
@@ -1394,17 +1415,35 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                   ),
                   const SizedBox(height: TatuMedidas.entreItens),
                 ],
-                // RN-85: contato não passa pelo chat.
-                BarraMensagem(
-                  controller: _campo,
-                  onEnviar: _enviar,
-                  // RN-99/RN-100: à distância, anexo é prévia ou entrega.
-                  onCamera: c.distancia && _estado == EstadoValor.combinado
-                      ? _anexo
-                      : () => _emBreve('Mandar foto'),
-                  porQue:
-                      'Pelo Tatu você recebe garantido, e o serviço conta '
-                      'para sua nota.',
+                // RN-347 (tela L4): passou do limite de mensagens.
+                ListenableBuilder(
+                  listenable: avisoLimiteChat,
+                  builder: (context, _) {
+                    final aviso = avisoLimiteChat.texto;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (aviso != null) ...[
+                          CaixaAviso(aviso, icone: TablerIcons.clock),
+                          const SizedBox(height: TatuMedidas.entreItens),
+                        ],
+                        // RN-85: contato não passa pelo chat.
+                        BarraMensagem(
+                          travado: avisoLimiteChat.travado,
+                          controller: _campo,
+                          onEnviar: _enviar,
+                          // RN-99/RN-100: à distância, anexo é prévia ou entrega.
+                          onCamera:
+                              c.distancia && _estado == EstadoValor.combinado
+                              ? _anexo
+                              : () => _emBreve('Mandar foto'),
+                          porQue:
+                              'Pelo Tatu você recebe garantido, e o serviço conta '
+                              'para sua nota.',
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

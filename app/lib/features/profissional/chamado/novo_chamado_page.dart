@@ -363,7 +363,7 @@ class _Cliente extends StatelessWidget {
     };
     return Row(
       children: [
-        AvatarIniciais(nome: c.primeiroNome),
+        AvatarIniciais(nome: c.primeiroNome, foto: c.fotoCliente),
         const SizedBox(width: TatuMedidas.entreItens),
         Expanded(
           child: Column(

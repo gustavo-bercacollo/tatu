@@ -3,6 +3,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../campo_texto.dart';
 
 /// Campo de busca cinza com lupa e botão de limpar; com foco ganha borda
 /// preta. Com [onTap] e sem [controller], vira só um atalho que abre a
@@ -79,6 +80,10 @@ class _CampoBuscaState extends State<CampoBusca> {
                     )
                   : TextField(
                       controller: c,
+                      // RN-354: dado, sem correção.
+                      spellCheckConfiguration: CampoTexto.dado.correcao,
+                      autocorrect: CampoTexto.dado.autocorrige,
+                      enableSuggestions: CampoTexto.dado.sugestoes,
                       focusNode: _foco,
                       autofocus: widget.autofocus,
                       onChanged: onChanged,

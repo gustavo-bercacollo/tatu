@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import 'data/notificacoes_profissional.dart';
 import 'data/aviso_chamado.dart';
@@ -39,6 +40,9 @@ import 'data/mapas.dart';
 import 'data/modo_app.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
+import 'data/guardado/cache_fotos.dart';
+import 'data/guardado/fila_mensagens.dart';
+import 'data/guardado/guardados.dart';
 import 'data/perfil.dart';
 import 'data/prazos.dart';
 import 'data/profissional.dart';
@@ -55,6 +59,7 @@ import 'features/cliente/retorno/retorno_cliente.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
 import 'features/profissional/servico/conclusao_page.dart';
+import 'shared/widgets/folha.dart' show avisar;
 
 /// Fase real (desde 05/12/2026): o app abre vazio, sem dados de exemplo
 /// e sem simulações. O que aparecer veio da pessoa (ou, nas próximas
@@ -95,6 +100,17 @@ void comecarSemExemplos() {
   ligarCanalTatuNoServidor();
   // #92: negociação do plano fixo.
   ligarPlanosNoServidor();
+  // RN-144: o pedido do plano não chegou ao profissional: o cliente sabe.
+  aoRecusarPedidoPlano = (_, mensagem) {
+    final ctx = chaveNavegacao.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    avisar(
+      ctx,
+      titulo: 'Não deu para pedir o plano',
+      texto: mensagem,
+      icone: TablerIcons.calendar_repeat,
+    ).ignore();
+  };
   ligarRetornosNoServidor();
   ligarConversasNoServidor();
 
@@ -125,7 +141,12 @@ void comecarSemExemplos() {
   guardaModo = GuardaModoPreferencias();
 
   // Fase 5: fotos no Storage (pedido, perfil, verificação).
-  arquivos = ArquivosSupabase(supabase);
+  // RN-355: fotos já vistas ficam no celular (até 200 MB).
+  final cache = criarCacheFotos();
+  cacheFotos = cache;
+  arquivos = ArquivosComCache(ArquivosSupabase(supabase), cache);
+  // RN-355 (5): mensagem sem internet entra na fila ("Enviando…").
+  ConversasRepo.filaLigada = true;
   perfil.aoMudarImagem = () => salvarPerfilNoServidor().ignore();
 
   // RN-315: "Avisar quando chegar" fica guardado no aparelho.
@@ -155,11 +176,29 @@ void atualizarRegiao() {
 /// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do
 /// servidor. Sem sessão ou sem internet, segue sem conta (RN-271).
 Future<void> retomarSessao() async {
+  // RN-355: com sessão guardada e nada na tela ainda, o esqueleto aparece
+  // até o servidor responder.
+  if (login case LoginEmailSupabase l when conta.pessoaId == null) {
+    if (await l.temSessao()) guardados.esperarConta(true);
+  }
   try {
-    if (!await login.retomar()) return;
+    await _retomarSessao();
+  } finally {
+    guardados.esperarConta(false);
+  }
+}
+
+Future<void> _retomarSessao() async {
+  try {
+    if (!await login.retomar()) return _esquecerConta();
     final p = await login.minhaPessoa();
-    if (p == null) return;
+    if (p == null) return _esquecerConta();
+    // RN-355: o guardado era de outra conta? Sai da tela antes.
+    if (await guardados.conferirConta(p.id)) _limparTelas();
     conta.entrouPeloServidor(p);
+    guardados.chegou('perfil');
+    // RN-355 (5): mensagens escritas sem internet saem agora.
+    filaMensagens.retomar().ignore();
     // Fase 5: a foto do perfil (sem esperar).
     carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
@@ -194,6 +233,25 @@ Future<void> retomarSessao() async {
   } on ErroLogin {
     // Sem conexão: abre sem conta; a sessão continua guardada.
   }
+}
+
+/// A sessão não voltou (saiu ou venceu): o que o guardado pôs na tela ao
+/// abrir sai dela e do aparelho (RN-355).
+void _esquecerConta() {
+  if (conta.pessoaId == null) return;
+  guardados.esquecer().ignore();
+  _limparTelas();
+}
+
+/// Tira da tela tudo o que é da conta (outra conta ou sessão vencida).
+void _limparTelas() {
+  conta.limpar();
+  perfil.doServidor();
+  enderecos.limpar();
+  conversas.limpar();
+  conversasProfissional.limpar();
+  pedidos.limpar();
+  profissional.restaurar();
 }
 
 /// RN-343: ao abrir o app no modo cliente, volta para o pedido aberto no

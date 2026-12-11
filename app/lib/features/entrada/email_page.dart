@@ -4,6 +4,7 @@ import '../../data/login.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
 import '../../shared/widgets/tatu_field.dart';
 import 'codigo_page.dart';
+import '../../shared/campo_texto.dart';
 
 /// E-mail no lugar do celular (cadastro ou entrar); o código vai por e-mail.
 class EmailPage extends StatefulWidget {
@@ -69,6 +70,7 @@ class _EmailPageState extends State<EmailPage> {
       onSecundario: () => Navigator.of(context).maybePop(),
       children: [
         TatuField(
+          tipo: CampoTexto.email,
           label: 'E-mail',
           hintText: 'ana@email.com',
           controller: _controller,

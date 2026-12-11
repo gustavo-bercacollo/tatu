@@ -20,6 +20,7 @@ import '../../../shared/widgets/abas_cliente.dart';
 import '../abas.dart';
 import '../pagamento/pagamento_page.dart';
 import 'gorjeta.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Tamanho do avatar no topo das telas de avaliação.
 const _avatar = 80.0;
@@ -224,6 +225,10 @@ class _AvaliarPageState extends State<AvaliarPage> {
             ),
             child: TextField(
               controller: _comentario,
+              // RN-354: texto livre, com corretor.
+              spellCheckConfiguration: CampoTexto.livre.correcao,
+              autocorrect: CampoTexto.livre.autocorrige,
+              enableSuggestions: CampoTexto.livre.sugestoes,
               maxLines: null,
               expands: true,
               textCapitalization: TextCapitalization.sentences,

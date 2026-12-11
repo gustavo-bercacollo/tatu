@@ -8,9 +8,14 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import 'avatar_iniciais.dart';
+
 import 'dart:async';
+
 import '../../data/ditado.dart';
+import '../../data/foto_perfil.dart';
 import 'ditado.dart';
+import 'esqueleto.dart';
+import '../campo_texto.dart';
 
 /// Esqueleto das telas de chat: topo, lista de mensagens e rodapé
 /// (barra de mensagem e botões).
@@ -23,7 +28,11 @@ class TelaChat extends StatelessWidget {
     this.rodapeColado = false,
     this.sobre,
     this.controle,
+    this.carregando = false,
   });
+
+  /// RN-355: 1ª vez, ainda sem as mensagens: balões em cinza.
+  final bool carregando;
 
   /// Por cima da conversa, abaixo do canto direito do topo (ex.: balão
   /// "Agora dá para ligar pelo Tatu", RN-140).
@@ -48,58 +57,73 @@ class TelaChat extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: Stack(
               children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TatuMedidas.margem,
-                      TatuMedidas.topo,
-                      TatuMedidas.margem,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        topo,
-                        const SizedBox(height: TatuMedidas.entreSecoes),
-                        Expanded(
-                          child: ListView(
-                            controller: controle,
-                            children: mensagens,
-                          ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          TatuMedidas.margem,
+                          TatuMedidas.topo,
+                          TatuMedidas.margem,
+                          0,
                         ),
-                      ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            topo,
+                            const SizedBox(height: TatuMedidas.entreSecoes),
+                            Expanded(
+                              child: carregando
+                                  ? const EsqueletoChat()
+                                  : ListView(
+                                      controller: controle,
+                                      children: mensagens,
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    if (rodapeColado)
+                      rodape
+                    else
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          TatuMedidas.margem,
+                          TatuMedidas.entreItens,
+                          TatuMedidas.margem,
+                          TatuMedidas.entreItens,
+                        ),
+                        child: rodape,
+                      ),
+                  ],
                 ),
-                if (rodapeColado)
-                  rodape
-                else
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      TatuMedidas.margem,
-                      TatuMedidas.entreItens,
-                      TatuMedidas.margem,
-                      TatuMedidas.entreItens,
-                    ),
-                    child: rodape,
+                if (sobre != null)
+                  Positioned(
+                    top: TatuMedidas.topo + 40,
+                    right: TatuMedidas.margem,
+                    child: sobre!,
                   ),
-              ],
-            ),
-            if (sobre != null)
-              Positioned(
-                top: TatuMedidas.topo + 40,
-                right: TatuMedidas.margem,
-                child: sobre!,
-              ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Leva a conversa até a última mensagem. A lista mede só o que já
+/// desenhou, então o fim calculado no 1º quadro fica no meio da conversa:
+/// repete até chegar ao fim de verdade (no máximo 20 quadros).
+Future<void> descerAteOFim(ScrollController rolagem) async {
+  for (var i = 0; i < 20; i++) {
+    if (!rolagem.hasClients) return;
+    final p = rolagem.position;
+    if (i > 0 && p.pixels >= p.maxScrollExtent) return;
+    rolagem.jumpTo(p.maxScrollExtent);
+    await WidgetsBinding.instance.endOfFrame;
   }
 }
 
@@ -187,6 +211,7 @@ class BalaoChat extends StatelessWidget {
     this.imagem,
     this.legenda,
     this.falhou = false,
+    this.enviando = false,
     this.onTentarDeNovo,
     this.ocultarContato = true,
     this.outro,
@@ -206,6 +231,9 @@ class BalaoChat extends StatelessWidget {
   /// Linha pequena embaixo (ex.: "Enviada · 14:32").
   final String? legenda;
   final bool falhou;
+
+  /// RN-355 (5): escrita sem internet; sai sozinha quando a internet volta.
+  final bool enviando;
   final VoidCallback? onTentarDeNovo;
 
   /// O texto com cada contato trocado pela pílula "contato oculto".
@@ -303,6 +331,11 @@ class BalaoChat extends StatelessWidget {
                 style: TatuTexto.nota.copyWith(color: TatuColors.danger),
               ),
             ),
+          )
+        else if (enviando)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Enviando…', style: TatuTexto.nota),
           )
         else if (legenda != null)
           Padding(
@@ -424,11 +457,7 @@ class _AvisoContato extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icone,
-            size: 22,
-            color: TatuColors.warningTexto,
-          ),
+          Icon(icone, size: 22, color: TatuColors.warningTexto),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -469,12 +498,17 @@ class BarraMensagem extends StatefulWidget {
     required this.onCamera,
     this.bloquearContato = true,
     this.porQue = 'Pelo Tatu o serviço tem garantia de 24h.',
+    this.travado = false,
   });
 
   final TextEditingController controller;
   final VoidCallback onEnviar;
   final VoidCallback onCamera;
   final bool bloquearContato;
+
+  /// RN-347 (tela L4): passou do limite de mensagens; enviar fica apagado
+  /// até liberar.
+  final bool travado;
 
   /// Explicação no aviso (muda entre cliente e profissional).
   final String porQue;
@@ -585,7 +619,7 @@ class _BarraMensagemState extends State<BarraMensagem> {
               ),
               const SizedBox(height: TatuMedidas.entreItens + 4),
             ],
-            _linha(context, bloqueado: contato != null),
+            _linha(context, bloqueado: contato != null || widget.travado),
           ],
         );
       },
@@ -666,6 +700,11 @@ class _BarraMensagemState extends State<BarraMensagem> {
                 ],
                 TextField(
                   controller: _campo,
+                  // RN-354: texto livre, com corretor.
+                  spellCheckConfiguration: CampoTexto.livre.correcao,
+                  autocorrect: CampoTexto.livre.autocorrige,
+                  enableSuggestions: CampoTexto.livre.sugestoes,
+                  textCapitalization: CampoTexto.livre.maiusculas,
                   readOnly: _ouvindo,
                   onSubmitted: (_) => enviar(),
                   textInputAction: TextInputAction.send,
@@ -832,10 +871,7 @@ class DivisorChat extends StatelessWidget {
             ),
           ],
         ),
-        if (nota != null) ...[
-          const SizedBox(height: 8),
-          NotaChat(nota!),
-        ],
+        if (nota != null) ...[const SizedBox(height: 8), NotaChat(nota!)],
       ],
     );
   }
@@ -865,7 +901,10 @@ class DicaPedirDeNovo extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           const Expanded(
-            child: Text('Precisa de um novo serviço?', style: TatuTexto.detalhe),
+            child: Text(
+              'Precisa de um novo serviço?',
+              style: TatuTexto.detalhe,
+            ),
           ),
           TextButton(
             onPressed: onPedir,
@@ -983,7 +1022,11 @@ class BalaoPrevia extends StatelessWidget {
                             TatuMedidas.raioCaixa,
                           ),
                         ),
-                        child: Icon(TablerIcons.lock, size: 22, color: corTexto),
+                        child: Icon(
+                          TablerIcons.lock,
+                          size: 22,
+                          color: corTexto,
+                        ),
                       ),
                       const SizedBox(width: TatuMedidas.entreItens),
                       Expanded(
@@ -1110,9 +1153,13 @@ class LinhaConversa extends StatelessWidget {
     this.online = false,
     this.selo,
     this.avatar,
+    this.foto,
     this.titulo,
     this.onLongPress,
   });
+
+  /// RN-05: foto ou avatar da outra pessoa; nulo = as iniciais.
+  final FotoPerfil? foto;
 
   /// RN-208: segurar a conversa abre o menu de contexto.
   final VoidCallback? onLongPress;
@@ -1147,7 +1194,8 @@ class LinhaConversa extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                avatar ?? AvatarIniciais(nome: iniciais, tamanho: 48),
+                avatar ??
+                    AvatarIniciais(nome: iniciais, tamanho: 48, foto: foto),
                 if (online)
                   Positioned(
                     right: 0,

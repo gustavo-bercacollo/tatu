@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../entrada/celular_page.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../data/conta.dart';
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
@@ -50,16 +51,24 @@ class AbasDoCliente extends StatelessWidget {
   final AbaCliente ativa;
 
   @override
-  Widget build(BuildContext context) => AbasCliente(
-    ativa: ativa,
-    // RN-155: contador de não lidas na aba Mensagens.
-    // RN-271: sem conta não há mensagens.
-    lado: conta.logada ? LadoMensagens.cliente : null,
-    // Início sempre volta para a Home (também do Perfil); as outras abas
-    // não reabrem a si mesmas.
-    onTrocar: (a) {
-      if (a == ativa && a != AbaCliente.inicio) return;
-      irParaAba(context, a);
-    },
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      // RN-355 (4): guardado vencido esperando o servidor.
+      const CarregandoDiscreto(),
+      AbasCliente(
+        ativa: ativa,
+        // RN-155: contador de não lidas na aba Mensagens.
+        // RN-271: sem conta não há mensagens.
+        lado: conta.logada ? LadoMensagens.cliente : null,
+        // Início sempre volta para a Home (também do Perfil); as outras abas
+        // não reabrem a si mesmas.
+        onTrocar: (a) {
+          if (a == ativa && a != AbaCliente.inicio) return;
+          irParaAba(context, a);
+        },
+      ),
+    ],
   );
 }

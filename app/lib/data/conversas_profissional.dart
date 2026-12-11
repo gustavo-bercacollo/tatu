@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'conversa_servidor.dart';
+import 'foto_perfil.dart';
 import 'plano_fixo.dart' show diaMes;
 import 'servico_profissional.dart';
 
@@ -48,6 +49,11 @@ class ConversaProfissional {
   final String? diaDepois;
 
   final ChamadoNovo chamado;
+
+  /// RN-05: foto ou avatar da cliente (do servidor); nulo = a do
+  /// chamado ou a inicial.
+  FotoPerfil? fotoServidor;
+  FotoPerfil? get foto => fotoServidor ?? chamado.fotoCliente;
   final String _ultima;
   String quando;
 
@@ -230,15 +236,21 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         continue;
       }
       final nova = c.idServidor == null;
+      if (c.fotoServidor != s.foto) {
+        c.fotoServidor = s.foto;
+        mudou = true;
+      }
       c
         ..idServidor = s.id
         ..idPedido = s.pedido;
       final h = c.historico;
       if (nova || h == null || s.pedido == pedidoAoVivo) {
-        c.vistosServidor = s.mensagens.length;
+        c.vistosServidor = s.totalMensagens;
         continue;
       }
-      for (final m in s.mensagens.skip(c.vistosServidor)) {
+      for (final m in s.mensagens.skip(
+        (c.vistosServidor - s.pulou).clamp(0, s.mensagens.length),
+      )) {
         if (m.$2) continue;
         h.add((m.$1, false));
         c
@@ -246,7 +258,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
           ..quando = 'agora';
         mudou = true;
       }
-      c.vistosServidor = s.mensagens.length;
+      c.vistosServidor = s.totalMensagens;
     }
     if (mudou) notifyListeners();
   }
@@ -280,7 +292,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       ..idServidor = s.id
       ..idPedido = s.pedido
       ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
-      ..vistosServidor = s.mensagens.length;
+      ..fotoServidor = s.foto
+      ..vistosServidor = s.totalMensagens;
   }
 
   /// O chat mudou a conversa (ex.: mensagem enviada): a lista atualiza.

@@ -16,6 +16,7 @@ import '../../shared/widgets/grupo_cartao.dart';
 import '../../shared/widgets/lista_agrupada.dart';
 import '../../shared/widgets/tatu_chip.dart';
 import '../../shared/widgets/tatu_field.dart';
+import '../../shared/campo_texto.dart';
 
 /// RN-329 (telas 61 a 64): "Adicionar contato" em Contatos de confiança.
 /// Adicionou? Mostra o aviso "[Nome] foi adicionada e recebeu um SMS.".
@@ -127,6 +128,7 @@ class _FolhaAdicionarContatoState extends State<FolhaAdicionarContato> {
           const _Rotulo('Nome'),
           TatuField(
             controller: _nome,
+            tipo: CampoTexto.nome,
             hintText: 'Como você chama',
             textCapitalization: TextCapitalization.words,
             inputFormatters: [NomeSemCaixaAltaFormatter()],

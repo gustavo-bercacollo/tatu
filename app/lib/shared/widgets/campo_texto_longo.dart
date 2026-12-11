@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../campo_texto.dart';
 
 /// Caixa cinza de texto de várias linhas, com contador ("58/500") e
 /// borda preta em foco.
@@ -58,6 +59,10 @@ class _CampoTextoLongoState extends State<CampoTextoLongo> {
           Expanded(
             child: TextField(
               controller: widget.controller,
+              // RN-354: texto livre, com corretor.
+              spellCheckConfiguration: CampoTexto.livre.correcao,
+              autocorrect: CampoTexto.livre.autocorrige,
+              enableSuggestions: CampoTexto.livre.sugestoes,
               focusNode: _foco,
               maxLines: null,
               expands: true,

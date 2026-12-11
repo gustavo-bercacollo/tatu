@@ -295,6 +295,20 @@ void main() {
       await t.pump();
     }
 
+    test('RN-05: o concluído traz a foto do profissional', () {
+      final com = pedidoConcluidoDoServidor({
+        ..._pedidoServidor,
+        'foto': {'caminho': 'pessoa-1/perfil.jpg', 'avatar': null},
+      });
+      expect(com.foto?.caminho, 'pessoa-1/perfil.jpg');
+      // Avaliar mantém a foto.
+      expect(
+        com.avaliado(const AvaliacaoEnviada(nota: 5)).foto?.caminho,
+        'pessoa-1/perfil.jpg',
+      );
+      expect(pedidoConcluidoDoServidor(_pedidoServidor).foto, isNull);
+    });
+
     testWidgets('cliente avalia um pedido do servidor', (t) async {
       final p = pedidoConcluidoDoServidor(_pedidoServidor);
       pedidos.concluidosDoServidor([p]);

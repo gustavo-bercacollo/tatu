@@ -3,14 +3,19 @@ import 'dart:async';
 import 'aviso_chamado.dart';
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
+import 'aviso_limite_chat.dart';
+import 'guardado/fila_mensagens.dart';
 import 'avisos_push.dart';
 import 'atendimento_profissional.dart';
 import 'codigo_porta.dart';
+import 'conversas.dart' show conversas;
 import 'duas_telas/ponte.dart';
 import 'encontrados.dart';
 import 'enderecos.dart';
 import 'escolha_cliente.dart';
 import 'espera_cliente.dart';
+import 'foto_perfil.dart';
+import 'limites_servidor.dart';
 import 'login.dart';
 import 'profissional.dart';
 import 'servico_profissional.dart';
@@ -95,11 +100,13 @@ class PonteServidor implements Ponte {
         // Issue #95: conversa reaberta do servidor: vai pelo pedido dela.
         _noChat('enviar_mensagem', {
           'p_texto': r['texto'],
+          'p_chave': novaChave(),
         }, pedido: r['pedido'] as String?);
       case 'valor':
         _noChat('enviar_valor', {
           'p_visita_centavos': _centavos(r['visita']),
           'p_servico_centavos': _centavos(r['servico']),
+          'p_chave': novaChave(),
         });
       case 'contraproposta':
         _noChat('pedir_outro_valor', {
@@ -151,6 +158,9 @@ class PonteServidor implements Ponte {
   bool _soltou = false;
   Timer? _acompanha;
 
+  /// RN-352: chave única de cada chamado (pelo id do recado).
+  final _chaves = <String, String>{};
+
   Future<void> _chamado(Recado r) async {
     final id = r['id'] as String;
     if (id == _recado || id == _falhou) return;
@@ -173,6 +183,8 @@ class PonteServidor implements Ponte {
           'p_complemento': distancia ? '' : a?.complemento ?? '',
           'p_lat': distancia ? null : a?.lat,
           'p_lng': distancia ? null : a?.lng,
+          // RN-352: o mesmo chamado mandado de novo não cria outro pedido.
+          'p_chave': _chaves[id] ??= novaChave(),
         });
         pedido = novo as String;
         _situacao = 'buscando';
@@ -184,7 +196,12 @@ class PonteServidor implements Ponte {
       } on ErroLogin catch (e) {
         _falhou = id;
         _recado = null;
-        _emitir({'tipo': 'erro', 'id': id, 'mensagem': e.mensagem});
+        _emitir({
+          'tipo': 'erro',
+          'id': id,
+          'mensagem': e.mensagem,
+          if (e is ErroLimite) 'codigo': e.codigo,
+        });
         return;
       } finally {
         _criando = false;
@@ -600,7 +617,26 @@ class PonteServidor implements Ponte {
     if (p == null) return;
     try {
       await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});
+      if (funcao == 'enviar_mensagem') avisoLimiteChat.limpar();
+    } on ErroSemConexao catch (e) {
+      // RN-355 (5): sem internet, a mensagem fica "Enviando…" e sai
+      // sozinha quando a internet volta, com a mesma chave.
+      if (funcao == 'enviar_mensagem') {
+        filaMensagens.esperar(
+          pedido: p,
+          texto: dados['p_texto'] as String? ?? '',
+          chave: dados['p_chave'] as String,
+        );
+        return;
+      }
+      _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     } on ErroLogin catch (e) {
+      // RN-347/RN-352: a recusa aparece no chat (antes ficava escondida e
+      // a mensagem parecia enviada).
+      if (funcao == 'enviar_mensagem') {
+        conversas.marcarRecusada(dados['p_texto'] as String? ?? '');
+        if (e is ErroLimite) avisoLimiteChat.recusou(e.mensagem, e.liberaEm);
+      }
       _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     }
     _lerConversa();
@@ -765,6 +801,28 @@ class PonteServidor implements Ponte {
     }
   }
 
+  /// "Sair da conta": para de acompanhar o pedido, a conversa e os
+  /// chamados desta conta. A busca continua no servidor (RN-343) e volta
+  /// quando a pessoa entra de novo (`meu_pedido_buscando`).
+  void esquecerConta() {
+    _pararDeAcompanhar();
+    _fecharConversa();
+    _chamados?.cancel();
+    _chamados = null;
+    for (final t in _esperas.values) {
+      t.cancel();
+    }
+    _esperas.clear();
+    _anexos.clear();
+    _chaves.clear();
+    pedido = null;
+    _recado = null;
+    _falhou = null;
+    _avisado = null;
+    _situacao = null;
+    _soltou = false;
+  }
+
   void fechar() {
     if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
     _anexos.clear();
@@ -872,6 +930,7 @@ ProfissionalEncontrado profissionalDoServidor(Map f) {
       for (final e in f['especialidades'] as List? ?? const []) '$e',
     ],
     sobre: f['sobre'] as String? ?? '',
+    foto: FotoPerfil.de(f['foto']),
   );
 }
 
@@ -886,6 +945,7 @@ Recado chamadoDoServidor(
     'tipo': 'chamado',
     'id': c['pedido'] as String,
     'cliente': c['cliente'] as String? ?? '',
+    if (FotoPerfil.de(c['cliente_foto']) case final f?) 'foto': f.json,
     'servico': c['profissao'] as String? ?? '',
     'descricao': c['descricao'] as String? ?? '',
     'endereco': '',

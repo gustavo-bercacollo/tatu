@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'limites_servidor.dart';
 
 /// Login por código (RN-02), numa camada separada: o e-mail é provisório e
 /// pode ser trocado por celular (RN-274) sem mexer nas telas.
@@ -73,6 +76,11 @@ const mensagensDoServidor = {
   'sem_rodadas': 'Já foram os 3 valores deste pedido.',
   'valor_indisponivel': 'Este valor não vale mais. Peça um novo.',
   'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
+  // RN-144/RN-238: plano fixo.
+  'plano_ja_existe': 'Vocês já têm um plano fixo. Abra a conversa para ver.',
+  'proposta_recente':
+      'Vocês não chegaram a um valor há pouco. Dá para propor de novo 7 dias '
+      'depois.',
   // Fase 6: avaliações.
   'nota_invalida': 'Escolha de 1 a 5 estrelas.',
   'avaliacao_longa': 'O comentário ficou longo demais.',
@@ -96,6 +104,21 @@ const mensagensDoServidor = {
 class ErroLogin implements Exception {
   const ErroLogin(this.mensagem);
   final String mensagem;
+}
+
+/// Não chegou ao servidor (sem internet ou caiu no caminho). Diferente de
+/// uma recusa: dá para tentar de novo com a mesma chave (RN-352).
+class ErroSemConexao extends ErroLogin {
+  const ErroSemConexao() : super('Sem conexão. Tente de novo.');
+}
+
+/// RN-344 a RN-353: o servidor recusou por limite de uso (HTTP 429).
+/// [liberaEm] é a hora em que dá para tentar de novo (nulo = não libera
+/// sozinho). O app nunca tenta antes dela (RN-352).
+class ErroLimite extends ErroLogin {
+  ErroLimite(this.codigo, this.liberaEm) : super(textoLimite(codigo, liberaEm));
+  final String codigo;
+  final DateTime? liberaEm;
 }
 
 /// Linha de `pessoas` (RN-01). Nome vem do CPF (RN-111): vazio até lá.
@@ -142,18 +165,31 @@ abstract class GuardaSessao {
 
 class GuardaPreferencias implements GuardaSessao {
   static const _chave = 'tatu.sessao';
+  static const _seguro = FlutterSecureStorage();
+
+  /// RN-355 (3): a sessão fica no cofre do celular (Keychain/Keystore).
+  /// A guardada antes nas preferências passa para o cofre e sai de lá.
+  @override
+  Future<String?> ler() async {
+    final seguro = await _seguro.read(key: _chave);
+    if (seguro != null) return seguro;
+    final prefs = await SharedPreferences.getInstance();
+    final antiga = prefs.getString(_chave);
+    if (antiga != null) {
+      await _seguro.write(key: _chave, value: antiga);
+      await prefs.remove(_chave);
+    }
+    return antiga;
+  }
 
   @override
-  Future<String?> ler() async =>
-      (await SharedPreferences.getInstance()).getString(_chave);
+  Future<void> gravar(String valor) => _seguro.write(key: _chave, value: valor);
 
   @override
-  Future<void> gravar(String valor) async =>
-      (await SharedPreferences.getInstance()).setString(_chave, valor);
-
-  @override
-  Future<void> apagar() async =>
-      (await SharedPreferences.getInstance()).remove(_chave);
+  Future<void> apagar() async {
+    await _seguro.delete(key: _chave);
+    await (await SharedPreferences.getInstance()).remove(_chave);
+  }
 }
 
 /// Só em memória (testes).
@@ -207,6 +243,9 @@ class LoginEmailSupabase implements Login {
     await _guardar(resposta);
     if (token == null) throw const ErroLogin('Não deu para entrar.');
   }
+
+  /// Há uma sessão guardada no aparelho (sem ir ao servidor).
+  Future<bool> temSessao() async => await _guarda.ler() != null;
 
   @override
   Future<bool> retomar() async {
@@ -274,6 +313,10 @@ class LoginEmailSupabase implements Login {
     } catch (_) {
       throw const ErroLogin('Sem conexão. Tente de novo.');
     }
+    if (r.statusCode == 429) {
+      final (codigo, libera) = lerLimite(r.body);
+      throw ErroLimite(codigo, libera);
+    }
     if (r.statusCode >= 400) {
       throw const ErroLogin('Não deu para carregar. Tente de novo.');
     }
@@ -305,10 +348,14 @@ class LoginEmailSupabase implements Login {
                       ))
                 .timeout(const Duration(seconds: 15));
       } catch (_) {
-        throw const ErroLogin('Sem conexão. Tente de novo.');
+        throw const ErroSemConexao();
       }
       if (r.statusCode == 401 && tentativa == 0 && await _renovar()) {
         continue;
+      }
+      if (r.statusCode == 429) {
+        final (codigo, libera) = lerLimite(r.body);
+        throw ErroLimite(codigo, libera);
       }
       if (r.statusCode >= 400) {
         if (corpo == null) {
@@ -380,6 +427,9 @@ class LoginEmailSupabase implements Login {
         headers: cabecalho,
       ),
       erro: 'Não deu para carregar a foto.',
+      // RN-271/RN-272: sem conta, a Home baixa a foto dos profissionais
+      // como anônimo (o Storage só libera a dos profissionais aprovados).
+      semConta: bucket == 'perfil',
     );
     return r.bodyBytes;
   }
@@ -388,14 +438,19 @@ class LoginEmailSupabase implements Login {
   Future<http.Response> _arquivo(
     Future<http.Response> Function(Map<String, String> cabecalho) fazer, {
     required String erro,
+    bool semConta = false,
   }) async {
     for (var tentativa = 0; tentativa < 2; tentativa++) {
       final t = token;
-      if (t == null) throw ErroLogin(mensagensDoServidor['sem_conta']!);
+      if (t == null && !semConta) {
+        throw ErroLogin(mensagensDoServidor['sem_conta']!);
+      }
       final http.Response r;
       try {
-        r = await fazer({'apikey': _chave, 'Authorization': 'Bearer $t'})
-            .timeout(const Duration(seconds: 60));
+        r = await fazer({
+          'apikey': _chave,
+          if (t != null) 'Authorization': 'Bearer $t',
+        }).timeout(const Duration(seconds: 60));
       } catch (_) {
         throw const ErroLogin('Sem conexão. Tente de novo.');
       }
@@ -430,7 +485,14 @@ class LoginEmailSupabase implements Login {
       throw const ErroLogin('Sem conexão. Tente de novo.');
     }
     if (resposta.statusCode == 429) {
-      throw const ErroLogin('Muitos códigos pedidos. Tente mais tarde.');
+      // RN-345: o gancho do e-mail manda "muitos_codigos <hora>".
+      final hora = RegExp(r'\d{4}-\d{2}-\d{2}T[\d:.+\-Z]+')
+          .firstMatch(resposta.body)
+          ?.group(0);
+      throw ErroLimite(
+        'muitos_codigos',
+        hora == null ? null : DateTime.tryParse(hora),
+      );
     }
     if (resposta.statusCode >= 400) {
       throw ErroLogin(

@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'avaliacoes_servidor.dart' show carregarHistorico;
 import 'conta.dart';
+import 'conversas.dart';
 import 'login.dart';
 import 'pedidos.dart';
 import 'plano_fixo.dart';
@@ -32,6 +34,14 @@ int _enviando = 0;
 /// Pedidos de plano feitos agora, esperando o id do servidor.
 final _criando = <PlanoFixo, Future<String?>>{};
 
+/// O servidor não aceitou o pedido do plano (o plano some do aparelho):
+/// a tela avisa o cliente com [mensagem]. Ligado pelo app de verdade.
+void Function(PlanoFixo plano, String mensagem)? aoRecusarPedidoPlano;
+
+/// Sem serviço concluído com a pessoa, o servidor não aceita o plano.
+const semServicoParaPlano =
+    'O plano fixo começa de um serviço concluído com esta pessoa.';
+
 /// Liga o envio de cada ação e a consulta periódica (app de verdade).
 void ligarPlanosNoServidor() {
   PlanosFixosRepo.aoMudar = (acao, p, [v]) => _enviar(acao, p, v).ignore();
@@ -46,10 +56,21 @@ Future<void> _enviar(String acao, PlanoFixo p, VisitaPlano? v) async {
     if (acao == 'pedir') {
       final f = _pedir(p);
       _criando[p] = f;
-      p.idServidor = await f;
-      _criando.remove(p);
-      // Recusado (ex.: RN-238, proposta recente): o pedido não vale.
-      if (p.idServidor == null) planosFixos.descartar(p);
+      String? motivo;
+      try {
+        p.idServidor = await f;
+      } on ErroLogin catch (e) {
+        motivo = e.mensagem;
+      } finally {
+        _criando.remove(p);
+      }
+      // Recusado (ex.: RN-238, proposta recente) ou sem internet: o pedido
+      // não vale e o cliente fica sabendo (antes ficava "aguardando o
+      // valor" só neste aparelho, e o profissional nunca recebia).
+      if (p.idServidor == null) {
+        planosFixos.descartar(p);
+        aoRecusarPedidoPlano?.call(p, motivo ?? semServicoParaPlano);
+      }
       return;
     }
     final id = p.idServidor ?? await _criando[p];
@@ -85,20 +106,50 @@ Future<void> _enviar(String acao, PlanoFixo p, VisitaPlano? v) async {
   await carregarPlanos();
 }
 
-/// O plano nasce de um serviço concluído com o profissional (o mais
-/// recente que veio do servidor).
+/// O plano nasce de um serviço concluído com o profissional: o mais
+/// recente do histórico (cancelados não valem). Sem nenhum ainda (o
+/// histórico não chegou), lê o histórico de novo e, por fim, usa o pedido
+/// da conversa com a pessoa.
 Future<String?> _pedir(PlanoFixo p) async {
-  final pedido = pedidos.concluidos
-      .where((c) => c.profissional == p.profissional && c.idServidor != null)
-      .firstOrNull;
+  String? doHistorico() => pedidos.concluidos
+      .where(
+        (c) =>
+            c.profissional == p.profissional &&
+            c.idServidor != null &&
+            !c.cancelado,
+      )
+      .firstOrNull
+      ?.idServidor;
+  var pedido = doHistorico();
+  if (pedido == null) {
+    try {
+      await carregarHistorico();
+    } on ErroLogin {
+      // Sem internet: tenta pela conversa.
+    }
+    pedido = doHistorico();
+  }
+  pedido ??= conversas.conversas
+      .where((c) => c.nome == p.profissional && c.idPedido != null)
+      .firstOrNull
+      ?.idPedido;
   if (pedido == null) return null;
-  final j = await login.chamarFuncao('pedir_plano', {
-    'p_pedido': pedido.idServidor,
-    'p_frequencia': p.frequencia.name,
-    'p_visitas_por_semana': p.visitasPorSemana,
-    'p_dias': p.dias,
-    'p_horario': p.horario,
-  });
+  final Object? j;
+  try {
+    j = await login.chamarFuncao('pedir_plano', {
+      'p_pedido': pedido,
+      'p_frequencia': p.frequencia.name,
+      'p_visitas_por_semana': p.visitasPorSemana,
+      'p_dias': p.dias,
+      'p_horario': p.horario,
+    });
+  } on ErroLogin catch (e) {
+    // "Este pedido não está mais disponível" não diz nada aqui.
+    if (e.mensagem == mensagensDoServidor['pedido_nao_encontrado']) {
+      throw const ErroLogin(semServicoParaPlano);
+    }
+    rethrow;
+  }
   return j is String ? j : null;
 }
 

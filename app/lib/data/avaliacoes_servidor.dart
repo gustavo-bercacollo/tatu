@@ -7,6 +7,8 @@ import 'avaliacoes_profissional.dart';
 import 'conta.dart';
 import 'login.dart';
 import 'pedidos.dart';
+import 'foto_perfil.dart';
+import 'guardado/guardados.dart';
 
 /// Fase 6: avaliações e histórico do cliente pelo servidor (Supabase).
 ///
@@ -146,6 +148,13 @@ Future<void> carregarHistorico() async {
   if (!_noServidor) return;
   final j = await login.chamarFuncao('meus_pedidos_concluidos');
   if (j is! List) return;
+  aplicarHistorico(j);
+  // RN-355: os cards de Concluídos ficam guardados.
+  guardados.chegou('concluidos', j);
+}
+
+/// `meus_pedidos_concluidos` (do servidor ou guardado) na Atividade.
+void aplicarHistorico(List j) {
   pedidos.concluidosDoServidor([
     for (final p in j)
       if (p is Map) pedidoConcluidoDoServidor(p),
@@ -194,6 +203,8 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
     servico: servico,
     profissao: profissaoNoGenero(servico, feminino: feminino),
     profissional: p['profissional'] as String? ?? '',
+    // RN-05: foto ou avatar do profissional (nulo = iniciais).
+    foto: FotoPerfil.de(p['foto']),
     descricao: p['descricao'] as String? ?? '',
     endereco: p['modo'] == 'distancia'
         ? 'À distância'

@@ -11,6 +11,7 @@ import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/widgets/campo_valor.dart';
 import '../../../data/deslocamento.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Valor que o profissional envia: visita + serviço.
 @immutable
@@ -61,7 +62,6 @@ Future<ValorProposto?> pedirValor(
     novo: novo,
   ),
 );
-
 
 class _FolhaValor extends StatefulWidget {
   const _FolhaValor({
@@ -160,6 +160,7 @@ class _FolhaValorState extends State<_FolhaValor> {
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 if (widget.novo) ...[
                   TatuField(
+                    tipo: CampoTexto.livre,
                     label: 'O que vai ser feito',
                     hintText: 'Ex.: troca de registro',
                     controller: _descricao,
@@ -229,43 +230,42 @@ class _FolhaValorState extends State<_FolhaValor> {
                     'mesmo se a ${widget.cliente} não aprovar.',
                     style: TatuTexto.nota,
                   ),
-                ]
-                else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CampoValor(
-                        rotulo: 'Visita',
-                        controller: _visita,
-                        foco: _focoVisita,
-                        autofocus: true,
-                        onMudar: () => setState(() {}),
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _CampoValor(
+                          rotulo: 'Visita',
+                          controller: _visita,
+                          foco: _focoVisita,
+                          autofocus: true,
+                          onMudar: () => setState(() {}),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: TatuMedidas.entreItens),
-                    Expanded(
-                      child: _CampoValor(
-                        rotulo: 'Serviço',
-                        controller: _servico,
-                        foco: _focoServico,
-                        onMudar: () => setState(() {}),
-                        erro: avisar,
+                      const SizedBox(width: TatuMedidas.entreItens),
+                      Expanded(
+                        child: _CampoValor(
+                          rotulo: 'Serviço',
+                          controller: _servico,
+                          foco: _focoServico,
+                          onMudar: () => setState(() {}),
+                          erro: avisar,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: TatuMedidas.entreItens),
-                // RN-254: abaixo do mínimo, aviso vermelho e envio bloqueado.
-                if (avisar) ...[
-                  const AvisoValorMinimo(),
+                    ],
+                  ),
                   const SizedBox(height: TatuMedidas.entreItens),
-                ],
-                // RN-250: ausente, ele recebe o deslocamento.
-                Text(
-                  'Se a ${widget.cliente} não estiver, você recebe o '
-                  'deslocamento.',
-                  style: TatuTexto.nota,
-                ),
+                  // RN-254: abaixo do mínimo, aviso vermelho e envio bloqueado.
+                  if (avisar) ...[
+                    const AvisoValorMinimo(),
+                    const SizedBox(height: TatuMedidas.entreItens),
+                  ],
+                  // RN-250: ausente, ele recebe o deslocamento.
+                  Text(
+                    'Se a ${widget.cliente} não estiver, você recebe o '
+                    'deslocamento.',
+                    style: TatuTexto.nota,
+                  ),
                 ],
                 const SizedBox(height: TatuMedidas.entreItens),
                 Container(
@@ -364,6 +364,10 @@ class _CampoValor extends StatelessWidget {
             Text(rotulo, style: TatuTexto.nota),
             TextField(
               controller: controller,
+              // RN-354: dado, sem correção.
+              spellCheckConfiguration: CampoTexto.dado.correcao,
+              autocorrect: CampoTexto.dado.autocorrige,
+              enableSuggestions: CampoTexto.dado.sugestoes,
               focusNode: foco,
               autofocus: autofocus,
               keyboardType: TextInputType.number,

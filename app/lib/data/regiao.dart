@@ -1,4 +1,5 @@
 import 'exemplos.dart';
+import 'foto_perfil.dart';
 import 'login.dart';
 
 import 'package:flutter/foundation.dart';
@@ -17,7 +18,11 @@ class ProfissionalPerto {
     this.iniciais,
     this.servicos,
     this.minutos,
+    this.foto,
   });
+
+  /// RN-273: foto ou avatar (do servidor); nula = as iniciais.
+  final FotoPerfil? foto;
 
   /// Nome completo (para as iniciais); a tela mostra só o primeiro.
   final String nome;
@@ -84,6 +89,10 @@ class RegiaoRepo extends ChangeNotifier {
   /// Fase 3: lê do servidor o que há perto do ponto (sem conta também,
   /// RN-271). Sem conexão, mantém o que tinha.
   Future<void> carregar(double lat, double lng) async {
+    if (_servidor == null && !_esperando) {
+      _esperando = true;
+      notifyListeners();
+    }
     try {
       final j = await login.chamarPublica('perto_de_mim', {
         'p_lat': lat,
@@ -94,8 +103,19 @@ class RegiaoRepo extends ChangeNotifier {
       notifyListeners();
     } on ErroLogin {
       // Sem conexão: continua com o último resultado.
+    } finally {
+      if (_esperando) {
+        _esperando = false;
+        notifyListeners();
+      }
     }
   }
+
+  /// RN-355 (2): quem está perto vem só do servidor; até a 1ª resposta,
+  /// o card mostra o esqueleto.
+  bool get esperando =>
+      _esperando && _servidor == null && ativosForcados == null;
+  bool _esperando = false;
 
   /// Endereço sem posição (ou nenhum): nada contado.
   void semPosicao() {
@@ -133,11 +153,16 @@ class RegiaoRepo extends ChangeNotifier {
   /// Profissionais cujas fotos aparecem no card (RN-272): nome e
   /// iniciais. Do servidor vêm o primeiro nome e as iniciais de até 5
   /// ativos no raio; nos exemplos, as iniciais saem do nome.
-  List<(String, String?)> get fotos => Exemplos.ligados
-      ? [for (final n in _fotos) (n, null)]
+  List<(String, String?, FotoPerfil?)> get fotos => Exemplos.ligados
+      ? [for (final n in _fotos) (n, null, null)]
       : [
           for (final f in (_servidor?['fotos'] as List?) ?? const [])
-            if (f is Map) ('${f['nome'] ?? ''}', f['iniciais'] as String?),
+            if (f is Map)
+              (
+                '${f['nome'] ?? ''}',
+                f['iniciais'] as String?,
+                FotoPerfil.de(f['foto']),
+              ),
         ];
   static const _fotos = [
     'Luiza Souza',
@@ -211,6 +236,7 @@ class RegiaoRepo extends ChangeNotifier {
                 iniciais: f['iniciais'] as String?,
                 servicos: (f['servicos'] as num?)?.toInt(),
                 minutos: (f['minutos'] as num?)?.toInt(),
+                foto: FotoPerfil.de(f['foto']),
               ),
         ]
       : const [

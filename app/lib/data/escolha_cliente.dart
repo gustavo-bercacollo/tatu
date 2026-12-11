@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import 'anexos.dart';
 import 'duas_telas/lado_cliente.dart';
+import 'foto_perfil.dart';
 import 'limites.dart';
 import 'prazos.dart';
 
@@ -20,7 +21,11 @@ class PedidoEscolha {
     required this.nome,
     required this.feminino,
     this.anexos = const [],
+    this.foto,
   });
+
+  /// RN-05/RN-307: foto ou avatar de quem aceitou (faixa do Início).
+  final FotoPerfil? foto;
 
   /// RN-139: fotos e arquivos do pedido.
   final List<AnexoPedido> anexos;

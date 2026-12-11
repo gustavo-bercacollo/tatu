@@ -82,7 +82,12 @@ class ItemLista extends StatelessWidget {
     this.etiqueta,
     this.semIcone = false,
     this.selo,
+    this.valorSufixo,
   });
+
+  /// Fim do valor que nunca é cortado (ex.: "+2" em "Designer de
+  /// sobrancelhas +2": o nome ganha "…", o "+2" fica).
+  final String? valorSufixo;
 
   /// Selo à direita, antes da seta (ex.: "Novo" em "Dicas Tatu", RN-326).
   final Widget? selo;
@@ -108,6 +113,34 @@ class ItemLista extends StatelessWidget {
   final Color? cor;
   final bool seta;
 
+  /// O rótulo cabe inteiro e o valor fica com o resto da linha (nunca
+  /// menos que [TatuMedidas.fracaoValorLinha] dela).
+  double _larguraValor(BuildContext context, double linha) {
+    final rotulo = TextPainter(
+      text: TextSpan(
+        text: texto,
+        style: DefaultTextStyle.of(context).style.merge(_estiloTexto),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final resto =
+        linha -
+        rotulo.width -
+        (semIcone ? 0 : _icone + _depoisIcone) -
+        (seta ? _espaco + _seta : 0) -
+        _espaco;
+    rotulo.dispose();
+    return resto.clamp(linha * TatuMedidas.fracaoValorLinha, linha);
+  }
+
+  static const _icone = 22.0;
+  static const _depoisIcone = 16.0;
+  static const _espaco = 8.0;
+  static const _seta = 16.0;
+  static const _estiloTexto = TextStyle(fontSize: 17);
+
   @override
   Widget build(BuildContext context) {
     final c = cor ?? TatuColors.textPrimary;
@@ -120,70 +153,95 @@ class ItemLista extends StatelessWidget {
             horizontal: 16,
             vertical: detalhe == null ? 0 : 12,
           ),
-          child: Row(
-            children: [
-              if (!semIcone) ...[
-                iconeWidget ?? Icon(icone, size: 22, color: c),
-                const SizedBox(width: 16),
-              ],
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      texto,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 17, color: c),
-                    ),
-                    if (detalhe != null) ...[
-                      const SizedBox(height: 2),
-                      Text(detalhe!, style: TatuTexto.nota),
+          child: LayoutBuilder(
+            builder: (context, limites) => Row(
+              children: [
+                if (!semIcone) ...[
+                  iconeWidget ?? Icon(icone, size: _icone, color: c),
+                  const SizedBox(width: _depoisIcone),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        texto,
+                        overflow: TextOverflow.ellipsis,
+                        style: _estiloTexto.copyWith(color: c),
+                      ),
+                      if (detalhe != null) ...[
+                        const SizedBox(height: 2),
+                        Text(detalhe!, style: TatuTexto.nota),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (etiqueta != null) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: const ShapeDecoration(
-                    color: TatuColors.fill,
-                    shape: StadiumBorder(),
-                  ),
-                  child: Text(
-                    etiqueta!,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: TatuColors.textSecondary,
+                if (etiqueta != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: const ShapeDecoration(
+                      color: TatuColors.fill,
+                      shape: StadiumBorder(),
+                    ),
+                    child: Text(
+                      etiqueta!,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: TatuColors.textSecondary,
+                      ),
                     ),
                   ),
-                ),
-              ],
-              if (selo != null) ...[const SizedBox(width: 8), selo!],
-              if (valor != null) ...[
-                const SizedBox(width: 8),
-                Text(
-                  valor!,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    color: TatuColors.textSecondary,
+                ],
+                if (selo != null) ...[const SizedBox(width: 8), selo!],
+                if (valor != null) ...[
+                  const SizedBox(width: 8),
+                  // Valor longo é cortado com "…"; o rótulo sempre aparece.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: _larguraValor(context, limites.maxWidth),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            valor!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              color: TatuColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        if (valorSufixo != null)
+                          Text(
+                            valorSufixo!,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              color: TatuColors.textSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
+                if (seta) ...[
+                  const SizedBox(width: 8),
+                  const Icon(
+                    TablerIcons.chevron_right,
+                    size: 16,
+                    color: TatuColors.chevron,
+                  ),
+                ],
               ],
-              if (seta) ...[
-                const SizedBox(width: 8),
-                const Icon(
-                  TablerIcons.chevron_right,
-                  size: 16,
-                  color: TatuColors.chevron,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

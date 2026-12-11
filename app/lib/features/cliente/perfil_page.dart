@@ -1,10 +1,12 @@
 import 'home_page.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../data/sugestoes_tatu.dart' show ModoConta;
 import '../entrada/enviar_sugestao_page.dart';
 import '../entrada/dicas/dicas_page.dart' show itemDicasTatu;
 
 import 'package:flutter/material.dart';
 
+import '../../data/guardado/guardados.dart';
 import '../../data/seguranca.dart';
 import '../../shared/widgets/aviso_topo.dart';
 import '../entrada/seguranca.dart';
@@ -27,6 +29,7 @@ import '../../data/enderecos.dart';
 import '../../data/plano_fixo.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
+import '../../data/foto_perfil.dart';
 import '../../data/retorno.dart';
 import '../../data/notificacoes.dart';
 import '../../data/notificacoes_profissional.dart';
@@ -45,6 +48,9 @@ import 'foto/foto_perfil_sheet.dart';
 import 'notificacoes/notificacoes_page.dart';
 import 'pagamento/pagamento_page.dart';
 import 'privacidade/privacidade_page.dart';
+import '../../data/escolha_cliente.dart';
+import '../../data/duas_telas/ponte.dart';
+import '../../data/pedido_servidor.dart';
 
 /// Perfil do cliente: dados, troca de modo e atalhos da conta.
 class PerfilClientePage extends StatelessWidget {
@@ -65,6 +71,7 @@ class PerfilClientePage extends StatelessWidget {
         seguranca,
         avaliacoes,
         pedidos,
+        guardados,
       ]),
       builder: (context, _) => _tela(context, emBreve),
     );
@@ -87,19 +94,35 @@ class PerfilClientePage extends StatelessWidget {
                 TatuMedidas.base,
               ),
               children: [
-                Center(
-                  child: Semantics(
-                    button: true,
-                    label: 'Foto do perfil',
-                    child: GestureDetector(
-                      onTap: () => trocarFotoDoPerfil(context),
-                      child: AvatarUsuario(
-                        tamanho: TatuMedidas.avatarPerfil,
-                        camera: true,
+                // RN-355: 1ª vez, ainda sem a conta: foto e nome em cinza.
+                if (!guardados.pronto('perfil')) ...[
+                  const Center(
+                    child: BlocoEsqueleto(
+                      altura: TatuMedidas.avatarPerfil,
+                      redondo: true,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Center(
+                    child: FractionallySizedBox(
+                      widthFactor: 0.5,
+                      child: BlocoEsqueleto(),
+                    ),
+                  ),
+                ] else
+                  Center(
+                    child: Semantics(
+                      button: true,
+                      label: 'Foto do perfil',
+                      child: GestureDetector(
+                        onTap: () => trocarFotoDoPerfil(context),
+                        child: AvatarUsuario(
+                          tamanho: TatuMedidas.avatarPerfil,
+                          camera: true,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(height: 14),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -326,7 +349,16 @@ void sairDaConta(BuildContext context) {
   // conta, para o servidor saber).
   if (profissional.online) profissional.ficarOnline(false);
   conta.semConta();
+  // RN-355: tudo o que a conta guardou no aparelho sai (cofre, rascunhos
+  // e fotos já vistas).
+  guardados.esquecer().ignore();
   profissional.restaurar();
+  // A busca em segundo plano e o pedido em escolha são da conta: sem isso a
+  // faixa "Procurando…" ficava na Home sem conta. A busca segue no
+  // servidor e volta ao entrar de novo (RN-343).
+  pedidos.esquecerBuscas();
+  escolhaCliente.limpar();
+  if (ponte case final PonteServidor p) p.esquecerConta();
   // Os endereços e o canal do Tatu são da conta (voltam ao entrar).
   enderecos.limpar();
   canalTatu.cliente.limpar();
@@ -345,6 +377,10 @@ void sairDaConta(BuildContext context) {
     // Issue #95: as conversas também são da conta (voltam ao entrar).
     conversas.limpar();
     conversasProfissional.limpar();
+    // Pedidos em andamento e concluídos também são da conta.
+    pedidos.limpar();
+    // RN-05: as fotos das outras pessoas não ficam no aparelho.
+    esquecerFotosDePerfil();
   }
   // Fase 1: encerra a sessão guardada no aparelho. Antes, o aparelho para
   // de receber os avisos desta conta (issue #87).

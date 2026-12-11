@@ -550,11 +550,14 @@ class BotaoOnline extends StatelessWidget {
     final botao = online
         ? FilledButton(
             style: tatuBotaoSecundario(),
-            onPressed: () => profissional.ficarOnline(false),
+            // RN-355 (2): o botão espera o servidor confirmar.
+            onPressed: profissional.onlineConfirmado
+                ? () => profissional.ficarOnline(false)
+                : null,
             child: const Text('Ficar offline'),
           )
         : FilledButton.icon(
-            onPressed: profissional.pausada
+            onPressed: profissional.pausada || !profissional.onlineConfirmado
                 ? null
                 : () async {
                     // Veio de "Quero trabalhar" sem cadastro: o cadastro

@@ -7,6 +7,14 @@ import 'tatu_colors.dart';
 class TatuTexto {
   TatuTexto._();
 
+  /// Endereço no topo da Home: um pouco menor e levemente transparente,
+  /// para não roubar o destaque de "Do que você precisa?".
+  static const endereco = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: Color(0xD9000000), // preto a 85%
+  );
+
   /// Pergunta da IA na Home ("Qual destes resolve?", RN-257).
   static const pergunta = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
 

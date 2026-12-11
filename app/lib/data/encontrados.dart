@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'foto_perfil.dart';
 import 'perfil_publico.dart';
 import 'profissional.dart' show AvaliacaoRecebida;
 import 'selos.dart';
@@ -20,6 +21,7 @@ class ProfissionalEncontrado {
     this.sobre = '',
     this.registros = const [],
     this.selos = const [],
+    this.foto,
   });
 
   /// RN-217/RN-219: selos calculados pelo servidor (simulados).
@@ -46,6 +48,9 @@ class ProfissionalEncontrado {
 
   /// Previsão de chegada ("12 min").
   final String chegaEm;
+
+  /// RN-05: foto ou avatar (do servidor); nulo = as iniciais.
+  final FotoPerfil? foto;
 
   String get primeiroNome => nome.split(' ').first;
   String get artigo => feminino ? 'a' : 'o';

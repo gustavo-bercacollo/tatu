@@ -1,4 +1,6 @@
+import '../../../data/aviso_limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
 import 'dart:async';
@@ -11,6 +13,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/conversas.dart';
+import '../../../data/guardado/guardados.dart';
 import '../../../data/exemplos.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/pedidos.dart';
@@ -111,7 +114,7 @@ void verPerfilDaConversa(
     MaterialPageRoute(
       builder: (ctx) => PerfilPublicoPage(
         perfil: perfilDe(p),
-        avatar: AvatarIniciais(nome: p.nome, tamanho: 96),
+        avatar: AvatarIniciais(nome: p.nome, tamanho: 96, foto: c.foto),
         rodape: FilledButton(
           onPressed: () => Navigator.of(ctx).pop(),
           child: Text(voltar),
@@ -146,6 +149,9 @@ class ChatPage extends StatefulWidget {
 
 class _ChatPageState extends State<ChatPage> {
   final _campo = TextEditingController();
+
+  /// RN-355: chave do rascunho desta conversa.
+  String get _ondeRascunho => 'conversa:${_c.idServidor ?? _c.nome}';
   Timer? _timer;
 
   /// Na frente de tudo (sem outra tela por cima).
@@ -156,6 +162,11 @@ class _ChatPageState extends State<ChatPage> {
   void initState() {
     super.initState();
     conversas.conversaNaTela = _naTela;
+    // RN-355: a mensagem não enviada desta conversa volta como estava.
+    _campo.text = guardados.rascunho(_ondeRascunho);
+    _campo.addListener(
+      () => guardados.definirRascunho(_ondeRascunho, _campo.text),
+    );
     // RN-100: entregas sem resposta há 48 h já foram aprovadas.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       conversas.aprovarSozinhas();
@@ -503,8 +514,9 @@ class _ChatPageState extends State<ChatPage> {
     final n = _c.mensagens.length;
     final antes = _qtdMensagens;
     _qtdMensagens = n;
-    if (antes == null || n <= antes || !_rolagem.hasClients) return;
-    _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+    // Ao abrir, a conversa começa na última mensagem.
+    if (antes != null && n <= antes) return;
+    descerAteOFim(_rolagem);
   }
 
   List<Widget> _valor() {
@@ -841,9 +853,20 @@ class _ChatPageState extends State<ChatPage> {
     );
   }
 
+  /// "Tentar de novo": sem internet, espera voltar; recusada pelo servidor
+  /// (RN-347), manda de novo quando o limite liberar (RN-352).
+  void _tentarDeNovo(MensagemChat m) {
+    if (m.envio != EnvioMensagem.recusada) return conversas.reenviar(m);
+    if (avisoLimiteChat.travado) return;
+    m.envio = EnvioMensagem.enviada;
+    conversas.reenviar(m);
+    ponte?.enviar({'tipo': 'msg', 'texto': m.texto, 'pedido': ?_c.idPedido});
+  }
+
   void _enviar() {
     final texto = _campo.text.trim();
-    if (texto.isEmpty) return;
+    // RN-352: nunca manda antes da hora que o servidor deu.
+    if (texto.isEmpty || avisoLimiteChat.travado) return;
     conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
     ponte?.enviar({
       'tipo': 'msg',
@@ -1383,6 +1406,7 @@ class _ChatPageState extends State<ChatPage> {
         pagamentos,
         planosFixos,
         retornos,
+        guardados,
       ]),
       builder: (context, _) {
         final msgs = _c.mensagens;
@@ -1411,6 +1435,7 @@ class _ChatPageState extends State<ChatPage> {
           },
           child: TelaChat(
             controle: _rolagem,
+            carregando: _c.mensagens.isEmpty && !guardados.pronto('conversas'),
             // RN-132: encerrada pelo Tatu, o nome vira "Conta indisponível".
             topo: fim != null
                 ? TopoContaIndisponivel(detalhe: _c.servico)
@@ -1549,8 +1574,11 @@ class _ChatPageState extends State<ChatPage> {
                         legenda: i == ultimaFotoMinha && m.hora != null
                             ? 'Enviada · ${m.hora}'
                             : null,
-                        falhou: m.envio == EnvioMensagem.falhou,
-                        onTentarDeNovo: () => conversas.reenviar(m),
+                        falhou:
+                            m.envio == EnvioMensagem.falhou ||
+                            m.envio == EnvioMensagem.recusada,
+                        enviando: m.envio == EnvioMensagem.enviando,
+                        onTentarDeNovo: () => _tentarDeNovo(m),
                       ),
                     ),
                   ),
@@ -1613,15 +1641,32 @@ class _ChatPageState extends State<ChatPage> {
                         DicaPedirDeNovo(onPedir: _pedirDeNovo),
                         const SizedBox(height: TatuMedidas.entreItens),
                       ],
-                      // RN-85: contato não passa pelo chat.
-                      BarraMensagem(
-                        controller: _campo,
-                        onEnviar: _enviar,
-                        onCamera: _anexar,
-                        porQue:
-                            // RN-107: garantia de 24 horas por serviço.
-                            'Pelo Tatu o serviço tem garantia de 24h. Chame '
-                            '${_c.artigo} ${_c.primeiroNome} de novo pelo app.',
+                      // RN-347 (tela L4): passou do limite de mensagens.
+                      ListenableBuilder(
+                        listenable: avisoLimiteChat,
+                        builder: (context, _) {
+                          final aviso = avisoLimiteChat.texto;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (aviso != null) ...[
+                                CaixaAviso(aviso, icone: TablerIcons.clock),
+                                const SizedBox(height: TatuMedidas.entreItens),
+                              ],
+                              // RN-85: contato não passa pelo chat.
+                              BarraMensagem(
+                                travado: avisoLimiteChat.travado,
+                                controller: _campo,
+                                onEnviar: _enviar,
+                                onCamera: _anexar,
+                                porQue:
+                                    // RN-107: garantia de 24 horas por serviço.
+                                    'Pelo Tatu o serviço tem garantia de 24h. Chame '
+                                    '${_c.artigo} ${_c.primeiroNome} de novo pelo app.',
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -1667,7 +1712,7 @@ class _Topo extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AvatarIniciais(nome: conversa.nome),
+                  AvatarIniciais(nome: conversa.nome, foto: conversa.foto),
                   const SizedBox(width: 10),
                   Flexible(
                     child: Column(

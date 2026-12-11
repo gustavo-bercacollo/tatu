@@ -15,6 +15,7 @@ import 'package:tatu/shared/widgets/borda_animada.dart';
 import 'package:tatu/shared/widgets/ponto_buscando.dart';
 import 'package:tatu/features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
+import 'package:tatu/shared/campo_texto.dart';
 
 /// RN-161: o catálogo de serviços vem de docs/ e é carregado antes dos testes.
 /// RN-184: sem câmera de verdade nos testes (a foto de prova sai na hora) e
@@ -30,6 +31,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   respostaValorPlano = null;
   // A borda da Home gira sem parar: nos testes fica parada.
   BordaAnimada.girar = false;
+  // RN-354: sem corretor do celular nos testes (não há serviço nativo).
+  CampoTexto.temCorretor = () => false;
   // RN-311: o ponto da busca pulsa sem parar: nos testes fica parado.
   PontoBuscando.pulsar = false;
   // RN-222/RN-224: pagamento garantido na hora e sem Pix automático.

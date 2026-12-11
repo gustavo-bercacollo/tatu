@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'arquivos_servidor.dart';
 import 'conta.dart';
+import 'guardado/guardados.dart';
 import 'login.dart';
 import 'perfil.dart';
 import 'profissional.dart';
@@ -38,12 +39,17 @@ Future<void> carregarFotoDoPerfil(PessoaServidor p) async {
   if (a == null) return;
   final caminho = p.fotoUrl;
   if (caminho != null) {
+    // RN-355: a mesma foto já está no aparelho: não baixa de novo.
+    if (caminho == guardados.fotoUrl && perfil.foto != null) return;
     try {
-      perfil.doServidor(foto: await a.baixar('perfil', caminho));
+      final foto = await a.baixar('perfil', caminho);
+      guardados.fotoUrl = caminho;
+      perfil.doServidor(foto: foto);
     } on ErroLogin {
       // Sem internet: tenta na próxima vez.
     }
   } else if (p.avatar != null) {
+    guardados.fotoUrl = null;
     perfil.doServidor(avatar: p.avatar);
   }
 }

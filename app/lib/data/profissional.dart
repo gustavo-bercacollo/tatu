@@ -18,6 +18,7 @@ import 'limites.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
 import 'profissoes_reguladas.dart';
+import 'guardado/guardados.dart';
 import 'regras_distancia.dart';
 import 'retorno.dart';
 import 'selos.dart';
@@ -620,6 +621,7 @@ class ProfissionalRepo extends ChangeNotifier {
 
   void restaurar() {
     historicoSelos = [];
+    onlineConfirmado = true;
     nome = '';
     cpf = '';
     nascimento = '';
@@ -1096,10 +1098,38 @@ class ProfissionalRepo extends ChangeNotifier {
   Future<void> carregarDoServidor() async {
     if (!noServidor) return;
     final j = await login.chamarFuncao('meu_cadastro_profissional');
-    if (j is! Map) return;
+    onlineConfirmado = true;
+    if (j is! Map) return notifyListeners();
     lerDoServidor(Map<String, dynamic>.from(j));
+    // RN-355: guarda só a situação, as profissões e se estava online
+    // (nunca Pix, CPF nem documentos).
+    guardados.chegou('profissional', {
+      'verificacao': j['verificacao'],
+      'sobre': j['sobre'],
+      'online': j['online'],
+      'profissoes': [
+        for (final p in (j['profissoes'] as List? ?? const []))
+          if (p is Map)
+            {
+              'profissao': p['profissao'],
+              'especialidades': p['especialidades'],
+              'modo': p['modo'],
+            },
+      ],
+    });
     // RN-10: o app abre como ficou (online se saiu online).
     if (j['online'] == true) await retomarOnline();
+  }
+
+  /// RN-355 (2): falso = o online na tela veio do guardado e o botão
+  /// espera o servidor confirmar.
+  bool onlineConfirmado = true;
+
+  /// Ao abrir com o guardado: aparece como estava, sem ligar nada.
+  void mostrarOnlineGuardado(bool estava) {
+    online = estava;
+    onlineConfirmado = false;
+    notifyListeners();
   }
 
   /// Preenche o cadastro com o JSON de `meu_cadastro_profissional`.

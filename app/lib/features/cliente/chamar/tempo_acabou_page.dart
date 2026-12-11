@@ -222,7 +222,8 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
         : 'Escolha em ${relogioEscolha(escolhaCliente.restante)}';
     final frente = acabou ? TatuColors.warningTexto : TatuColors.onAction;
     return Padding(
-      padding: const EdgeInsets.only(bottom: TatuMedidas.entreSecoes),
+      // Abaixo do endereço e da foto da Home.
+      padding: const EdgeInsets.only(top: TatuMedidas.margem),
       child: Semantics(
         button: true,
         label: '$titulo · $detalhe',
@@ -263,6 +264,7 @@ class _FaixaEscolhaState extends State<FaixaEscolha> {
                       AvatarIniciais(
                         nome: p.nome,
                         tamanho: TatuMedidas.avatarFaixa,
+                        foto: p.foto,
                       ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -335,7 +337,8 @@ class _FaixaProcurando extends StatelessWidget {
     final titulo = 'Procurando ${busca.servico.toLowerCase()}';
     const detalhe = 'Avisamos quando alguém aceitar';
     return Padding(
-      padding: const EdgeInsets.only(bottom: TatuMedidas.entreSecoes),
+      // Abaixo do endereço e da foto da Home.
+      padding: const EdgeInsets.only(top: TatuMedidas.margem),
       child: Semantics(
         button: true,
         label: '$titulo · $detalhe',

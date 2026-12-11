@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -16,6 +15,7 @@ import '../../shared/widgets/lista_agrupada.dart';
 import '../../shared/widgets/tatu_chip.dart';
 import '../../shared/widgets/tela_permissao.dart';
 import '../cliente/foto/camera_desativada_page.dart';
+import '../../shared/campo_texto.dart';
 
 /// C68 · RN-173: "Sugira algo ao Tatu" (cliente e profissional usam a
 /// mesma tela). Tipo (um obrigatório), texto obrigatório até 500
@@ -139,7 +139,8 @@ class _EnviarSugestaoPageState extends State<EnviarSugestaoPage> {
     final n = _texto.text.length;
     return CadastroScaffold(
       titulo: 'Sugira algo ao Tatu',
-      subtitulo: 'Ideias, melhorias ou algo que não funciona.\n'
+      subtitulo:
+          'Ideias, melhorias ou algo que não funciona.\n'
           'A gente lê todas.',
       botao: 'Enviar sugestão',
       onBotao: _pronto ? _enviar : null,
@@ -182,6 +183,10 @@ class _EnviarSugestaoPageState extends State<EnviarSugestaoPage> {
               Expanded(
                 child: TextField(
                   controller: _texto,
+                  // RN-354: texto livre, com corretor.
+                  spellCheckConfiguration: CampoTexto.livre.correcao,
+                  autocorrect: CampoTexto.livre.autocorrige,
+                  enableSuggestions: CampoTexto.livre.sugestoes,
                   focusNode: _foco,
                   maxLines: null,
                   expands: true,

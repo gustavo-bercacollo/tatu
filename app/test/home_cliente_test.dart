@@ -134,30 +134,44 @@ void main() {
     expect(find.text('Chamar encanador'), findsOneWidget);
   });
 
-  testWidgets('Avatar abre o Perfil; Início volta; Sair volta à Home sem conta', (
-    t,
-  ) async {
-    await _abrir(t);
-    await t.tap(find.bySemanticsLabel(RegExp('^Perfil')));
-    await t.pumpAndSettle();
-    expect(find.text('Ana Martins'), findsOneWidget);
-    expect(find.text('Trocar para modo profissional'), findsOneWidget);
-    // Nota e pedidos reais da conta (aqui, os de exemplo).
-    expect(find.textContaining(RegExp(r'^\d,\d · \d+ pedidos$')), findsOneWidget);
+  testWidgets(
+    'Avatar abre o Perfil; Início volta; Sair volta à Home sem conta',
+    (t) async {
+      await _abrir(t);
+      await t.tap(find.bySemanticsLabel(RegExp('^Perfil')));
+      await t.pumpAndSettle();
+      expect(find.text('Ana Martins'), findsOneWidget);
+      expect(find.text('Trocar para modo profissional'), findsOneWidget);
+      // Nota e pedidos reais da conta (aqui, os de exemplo).
+      expect(
+        find.textContaining(RegExp(r'^\d,\d · \d+ pedidos$')),
+        findsOneWidget,
+      );
 
-    await t.tap(find.text('Início'));
-    await t.pumpAndSettle();
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+      await t.tap(find.text('Início'));
+      await t.pumpAndSettle();
+      expect(find.text('Do que você precisa?'), findsOneWidget);
 
-    await t.tap(find.bySemanticsLabel(RegExp('^Perfil')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Sair da conta'), 200);
-    await t.tap(find.text('Sair da conta'));
-    await t.pumpAndSettle();
-    // RN-271: volta para a Home, sem conta.
-    expect(find.text('Entrar'), findsOneWidget);
-    expect(find.text('Quer trabalhar no Tatu?'), findsOneWidget);
-  });
+      // Uma busca em segundo plano da conta (RN-343).
+      pedidos.buscarEmSegundoPlano(
+        BuscaSegundoPlano(servico: 'Eletricista', endereco: 'Rua A, 1'),
+      );
+      await t.pump();
+      expect(find.text('Procurando eletricista'), findsOneWidget);
+
+      await t.tap(find.bySemanticsLabel(RegExp('^Perfil')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.text('Sair da conta'), 200);
+      await t.tap(find.text('Sair da conta'));
+      await t.pumpAndSettle();
+      // RN-271: volta para a Home, sem conta.
+      expect(find.text('Entrar'), findsOneWidget);
+      expect(find.text('Quer trabalhar no Tatu?'), findsOneWidget);
+      // A faixa "Procurando…" é da conta: some ao sair.
+      expect(find.text('Procurando eletricista'), findsNothing);
+      expect(pedidos.buscas, isEmpty);
+    },
+  );
 
   testWidgets('Sem confiança, a IA não marca nada', (t) async {
     await _abrir(t);

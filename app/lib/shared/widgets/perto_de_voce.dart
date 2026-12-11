@@ -7,8 +7,10 @@ import '../../core/theme/tatu_texto.dart';
 import '../../data/a_distancia.dart';
 import '../../data/avisos_chegada.dart';
 import '../../data/enderecos.dart';
+import '../../data/foto_perfil.dart';
 import '../../data/regiao.dart';
 import 'avatar_iniciais.dart';
+import 'esqueleto.dart';
 
 /// RN-315: a região do aviso (PROVISÓRIO: o bairro do endereço; a regra
 /// pede a cidade, que o endereço ainda não tem).
@@ -187,11 +189,14 @@ class CartaoAgoraPerto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: regiao,
-    builder: (context, _) => regiao.totalAtivos > 0
+    builder: (context, _) => regiao.esperando
+        // RN-355 (2): só do servidor; enquanto não chega, o esqueleto.
+        ? const BlocoEsqueleto(altura: TatuMedidas.cartaoEsqueleto)
+        : regiao.totalAtivos > 0
         ? _CartaoOnline(
             rotulo: 'Agora perto de você',
             titulo: '${regiao.totalAtivos} profissionais ativos',
-            // RN-272: iniciais de alguns dos ativos.
+            // RN-272: fotos (ou iniciais) de alguns dos ativos.
             pessoas: regiao.fotos,
             tempo: 'chegam em ~${regiao.minutosAgora} min',
             resumo: [
@@ -233,7 +238,7 @@ class _CartaoOnlineDistanciaState extends State<CartaoOnlineDistancia> {
           titulo:
               '${d.totalOnline} '
               '${d.totalOnline == 1 ? 'profissional' : 'profissionais'} online',
-          pessoas: [for (final p in d.fotos) (p.nome, p.iniciais)],
+          pessoas: [for (final p in d.fotos) (p.nome, p.iniciais, p.foto)],
           tempo: d.minutos == null ? null : 'respondem em ~${d.minutos} min',
           resumo: [
             for (final (nome, n) in d.resumo) '$nome $n',
@@ -281,8 +286,8 @@ class _CartaoOnline extends StatelessWidget {
   final String rotulo;
   final String titulo;
 
-  /// Nome e iniciais prontas (nulas = tiradas do nome).
-  final List<(String, String?)> pessoas;
+  /// Nome, iniciais prontas (nulas = tiradas do nome) e foto.
+  final List<(String, String?, FotoPerfil?)> pessoas;
 
   /// Nulo = sem medida real (não mostra).
   final String? tempo;
@@ -304,7 +309,7 @@ class _CartaoOnline extends StatelessWidget {
                 height: 34,
                 child: Stack(
                   children: [
-                    for (final (i, (nome, iniciais)) in pessoas.indexed)
+                    for (final (i, (nome, iniciais, foto)) in pessoas.indexed)
                       Positioned(
                         left: 26.0 * i,
                         child: Container(
@@ -319,6 +324,7 @@ class _CartaoOnline extends StatelessWidget {
                             nome: nome,
                             iniciais: iniciais,
                             tamanho: 30,
+                            foto: foto,
                           ),
                         ),
                       ),
@@ -445,6 +451,7 @@ class _QuemAtendeDistanciaState extends State<_QuemAtendeDistancia> {
               iniciais: p.iniciais,
               nota: p.nota,
               servicos: p.servicos,
+              foto: p.foto,
             ),
         ],
       );
@@ -508,6 +515,7 @@ class _AvatarVerificado extends StatelessWidget {
         nome: p.nome,
         iniciais: p.iniciais ?? iniciaisDe(p.nome),
         tamanho: tamanho,
+        foto: p.foto,
       ),
       const Positioned(
         right: -4,
@@ -705,12 +713,14 @@ class _Cartao extends StatelessWidget {
     required this.iniciais,
     required this.nota,
     required this.servicos,
+    this.foto,
   });
 
   final String nome;
   final String iniciais;
   final double? nota;
   final int servicos;
+  final FotoPerfil? foto;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -720,7 +730,9 @@ class _Cartao extends StatelessWidget {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _AvatarVerificado(ProfissionalPerto(nome, nota, 0, iniciais: iniciais)),
+        _AvatarVerificado(
+          ProfissionalPerto(nome, nota, 0, iniciais: iniciais, foto: foto),
+        ),
         const SizedBox(height: 8),
         Text(
           nome,
@@ -850,7 +862,7 @@ class _Cabecalho extends StatelessWidget {
 class _Iniciais extends StatelessWidget {
   const _Iniciais({required this.nomes, required this.mais});
 
-  /// Nome e iniciais prontas (nulas = tiradas do nome).
+  /// Nome, iniciais prontas (nulas = tiradas do nome) e foto.
   final List<(String, String?)> nomes;
   final int mais;
 

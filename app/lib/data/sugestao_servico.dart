@@ -31,22 +31,75 @@ class Palpite {
   final String motivo;
 }
 
+/// RN-260: quem atende cada risco, com o número para ligar.
+enum Autoridade {
+  bombeiros('193'),
+  samu('192'),
+  policia('190'),
+  defesaCivil('199');
+
+  const Autoridade(this.numero);
+  final String numero;
+}
+
 /// RN-260: riscos que pedem o aviso vermelho antes de tudo.
 enum Risco {
-  gas('Cheiro de gás?', _saiaGas, 'Instalador de gás'),
-  fumaca('Fumaça?', _saiaFumaca, 'Eletricista'),
-  faisca('Faísca?', _desligue, 'Eletricista'),
-  fio('Fio solto?', _desligue, 'Eletricista'),
-  choque('Choque?', _desligue, 'Eletricista');
+  gas('Cheiro de gás?', _saiaGas, Autoridade.bombeiros, 'Instalador de gás'),
+  incendio(
+    'Fogo?',
+    'Saia de casa e feche as portas ao passar. Não use o elevador. '
+        'Ligue 193.',
+    Autoridade.bombeiros,
+  ),
+  riscoDesabar(
+    'Risco de desabar?',
+    'Saia do local e afaste as pessoas. Ligue 199, a Defesa Civil.',
+    Autoridade.defesaCivil,
+    'Pedreiro',
+  ),
+  desabamento(
+    'Algo desabou?',
+    'Saia de perto e não mexa no que caiu. Ligue 193.',
+    Autoridade.bombeiros,
+    'Pedreiro',
+  ),
+  pessoaPresa(
+    'Alguém preso?',
+    'Não force a saída. Fique perto, falando com a pessoa. Ligue 193.',
+    Autoridade.bombeiros,
+  ),
+  fumaca('Fumaça?', _saiaFumaca, Autoridade.bombeiros, 'Eletricista'),
+  faisca('Faísca?', _desligue, Autoridade.bombeiros, 'Eletricista'),
+  fio('Fio solto?', _desligue, Autoridade.bombeiros, 'Eletricista'),
+  choque('Choque?', _desligue, Autoridade.bombeiros, 'Eletricista'),
+  alagamento(
+    'Água subindo?',
+    'Se for seguro, desligue o disjuntor e vá para um lugar alto. '
+        'Ligue 193.',
+    Autoridade.bombeiros,
+  ),
+  violencia(
+    'Alguém em perigo?',
+    'Vá para um lugar seguro e não enfrente ninguém. Ligue 190.',
+    Autoridade.policia,
+  ),
+  ferido(
+    'Alguém ferido ou passando mal?',
+    'Fique com a pessoa e não dê nada para comer ou beber. Ligue 192.',
+    Autoridade.samu,
+  );
 
-  const Risco(this._pergunta, this.orientacao, this.servico);
+  const Risco(this._pergunta, this.orientacao, this.autoridade, [this.servico]);
   final String _pergunta;
   final String orientacao;
+  final Autoridade autoridade;
 
-  /// A profissão certa para o risco.
-  final String servico;
+  /// A profissão certa para o risco. Nulo = a IA segue lendo a descrição
+  /// normalmente e o aviso só aparece junto.
+  final String? servico;
 
   String get titulo => '$_pergunta Primeiro, segurança.';
+  String get numero => autoridade.numero;
 }
 
 const _saiaGas =
@@ -205,6 +258,7 @@ class SugestaoServicoMock extends SugestaoServico {
     ],
   };
 
+  /// RN-260: o primeiro risco que aparece, na ordem desta lista.
   static Risco? _risco(String t) {
     bool tem(String r) => RegExp(r).hasMatch(t);
     if (tem(
@@ -213,12 +267,59 @@ class SugestaoServicoMock extends SugestaoServico {
         tem(r'g[áa]s.{0,20}(vazando|escapando)')) {
       return Risco.gas;
     }
+    if (tem(r'pegou fogo|pegando fogo|inc[êe]ndio|em chamas|labareda')) {
+      return Risco.incendio;
+    }
+    final desabou = tem(r'desabou|desmoronou|despencou');
+    if (!desabou &&
+        (tem(
+              r'(vai|pode|ameaça\w*|risco de|perigo de|prestes a) '
+              r'(desabar|ceder|desmoronar)|desabamento|deslizamento|'
+              r'desliz(ou|ando)|(barranco|encosta|morro).{0,20}'
+              r'(cedendo|caindo|desceu)',
+            ) ||
+            tem(
+              r'(parede|muro|teto|laje|viga|marquise|casa|pr[ée]dio).{0,25}'
+              r'(cedendo|envergad|(vai|pode|prestes a|ameaçando) cair)',
+            ))) {
+      return Risco.riscoDesabar;
+    }
+    if (desabou || tem(r'(teto|laje|parede|muro|marquise).{0,15}\bcaiu')) {
+      return Risco.desabamento;
+    }
+    if (tem(r'pres[oa]s? no elevador') ||
+        tem(
+          r'(crian[çc]a|beb[êe]|idos[oa]|algu[ée]m|pessoa).{0,25}'
+          r'(pres[oa]|trancad[oa]|soterrad[oa])',
+        )) {
+      return Risco.pessoaPresa;
+    }
     if (tem(r'fuma[çc]a')) return Risco.fumaca;
     if (tem(r'fa[íi]sca|soltando fogo')) return Risco.faisca;
     if (tem(r'(fio|fios|fia[çc][ãa]o).{0,15}(solt|desencapad|expost)')) {
       return Risco.fio;
     }
     if (tem(r'\bchoque')) return Risco.choque;
+    if (tem(
+      r'enchente|[áa]gua (est[áa] |t[áa] )?subindo|'
+      r'[áa]gua da (rua|chuva).{0,20}(entr|invad)',
+    )) {
+      return Risco.alagamento;
+    }
+    if (tem(
+      r'invadi(u|ram|ndo)|invas[ãa]o|arromb|ladr[ãa]o|ladr[õo]es|assalt|'
+      r'me ameaç|ameaçou|ameaçad[oa]|agrediu|agress|viol[êe]ncia|'
+      r'me bateu|bateram em|armad[oa]|\btiros?\b',
+    )) {
+      return Risco.violencia;
+    }
+    if (tem(
+      r'ferid[oa]|sangr|desmai|inconsciente|passando mal|n[ãa]o respira|'
+      r'convuls|infarto|enfarte|derrame|caiu d[oa] (escada|telhado|laje)|'
+      r'bateu a cabe[çc]a|quebrou (o braço|a perna)',
+    )) {
+      return Risco.ferido;
+    }
     return null;
   }
 
@@ -231,7 +332,15 @@ class SugestaoServicoMock extends SugestaoServico {
   }) {
     final texto = descricao.toLowerCase();
     final risco = distancia ? null : _risco(texto);
-    if (risco != null) return Analise([Palpite(risco.servico)], risco);
+    if (risco?.servico case final servico?) {
+      return Analise([Palpite(servico)], risco);
+    }
+    final lida = _ler(texto, distancia: distancia, resposta: resposta);
+    // RN-260: risco sem profissão própria: o aviso vem junto da leitura.
+    return risco == null ? lida : Analise(lida.palpites, risco);
+  }
+
+  Analise _ler(String texto, {required bool distancia, String? resposta}) {
     final daResposta = _porResposta[resposta];
     if (daResposta != null) return Analise(daResposta);
     if (texto.trim().length < 8) return const Analise();

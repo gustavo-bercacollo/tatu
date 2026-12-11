@@ -39,6 +39,7 @@ class PedidoConcluidoPage extends StatelessWidget {
         children: [
           CartaoPessoaPedido(
             nome: p.profissional,
+            foto: p.foto,
             detalhe: '${p.profissao} · ${p.dia}, ${p.hora}',
             avaliacao: p.avaliacao,
           ),
@@ -94,6 +95,7 @@ class PedidoCanceladoDetalhePage extends StatelessWidget {
         children: [
           CartaoPessoaPedido(
             nome: p.profissional,
+            foto: p.foto,
             detalhe: '${p.profissao} · ${p.dia}, ${p.hora}',
           ),
           SecaoOQueAconteceu(etapas: _etapas(p), fim: FimHistorico.cancelado),

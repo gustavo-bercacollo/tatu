@@ -14,6 +14,7 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/conversas.dart';
 import '../../../data/encontrados.dart';
 import '../../../data/escolha_cliente.dart';
+import '../../../data/foto_perfil.dart';
 import '../../../data/limites.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
@@ -128,6 +129,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
     especialidades: _base.especialidades,
     sobre: _base.sobre,
     selos: _base.selos,
+    foto: _base.foto,
   );
 
   @override
@@ -153,6 +155,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
           trocas: widget.trocas,
           nome: base.nome,
           feminino: base.feminino,
+          foto: base.foto,
         ),
         // RN-343: no servidor, o relógio segue de onde está (ex.: o app
         // reabriu no meio dos 3 minutos).
@@ -309,6 +312,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
     );
     final c = conversas.comecar(
       nome: p.nome,
+      foto: p.foto,
       profissao: p.profissao,
       feminino: p.feminino,
       servico: widget.servico,
@@ -330,7 +334,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
       MaterialPageRoute(
         builder: (ctx) => PerfilPublicoPage(
           perfil: perfilDe(p),
-          avatar: AvatarIniciais(nome: p.nome, tamanho: 96),
+          avatar: AvatarIniciais(nome: p.nome, tamanho: 96, foto: p.foto),
           rodape: _Botoes(
             nome: p.primeiroNome,
             onVerOutro: _podeTrocar ? () => Navigator.of(ctx).pop(false) : null,
@@ -350,7 +354,9 @@ class _EncontradoPageState extends State<EncontradoPage> {
       body: Stack(
         children: [
           if (widget.distancia)
-            Positioned.fill(child: _TopoOnline(nome: p.nome))
+            Positioned.fill(
+              child: _TopoOnline(nome: p.nome, foto: p.foto),
+            )
           else
             const Positioned.fill(
               child: CustomPaint(
@@ -451,7 +457,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
         const SizedBox(height: 6),
         Row(
           children: [
-            AvatarIniciais(nome: p.nome, tamanho: 52),
+            AvatarIniciais(nome: p.nome, tamanho: 52, foto: p.foto),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -571,9 +577,10 @@ class _EncontradoPageState extends State<EncontradoPage> {
 /// RN-94: topo do encontrado à distância: círculos verdes, o avatar
 /// grande com aro e "Online agora" (sem mapa nem rota).
 class _TopoOnline extends StatelessWidget {
-  const _TopoOnline({required this.nome});
+  const _TopoOnline({required this.nome, this.foto});
 
   final String nome;
+  final FotoPerfil? foto;
 
   @override
   Widget build(BuildContext context) {
@@ -606,7 +613,7 @@ class _TopoOnline extends StatelessWidget {
                     color: TatuColors.radar,
                     shape: BoxShape.circle,
                   ),
-                  child: AvatarIniciais(nome: nome, tamanho: 104),
+                  child: AvatarIniciais(nome: nome, tamanho: 104, foto: foto),
                 ),
               ),
               Positioned(

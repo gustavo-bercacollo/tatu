@@ -17,6 +17,7 @@ import '../../cliente/perfil_page.dart' show sairDaConta;
 import '../../entrada/codigo_page.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import 'servicos_page.dart';
+import '../../../shared/campo_texto.dart';
 
 /// P02 · Passo 1: nome, CPF e celular (código por SMS). RN-328: quem já
 /// tem conta (é cliente) vê tudo preenchido, com o CPF travado, e não
@@ -184,6 +185,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
           : null,
       children: [
         TatuField(
+          tipo: CampoTexto.nome,
           label: 'Nome completo',
           hintText: 'Nome e sobrenome',
           controller: _nome,
@@ -231,6 +233,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
         if (_pedeEmail) ...[
           const SizedBox(height: TatuMedidas.entreItens),
           TatuField(
+            tipo: CampoTexto.email,
             label: 'E-mail',
             hintText: 'ana@email.com',
             controller: _email,

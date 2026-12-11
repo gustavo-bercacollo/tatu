@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'conta.dart';
 import 'conversa_servidor.dart';
+import 'foto_perfil.dart';
 import 'conversas.dart';
 import 'conversas_profissional.dart';
+import 'guardado/guardados.dart';
 import 'login.dart';
 import 'pedido_servidor.dart' show pedidoEmConversa;
 
@@ -43,23 +45,41 @@ Future<void> carregarConversas() async {
     final j = await login.chamarFuncao('minhas_conversas');
     if (j is! List) return;
     final assinatura = '${conta.pessoaId}$j';
-    if (assinatura == _ultimo) return;
+    if (assinatura == _ultimo) return guardados.chegou('conversas');
     _ultimo = assinatura;
-    final lista = [
+    aplicarConversas(j);
+    // RN-355: guarda a lista e as últimas mensagens de cada conversa.
+    guardados.chegou('conversas', [
       for (final m in j)
-        if (m is Map) ?conversaDoServidor(m),
-    ];
-    conversas.doServidor([
-      for (final c in lista)
-        if (c.souCliente) c,
-    ], pedidoAoVivo: pedidoEmConversa);
-    conversasProfissional.doServidor([
-      for (final c in lista)
-        if (!c.souCliente) c,
-    ], pedidoAoVivo: pedidoEmConversa);
+        if (m is Map)
+          {
+            ...m,
+            if (m['mensagens'] case final List l
+                when l.length > Guardados.mensagensPorConversa) ...{
+              'mensagens': l.sublist(l.length - Guardados.mensagensPorConversa),
+              'pulou': l.length - Guardados.mensagensPorConversa,
+            },
+          },
+    ]);
   } on ErroLogin {
     // Sem internet: fica o que já está na tela.
   }
+}
+
+/// A lista de `minhas_conversas` (do servidor ou guardada) nas telas.
+void aplicarConversas(List j) {
+  final lista = [
+    for (final m in j)
+      if (m is Map) ?conversaDoServidor(m),
+  ];
+  conversas.doServidor([
+    for (final c in lista)
+      if (c.souCliente) c,
+  ], pedidoAoVivo: pedidoEmConversa);
+  conversasProfissional.doServidor([
+    for (final c in lista)
+      if (!c.souCliente) c,
+  ], pedidoAoVivo: pedidoEmConversa);
 }
 
 DateTime? _quando(Object? v) =>
@@ -90,6 +110,8 @@ ConversaServidor? conversaDoServidor(Map m) {
     concluidoEm: _quando(p['concluido_em']),
     valor: servico == null ? null : (visita + servico) / 100,
     naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
+    pulou: (m['pulou'] as num?)?.toInt() ?? 0,
+    foto: FotoPerfil.de(m['foto']),
     mensagens: [
       if (mensagens is List)
         for (final x in mensagens)

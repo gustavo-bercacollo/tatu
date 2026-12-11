@@ -1,4 +1,6 @@
 import '../plano_fixo/plano_fixo.dart' show PlanoFixoPage;
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/ponto_buscando.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
@@ -95,7 +97,7 @@ class _EmAndamento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([pedidos, retornos, planosFixos]),
+    listenable: Listenable.merge([pedidos, retornos, planosFixos, guardados]),
     builder: (context, _) => _lista(context),
   );
 
@@ -120,6 +122,8 @@ class _EmAndamento extends StatelessWidget {
     if (pedidos.semNadaEmAndamento &&
         retornosMarcados.isEmpty &&
         visitas.isEmpty) {
+      // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
+      if (!guardados.pronto('conversas')) return const EsqueletoLista();
       final vazio = EstadoVazio(
         icone: TablerIcons.clock,
         titulo: 'Nenhum pedido agora',
@@ -603,7 +607,7 @@ class _Concluidos extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([pedidos, planosFixos]),
+    listenable: Listenable.merge([pedidos, planosFixos, guardados]),
     builder: (context, _) => _lista(context),
   );
 
@@ -616,6 +620,8 @@ class _Concluidos extends StatelessWidget {
           for (final c in p.cobrancas.reversed) (p, c),
     ];
     if (lista.isEmpty && cobrancas.isEmpty) {
+      // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
+      if (!guardados.pronto('concluidos')) return const EsqueletoLista();
       return const EstadoVazio(
         icone: TablerIcons.clock,
         titulo: 'Nada por aqui ainda',
@@ -845,7 +851,7 @@ class _CartaoConcluido extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AvatarIniciais(nome: p.profissional, tamanho: 40),
+              AvatarIniciais(nome: p.profissional, tamanho: 40, foto: p.foto),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

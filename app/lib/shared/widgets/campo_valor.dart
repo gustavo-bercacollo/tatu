@@ -6,6 +6,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/deslocamento.dart';
 import '../formatadores.dart';
+import '../campo_texto.dart';
 
 /// Campo de valor em reais grande, com rótulo cinza em cima, fundo cinza e
 /// contorno preto (ex.: "Total (visita + serviço)", "Sua proposta por
@@ -52,6 +53,10 @@ class CampoValorGrande extends StatelessWidget {
           Text(rotulo, style: TatuTexto.nota),
           TextField(
             controller: controller,
+            // RN-354: dado, sem correção.
+            spellCheckConfiguration: CampoTexto.dado.correcao,
+            autocorrect: CampoTexto.dado.autocorrige,
+            enableSuggestions: CampoTexto.dado.sugestoes,
             autofocus: autofocus,
             keyboardType: TextInputType.number,
             inputFormatters: [ReaisFormatter()],

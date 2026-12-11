@@ -22,6 +22,7 @@ import '../../../data/conversas_profissional.dart';
 import '../../cliente/retorno/retorno_cliente.dart'
     show CartaoConfirmarRemarcar, remarcarRetorno;
 import '../chamado/chat_profissional_page.dart';
+import '../../../shared/campo_texto.dart';
 
 /// P152 a P156 · o retorno no chat do profissional (RN-186 a RN-188).
 /// [onOutroValor] abre o novo valor (RN-181) depois da foto no local.
@@ -33,9 +34,8 @@ List<Widget> secaoRetornoProfissional(BuildContext context, PedidoRetorno r) {
     if (r.situacao == SituacaoRetorno.aguardando ||
         r.situacao == SituacaoRetorno.dinheiroPedido)
       FilledButton(
-        onPressed: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => CasoProPage(retorno: r))),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => CasoProPage(retorno: r))),
         child: const Text('Responder'),
       )
     else
@@ -67,16 +67,12 @@ SituacaoCartaoRetorno? situacaoPro(PedidoRetorno r) {
       TablerIcons.check,
       'Você devolveu ${reais(r.valorServico)}',
     ),
-    SituacaoRetorno.resolvidoAutomatico => s(
-      TablerIcons.x,
-      switch (r.falha) {
-        FalhaProfissional.naoMarcou => 'Você não escolheu um horário',
-        FalhaProfissional.naoVeio => 'Você não veio',
-        FalhaProfissional.semHorarioQueSirva => 'Nenhum horário serviu',
-        _ => 'Você não respondeu no prazo',
-      },
-      TatuColors.danger,
-    ),
+    SituacaoRetorno.resolvidoAutomatico => s(TablerIcons.x, switch (r.falha) {
+      FalhaProfissional.naoMarcou => 'Você não escolheu um horário',
+      FalhaProfissional.naoVeio => 'Você não veio',
+      FalhaProfissional.semHorarioQueSirva => 'Nenhum horário serviu',
+      _ => 'Você não respondeu no prazo',
+    }, TatuColors.danger),
     SituacaoRetorno.encerrado => s(
       TablerIcons.check,
       r.decisao == null
@@ -394,6 +390,10 @@ Future<void> digitarCodigoRetorno(BuildContext context, PedidoRetorno r) async {
             const SizedBox(height: TatuMedidas.entreSecoes),
             TextField(
               controller: controle,
+              // RN-354: dado, sem correção.
+              spellCheckConfiguration: CampoTexto.dado.correcao,
+              autocorrect: CampoTexto.dado.autocorrige,
+              enableSuggestions: CampoTexto.dado.sugestoes,
               autofocus: true,
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,

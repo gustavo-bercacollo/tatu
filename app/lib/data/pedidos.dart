@@ -17,6 +17,7 @@ import 'pagamentos.dart';
 import 'retorno.dart';
 import '../shared/formatadores.dart';
 import 'seguranca.dart';
+import 'foto_perfil.dart';
 
 /// Etapas de um pedido, na ordem.
 const etapasPedido = [
@@ -444,7 +445,11 @@ class PedidoConcluido {
     this.deslocamento = 0,
     this.kmDeslocamento,
     this.etapas = const [],
+    this.foto,
   });
+
+  /// RN-05: foto ou avatar do profissional; nulo = as iniciais.
+  final FotoPerfil? foto;
 
   /// RN-322: deslocamento cobrado ao cancelar (RN-43, RN-250, RN-252);
   /// zero = cancelado sem custo.
@@ -563,6 +568,7 @@ class PedidoConcluido {
     deslocamento: deslocamento,
     kmDeslocamento: kmDeslocamento,
     etapas: etapas,
+    foto: foto,
   );
 }
 
@@ -1190,6 +1196,13 @@ class PedidosRepo extends ChangeNotifier {
   void cancelarBusca([BuscaSegundoPlano? b]) {
     if (buscas.isEmpty) return;
     buscas.remove(b ?? buscas.first);
+    notifyListeners();
+  }
+
+  /// "Sair da conta": as buscas em segundo plano são da conta.
+  void esquecerBuscas() {
+    if (buscas.isEmpty) return;
+    buscas.clear();
     notifyListeners();
   }
 

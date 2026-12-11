@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'exemplos.dart';
+import 'foto_perfil.dart';
 import 'login.dart';
 
 /// RN-316 e RN-317: quem está online à distância agora, de todo o Brasil
@@ -17,6 +18,7 @@ class ProfissionalOnline {
     required this.iniciais,
     this.nota,
     this.servicos = 0,
+    this.foto,
   });
 
   factory ProfissionalOnline.doServidor(Map j) => ProfissionalOnline(
@@ -24,10 +26,14 @@ class ProfissionalOnline {
     iniciais: '${j['iniciais'] ?? ''}',
     nota: (j['nota'] as num?)?.toDouble(),
     servicos: (j['servicos'] as num?)?.toInt() ?? 0,
+    foto: FotoPerfil.de(j['foto']),
   );
 
   final String nome;
   final String iniciais;
+
+  /// RN-316/RN-317: foto ou avatar (do servidor); nula = as iniciais.
+  final FotoPerfil? foto;
 
   /// Nula = ainda sem avaliação que conta na nota.
   final double? nota;

@@ -12,6 +12,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/estrelas.dart';
 import '../../../shared/widgets/tatu_chip.dart';
+import '../../../shared/campo_texto.dart';
 
 /// P28 · RN-41: "Pagamento recebido" e "Como foi com a Ana?": nota,
 /// elogios e comentário opcional. Depois da confirmação do cliente
@@ -181,6 +182,10 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
                           ),
                           child: TextField(
                             controller: _comentario,
+                            // RN-354: texto livre, com corretor.
+                            spellCheckConfiguration: CampoTexto.livre.correcao,
+                            autocorrect: CampoTexto.livre.autocorrige,
+                            enableSuggestions: CampoTexto.livre.sugestoes,
                             maxLines: null,
                             expands: true,
                             textCapitalization: TextCapitalization.sentences,

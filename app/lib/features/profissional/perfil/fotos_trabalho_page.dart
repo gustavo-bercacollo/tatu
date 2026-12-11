@@ -17,6 +17,7 @@ import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../../cliente/foto/camera_desativada_page.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Fotos de trabalhos do profissional (até 12). Cada foto é revisada
 /// antes de aparecer: sem rosto de cliente nem endereço.
@@ -624,6 +625,7 @@ class _NovaFotoPageState extends State<NovaFotoPage> {
           ),
           const SizedBox(height: TatuMedidas.entreItens),
           TatuField(
+            tipo: CampoTexto.livre,
             label: 'Legenda',
             hintText: 'Ex.: Troca de chuveiro',
             controller: _legenda,

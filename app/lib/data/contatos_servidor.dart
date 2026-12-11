@@ -1,4 +1,5 @@
 import 'conta.dart';
+import 'limites_servidor.dart';
 import 'login.dart';
 import 'seguranca.dart';
 
@@ -18,6 +19,8 @@ void ligarContatosNoServidor() {
         'p_nome': nome,
         'p_celular': celular,
         'p_relacao': relacao,
+        // RN-352: toque duplo não adiciona duas vezes.
+        'p_chave': novaChave(),
       });
     } on ErroLogin catch (e) {
       // Os textos da RN-329 vêm de `mensagensDoServidor`.

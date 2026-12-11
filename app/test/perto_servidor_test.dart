@@ -80,9 +80,24 @@ void main() {
           {'nome': 'Ana', 'iniciais': 'AL'},
         ],
         'profissoes': {
-          'Encanador': {'ativos': 2, 'atendem': 3, 'distancia': 0, 'minutos': 9},
-          'Eletricista': {'ativos': 1, 'atendem': 2, 'distancia': 1, 'minutos': 14},
-          'Pintor': {'ativos': 0, 'atendem': 1, 'distancia': 0, 'minutos': null},
+          'Encanador': {
+            'ativos': 2,
+            'atendem': 3,
+            'distancia': 0,
+            'minutos': 9,
+          },
+          'Eletricista': {
+            'ativos': 1,
+            'atendem': 2,
+            'distancia': 1,
+            'minutos': 14,
+          },
+          'Pintor': {
+            'ativos': 0,
+            'atendem': 1,
+            'distancia': 0,
+            'minutos': null,
+          },
         },
       };
     login = falso;
@@ -98,7 +113,7 @@ void main() {
     expect(regiao.minutosAgora, 9);
     expect(regiao.resumo, [('Encanador', 2), ('Eletricista', 1)]);
     expect(regiao.outrasProfissoes, 0);
-    expect(regiao.fotos, [('Marcos', 'MS'), ('Ana', 'AL')]);
+    expect(regiao.fotos, [('Marcos', 'MS', null), ('Ana', 'AL', null)]);
     expect(regiao.quemAtende('Encanador'), isEmpty);
     expect(regiao.perto('Encanador'), isEmpty);
 
@@ -159,9 +174,18 @@ void main() {
             jsonEncode({
               'location': {'latitude': -23.55, 'longitude': -46.65},
               'addressComponents': [
-                {'longText': 'Rua Augusta', 'types': ['route']},
-                {'longText': '500', 'types': ['street_number']},
-                {'longText': 'Consolação', 'types': ['sublocality_level_1']},
+                {
+                  'longText': 'Rua Augusta',
+                  'types': ['route'],
+                },
+                {
+                  'longText': '500',
+                  'types': ['street_number'],
+                },
+                {
+                  'longText': 'Consolação',
+                  'types': ['sublocality_level_1'],
+                },
                 {
                   'longText': 'São Paulo',
                   'types': ['administrative_area_level_2'],
@@ -194,6 +218,11 @@ class _MapasFixo extends ServicoMapas {
 
   @override
   Future<ResultadoEndereco?> enderecoDe(double lat, double lng) async =>
-      ResultadoEndereco('Rua Augusta, 500', 'Consolação', 'São Paulo',
-          lat: lat, lng: lng);
+      ResultadoEndereco(
+        'Rua Augusta, 500',
+        'Consolação',
+        'São Paulo',
+        lat: lat,
+        lng: lng,
+      );
 }

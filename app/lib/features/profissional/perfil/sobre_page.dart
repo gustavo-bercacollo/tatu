@@ -13,6 +13,7 @@ import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/tela_interna.dart';
+import '../../../shared/campo_texto.dart';
 
 /// "Sobre você": texto do perfil do profissional (até 300 caracteres).
 /// A IA sugere uma versão melhor; telefone, e-mail e redes sociais são
@@ -119,6 +120,10 @@ class _SobrePageState extends State<SobrePage> {
                   Expanded(
                     child: TextField(
                       controller: _texto,
+                      // RN-354: texto livre, com corretor.
+                      spellCheckConfiguration: CampoTexto.livre.correcao,
+                      autocorrect: CampoTexto.livre.autocorrige,
+                      enableSuggestions: CampoTexto.livre.sugestoes,
                       focusNode: _foco,
                       maxLines: null,
                       expands: true,

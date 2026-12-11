@@ -211,8 +211,12 @@ class PerfilProfissionalPage extends StatelessWidget {
                           icone: TablerIcons.tools,
                           texto: 'Profissões',
                           valor: p.profissoes.length > 1
-                              ? '${p.profissoes.first.nome} +${p.profissoes.length - 1}'
+                              ? p.profissoes.first.nome
                               : p.profissoes.map((e) => e.nome).join(', '),
+                          // O "+2" fica mesmo quando o nome é cortado.
+                          valorSufixo: p.profissoes.length > 1
+                              ? ' +${p.profissoes.length - 1}'
+                              : null,
                           onTap: () => _abrir(
                             context,
                             const ProfissoesPage(doPerfil: true),

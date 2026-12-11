@@ -5,6 +5,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../entrada/codigo_page.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Seu e-mail: troca o e-mail, confirma o código e devolve o e-mail novo
 /// (ou null se desistir).
@@ -51,6 +52,7 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
       onBotao: _valido ? _enviar : null,
       children: [
         TatuField(
+          tipo: CampoTexto.email,
           label: 'E-mail',
           controller: _controller,
           autofocus: true,

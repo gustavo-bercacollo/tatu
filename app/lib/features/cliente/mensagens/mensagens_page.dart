@@ -1,5 +1,7 @@
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../shared/widgets/esqueleto.dart';
+import '../../../data/guardado/guardados.dart';
 import '../plano_fixo/plano_fixo.dart'
     show PlanoFixoPage, tornarFixo, textoTornarFixo;
 import '../../../shared/widgets/menu_contexto.dart';
@@ -63,7 +65,7 @@ class _MensagensPageState extends State<MensagensPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: ListenableBuilder(
-              listenable: Listenable.merge([conversas, planosFixos]),
+              listenable: Listenable.merge([conversas, planosFixos, guardados]),
               builder: (context, _) => _conteudo(),
             ),
           ),
@@ -97,16 +99,20 @@ class _MensagensPageState extends State<MensagensPage> {
           titulo,
           const SizedBox(height: TatuMedidas.entreItens),
           tatu,
-          const Expanded(
-            child: Center(
-              child: Text(
-                'Quando você aceitar um profissional,\n'
-                'a conversa aparece aqui.',
-                textAlign: TextAlign.center,
-                style: TatuTexto.detalhe,
+          // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
+          if (!guardados.pronto('conversas'))
+            const EsqueletoLista()
+          else
+            const Expanded(
+              child: Center(
+                child: Text(
+                  'Quando você aceitar um profissional,\n'
+                  'a conversa aparece aqui.',
+                  textAlign: TextAlign.center,
+                  style: TatuTexto.detalhe,
+                ),
               ),
             ),
-          ),
         ],
       );
     }
@@ -252,6 +258,7 @@ class _LinhaConversaState extends State<_LinhaConversa> {
     nome: conversa.nomeVisivel,
     iniciais: conversa.primeiroNome,
     avatar: conversa.encerrada ? const AvatarIndisponivel(tamanho: 48) : null,
+    foto: conversa.foto,
     ultima: conversa.ultima,
     quando: conversa.quando,
     naoLidas: conversa.naoLidas,
@@ -259,7 +266,10 @@ class _LinhaConversaState extends State<_LinhaConversa> {
     // RN-200/RN-201: selo "Plano fixo" embaixo da última mensagem.
     selo: conversa.encerrada
         ? null
-        : SeloPlanoFixo.de(planosFixos.ultimoCom(profissional: conversa.nome)),
+        : SeloPlanoFixo.naLista(
+            planosFixos.ultimoCom(profissional: conversa.nome),
+            cliente: true,
+          ),
     onTap: widget.onTap,
     onLongPress: segurar && !conversa.encerrada ? _segurar : null,
   );
@@ -281,7 +291,7 @@ class _CobrancaPendente extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AvatarIniciais(nome: conversa.nome),
+          AvatarIniciais(nome: conversa.nome, foto: conversa.foto),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

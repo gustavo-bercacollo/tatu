@@ -114,4 +114,17 @@ class TatuMedidas {
 
   /// RN-206: selo de repetição no canto da foto.
   static const seloFoto = 18.0;
+
+  /// Mínimo da linha da lista que fica para o valor à direita: o rótulo
+  /// ("Profissões") cabe inteiro e o valor longo ganha "…".
+  static const fracaoValorLinha = 0.3;
+
+  // RN-355: esqueleto cinza da primeira vez e carregando discreto.
+  static const linhaEsqueleto = 14.0; // uma linha de texto
+  static const fotoEsqueleto = 44.0; // foto da linha de lista
+  static const balaoEsqueleto = 40.0; // balão do chat
+  static const entreLinhas = 8.0; // entre as linhas de texto
+  static const linhaCarregando = 2.0; // linha fina do topo
+  static const cartaoEsqueleto = 112.0; // card "Agora perto de você"
+  static const avatarTopo = 36.0; // foto do topo da Home (AvatarUsuario)
 }

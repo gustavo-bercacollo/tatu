@@ -1,5 +1,6 @@
 import 'conta.dart';
 import 'enderecos.dart';
+import 'guardado/guardados.dart';
 import 'login.dart';
 
 /// RN-274/RN-327: os endereços salvos e o em uso ficam na conta, no
@@ -31,11 +32,18 @@ Future<void> carregarEnderecos() async {
   try {
     final j = await login.chamarFuncao('meus_enderecos');
     if (j is! Map) return;
-    final salvos = [
-      for (final m in (j['salvos'] as List? ?? const [])) ?Endereco.fromJson(m),
-    ];
-    enderecos.doServidor(salvos, Endereco.fromJson(j['atual']));
+    aplicarEnderecos(j);
+    // RN-355: o cofre guarda a cada mudança (Guardados).
+    guardados.chegou('enderecos');
   } on ErroLogin {
     // Sem internet: fica como está.
   }
+}
+
+/// `meus_enderecos` (do servidor ou guardado) na tela.
+void aplicarEnderecos(Map j) {
+  final salvos = [
+    for (final m in (j['salvos'] as List? ?? const [])) ?Endereco.fromJson(m),
+  ];
+  enderecos.doServidor(salvos, Endereco.fromJson(j['atual']));
 }

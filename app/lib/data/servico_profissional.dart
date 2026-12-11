@@ -1,4 +1,5 @@
 import 'anexos.dart';
+import 'foto_perfil.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -117,7 +118,12 @@ class ChamadoNovo {
     this.pediuDeNovoEm,
     this.valorAnterior,
     this.prazo,
+    this.fotoCliente,
   });
+
+  /// RN-05/RN-310: foto ou avatar da cliente (do servidor); nulo = a
+  /// inicial.
+  final FotoPerfil? fotoCliente;
 
   /// RN-18: segundos do chamado vindos do servidor (configuração única,
   /// RN-247). Nulo = [segundosParaAceitar].
@@ -152,6 +158,7 @@ class ChamadoNovo {
     pediuDeNovoEm: pediuDeNovoEm,
     valorAnterior: valorAnterior,
     prazo: prazo,
+    fotoCliente: fotoCliente,
   );
 
   /// RN-178: veio de "Pedir de novo": dia em que o profissional atendeu
@@ -236,6 +243,7 @@ class ChamadoNovo {
       estimativaMax: (r['estimativa_max'] as num?)?.toInt() ?? 250,
       cidade: r['cidade'] as String? ?? '',
       prazo: (r['segundos'] as num?)?.toInt(),
+      fotoCliente: FotoPerfil.de(r['foto']),
     );
   }
 }

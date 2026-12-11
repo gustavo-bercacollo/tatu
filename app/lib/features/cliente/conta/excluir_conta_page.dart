@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
-import '../home_page.dart';
+import '../perfil_page.dart' show sairDaConta;
 import '../../../data/conta.dart';
 import '../../../data/login.dart';
 import '../../../data/pagamentos.dart';
@@ -39,14 +39,9 @@ class ExcluirContaPage extends StatelessWidget {
       }
       if (!context.mounted) return;
     }
-    // Volta para a Home sem conta (RN-271).
-    conta.semConta();
-    profissional.restaurar();
-    login.sair().ignore();
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const HomeClientePage()),
-      (_) => false,
-    );
+    // Volta para a Home sem conta (RN-271), apagando do aparelho tudo o
+    // que era da conta, como em "Sair da conta" (RN-355).
+    sairDaConta(context);
   }
 
   /// RN-15/RN-192: dívida no Tatu (do cliente, RN-226, ou do

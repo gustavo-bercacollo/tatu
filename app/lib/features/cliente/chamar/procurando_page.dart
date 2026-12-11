@@ -209,6 +209,10 @@ class _ProcurandoPageState extends State<ProcurandoPage>
     _recados = p.recados.listen((r) {
       // Fase 3b: o servidor não aceitou o pedido (ex.: sem CPF).
       if (r['tipo'] == 'erro' && r['id'] == recado['id']) {
+        if (r['codigo'] == 'pedidos_abertos') {
+          _pedidosAbertos().ignore();
+          return;
+        }
         return _naoDeu(r['mensagem'] as String? ?? '');
       }
       if (r['tipo'] != 'aceito' || r['id'] != recado['id']) return;
@@ -221,6 +225,26 @@ class _ProcurandoPageState extends State<ProcurandoPage>
     _repete = Timer.periodic(
       const Duration(seconds: 2),
       (_) => p.enviar(recado),
+    );
+  }
+
+  /// RN-346 (tela L3): já tem 3 pedidos abertos.
+  Future<void> _pedidosAbertos() async {
+    if (!mounted) return;
+    _saiu = true;
+    _repete?.cancel();
+    _recados?.cancel();
+    final verPedidos = await perguntar(
+      context,
+      titulo: 'Você já tem 3 pedidos abertos',
+      texto: 'Termine ou cancele um deles para fazer outro pedido.',
+      confirmar: 'Ver pedidos',
+      cancelar: 'Entendi',
+    );
+    if (!mounted) return;
+    irParaAba(
+      context,
+      verPedidos == true ? AbaCliente.atividade : AbaCliente.inicio,
     );
   }
 

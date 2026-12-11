@@ -17,6 +17,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/chat.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
+import '../../../shared/campo_texto.dart';
 
 /// C160 · Prévia protegida (RN-99): abre só no app, sem baixar nem
 /// encaminhar, com marca d'água com o nome do cliente; print e gravação
@@ -571,11 +572,7 @@ class CaixaEmAnalise extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            TablerIcons.clock,
-            size: 20,
-            color: TatuColors.warning,
-          ),
+          const Icon(TablerIcons.clock, size: 20, color: TatuColors.warning),
           const SizedBox(width: TatuMedidas.entreItens),
           Expanded(
             child: Column(
@@ -758,6 +755,11 @@ class _FolhaAjusteState extends State<_FolhaAjuste> {
                 ),
                 child: TextField(
                   controller: _texto,
+                  // RN-354: texto livre, com corretor.
+                  spellCheckConfiguration: CampoTexto.livre.correcao,
+                  autocorrect: CampoTexto.livre.autocorrige,
+                  enableSuggestions: CampoTexto.livre.sugestoes,
+                  textCapitalization: CampoTexto.livre.maiusculas,
                   autofocus: true,
                   maxLines: null,
                   onChanged: (_) => setState(() {}),

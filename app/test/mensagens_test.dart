@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/aviso_limite_chat.dart';
+import 'package:tatu/data/conversa_servidor.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/perfil.dart';
 import 'package:tatu/features/cliente/home_page.dart';
@@ -30,6 +32,8 @@ void main() {
     perfil.restaurar();
   });
 
+  _semMensagens();
+
   testWidgets('Lista: grupos, busca e não lidas', (t) async {
     await _abrirMensagens(t);
     expect(find.text('Em andamento'), findsOneWidget);
@@ -46,6 +50,7 @@ void main() {
     expect(
       find.text(
         'Você aceitou a Luiza. Combinem os detalhes e o valor por aqui.',
+        skipOffstage: false,
       ),
       findsOneWidget,
     );
@@ -75,6 +80,47 @@ void main() {
     await t.tap(find.text('Não enviada · Tentar de novo'));
     await t.pump();
     expect(find.text('Não enviada · Tentar de novo'), findsNothing);
+  });
+
+  testWidgets('Limite de mensagens (RN-347): sem o aviso de sem internet', (
+    t,
+  ) async {
+    await _abrirLuiza(t);
+    await t.enterText(find.byType(TextField), 'Mais uma');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pump();
+    // O servidor recusou por limite.
+    conversas.marcarRecusada('Mais uma');
+    avisoLimiteChat.recusou(
+      'Muitas mensagens seguidas. Espere alguns segundos para mandar a '
+      'próxima.',
+      DateTime.now().add(const Duration(seconds: 30)),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.textContaining('Muitas mensagens seguidas'), findsOneWidget);
+    expect(
+      find.text('Não enviada · Tentar de novo', skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('Sem internet. Reconectando...'), findsNothing);
+    avisoLimiteChat.limpar();
+  });
+
+  testWidgets('Ao abrir, a conversa começa na última mensagem', (t) async {
+    final c = conversas.conversas.firstWhere((c) => c.nome == 'Luiza Souza');
+    for (var i = 1; i <= 40; i++) {
+      conversas.receberMensagem(c, 'Mensagem número $i, para encher a tela.');
+    }
+    await _abrirLuiza(t);
+    expect(
+      find.text('Mensagem número 40, para encher a tela.').hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Mensagem número 1, para encher a tela.').hitTestable(),
+      findsNothing,
+    );
   });
 
   testWidgets('Foto da galeria aparece como enviada', (t) async {
@@ -112,10 +158,14 @@ void main() {
     await _abrirMensagens(t);
     await t.tap(find.text('Rafael Lima'));
     await t.pumpAndSettle();
-    expect(find.text('Serviço concluído · R\$ 220,00 · 02 nov'), findsOneWidget);
+    expect(
+      find.text('Serviço concluído · R\$ 220,00 · 02 nov', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(
       find.text(
         'A conversa continua aberta. Precisou de novo, é só chamar por aqui.',
+        skipOffstage: false,
       ),
       findsOneWidget,
     );
@@ -128,8 +178,32 @@ void main() {
     // RN-115: sem conversas, o canal do Tatu continua fixado.
     expect(find.text('Tatu'), findsOneWidget);
     expect(
-      find.text('Quando você aceitar um profissional,\na conversa aparece aqui.'),
+      find.text(
+        'Quando você aceitar um profissional,\na conversa aparece aqui.',
+      ),
       findsOneWidget,
     );
+  });
+}
+
+void _semMensagens() {
+  testWidgets('Pedido cancelado sem mensagens não quebra a lista', (t) async {
+    conversas.doServidor([
+      const ConversaServidor(
+        id: 'c1',
+        souCliente: true,
+        nome: 'Bruno Teixeira',
+        feminino: false,
+        pedido: 'p1',
+        profissao: 'Eletricista',
+        descricao: 'Tomada sem energia',
+        situacao: 'cancelado',
+        mensagens: [],
+      ),
+    ]);
+    await _abrirMensagens(t);
+    expect(t.takeException(), isNull);
+    expect(find.text('Bruno Teixeira'), findsOneWidget);
+    expect(find.text('Tomada sem energia'), findsOneWidget);
   });
 }

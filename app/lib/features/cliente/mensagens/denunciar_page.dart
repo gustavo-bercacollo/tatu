@@ -13,6 +13,7 @@ import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/widgets/tela_permissao.dart';
+import '../../../shared/campo_texto.dart';
 
 /// C138/P82 · Denunciar a pessoa pelo menu do chat (RN-133): motivo,
 /// "Contar mais" opcional e envio. A denúncia nunca é mostrada para o
@@ -150,6 +151,7 @@ class _DenunciarPageState extends State<DenunciarPage> {
         const SizedBox(height: TatuMedidas.entreItens - 2),
         // RN-133: contar mais é opcional.
         TatuField(
+          tipo: CampoTexto.livre,
           label: 'Contar mais (opcional)',
           hintText: 'O que aconteceu…',
           controller: _texto,

@@ -139,8 +139,10 @@ class FonteCatalogoAssets implements FonteCatalogo {
   const FonteCatalogoAssets();
 
   @override
-  Future<String> ler() =>
-      rootBundle.loadString('../docs/catalogo-de-servicos.md', cache: false);
+  Future<String> ler() => rootBundle.loadString(
+    'assets/docs/catalogo-de-servicos.md',
+    cache: false,
+  );
 }
 
 /// Catálogo carregado. Versão simulada.
@@ -148,8 +150,7 @@ class CatalogoServicosRepo extends ChangeNotifier {
   FonteCatalogo fonte = const FonteCatalogoAssets();
   List<(String, List<ProfissaoCatalogo>)> segmentos = const [];
 
-  Iterable<ProfissaoCatalogo> get todas =>
-      segmentos.expand((s) => s.$2);
+  Iterable<ProfissaoCatalogo> get todas => segmentos.expand((s) => s.$2);
 
   Future<void> carregar() async {
     if (segmentos.isNotEmpty) return;
@@ -174,8 +175,7 @@ class CatalogoServicosRepo extends ChangeNotifier {
     bool sinonimo(ProfissaoCatalogo p) =>
         p.sinonimos.any((s) => _normal(s) == n);
     final achou =
-        todas.where(mesmoNome).firstOrNull ??
-        todas.where(sinonimo).firstOrNull;
+        todas.where(mesmoNome).firstOrNull ?? todas.where(sinonimo).firstOrNull;
     if (achou != null) return achou;
     // "Encanadora", "Diarista" já é igual: tira o "a" do feminino.
     if (n.endsWith('a') && n.length > 3) {

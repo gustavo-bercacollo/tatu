@@ -170,7 +170,8 @@ class CartaoOpcaoIa extends StatelessWidget {
   );
 }
 
-/// RN-260: aviso vermelho e o botão "Ligar 193".
+/// RN-260: aviso vermelho e o botão "Ligar" com o número da autoridade
+/// certa (193, 192, 190 ou 199).
 class AvisoPerigo extends StatelessWidget {
   const AvisoPerigo({super.key, required this.risco, required this.onLigar});
 
@@ -225,7 +226,7 @@ class AvisoPerigo extends StatelessWidget {
         style: tatuBotaoPerigoContorno(),
         onPressed: onLigar,
         icon: const Icon(TablerIcons.phone, size: 18),
-        label: const Text('Ligar 193'),
+        label: Text('Ligar ${risco.numero}'),
       ),
     ],
   );

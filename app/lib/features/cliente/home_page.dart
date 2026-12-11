@@ -3,6 +3,7 @@ import 'chamar/cadastro_chamar_sheet.dart';
 import '../suporte/painel_mediacao_page.dart';
 import '../profissional/cadastro/quanto_ganhar_page.dart';
 import '../entrada/celular_page.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../shared/widgets/perto_de_voce.dart';
 import '../../data/avisos_chegada.dart';
 import '../../shared/widgets/aviso_topo.dart';
@@ -24,6 +25,7 @@ import '../../core/theme/tatu_theme.dart';
 import '../../data/anexos.dart';
 import '../../data/arquivos_seguros.dart';
 import '../../data/ditado.dart';
+import '../../data/guardado/guardados.dart';
 import '../../data/limite_descricao.dart';
 import '../../data/duvidas.dart';
 import '../../data/filtro_palavras.dart';
@@ -65,6 +67,7 @@ import '../../data/aceites.dart';
 import '../entrada/documentos_legais_page.dart';
 import '../../data/pagamentos.dart';
 import 'pagamento/pagamento_page.dart';
+import '../../shared/campo_texto.dart';
 
 /// Home do cliente: descreve o problema, escolhe (ou a IA marca) o serviço e chama.
 class HomeClientePage extends StatefulWidget {
@@ -146,7 +149,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// O que aparece abaixo da caixa. Escolha manual nunca é trocada.
   _Etapa get _etapa {
     final a = _analise;
-    if (_fixo != null || a == null || a.risco != null) return _Etapa.chips;
+    // RN-260: risco com profissão própria já decide o serviço.
+    if (_fixo != null || a == null || a.risco?.servico != null) {
+      return _Etapa.chips;
+    }
     // Texto curto demais ainda não é uma descrição.
     if (_descricao.text.trim().length < 8) return _Etapa.chips;
     return switch (a.certeza) {
@@ -237,7 +243,13 @@ class _HomeClientePageState extends State<HomeClientePage> {
     // Reabre neste modo na próxima vez.
     lembrarModo(ModoApp.cliente);
     _focoDescricao.addListener(() => setState(() {}));
+    // RN-355: a descrição do pedido não enviado volta como estava.
+    _descricao.text = guardados.rascunho('pedido');
+    _descricao.addListener(
+      () => guardados.definirRascunho('pedido', _descricao.text),
+    );
     conta.addListener(_contaMudou);
+    guardados.addListener(_contaMudou);
     // RN-314/RN-317: o botão vira "Avisar quando chegar" pelos números.
     regiao.addListener(_contaMudou);
     aDistancia.addListener(_contaMudou);
@@ -260,6 +272,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _anexos.dispose();
     _espera?.cancel();
     conta.removeListener(_contaMudou);
+    guardados.removeListener(_contaMudou);
     regiao.removeListener(_contaMudou);
     aDistancia.removeListener(_contaMudou);
     _descricao.dispose();
@@ -318,6 +331,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (!mounted) return;
     // RN-261: só a descrição e a profissão escolhida.
     if (_passouDuvida) duvidas.guardar(_descricao.text, servico);
+    // RN-355: o pedido foi; o rascunho sai.
+    guardados.definirRascunho('pedido', '');
     chamarProfissional(
       context,
       servico,
@@ -361,7 +376,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
       context,
       distancia: _distancia,
       provaveis: provaveis,
-      semFazTudo: _analise?.risco != null,
+      semFazTudo: _analise?.risco?.servico != null,
     );
     if (escolha == null || !mounted) return;
     // C24 · RN-228: profissão só do outro modo: troca o modo.
@@ -520,7 +535,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
   Widget build(BuildContext context) {
     final servico = _servico;
     final etapa = _etapa;
-    final risco = _analise?.risco;
+    final aviso = _analise?.risco;
+    // RN-260: só o risco com profissão própria trava o serviço; os outros
+    // (192, 190…) mostram o aviso e o pedido segue normal.
+    final risco = aviso?.servico != null ? aviso : null;
     // Com dúvida ou perigo, a tela fica só com o que ajuda a escolher.
     final limpa =
         etapa == _Etapa.duvida || etapa == _Etapa.pergunta || risco != null;
@@ -545,9 +563,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        // Endereço e foto ficam sempre no mesmo lugar; as
+                        // faixas da busca vêm logo abaixo deles.
+                        _cabecalho(),
                         // RN-307/RN-308: escolha pendente do profissional.
                         const FaixaEscolha(),
-                        _cabecalho(),
                         // RN-82: ausências demais pausam a conta.
                         ListenableBuilder(
                           listenable: conta,
@@ -692,11 +712,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
                           },
                         ),
                         _caixaDescricao(),
-                        if (risco != null) ...[
+                        if (aviso != null) ...[
                           const SizedBox(height: TatuMedidas.margem),
                           AvisoPerigo(
-                            risco: risco,
-                            onLigar: () => ligar('193'),
+                            risco: aviso,
+                            onLigar: () => ligar(aviso.numero),
                           ),
                         ],
                         const SizedBox(height: 22),
@@ -976,17 +996,22 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   Flexible(
                     child: ListenableBuilder(
                       listenable: enderecos,
-                      builder: (context, _) => Text(
-                        // RN-274: sem rua (o GPS não achou), pede para escolher.
-                        (enderecos.atual?.rua ?? '').isEmpty
-                            ? 'Escolha o endereço'
-                            : enderecos.atual!.rua,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
+                      builder: (context, _) =>
+                          // RN-355: 1ª vez, ainda sem a conta: em cinza.
+                          guardados.esperandoConta && enderecos.atual == null
+                          ? const FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: 0.7,
+                              child: BlocoEsqueleto(),
+                            )
+                          : Text(
+                              // RN-274: sem rua (o GPS não achou), pede para escolher.
+                              (enderecos.atual?.rua ?? '').isEmpty
+                                  ? 'Escolha o endereço'
+                                  : enderecos.atual!.rua,
+                              overflow: TextOverflow.ellipsis,
+                              style: TatuTexto.endereco,
+                            ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -999,9 +1024,13 @@ class _HomeClientePageState extends State<HomeClientePage> {
               ),
             ),
           ),
+        // Endereço longo não encosta na foto.
+        const SizedBox(width: TatuMedidas.margem),
         // RN-271: sem conta, "Entrar" no lugar da foto. Protótipo:
         // segurar abre o painel interno do suporte.
-        if (!conta.logada)
+        if (guardados.esperandoConta && !conta.logada)
+          const BlocoEsqueleto(altura: TatuMedidas.avatarTopo, redondo: true)
+        else if (!conta.logada)
           FilledButton(
             style: tatuBotaoSecundario().copyWith(
               minimumSize: const WidgetStatePropertyAll(
@@ -1089,6 +1118,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
         Flexible(
           child: TextField(
             controller: _descricao,
+            // RN-354: texto livre, com corretor.
+            spellCheckConfiguration: CampoTexto.livre.correcao,
+            autocorrect: CampoTexto.livre.autocorrige,
+            enableSuggestions: CampoTexto.livre.sugestoes,
             focusNode: _focoDescricao,
             onChanged: _descreveu,
             inputFormatters: [_limite],

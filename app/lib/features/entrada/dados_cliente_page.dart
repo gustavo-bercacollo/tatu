@@ -18,6 +18,7 @@ import '../../data/aceites.dart';
 import '../../data/documentos_legais.dart';
 import '../../data/resumo_tatu.dart';
 import 'documentos_legais_page.dart';
+import '../../shared/campo_texto.dart';
 
 /// C09 · Cadastro · seus dados: nome completo e CPF (RN-111). Não pede
 /// data de nascimento: a idade vem da consulta do CPF. Menor de 18 não
@@ -78,9 +79,8 @@ class _DadosClientePageState extends State<DadosClientePage> {
     setState(() => _consultando = false);
     if (!maior) {
       // RN-110: menor de 18 não entra; a conta não é criada.
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MenorDeIdadePage()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
       return;
     }
     final partes = _nome.text.trim().split(RegExp(r'\s+'));
@@ -128,6 +128,7 @@ class _DadosClientePageState extends State<DadosClientePage> {
       children: [
         const SizedBox(height: 12),
         TatuField(
+          tipo: CampoTexto.nome,
           label: 'Nome completo',
           controller: _nome,
           autofocus: true,

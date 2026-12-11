@@ -16,6 +16,7 @@ import '../../../shared/widgets/segmento.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../shared/widgets/tela_permissao.dart';
+import '../../../shared/campo_texto.dart';
 
 /// Minhas avaliações do profissional: média, barras, elogios mais
 /// citados e as avaliações recentes (Todas · Com comentário · Até 3 ★).
@@ -454,6 +455,7 @@ class _ContestarAvaliacaoPageState extends State<ContestarAvaliacaoPage> {
         ],
         const SizedBox(height: 4),
         TatuField(
+          tipo: CampoTexto.livre,
           label: 'Conte o que aconteceu (opcional)',
           controller: _relato,
           textCapitalization: TextCapitalization.sentences,
