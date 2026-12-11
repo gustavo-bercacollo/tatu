@@ -134439,7 +134439,7 @@ c.push(new A.h9(o,!1,!1,s,new A.b8I(p,s),p.gUd().t(0,s),o,o,!1,!1,o))}c=A.eD(B.b
 b=A.a4(18)
 r=p.gQF()
 q=$.um().$0()
-h=A.a([h,B.bT,g,B.w,f,B.bT,e,B.A,c,B.w,A.J(o,A.k9(!1,B.aL,!1,o,!0,B.E,o,A.l5(),r,B.n,o,o,o,o,2,B.an8,B.I,!0,o,!1,o,!0,o,B.cF,o,o,o,o,o,o,o,o,o,o,o,!1,"\u2022",o,o,o,o,o,!1,o,o,!1,o,!0,o,B.db,o,o,o,o,o,o,o,o,q?$.ul():o,o,o,B.bJ,!0,B.b9,o,B.d4,o,o,o,o),B.j,o,o,new A.V(B.x,o,o,b,o,o,B.q),o,100,o,o,B.h9,o,o,o),B.w],d)
+h=A.a([h,B.bT,g,B.w,f,B.bT,e,B.A,c,B.w,A.J(o,A.k9(!1,B.aL,!1,o,!0,B.E,o,A.l5(),r,B.n,o,o,o,o,2,B.an8,B.I,!0,o,!0,o,!0,o,B.cF,o,o,o,o,o,o,o,o,o,o,o,!1,"\u2022",o,o,o,o,o,!1,o,o,!1,o,!0,o,B.db,o,o,o,o,o,o,o,o,q?$.ul():o,o,o,B.bJ,!0,B.b9,o,B.d4,o,o,o,o),B.j,o,o,new A.V(B.x,o,o,b,o,o,B.q),o,100,o,o,B.h9,o,o,o),B.w],d)
 if(k&&$.dV().gfD()!=null)B.b.p(h,A.a([new A.a3m(B.b.gA(i.split(" ")),m,p.w,new A.b8J(p),o),B.w],d))
 if(p.w!=null&&k&&$.dV().gfD()!=null){m=$.dV().gfD()
 m="Cobrado no "+(m.b+" "+m.c)+" junto com a avalia\xe7\xe3o."}else{m=m?"A":"O"
@@ -138257,7 +138257,7 @@ o=A.C(A.a([new A.S8("Gravando \xb7 "+o,!1,k),B.T,A.a2(A.f(n.length===0?"Pode fal
 n=$.um().$0()
 n=n?$.ul():k
 m=t.p
-n=A.a([new A.cU(1,B.aC,A.k9(!1,B.aL,!1,k,!0,B.E,k,A.l5(),j.d,B.n,k,k,k,k,2,B.anb,B.I,!0,k,!1,k,!1,o,B.cF,k,k,A.a([j.gaIA()],t.VS),k,k,k,k,k,k,k,k,!1,"\u2022",k,j.gaAa(),k,k,k,!1,k,k,!1,k,!0,k,B.db,k,k,k,k,k,k,k,k,n,k,k,B.bnB,!0,B.b9,k,B.d4,k,k,k,k),k)],m)
+n=A.a([new A.cU(1,B.aC,A.k9(!1,B.aL,!1,k,!0,B.E,k,A.l5(),j.d,B.n,k,k,k,k,2,B.anb,B.I,!0,k,!0,k,!1,o,B.cF,k,k,A.a([j.gaIA()],t.VS),k,k,k,k,k,k,k,k,!1,"\u2022",k,j.gaAa(),k,k,k,!1,k,k,!1,k,!0,k,B.db,k,k,k,k,k,k,k,k,n,k,k,B.bnB,!0,B.b9,k,B.d4,k,k,k,k),k)],m)
 if(j.gB_()===B.ou){l=j.giB()?"+ o que \xe9, para quando e o que voc\xea j\xe1 tem":"+ o que quebrou, onde fica e o que acontece"
 B.b.p(n,A.a([B.O,A.f(l,2,k,k,k,B.a1.bb(B.cU),k,k,k)],m))}o=A.bz(B.az,A.C(n,B.y,B.d,B.e,0,B.h),B.I,!1,k,k,k,k,k,k,k,k,k,k,k,k,k,k,k,k,k,k,k,o.gom(),k,k,k,k,k,k,!1,B.U)}o=A.lO(0,new A.K(B.agd,o,k))
 return new A.yq(s,18,A.J(k,A.c7(B.aw,A.a([o,A.dZ(12,q?j.aw5():j.aw4(),k,k,12,10,k,k)],t.p),B.E,B.ae),B.j,k,k,new A.V(B.x,k,p,r,k,k,B.q),k,150,k,k,k,k,k,k),k)},
@@ -139885,7 +139885,7 @@ s.ax$=0
 this.ae()},
 m(a){var s=this,r=null,q=s.d,p=B.c.a_(q.a.a),o=A.aC(a,B.d6,t.l).w,n=A.f(s.a.c+" pode mandar mais 1 entrega.",r,r,r,r,B.o,r,r,r),m=A.a4(16),l=A.cj(B.n,1.5),k=$.um().$0()
 k=k?$.ul():r
-m=A.J(r,A.k9(!1,B.aL,!0,r,!0,B.E,r,A.l5(),q,B.n,r,r,r,r,2,B.ane,B.I,!0,r,!1,r,!1,r,B.cF,r,r,r,r,r,r,r,r,r,r,r,!1,"\u2022",r,new A.bjE(s),r,r,r,!1,r,r,!1,r,!0,r,B.db,r,r,r,r,r,r,r,r,k,r,r,B.bJ,!0,B.b9,r,B.d4,r,r,r,r),B.j,r,r,new A.V(B.x,r,l,m,r,r,B.q),r,120,r,r,B.hU,r,r,r)
+m=A.J(r,A.k9(!1,B.aL,!0,r,!0,B.E,r,A.l5(),q,B.n,r,r,r,r,2,B.ane,B.I,!0,r,!0,r,!1,r,B.cF,r,r,r,r,r,r,r,r,r,r,r,!1,"\u2022",r,new A.bjE(s),r,r,r,!1,r,r,!1,r,!0,r,B.db,r,r,r,r,r,r,r,r,k,r,r,B.bJ,!0,B.b9,r,B.d4,r,r,r,r),B.j,r,r,new A.V(B.x,r,l,m,r,r,B.q),r,120,r,r,B.hU,r,r,r)
 return new A.K(new A.T(0,0,0,o.f.d),A.bn(!0,new A.K(B.cu,A.C(A.a([B.av,B.cp,B.brm,B.O,n,B.A,m,B.w,A.ax(B.btL,r,p.length!==0?new A.bjF(s,a):r,r)],t.p),B.y,B.d,B.D,0,B.h),r),B.J,!1),r)}}
 A.bjE.prototype={
 $1(a){return this.a.D(new A.bjD())},
@@ -143129,7 +143129,7 @@ p=m.f
 o=A.cj(p.gcc()?B.K:B.ax,1.5)
 n=$.um().$0()
 n=n?$.ul():l
-q=A.J(l,A.C(A.a([A.a2(A.k9(!1,B.aL,!1,l,!0,B.E,l,A.l5(),k,l,l,l,l,l,2,B.anc,B.I,!0,l,!1,l,!0,p,B.cF,l,l,A.a([new A.mH(500,l)],t.VS),l,l,l,l,l,l,l,l,!1,"\u2022",l,new A.bhX(m),l,l,l,!1,l,l,!1,l,!0,l,B.db,l,l,l,l,l,l,l,l,n,l,l,B.hw,!0,B.b9,l,B.d4,l,l,l,l),1),new A.bQ(B.ct,l,l,A.f(""+j.length+"/500",l,l,l,l,B.bc,l,l,l),l)],h),B.i,B.d,B.e,0,B.h),B.j,l,l,new A.V(B.x,l,o,q,l,l,B.q),l,150,l,l,B.EV,l,l,l)
+q=A.J(l,A.C(A.a([A.a2(A.k9(!1,B.aL,!1,l,!0,B.E,l,A.l5(),k,l,l,l,l,l,2,B.anc,B.I,!0,l,!0,l,!0,p,B.cF,l,l,A.a([new A.mH(500,l)],t.VS),l,l,l,l,l,l,l,l,!1,"\u2022",l,new A.bhX(m),l,l,l,!1,l,l,!1,l,!0,l,B.db,l,l,l,l,l,l,l,l,n,l,l,B.hw,!0,B.b9,l,B.d4,l,l,l,l),1),new A.bQ(B.ct,l,l,A.f(""+j.length+"/500",l,l,l,l,B.bc,l,l,l),l)],h),B.i,B.d,B.e,0,B.h),B.j,l,l,new A.V(B.x,l,o,q,l,l,B.q),l,150,l,l,B.EV,l,l,l)
 k=m.w
 j=A.aD(!0,l,A.bz(l,B.alZ,B.I,!1,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,k?l:m.gaBC(),l,l,l,l,l,l,!1,B.U),!1,l,l,l,!0,!1,l,l,l,l,l,l,l,l,l,"Anexar print",l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,B.B,l)
 if(k)k="Verificando o print\u2026"
@@ -148108,7 +148108,7 @@ r=A.cj(r,1.5)
 q=$.um().$0()
 q=q?$.ul():n
 p=t.p
-p=A.a([B.bqY,B.w,A.bz(n,A.J(n,A.C(A.a([A.a2(A.k9(!1,B.aL,!1,n,!0,B.E,n,A.l5(),m,B.n,n,n,n,n,2,B.anf,B.I,!0,n,!1,n,!0,j,B.cF,n,n,A.a([new A.mH(300,n)],t.VS),n,n,n,n,n,n,n,n,!1,"\u2022",n,new A.bwp(o),n,n,n,!1,n,n,!1,n,!0,n,B.db,n,n,n,n,n,n,n,n,q,n,n,B.bkc,!0,B.b9,B.of,B.d4,n,n,n,n),1),A.f(""+m.a.a.length+"/300",n,n,n,n,B.o.bb(h),B.ht,n,n)],p),B.y,B.d,B.e,0,B.h),B.j,n,n,new A.V(B.x,n,r,s,n,n,B.q),n,200,n,n,B.agc,n,n,n),B.I,!1,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,j.gom(),n,n,n,n,n,n,!1,B.U),B.A],p)
+p=A.a([B.bqY,B.w,A.bz(n,A.J(n,A.C(A.a([A.a2(A.k9(!1,B.aL,!1,n,!0,B.E,n,A.l5(),m,B.n,n,n,n,n,2,B.anf,B.I,!0,n,!0,n,!0,j,B.cF,n,n,A.a([new A.mH(300,n)],t.VS),n,n,n,n,n,n,n,n,!1,"\u2022",n,new A.bwp(o),n,n,n,!1,n,n,!1,n,!0,n,B.db,n,n,n,n,n,n,n,n,q,n,n,B.bkc,!0,B.b9,B.of,B.d4,n,n,n,n),1),A.f(""+m.a.a.length+"/300",n,n,n,n,B.o.bb(h),B.ht,n,n)],p),B.y,B.d,B.e,0,B.h),B.j,n,n,new A.V(B.x,n,r,s,n,n,B.q),n,200,n,n,B.agc,n,n,n),B.I,!1,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,n,j.gom(),n,n,n,n,n,n,!1,B.U),B.A],p)
 if(i)p.push(new A.K(B.fx,A.Gq(B.X,B.bR,l?u.x:"Tire telefone, e-mail e redes sociais.\nO contato com clientes \xe9 pelo chat do Tatu."),n))
 else if(B.c.a_(m.a.a).length!==0){m=o.f
 j=m?n:o.gaJ9()
@@ -149002,7 +149002,7 @@ o.push(new A.h9(i,!1,!1,k,new A.b8y(j,k),m.t(0,k),i,i,!1,!1,i))}s=A.eD(B.b6,o,B.
 o=A.a4(16)
 n=$.um().$0()
 n=n?$.ul():i
-o=A.a2(A.c0(A.a([B.w,f,B.b8,B.bsY,B.O,h,B.w,B.ed,B.w,r,B.A,q,B.w,s,B.r,A.J(i,A.k9(!1,B.aL,!1,i,!0,B.E,i,A.l5(),j.f,i,i,i,i,i,2,B.and,B.I,!0,i,!1,i,!0,i,B.cF,i,i,i,i,i,i,i,i,i,i,i,!1,"\u2022",i,i,i,i,i,!1,i,i,!1,i,!0,i,B.db,i,i,i,i,i,i,i,i,n,i,i,i,!0,B.b9,i,B.d4,i,i,i,i),B.j,i,i,new A.V(B.x,i,i,o,i,i,B.q),i,90,i,i,B.bu,i,i,i)],p),i,i),1)
+o=A.a2(A.c0(A.a([B.w,f,B.b8,B.bsY,B.O,h,B.w,B.ed,B.w,r,B.A,q,B.w,s,B.r,A.J(i,A.k9(!1,B.aL,!1,i,!0,B.E,i,A.l5(),j.f,i,i,i,i,i,2,B.and,B.I,!0,i,!0,i,!0,i,B.cF,i,i,i,i,i,i,i,i,i,i,i,!1,"\u2022",i,i,i,i,i,!1,i,i,!1,i,!0,i,B.db,i,i,i,i,i,i,i,i,n,i,i,i,!0,B.b9,i,B.d4,i,i,i,i),B.j,i,i,new A.V(B.x,i,i,o,i,i,B.q),i,90,i,i,B.bu,i,i,i)],p),i,i),1)
 return A.ea(i,A.bn(!0,A.bj(new A.cY(B.bz,new A.K(B.agF,A.C(A.a([o,A.ax(B.btk,i,j.d===0||j.r?i:j.gaw1(),i)],p),B.y,B.d,B.e,0,B.h),i),i),i,i),B.J,!0),i)}}
 A.b8s.prototype={
 $0(){return this.a.r=!0},
@@ -149943,7 +149943,7 @@ m(a){var s,r=this,q=null,p=A.a4(16),o=r.d,n=A.cj(o.gcc()?B.K:B.ax,1.5),m=r.a.c,l
 l=l?$.ul():q
 r.a.toString
 s=A.a([new A.mH(500,q)],t.VS)
-l=A.a2(A.k9(!1,B.aL,!1,q,!0,B.E,q,A.l5(),m,q,q,q,q,q,2,A.bI2(q,B.cG,q,B.h6,q,q,q,q,!0,B.cG,q,q,q,q,q,q,!1,q,q,q,q,B.cG,q,q,q,q,q,q,q,q,q,r.a.d,q,q,q,q,!0,q,q,q,q,!0,!0,!1,q,q,q,q,q,q,q,q,q,q,q,q,q,q),B.I,!0,q,!1,q,!0,o,B.cF,q,q,s,q,q,q,q,q,q,q,q,!1,"\u2022",q,new A.baO(r),q,q,q,!1,q,q,!1,q,!0,q,B.db,q,q,q,q,q,q,q,q,l,q,q,B.hw,!0,B.b9,q,B.d4,q,q,q,q),1)
+l=A.a2(A.k9(!1,B.aL,!1,q,!0,B.E,q,A.l5(),m,q,q,q,q,q,2,A.bI2(q,B.cG,q,B.h6,q,q,q,q,!0,B.cG,q,q,q,q,q,q,!1,q,q,q,q,B.cG,q,q,q,q,q,q,q,q,q,r.a.d,q,q,q,q,!0,q,q,q,q,!0,!0,!1,q,q,q,q,q,q,q,q,q,q,q,q,q,q),B.I,!0,q,!0,q,!0,o,B.cF,q,q,s,q,q,q,q,q,q,q,q,!1,"\u2022",q,new A.baO(r),q,q,q,!1,q,q,!1,q,!0,q,B.db,q,q,q,q,q,q,q,q,l,q,q,B.hw,!0,B.b9,q,B.d4,q,q,q,q),1)
 s=r.a.c.a.a
 o=(s.length===0?B.e2:new A.h7(s)).gJ(0)
 r.a.toString
@@ -150086,7 +150086,7 @@ l=i.d
 k=b?4:1
 j=b?15:17
 j=A.bH(h,h,l?B.F:B.n,h,h,h,h,h,h,h,h,j,h,h,h,h,h,!0,h,h,h,h,h,h,h,h)
-o.push(A.k9(!1,B.aL,!1,h,!0,B.E,h,A.l5(),n,B.n,h,h,h,h,2,A.a9d(B.hx,i.d?"Pode falar\u2026":"Mensagem"),B.I,!0,h,!1,h,!1,h,B.cF,h,h,h,h,h,h,h,h,k,1,h,!1,"\u2022",h,h,h,new A.b8T(g),h,!1,h,h,l,h,!0,h,B.db,h,h,h,h,h,h,h,h,m,h,h,j,!0,B.b9,h,B.d4,h,B.a1y,h,h))
+o.push(A.k9(!1,B.aL,!1,h,!0,B.E,h,A.l5(),n,B.n,h,h,h,h,2,A.a9d(B.hx,i.d?"Pode falar\u2026":"Mensagem"),B.I,!0,h,!0,h,!1,h,B.cF,h,h,h,h,h,h,h,h,k,1,h,!1,"\u2022",h,h,h,new A.b8T(g),h,!1,h,h,l,h,!0,h,B.db,h,h,h,h,h,h,h,h,m,h,h,j,!0,B.b9,h,B.d4,h,B.a1y,h,h))
 if(i.e&&!i.d)B.b.p(o,A.a([B.O,B.boR],p))
 f=A.a([f,B.Y,A.a2(A.J(B.ao,A.C(o,B.p,B.d,B.D,0,B.h),B.j,h,B.a6Q,new A.V(r,h,c,q,h,h,B.q),h,h,h,h,s,h,h,h),1),B.Y],p)
 if(i.d)f.push(i.Qr(B.X,A.J(h,h,B.j,h,h,new A.V(B.k,h,h,A.a4(3),h,h,B.q),h,14,h,h,h,h,h,14),i.gaLT(),"Parar ditado",40))
@@ -151560,17 +151560,17 @@ ap(){this.aF()
 this.d.a4(new A.bwN(this))},
 l(){this.d.l()
 this.ae()},
-m(a2){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0=this,a1=null
-if(a0.a.f!=null)s=B.X
-else s=a0.d.gcc()&&!a0.a.as?B.n:B.ax
-r=a0.d
+m(a3){var s,r,q,p,o,n,m,l,k,j,i,h,g,f,e,d,c,b,a,a0,a1=this,a2=null
+if(a1.a.f!=null)s=B.X
+else s=a1.d.gcc()&&!a1.a.as?B.n:B.ax
+r=a1.d
 q=A.a4(16)
 p=A.cj(s,1.5)
 o=t.p
 n=A.a([],o)
-m=a0.a.c
-if(m!=null)B.b.p(n,A.a([A.f(m,a1,a1,a1,a1,B.AT,a1,a1,a1),B.S],o))
-m=a0.a
+m=a1.a.c
+if(m!=null)B.b.p(n,A.a([A.f(m,a2,a2,a2,a2,B.AT,a2,a2,a2),B.S],o))
+m=a1.a
 l=m.d
 k=m.Q
 j=m.as
@@ -151580,18 +151580,19 @@ if(h==null)h=m.ch.c
 g=m.w
 f=m.x
 if(f===B.bb)f=m.ch.b
-m=m.ch.a&&$.um().$0()?$.ul():a1
-e=a0.a
-d=e.y
-c=e.z
-b=e.ax
-a=e.ay
-n.push(A.k9(!1,d,k,a1,!0,B.E,a1,A.l5(),l,B.n,a1,a1,a1,a1,2,A.a9d(B.hx,e.e),B.I,!0,a1,!1,a1,!1,r,B.cF,a1,a1,c,a1,h,a1,a1,a1,1,a1,a1,i,"\u2022",a1,b,a1,a,a1,!1,a1,a1,j,a1,!0,a1,B.db,a1,a1,a1,a1,a1,!j,a1,a1,m,a1,a1,B.bo3,!0,B.b9,a1,f,a1,g,a1,a1))
-r=A.a([A.bz(a1,A.J(a1,A.C(n,B.p,B.b1,B.e,0,B.h),B.j,a1,a1,new A.V(B.x,a1,p,q,a1,a1,B.q),a1,62,a1,a1,B.bu,a1,a1,a1),B.I,!1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,a1,r.gom(),a1,a1,a1,a1,a1,a1,!1,B.U)],o)
-q=a0.a.f
-p=q==null?a1:q.length!==0
+m=m.ch.a&&$.um().$0()?$.ul():a2
+e=a1.a
+d=e.ch
+c=e.y
+b=e.z
+a=e.ax
+a0=e.ay
+n.push(A.k9(!1,c,k,a2,!0,B.E,a2,A.l5(),l,B.n,a2,a2,a2,a2,2,A.a9d(B.hx,e.e),B.I,!0,a2,d.a,a2,!1,r,B.cF,a2,a2,b,a2,h,a2,a2,a2,1,a2,a2,i,"\u2022",a2,a,a2,a0,a2,!1,a2,a2,j,a2,!0,a2,B.db,a2,a2,a2,a2,a2,!j,a2,a2,m,a2,a2,B.bo3,!0,B.b9,a2,f,a2,g,a2,a2))
+r=A.a([A.bz(a2,A.J(a2,A.C(n,B.p,B.b1,B.e,0,B.h),B.j,a2,a2,new A.V(B.x,a2,p,q,a2,a2,B.q),a2,62,a2,a2,B.bu,a2,a2,a2),B.I,!1,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,a2,r.gom(),a2,a2,a2,a2,a2,a2,!1,B.U)],o)
+q=a1.a.f
+p=q==null?a2:q.length!==0
 if(p===!0){q.toString
-B.b.p(r,A.a([B.T,A.f(q,a1,a1,a1,a1,B.a1M,a1,a1,a1)],o))}return A.C(r,B.p,B.d,B.D,0,B.h)}}
+B.b.p(r,A.a([B.T,A.f(q,a2,a2,a2,a2,B.a1M,a2,a2,a2)],o))}return A.C(r,B.p,B.d,B.D,0,B.h)}}
 A.bwN.prototype={
 $0(){return this.a.D(new A.bwM())},
 $S:0}
