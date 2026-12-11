@@ -9,12 +9,13 @@ Fundador: Gustavo. Fala português; quer respostas **curtas e diretas**. Textos 
 Ao abrir uma sessão nova: ler este arquivo e o `PROGRESSO.md`, e continuar de onde parou.
 
 ## Fontes da verdade
-1. `docs/guia-de-design.md`: princípios, cores, tipografia, medidas, tema em Dart (`TatuColors` / `tatuTheme()`), componentes, mapa de telas (C1–C13 cliente, P1–P13 profissional), regras de negócio, textos, decisões em aberto. **Ler inteiro antes de construir telas.**
-2. `design/user/` (28 telas do cliente) e `design/worker/` (32 do profissional): SVGs 393×852, numerados na ordem do fluxo. `design/index.html` mostra todas lado a lado.
-3. `docs/Manifesto-Tatu.pdf`: visão, mercado, negócio.
-4. `docs/termos-de-uso.md` e `docs/politica-de-privacidade.md`: fonte única dos textos legais; o app lê esses arquivos (nunca copiar o texto à mão para o código). O app empacota uma cópia em `app/assets/docs/` (com o catálogo e as profissões reguladas; o Android não leva arquivos de fora de `app/`): depois de mudar algum deles, rodar `py tool/copiar_docs.py` em `app/` (`test/docs_iguais_test.dart` falha se esquecer). Toda mudança de regra que afete cliente ou profissional atualiza os dois documentos na mesma mudança e sobe a versão (RN-150, RN-151).
+1. `docs/guia-de-design.md`: só o visual (princípios, cores, tipografia, medidas, tema em Dart `TatuColors` / `tatuTheme()`, componentes, textos-chave). **Ler antes de construir telas.**
+2. `design/user/` (cliente) e `design/worker/` (profissional): telas em SVG (e PNG) 393×852, por assunto, numeradas na ordem do fluxo. Ficam só as telas do app atual e as aprovadas para algo que ainda vai ser feito.
+3. `docs/roteiro.md` (o que vem primeiro: marcos M1 a M5), `docs/como-trabalhamos.md` (quem faz o quê, colunas do quadro, "pronto quer dizer"), `docs/decisoes.md` (decisões tomadas e o porquê) e `docs/arquitetura.md` (serviços, segredos, como publicar, como testar no computador).
+4. `docs/Manifesto-Tatu.pdf`: visão, mercado, negócio.
+5. `docs/termos-de-uso.md` e `docs/politica-de-privacidade.md`: fonte única dos textos legais; o app lê esses arquivos (nunca copiar o texto à mão para o código). O app empacota uma cópia em `app/assets/docs/` (com o catálogo e as profissões reguladas; o Android não leva arquivos de fora de `app/`): depois de mudar algum deles, rodar `py tool/copiar_docs.py` em `app/` (`test/docs_iguais_test.dart` falha se esquecer). Toda mudança de regra que afete cliente ou profissional atualiza os dois documentos na mesma mudança e sobe a versão (RN-150, RN-151).
 
-SVG e guia divergem → regras do guia, visual do SVG. Dúvida real → perguntar ao Gustavo.
+SVG e regras divergem → valem as regras; o visual vem do SVG. Dúvida real → perguntar ao Gustavo.
 Figma: https://www.figma.com/design/zprQlhIOqkpKJ5esa3zean/Tatu (telas originais; as novas só existem nos SVGs).
 
 ## Estilo (resumo)
@@ -41,19 +42,25 @@ Minimalista, iPhone/Mac. Fundo branco, cinzas translúcidos, texto preto, botão
 
 ## Estrutura
 ```
-docs/          guia-de-design.md, Manifesto-Tatu.pdf
-design/        SVGs das telas (user/, worker/) + index.html
+docs/          regras-de-negocio.md, roteiro.md, como-trabalhamos.md, decisoes.md, arquitetura.md,
+               historico.md, roteiro-de-teste.md, guia-de-design.md, termos/política, catálogo,
+               dicas, perguntas-para-o-advogado.md, suporte/, seguranca/, email/
+design/        telas (user/, worker/), ícones das profissões, selos, ícone, e-mail
 app/           Flutter (package `tatu`, org `com.tatu`)
   lib/main.dart                 TatuApp (tema + tela inicial)
-  lib/core/theme/               tatu_colors.dart, tatu_theme.dart
-  lib/shared/widgets/           componentes reutilizáveis (option_card, tatu_field, back_circle_button, cadastro_scaffold…)
-  lib/features/entrada/         telas comuns aos dois modos (boas_vindas_page.dart)
-  lib/features/cliente/         telas do cliente (C3–C13)
-  lib/features/profissional/    telas do profissional (P1–P13)
-  assets/fonts/                 Inter 400/500/600/700 (embutida; não usar google_fonts, é incompatível)
-supabase/      migrations/ (tabelas, RLS, login)
+  lib/core/                     tema, medidas, textos, som, localização
+  lib/shared/widgets/           componentes reutilizáveis (lista em "Padronização visual")
+  lib/data/                     conversa com o servidor, regras locais, guardado/ (RN-355)
+  lib/features/entrada/         telas comuns aos dois modos
+  lib/features/cliente/         telas do cliente
+  lib/features/profissional/    telas do profissional
+  assets/                       fontes (Inter embutida; não usar google_fonts), avatares, selos, ícones, docs/
+  test/                         testes (`flutter test`)
+  tool/                         copiar_docs.py, versionar_web.py, serve_web.py
+supabase/      migrations/ (banco, RLS, funções), functions/ (Edge Functions), tests/
+.github/       modelos de issue
 ```
-Ícones: `flutter_tabler_icons` (`TablerIcons.*`). Arquivos de tela: `<nome>_page.dart`. Ainda não adotados (decidir quando houver 2+ telas): rotas com `go_router`, estado com Riverpod, mocks em `lib/data/mock`.
+Ícones: `flutter_tabler_icons` (`TablerIcons.*`). Arquivos de tela: `<nome>_page.dart`. Ainda não adotados: rotas com `go_router`, estado com Riverpod.
 
 ## Padronização visual (regra do Gustavo: o app inteiro precisa ser padronizado)
 - **Nunca** escrever margens, raios, alturas ou tamanhos de texto soltos nas telas. Usar:
@@ -69,16 +76,17 @@ supabase/      migrations/ (tabelas, RLS, login)
 
 ## Como trabalhar
 - Uma tela ou componente por vez. Cada tela a partir do SVG correspondente, com os estados do guia (vazio, carregando, erro).
-- Commit a cada tela/componente pronto; atualizar `PROGRESSO.md`.
+- Só programe o que é do marco atual (aba "Marco atual" do quadro). Uma issue em "Programando" por vez. PR com "Fecha #N". Ideia nova vira issue no "Depois".
+- Cada PR atualiza o `PROGRESSO.md` (curto) e acrescenta uma linha no topo de `docs/historico.md`.
 - Economia de uso (pedido do Gustavo, 25/11/2026): tarefas simples que só leem e resumem (procurar onde algo está, listar arquivos, ler um zip ou documento grande e trazer só o que importa, conferir se uma RN aparece no app) vão para o subagente `tarefa-simples` (`.claude/agents/tarefa-simples.md`, modelo Haiku, só leitura). Edição, decisão, testes, build, commit e publicação continuam na sessão principal. Não usar subagente para algo que se resolve em 1–2 buscas diretas: abrir um subagente também gasta.
-- Ordem: 1) tema + Inter + componentes base → 2) fluxo do cliente (Home → Endereço → Procurando → Encontrado → Perfil → Chat/valor → Pagamento → Avaliação → Atividade/Mensagens/Perfil) → 3) fluxo do profissional (Cadastro → Home on/offline → Novo chamado → Chat → Andamento → Cobrança → Ganhos → Perfil) → 4) mocks simulando a busca para demo.
 
 ## Comandos
 - App: `cd app` → `flutter run -d chrome` · `flutter analyze` · `flutter test`. Erro estranho de compilação → `flutter clean` e rodar de novo.
 - Celular do Gustavo (mesmo Wi-Fi, http://<IP do PC>:8080 — o IP muda com o Wi-Fi; ver com `Get-NetIPAddress -AddressFamily IPv4`; em 05/11/2026 era 192.168.0.102. Rede "Pública" no Windows bloqueia o acesso: o Gustavo precisa marcar como Privada ou permitir o Python no firewall): `cd app` → `flutter build web --release --no-web-resources-cdn` e servir com `py tool/serve_web.py` (com `app/tool/certificado/`: o http://IP:8080 de sempre abre direto e o HTTPS na porta 8443 é só para a câmera ao vivo; — fora do git, gerar com openssl conforme o próprio script; o celular avisa “não seguro” na 1ª vez: Avançado → continuar; sem HTTPS a câmera ao vivo não abre) (aba de terminal "app celular"; manda `no-store` para o celular não mostrar versão velha; CanvasKit local, sem baixar do Google). Depois de cada mudança, só rodar o build de novo (e `py tool/versionar_web.py`); o servidor continua. **Não usar** `flutter run -d web-server` para o celular: o modo debug fica em branco pela rede e o `--release` dele quebra no Windows.
 - App no link (não é mais demo: é o app de verdade; repositório público; GitHub Pages pela branch `gh-pages`, só o app compilado): https://gustavo-bercacollo.github.io/tatu/ . Atualizar: `cd app` → `flutter build web --release --no-web-resources-cdn --base-href /tatu/ --dart-define-from-file=chaves.json` (`app/chaves.json`, fora do git, tem a chave do Google Maps: `{"GOOGLE_MAPS_KEY": "..."}`; sem o arquivo, a busca de endereço não acha nada) (no Git Bash, com `MSYS_NO_PATHCONV=1`), rodar `py tool/versionar_web.py` (põe ?v= nos arquivos: o GitHub Pages guarda cache por 10 min), copiar `build/web` + `.nojekyll` para a branch `gh-pages` e dar push; depois refazer o build normal (sem `--base-href`) para o celular.
-- Flutter em `C:\src\flutter`; GitHub CLI em `%LOCALAPPDATA%\Programs\gh\bin\gh.exe`. Android Studio não instalado.
-- Tarefas: GitHub Project "Tatu – MVP" (https://github.com/users/gustavo-bercacollo/projects/3), colunas Backlog / A fazer / Fazendo / Feito.
+- APK do Android: `cd app` → `flutter build apk --release --dart-define-from-file=chaves.json` e subir no release `app-android` (`gh release upload app-android tatu.apk --clobber`); link fixo para o celular: https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk . Publicar = link e APK juntos.
+- Flutter em `C:\src\flutter`; GitHub CLI em `%LOCALAPPDATA%\Programs\gh\bin\gh.exe`. Android SDK instalado; Android Studio não.
+- Tarefas: quadro "Tatu" (https://github.com/users/gustavo-bercacollo/projects/3), colunas Ideias → Desenhando → Aprovado → Programando → Testar no celular → Pronto; Milestones M1 a M5 e Depois; etiquetas de área (`cliente`, `profissional`, `servidor`, `design`, `jurídico`, `infraestrutura`), tipo (`funcionalidade`, `bug`, `melhoria`, `decisão`, `ideia`) e `gustavo`. Modelos de issue em `.github/ISSUE_TEMPLATE/`.
 
 ## Decisões em aberto (perguntar antes de travar)
-Login por SMS ou e-mail+senha · verificação obrigatória para ficar online · comissão e freemium · prazo de repasse · prazos (validade do pedido, confirmação do cliente, contagem do chamado, tentativas de verificação) · barra de navegação do Android · nome oficial.
+Ver as regras, seção 10, e as issues com a etiqueta `decisão`.

@@ -21,7 +21,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | --- | --- | --- | --- |
 | J-07 | Selos que só informam o cliente (Pontual, Resolve de primeira, Clientes voltam), calculados pelo app e sem efeito em chamados, preço ou prioridade, podem pesar como controle de comportamento numa discussão de vínculo de emprego? E o uso desses dados no perfil precisa de algo a mais na Política de Privacidade? | RN-217 a RN-220 | Pendente |
 
-## Auditoria de ponta a ponta (P-41 a P-49 · `auditoria-ponta-a-ponta.md`)
+## Auditoria de ponta a ponta (P-41 a P-49 · auditoria de 26/11/2026, no histórico do git)
 
 | Nº | Pergunta | Regras ligadas | Resposta |
 | --- | --- | --- | --- |

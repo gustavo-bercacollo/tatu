@@ -1,4 +1,4 @@
-// MODO DE TESTE "duas telas" (docs/modo-duas-telas.md). Provisório: no app de
+// MODO DE TESTE "duas telas" (docs/arquitetura.md, seção 9). Provisório: no app de
 // verdade quem leva os recados entre cliente e profissional é o servidor.
 import 'dart:async';
 

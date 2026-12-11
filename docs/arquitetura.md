@@ -84,3 +84,32 @@ Para quem chega agora (ou para um dev contratado no futuro): o que existe, onde 
 - Supabase grátis: limites de banco, arquivos e funções. Ligar o limite de gasto se passar para o Pro.
 - Google Cloud: teste grátis acaba por volta de 08/03/2027. Ativar faturamento com alerta de orçamento antes.
 - E-mail e SMS: custo por envio; limites nas RN-345 e RN-349.
+
+## 9. Como testar no computador (modo de duas telas)
+
+Simula cliente e profissional em duas janelas do mesmo navegador, sem servidor (as janelas conversam por `BroadcastChannel`; código em `app/lib/data/duas_telas/`). Serve para ver o fluxo rápido; o teste de verdade é com dois celulares (`docs/roteiro-de-teste.md`).
+
+Dentro de `app/`:
+
+```powershell
+flutter build web --release --no-web-resources-cdn
+```
+
+```powershell
+py -m http.server 8090 --bind 127.0.0.1 -d build/web
+```
+
+Abrir **no mesmo navegador**, em duas janelas lado a lado:
+
+- Cliente: http://localhost:8090/?tela=cliente
+- Profissional: http://localhost:8090/?tela=profissional
+
+1. Profissional: **Ficar online**.
+2. Cliente: escolher o serviço e **Chamar**.
+3. Profissional: **Aceitar chamado**. Ele fica em "Aguardando a [cliente]" (RN-302).
+4. Cliente: **Aceitar** o profissional; o chat do profissional abre sozinho (RN-304). "Ver outro" ou o fim do tempo de escolha devolvem o profissional ao online com o aviso "escolheu outro" (RN-305); "Desistir" no profissional faz o cliente voltar a procurar.
+5. Profissional: **Enviar valor**. Cliente: confirmar ou pedir outro.
+
+Para recomeçar, recarregar as duas janelas. Sem `?tela=`, o app abre normal.
+
+O que é só deste modo: nada é salvo (recarregar apaga), o chamado se repete a cada 2 s até alguém aceitar, os dados do profissional e do chamado são de exemplo e o pagamento é simulado.
