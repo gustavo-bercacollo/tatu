@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.5 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.6 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -104,7 +104,7 @@ Compartilhamos dados **somente o necessário** e com contratos que exigem prote�
 - **Parceiro de pagamentos** [NOME]: processar cartão, Pix, reservas, cobranças, estornos e repasses.
 - **Consulta de CPF** [NOME, ex.: Serpro]: confirmar idade e situação do CPF.
 - **Verificação de identidade** [NOME]: conferir documento e selfie.
-- **Envio de SMS, e-mail e notificações** [NOMES].
+- **Envio de SMS, e-mail e notificações** [NOMES; e-mail do código de acesso: NOME, ex.: Resend ou Brevo].
 - **Moderação de conteúdo** [NOMES, ex.: antivírus, detecção de nudez, PhotoDNA/Safer/Content Safety API]: verificar arquivos e links.
 - **Ditado por voz** [NOME ou "processado no próprio aparelho"]: transformar fala em texto.
 - **Ligação pelo app** [NOME]: completar a ligação sem mostrar números.
@@ -132,13 +132,14 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Denúncias e provas de casos graves (inclusive abuso infantil) | Pelo tempo exigido por lei ou por autoridade |
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
+| Registro de limites de uso (quem, qual ação, quando; IP e aparelho quando não há conta) | 90 dias, para proteger o serviço contra abuso e sobrecarga (legítimo interesse) |
 | Contatos de confiança | Enquanto estiverem na sua lista. Apagados quando você remove o contato ou quando ele responde SAIR; nesse caso, guardamos por 30 dias só um código do número (não o número), para ele não ser adicionado de novo por você nesse prazo |
 
 Depois desses prazos, os dados são apagados ou tornados anônimos.
 
 ## 8. Como protegemos
 
-Usamos criptografia na transmissão e no armazenamento, controle de acesso por função, registros de quem acessou o quê, e fornecedores com padrões de segurança reconhecidos. Nenhum sistema é 100% seguro: se houver um incidente que possa causar risco ou dano relevante, avisaremos você e a ANPD, como manda a lei.
+Usamos criptografia na transmissão e no armazenamento, controle de acesso por função, registros de quem acessou o quê, limites de uso contra robôs e sobrecarga, e fornecedores com padrões de segurança reconhecidos. Nenhum sistema é 100% seguro: se houver um incidente que possa causar risco ou dano relevante, avisaremos você e a ANPD, como manda a lei.
 
 ## 9. Seus direitos
 
@@ -191,6 +192,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.6 | 10/12/2026 (rascunho) | Limites de uso: registro de limites atingidos guardado por 90 dias (7), proteção contra robôs e sobrecarga (8) e fornecedor do e-mail do código de acesso (5) (RN-344 a RN-353). |
 | 1.5 | 09/12/2026 (rascunho) | Assistente virtual do suporte: dados usados e limites (3.4). Localização do Profissional online com o app fechado ("Permitir sempre") e identificador do aparelho para notificações (RN-336 a RN-338). |
 | 1.4 | 08/12/2026 (rascunho) | Contatos de confiança: o Tatu guarda só nome, celular e relação; o contato recebe um SMS e pode responder SAIR; guarda e exclusão desses dados (RN-329, RN-330). |
 | 1.3 | 08/12/2026 (rascunho) | O perfil de Profissional aproveita os dados que a conta já tem; o documento é conferido com o CPF da conta (2.3). |

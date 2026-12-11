@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.11 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.12 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -226,16 +226,19 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 - enviar telefone, e-mail, redes sociais ou links na conversa para levar a negociação para fora do app;
 - vender, trocar ou anunciar arquivos, produtos ou serviços que não sejam os serviços oferecidos no app;
 - enviar vírus, programas maliciosos ou tentar invadir, copiar ou burlar o app;
+- usar robôs ou programas para repetir ações no app, ou repetir ações para sobrecarregar o serviço;
 - violar direitos de terceiros (autorais, de imagem, de privacidade);
 - usar o Tatu para qualquer atividade ilegal.
 
-14.2. **Arquivos no chat.** No chat são aceitos fotos, vídeos curtos e documentos. Links, programas e scripts não são aceitos na conversa. Todo arquivo passa por **verificação automática** (vírus, nudez e comparação com bancos de material de abuso sexual infantil). Arquivos barrados não são entregues.
+14.2. **Arquivos no chat.** No chat são aceitos fotos, vídeos curtos e documentos, nos tamanhos do Anexo I. Links, programas e scripts não são aceitos na conversa. Todo arquivo passa por **verificação automática** (vírus, nudez e comparação com bancos de material de abuso sexual infantil). Arquivos barrados não são entregues.
 
 14.3. **Tolerância zero com abuso sexual infantil.** Qualquer suspeita leva à suspensão imediata da conta, à preservação das provas e à **comunicação às autoridades competentes**, como exige a lei.
 
 14.4. **Moderação.** Para proteger as pessoas, mensagens, arquivos, descrições e perfis podem ser verificados por sistemas automáticos e, em caso de denúncia ou suspeita, analisados pela equipe do Tatu (veja a Política de Privacidade).
 
 14.5. **Ditado por voz.** O app pode transformar sua fala em texto para facilitar a escrita. Você confere o texto antes de enviar; nenhum áudio é enviado à outra parte.
+
+14.6. **Limites de uso.** Para manter o Tatu rápido e seguro para todos, algumas ações têm limite de quantidade em um período (por exemplo: códigos de acesso, pedidos, mensagens, arquivos, buscas de endereço e contatos de confiança). Os principais estão no Anexo I. Quem passa do limite vê um aviso com a hora em que pode tentar de novo; isso não é penalidade. Os recursos de segurança (botão de segurança, alerta silencioso, compartilhar atendimento e ligar para emergência) nunca têm limite.
 
 ## 15. Segurança, denúncias e penalidades
 
@@ -375,11 +378,18 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Envios de código de acesso | até 3 a cada 15 minutos e 10 por dia | RN-248 |
 | Cartões recusados | 3 em 24 horas: só Pix até o dia seguinte | RN-248 |
 | Pedidos novos | até 5 por hora | RN-248 |
+| Pedidos abertos ao mesmo tempo | até 3 | RN-346 |
+| Mensagens no chat | até 20 por minuto em cada conversa e 500 por dia | RN-347 |
+| Arquivos no chat | até 25 MB cada (vídeo até 30 segundos); até 10 a cada 10 minutos e 100 por pedido | RN-119, RN-347, RN-351 |
+| Arquivos enviados no dia | até 60 arquivos e 300 MB | RN-351 |
+| Buscas de endereço | até 20 por minuto e 200 por dia | RN-348 |
+| Contatos de confiança adicionados | até 10 por dia | RN-349 |
 
 ## Histórico de versões
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.12 | 10/12/2026 (rascunho) | Limites de uso: proibido usar robôs ou sobrecarregar o app (14.1); tamanho dos arquivos no chat (14.2); limites de ações, sem penalidade e nunca na segurança (14.6); novos itens no Anexo I (RN-344 a RN-353). |
 | 1.11 | 10/12/2026 (rascunho) | Perigo no pedido: orientação e botão para ligar para 193, 192, 190 ou 199, conforme o caso (15.1.2; RN-260). |
 | 1.10 | 09/12/2026 (rascunho) | O tempo para escolher o Profissional acabou: o pedido fica pausado até o Cliente buscar de novo ou cancelar (7.3; RN-308, RN-343). |
 | 1.9 | 09/12/2026 (rascunho) | Suporte: assistente virtual, falar com uma pessoa, decisões por pessoas e revisão (21.1 a 21.4). Anexo I corrigido (retorno e suspensão da decisão do Tatu, RN-263 a RN-268). O Profissional continua online com o app fechado até tocar em "Ficar offline"; chamados usam a última localização enviada (6.4; RN-10, RN-336 a RN-338). |
