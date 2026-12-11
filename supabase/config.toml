@@ -4,3 +4,8 @@ project_id = "qtnbnzkitctrywskjlcj"
 # Issue #87: quem chama é o próprio banco (pg_net), sem login.
 [functions.enviar-avisos]
 verify_jwt = false
+
+# RN-345: chamada pelo gancho de envio de e-mail do Supabase (assinatura
+# própria, sem login).
+[functions.enviar-email]
+verify_jwt = false

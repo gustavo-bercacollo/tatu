@@ -2,8 +2,10 @@
 // pessoa, com o app fechado: Android (Play Store) pelo Firebase Cloud
 // Messaging; navegador (link de teste) pelo Web Push. Quem chama é o
 // próprio banco (pg_net, `20261209000001_avisos_push.sql`), logo depois de
-// cada evento, e o pg_cron a cada minuto. Sem login (verify_jwt = false): chamar à toa
-// só esvazia a fila, que já ia sair.
+// cada evento, e o pg_cron a cada minuto. Sem login (verify_jwt = false),
+// mas com o cabeçalho x-tatu-segredo (RN-352, limites de uso): o segredo fica
+// no Vault do banco e só o banco o manda. Sem ele: 401 na hora, sem tocar
+// no banco.
 //
 // Firebase: o segredo FCM_CONTA_SERVICO (Edge Functions → Secrets) tem o
 // JSON da conta de serviço do projeto do Firebase. Sem ele, os aparelhos
@@ -193,7 +195,29 @@ async function enviar(a: Aviso, p: Aparelho): Promise<void> {
   }
 }
 
-Deno.serve(async () => {
+// Segredo do cabeçalho: o do ambiente (AVISOS_SEGREDO), se houver, ou o
+// do Vault (lido uma vez com a chave de serviço).
+let segredo: string | null = Deno.env.get("AVISOS_SEGREDO") ?? null;
+
+async function segredoCerto(recebido: string): Promise<boolean> {
+  if (!segredo) {
+    const { data, error } = await banco.rpc("segredo_avisos");
+    if (error || !data) return false;
+    segredo = data as string;
+  }
+  if (recebido.length !== segredo.length) return false;
+  let dif = 0;
+  for (let i = 0; i < recebido.length; i++) {
+    dif |= recebido.charCodeAt(i) ^ segredo.charCodeAt(i);
+  }
+  return dif === 0;
+}
+
+Deno.serve(async (req) => {
+  const recebido = req.headers.get("x-tatu-segredo") ?? "";
+  if (recebido.length < 32 || !(await segredoCerto(recebido))) {
+    return new Response("não autorizado", { status: 401 });
+  }
   try {
     const k = await pegarChaves();
     webpush.setVapidDetails(
