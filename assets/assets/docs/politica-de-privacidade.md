@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.6 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.7 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -133,13 +133,14 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
 | Registro de limites de uso (quem, qual ação, quando; IP e aparelho quando não há conta) | 90 dias, para proteger o serviço contra abuso e sobrecarga (legítimo interesse) |
+| Cópia no seu celular (perfil, endereços, conversas recentes, Atividade, fotos já vistas e rascunhos) | Até você sair da conta ou excluir a conta; cada item vence sozinho em até 30 dias se não for atualizado |
 | Contatos de confiança | Enquanto estiverem na sua lista. Apagados quando você remove o contato ou quando ele responde SAIR; nesse caso, guardamos por 30 dias só um código do número (não o número), para ele não ser adicionado de novo por você nesse prazo |
 
 Depois desses prazos, os dados são apagados ou tornados anônimos.
 
 ## 8. Como protegemos
 
-Usamos criptografia na transmissão e no armazenamento, controle de acesso por função, registros de quem acessou o quê, limites de uso contra robôs e sobrecarga, e fornecedores com padrões de segurança reconhecidos. Nenhum sistema é 100% seguro: se houver um incidente que possa causar risco ou dano relevante, avisaremos você e a ANPD, como manda a lei.
+Usamos criptografia na transmissão e no armazenamento, controle de acesso por função, registros de quem acessou o quê, limites de uso contra robôs e sobrecarga, cópia no celular protegida (só o necessário para o app abrir rápido; mensagens em banco criptografado; nunca cartão, CPF completo, documentos ou códigos), e fornecedores com padrões de segurança reconhecidos. Nenhum sistema é 100% seguro: se houver um incidente que possa causar risco ou dano relevante, avisaremos você e a ANPD, como manda a lei.
 
 ## 9. Seus direitos
 
@@ -192,6 +193,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.7 | 11/12/2026 (rascunho) | Cópia no celular para o app abrir rápido: o que fica guardado, proteção e quando é apagada (7, 8; RN-355). |
 | 1.6 | 10/12/2026 (rascunho) | Limites de uso: registro de limites atingidos guardado por 90 dias (7), proteção contra robôs e sobrecarga (8) e fornecedor do e-mail do código de acesso (5) (RN-344 a RN-353). |
 | 1.5 | 09/12/2026 (rascunho) | Assistente virtual do suporte: dados usados e limites (3.4). Localização do Profissional online com o app fechado ("Permitir sempre") e identificador do aparelho para notificações (RN-336 a RN-338). |
 | 1.4 | 08/12/2026 (rascunho) | Contatos de confiança: o Tatu guarda só nome, celular e relação; o contato recebe um SMS e pode responder SAIR; guarda e exclusão desses dados (RN-329, RN-330). |
