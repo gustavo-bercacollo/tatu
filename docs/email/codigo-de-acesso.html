@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>Seu código do Tatu</title>
+<style>
+  body { margin:0; padding:0; background:#F2F2F7; }
+  table { border-collapse:collapse; }
+  img { border:0; display:block; outline:none; text-decoration:none; }
+  a { color:#1C1C1E; }
+  @media (max-width:560px) {
+    .wrap { width:100% !important; }
+    .pad { padding-left:24px !important; padding-right:24px !important; }
+    .code { font-size:34px !important; letter-spacing:8px !important; }
+    .h1 { font-size:26px !important; line-height:32px !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; background:#F2F2F7;">
+
+<!-- Texto que aparece na prévia da caixa de entrada -->
+<div style="display:none; max-height:0; overflow:hidden; opacity:0; mso-hide:all;">
+  Seu código: {{ .Token }} · vale por 10 minutos.&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;
+</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F2F2F7;">
+  <tr>
+    <td align="center" style="padding:32px 16px 40px;">
+
+      <table role="presentation" class="wrap" width="520" cellpadding="0" cellspacing="0" border="0" style="width:520px; max-width:520px;">
+
+        <!-- Marca -->
+        <tr>
+          <td align="center" style="padding:0 0 20px;">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="padding-right:8px; vertical-align:middle;">
+                  <img src="https://qtnbnzkitctrywskjlcj.supabase.co/storage/v1/object/public/email/tatu-logo-96.png" width="32" height="32" alt="" style="width:32px; height:32px;">
+                </td>
+                <td style="vertical-align:middle; font-family:-apple-system, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:22px; line-height:28px; font-weight:800; letter-spacing:-0.5px; color:#1C1C1E;">
+                  Tatu
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Cartão -->
+        <tr>
+          <td style="background:#FFFFFF; border-radius:28px; overflow:hidden;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+
+              <!-- Ilustração de massinha -->
+              <tr>
+                <td style="background:#EDE8DE; border-radius:28px 28px 0 0; overflow:hidden;">
+                  <img src="https://qtnbnzkitctrywskjlcj.supabase.co/storage/v1/object/public/email/tatu-codigo.jpg" width="520" alt="Um tatu desenhado, pendurado de cabeça para baixo, segurando uma chave dourada" style="width:100%; max-width:520px; height:auto; border-radius:28px 28px 0 0;">
+                </td>
+              </tr>
+
+              <!-- Texto -->
+              <tr>
+                <td class="pad" style="padding:36px 40px 0; font-family:-apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+                  <p style="margin:0 0 10px; font-size:12px; line-height:16px; font-weight:700; letter-spacing:1.2px; text-transform:uppercase; color:#8E8E93;">Código de acesso</p>
+                  <h1 class="h1" style="margin:0 0 10px; font-size:30px; line-height:36px; font-weight:800; letter-spacing:-0.8px; color:#1C1C1E;">Aqui está seu código</h1>
+                  <p style="margin:0; font-size:16px; line-height:24px; color:#6C6C70;">Digite no app para entrar no Tatu.</p>
+                </td>
+              </tr>
+
+              <!-- Código -->
+              <tr>
+                <td class="pad" style="padding:28px 40px 0;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" style="background:#F2F2F7; border-radius:20px; padding:26px 12px;">
+                        <span class="code" style="font-family:-apple-system, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:42px; line-height:46px; font-weight:800; letter-spacing:12px; font-variant-numeric:tabular-nums; color:#1C1C1E; padding-left:12px;">{{ .Token }}</span>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Validade -->
+              <tr>
+                <td align="center" style="padding:18px 40px 0;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="background:#E6F7EA; border-radius:999px; padding:8px 16px; font-family:-apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:16px; font-weight:700; color:#1E8E3E;">
+                        &#9201;&nbsp; Vale por 10 minutos
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <!-- Segurança -->
+              <tr>
+                <td class="pad" style="padding:32px 40px 36px; font-family:-apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr><td style="border-top:1px solid #E5E5EA; font-size:0; line-height:0;">&nbsp;</td></tr>
+                  </table>
+                  <p style="margin:24px 0 0; font-size:14px; line-height:21px; color:#8E8E93;">
+                    <strong style="color:#1C1C1E; font-weight:600;">Não foi você?</strong> Pode ignorar este e-mail.<br>
+                    O Tatu nunca pede este código por telefone, WhatsApp ou mensagem.
+                  </p>
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+
+        <!-- Rodapé -->
+        <tr>
+          <td align="center" style="padding:24px 24px 0; font-family:-apple-system, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:18px; color:#8E8E93;">
+            Tatu · Profissionais de confiança, perto de você.<br>
+            Enviado para {{ .Email }} porque alguém pediu um código com este endereço.
+          </td>
+        </tr>
+
+      </table>
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>

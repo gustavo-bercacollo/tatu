@@ -144,3 +144,11 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] Abrir o app (ou tocar no aviso) com o pedido pausado: abre "O tempo para escolher acabou" com o selo "Pausado"; voltar mostra a faixa laranja "Pedido pausado · [profissão] · o tempo para escolher acabou ›".
 - [ ] "Buscar de novo" volta a buscar no mesmo pedido e conta 1 troca; na 3ª troca só aparece "Cancelar pedido".
 - [ ] "Cancelar pedido" com o pedido pausado: "Pedido cancelado. Nada foi cobrado."
+
+## Limites de uso (RN-344 a RN-353, 10/12/2026)
+- [ ] Tocar duas vezes rápido em "Chamar": só um pedido aparece na Atividade.
+- [ ] Com 3 pedidos abertos, o 4º mostra a folha "Você já tem 3 pedidos abertos"; "Ver pedidos" abre a Atividade.
+- [ ] Pedir o código 4 vezes em 15 minutos: no lugar de "Reenviar código" aparece o cartão laranja "Muitos códigos pedidos · Peça outro às [hora]" (só depois do gancho do e-mail ligado).
+- [ ] Mandar 21 mensagens em 1 minuto na mesma conversa: a 21ª não vai e aparece "Muitas mensagens seguidas".
+- [ ] Mandar várias mensagens seguidas: o outro recebe um aviso só, "[nome] mandou N mensagens".
+- [ ] Os avisos no celular continuam chegando normalmente (a função de avisos agora exige o segredo do banco).

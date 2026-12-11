@@ -41,10 +41,17 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-16 | No alerta silencioso, o Tatu pode e deve ligar para o 190 em nome da pessoa? Com quais dados e depois de quanto tempo sem resposta? | RN-50 a RN-52, manual S-67 | Pendente |
 | J-17 | Quais dados podemos entregar a familiar de titular que morreu e a autoridades sem ordem judicial? | Manual S-83 e S-92, Política 9 | Pendente |
 
+## Limites de uso (`seguranca/limites-de-uso.md` · RN-344 a RN-353)
+
+| Nº | Pergunta | Regras ligadas | Resposta |
+| --- | --- | --- | --- |
+| J-18 | Guardar por 90 dias o registro de limites atingidos (conta, ação, hora; IP e aparelho para quem não tem conta) e contar os SMS enviados a um número de quem não é usuário (para limitar a 3 por dia) pode ter como base o legítimo interesse? Precisa de teste de balanceamento escrito? | RN-349, RN-353, Política 7, Termos 14.6 | Pendente |
+
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 10/12/2026 | J-18 incluída (limites de uso). |
 | 09/12/2026 | J-15 a J-17 incluídas (suporte). |
 | 03/12/2026 | J-14 incluída ("Algo errado" simples). |
 | 26/11/2026 | J-08 a J-13 incluídas (auditoria); J-04 marcada como a mais importante. |
