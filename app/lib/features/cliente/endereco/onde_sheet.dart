@@ -215,7 +215,8 @@ class _OndeServicoState extends State<OndeServico> {
         final salvos = enderecos.salvos;
         final atual = enderecos.atual;
         final gps = enderecos.gps;
-        return ListView(
+        // Issue #161: a alça fica fora da lista e arrasta a folha.
+        return FolhaComLista(
           padding: const EdgeInsets.fromLTRB(
             TatuMedidas.margemCadastro,
             10,
@@ -223,8 +224,6 @@ class _OndeServicoState extends State<OndeServico> {
             TatuMedidas.base,
           ),
           children: [
-            const AlcaFolha(),
-            const SizedBox(height: TatuMedidas.entreSecoes),
             const Text('Onde vai ser o serviço?', style: TatuTexto.tituloFolha),
             const SizedBox(height: 16),
             CampoBusca(
