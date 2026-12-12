@@ -42,6 +42,7 @@ import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/guardado/cache_fotos.dart';
 import 'data/guardado/fila_mensagens.dart';
+import 'data/guarda_dica.dart';
 import 'data/guardado/guardados.dart';
 import 'data/perfil.dart';
 import 'data/prazos.dart';
@@ -144,6 +145,8 @@ void comecarSemExemplos() {
   login = supabase;
   // O último modo usado fica no aparelho.
   guardaModo = GuardaModoPreferencias();
+  // A dica do "Ficar online" aparece uma vez por aparelho (#165).
+  guardaDica = GuardaDicaPreferencias();
 
   // Fase 5: fotos no Storage (pedido, perfil, verificação).
   // RN-355: fotos já vistas ficam no celular (até 200 MB).

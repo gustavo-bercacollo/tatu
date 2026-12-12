@@ -18,6 +18,7 @@ import 'limites.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
 import 'profissoes_reguladas.dart';
+import 'guarda_dica.dart';
 import 'guardado/guardados.dart';
 import 'regras_distancia.dart';
 import 'retorno.dart';
@@ -643,7 +644,7 @@ class ProfissionalRepo extends ChangeNotifier {
     _pararPosicao();
     ultimaPosicaoEm = null;
     localizacaoSempre = false;
-    dicaVista = false;
+    dicaVista = _dicaNoAparelho;
     raioKm = 10;
     visitas.clear();
     abandonos.clear();
@@ -1180,7 +1181,25 @@ class ProfissionalRepo extends ChangeNotifier {
   }
 
   void verDica() {
+    if (dicaVista) return;
     dicaVista = true;
+    guardaDica.marcar().ignore();
+    if (guardaDica is! GuardaDicaNenhuma) _dicaNoAparelho = true;
+    notifyListeners();
+  }
+
+  /// A dica já foi vista neste aparelho (issue #165); sair da conta não a
+  /// traz de volta.
+  bool _dicaNoAparelho = false;
+
+  /// Ao abrir o app, antes da 1ª tela.
+  Future<void> carregarDica() async {
+    try {
+      _dicaNoAparelho = await guardaDica.vista();
+    } catch (_) {
+      _dicaNoAparelho = false; // sem onde ler: mostra
+    }
+    dicaVista = _dicaNoAparelho;
     notifyListeners();
   }
 
