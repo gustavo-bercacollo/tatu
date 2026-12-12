@@ -523,7 +523,7 @@ class _Painel extends StatelessWidget {
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   const LinhaProfissoes(),
                 ],
-                if (!p.temPix) ...[
+                if (!p.temPix && !p.soGuardado) ...[
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   const _LembretePix(),
                 ],

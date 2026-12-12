@@ -7,6 +7,7 @@ import 'package:tatu/features/entrada/boas_vindas_page.dart';
 import 'package:tatu/data/avaliacoes.dart';
 import 'package:tatu/data/avisos_chegada.dart';
 import 'package:tatu/data/canal_tatu.dart';
+import 'package:tatu/data/conexao.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/ditado.dart';
@@ -36,9 +37,13 @@ void main() {
     aceitaEm = ProcurandoPage.aceitaEm;
     aceleracao = Prazos.aceleracao;
     comecarSemExemplos();
+    // O teste não pode depender da internet de quem roda (#166).
+    Conexao.provar = () async => true;
   });
 
   tearDown(() {
+    Conexao.provar = null;
+    conexao.definir(false);
     // Os outros testes usam os exemplos.
     Exemplos.ligados = true;
     login = LoginEmailSupabase();

@@ -1,3 +1,4 @@
+import '../../../data/conexao.dart';
 import '../../../data/retorno.dart';
 
 import 'package:flutter/material.dart';
@@ -85,7 +86,7 @@ class DadosContaProfissionalPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([conta, profissional]),
+      listenable: Listenable.merge([conta, profissional, conexao]),
       builder: (context, _) {
         final p = profissional;
         return TelaInterna(
@@ -109,7 +110,12 @@ class DadosContaProfissionalPage extends StatelessWidget {
                   ),
                   LinhaDado(
                     rotulo: 'CPF',
-                    valor: p.cpfMascarado,
+                    // Issue #168: o CPF só vem do servidor (RN-355).
+                    valor: p.cpf.isNotEmpty
+                        ? p.cpfMascarado
+                        : conexao.semInternet
+                        ? 'Sem internet'
+                        : '',
                     bloqueado: true,
                     onTap: () => _doDocumento(context, 'Seu CPF'),
                   ),

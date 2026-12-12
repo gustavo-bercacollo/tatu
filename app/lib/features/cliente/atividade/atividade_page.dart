@@ -123,7 +123,11 @@ class _EmAndamento extends StatelessWidget {
         retornosMarcados.isEmpty &&
         visitas.isEmpty) {
       // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
-      if (!guardados.pronto('conversas')) return const EsqueletoLista();
+      if (!guardados.pronto('andamento')) {
+        return const AindaNaoChegou(
+          texto: 'Seus pedidos aparecem aqui\nquando ela voltar.',
+        );
+      }
       final vazio = EstadoVazio(
         icone: TablerIcons.clock,
         titulo: 'Nenhum pedido agora',
@@ -621,7 +625,11 @@ class _Concluidos extends StatelessWidget {
     ];
     if (lista.isEmpty && cobrancas.isEmpty) {
       // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
-      if (!guardados.pronto('concluidos')) return const EsqueletoLista();
+      if (!guardados.pronto('concluidos')) {
+        return const AindaNaoChegou(
+          texto: 'Seus pedidos aparecem aqui\nquando ela voltar.',
+        );
+      }
       return const EstadoVazio(
         icone: TablerIcons.clock,
         titulo: 'Nada por aqui ainda',

@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../canal_tatu.dart';
+import '../canal_tatu_servidor.dart' show aplicarCanalTatu;
 import '../avaliacoes_servidor.dart' show aplicarHistorico;
 import '../conta.dart';
 import '../conversas_servidor.dart' show aplicarConversas;
@@ -23,10 +25,13 @@ import 'fila_mensagens.dart';
 /// - `profissional`: situação do cadastro, profissões e se estava online;
 /// - `conversas`: a lista e as últimas [mensagensPorConversa] de cada uma;
 /// - `concluidos`: os cards de Atividade → Concluídos;
+/// - `canal`: as mensagens do Tatu (RN-115), de cada modo;
 /// - `rascunhos`: mensagem não enviada (por conversa) e descrição do
 ///   pedido não enviado;
 /// - `fila`: mensagens escritas sem internet, que saem sozinhas;
 /// - `acoes`: o que a pessoa fez sem internet (ficar offline, cancelar…).
+/// Só avisam que o servidor já respondeu, sem guardar nada: `andamento`,
+/// `avaliacoes` e `contatos`.
 /// Nenhuma ação decide pelo guardado: toda ação confere no servidor.
 class Guardados extends ChangeNotifier {
   /// Nulo = desligado (testes e modo de duas telas): nada é lido nem
@@ -206,6 +211,11 @@ class Guardados extends ChangeNotifier {
     });
     await usar('conversas', (v) => aplicarConversas(v as List));
     await usar('concluidos', (v) => aplicarHistorico(v as List));
+    await usar('canal', (v) {
+      for (final c in [canalTatu.cliente, canalTatu.profissional]) {
+        if ((v as Map)[c.perfil] case final Map j) aplicarCanalTatu(c, j);
+      }
+    });
     // RN-355 (5): o que não saiu volta para as conversas, mesmo sem
     // internet (não espera o servidor).
     await filaMensagens.retomar();

@@ -118,7 +118,11 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
           tatu,
           // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
           if (!guardados.pronto('conversas'))
-            const EsqueletoLista()
+            const Expanded(
+              child: AindaNaoChegou(
+                texto: 'Suas conversas aparecem aqui\nquando ela voltar.',
+              ),
+            )
           else
             const Expanded(
               child: Center(

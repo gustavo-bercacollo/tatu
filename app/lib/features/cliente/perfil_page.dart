@@ -1,3 +1,4 @@
+import '../../data/contatos_servidor.dart';
 import 'home_page.dart';
 import '../../shared/widgets/esqueleto.dart';
 import '../../data/sugestoes_tatu.dart' show ModoConta;
@@ -232,7 +233,7 @@ class PerfilClientePage extends StatelessWidget {
                     ItemLista(
                       icone: TablerIcons.shield_check,
                       texto: 'Contatos de confiança',
-                      valor: '${seguranca.contatos.length}',
+                      valor: quantosContatos,
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const ContatosConfiancaPage(),

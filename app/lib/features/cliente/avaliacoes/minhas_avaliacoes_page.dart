@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -30,8 +32,16 @@ class _MinhasAvaliacoesPageState extends State<MinhasAvaliacoesPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: avaliacoes,
+      listenable: Listenable.merge([avaliacoes, guardados]),
       builder: (context, _) {
+        if (avaliacoes.vazio && !guardados.pronto('avaliacoes')) {
+          return const TelaInterna(
+            titulo: 'Minhas avaliações',
+            corpo: AindaNaoChegou(
+              texto: 'Suas avaliações aparecem aqui\nquando ela voltar.',
+            ),
+          );
+        }
         if (avaliacoes.vazio) {
           return TelaInterna(
             titulo: 'Minhas avaliações',

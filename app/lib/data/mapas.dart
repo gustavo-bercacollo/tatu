@@ -4,14 +4,22 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'conexao.dart';
 import 'enderecos.dart';
 import 'mapas_js.dart' if (dart.library.js_interop) 'mapas_js_web.dart';
+
+/// Issue #168: a busca não chegou a acontecer (sem internet ou o serviço
+/// de mapas fora do ar). Diferente de não achar nada.
+class ErroMapas implements Exception {
+  const ErroMapas();
+}
 
 /// Fase 3: busca de endereço e endereço de uma posição, numa camada
 /// separada (trocar de serviço não mexe nas telas). Decidido com o
 /// Gustavo em 05/12/2026: Google Maps.
 abstract class ServicoMapas {
-  /// Endereços parecidos com o texto digitado (rua e número).
+  /// Endereços parecidos com o texto digitado (rua e número). Vazio = não
+  /// achou; não deu para buscar = [ErroMapas].
   Future<List<ResultadoEndereco>> buscar(String texto);
 
   /// O lugar escolhido com a posição (nulo se não deu).
@@ -156,9 +164,10 @@ class MapasGoogle extends ServicoMapas {
           )
           .timeout(const Duration(seconds: 10));
     } catch (_) {
-      return const [];
+      conexao.falhou();
+      throw const ErroMapas();
     }
-    if (r.statusCode >= 400) return const [];
+    if (r.statusCode >= 400) throw const ErroMapas();
     final lista = (jsonDecode(r.body) as Map)['suggestions'] as List? ?? [];
     return [
       for (final s in lista)

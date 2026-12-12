@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../data/conexao.dart';
+import 'estado_vazio.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/guardado/guardados.dart';
@@ -138,4 +141,34 @@ class CarregandoDiscreto extends StatelessWidget {
           : const SizedBox.shrink(),
     );
   }
+}
+
+/// Issue #168: o servidor ainda não disse o que há aqui. Com internet, o
+/// [esqueleto]; sem internet, diz que precisa dela. Nunca "não tem nada"
+/// sem ter conferido.
+class AindaNaoChegou extends StatelessWidget {
+  const AindaNaoChegou({
+    super.key,
+    required this.texto,
+    this.esqueleto = const EsqueletoLista(),
+  });
+
+  /// "Seus pedidos aparecem aqui quando ela voltar."
+  final String texto;
+  final Widget esqueleto;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: conexao,
+    builder: (_, _) => conexao.semInternet
+        ? EstadoVazio(
+            icone: TablerIcons.wifi_off,
+            titulo: 'Sem internet',
+            texto: texto,
+          )
+        : SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: esqueleto,
+          ),
+  );
 }

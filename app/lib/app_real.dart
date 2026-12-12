@@ -217,6 +217,7 @@ Future<void> _lerDeNovo() async {
     carregarPlanos,
     carregarRetornos,
     carregarFase6,
+    carregarContatos,
   ]) {
     ler().catchError((Object _) {}).ignore();
   }
