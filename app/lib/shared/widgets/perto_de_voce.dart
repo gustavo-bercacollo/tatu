@@ -56,6 +56,10 @@ const _pontoCinza = SizedBox(
   ),
 );
 
+/// RN-355 (2): quem está perto ou online vem só do servidor; enquanto não
+/// chega (ou sem internet), o esqueleto.
+const _esperandoServidor = BlocoEsqueleto(altura: TatuMedidas.cartaoEsqueleto);
+
 /// Caixa cinza da região (RN-272, RN-313, RN-314).
 class _Caixa extends StatelessWidget {
   const _Caixa({required this.children});
@@ -190,8 +194,7 @@ class CartaoAgoraPerto extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: regiao,
     builder: (context, _) => regiao.esperando
-        // RN-355 (2): só do servidor; enquanto não chega, o esqueleto.
-        ? const BlocoEsqueleto(altura: TatuMedidas.cartaoEsqueleto)
+        ? _esperandoServidor
         : regiao.totalAtivos > 0
         ? _CartaoOnline(
             rotulo: 'Agora perto de você',
@@ -232,6 +235,7 @@ class _CartaoOnlineDistanciaState extends State<CartaoOnlineDistancia> {
     listenable: aDistancia,
     builder: (context, _) {
       final d = aDistancia;
+      if (d.esperando) return _esperandoServidor;
       if (d.totalOnline > 0) {
         return _CartaoOnline(
           rotulo: _rotulo,
@@ -363,6 +367,7 @@ class QuemAtende extends StatelessWidget {
       : ListenableBuilder(
           listenable: regiao,
           builder: (context, _) {
+            if (regiao.esperando) return _esperandoServidor;
             final n = regiao.ativos(servico);
             if (n == 0) {
               // RN-314: nunca "0 ativos".
@@ -426,6 +431,7 @@ class _QuemAtendeDistanciaState extends State<_QuemAtendeDistancia> {
     listenable: aDistancia,
     builder: (context, _) {
       final d = aDistancia;
+      if (d.esperando) return _esperandoServidor;
       final n = d.online(servico);
       if (n == 0) {
         final atendem = d.atendem(servico);

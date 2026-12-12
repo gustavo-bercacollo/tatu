@@ -5,6 +5,7 @@ import 'conversa_servidor.dart';
 import 'foto_perfil.dart';
 import 'conversas.dart';
 import 'conversas_profissional.dart';
+import 'guardado/fila_mensagens.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
 import 'pedido_servidor.dart' show pedidoEmConversa;
@@ -38,11 +39,17 @@ void ligarConversasNoServidor() {
 
 String? _ultimo;
 
+/// A faixa sai quando o servidor responde e nada mais espera na fila.
+void _comInternet() {
+  if (filaMensagens.tamanho == 0) conversas.definirSemInternet(false);
+}
+
 /// Ao entrar, ao abrir o app e a cada [intervaloConversas].
 Future<void> carregarConversas() async {
   if (!_noServidor) return;
   try {
     final j = await login.chamarFuncao('minhas_conversas');
+    _comInternet();
     if (j is! List) return;
     final assinatura = '${conta.pessoaId}$j';
     if (assinatura == _ultimo) return guardados.chegou('conversas');
@@ -61,8 +68,11 @@ Future<void> carregarConversas() async {
             },
           },
     ]);
+  } on ErroSemConexao {
+    // Fica o que já está na tela, com a faixa de sem internet (RN-355).
+    conversas.definirSemInternet(true);
   } on ErroLogin {
-    // Sem internet: fica o que já está na tela.
+    // Recusado: fica o que já está na tela.
   }
 }
 

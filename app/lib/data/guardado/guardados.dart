@@ -199,6 +199,9 @@ class Guardados extends ChangeNotifier {
     });
     await usar('conversas', (v) => aplicarConversas(v as List));
     await usar('concluidos', (v) => aplicarHistorico(v as List));
+    // RN-355 (5): o que não saiu volta para as conversas, mesmo sem
+    // internet (não espera o servidor).
+    await filaMensagens.retomar();
     final r = await c.ler('rascunhos');
     if (r?.valor case final Map m) {
       _rascunhos = {
@@ -215,7 +218,10 @@ class Guardados extends ChangeNotifier {
     final c = cofre;
     if (c == null) return false;
     final outra = c.conta != null && c.conta != id;
-    if (outra) _esquecerNaMemoria();
+    if (outra) {
+      _esquecerNaMemoria();
+      filaMensagens.esquecer();
+    }
     await c.abrir(id);
     _agendarPerfil();
     _agendarEnderecos();

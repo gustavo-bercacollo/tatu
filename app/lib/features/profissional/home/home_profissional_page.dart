@@ -712,7 +712,11 @@ class _Dica extends StatelessWidget {
               ),
               CustomPaint(size: const Size(22, 10), painter: _Bico()),
               const SizedBox(height: 8),
-              BotaoOnline(online: p.online, aro: true),
+              // A dica é fixa na tela: o botão acompanha o servidor sozinho.
+              ListenableBuilder(
+                listenable: p,
+                builder: (_, _) => BotaoOnline(online: p.online, aro: true),
+              ),
             ],
           ),
         ),

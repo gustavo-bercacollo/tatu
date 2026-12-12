@@ -100,14 +100,11 @@ class RegiaoRepo extends ChangeNotifier {
       });
       if (j is! Map) return;
       _servidor = Map<String, dynamic>.from(j);
+      _esperando = false;
       notifyListeners();
     } on ErroLogin {
-      // Sem conexão: continua com o último resultado.
-    } finally {
-      if (_esperando) {
-        _esperando = false;
-        notifyListeners();
-      }
+      // Sem conexão: continua com o último resultado; sem nenhum, segue
+      // esperando (nunca "o Tatu não chegou aqui" sem o servidor dizer).
     }
   }
 
@@ -119,7 +116,8 @@ class RegiaoRepo extends ChangeNotifier {
 
   /// Endereço sem posição (ou nenhum): nada contado.
   void semPosicao() {
-    if (_servidor == null) return;
+    if (_servidor == null && !_esperando) return;
+    _esperando = false;
     _servidor = null;
     notifyListeners();
   }
@@ -282,6 +280,7 @@ class RegiaoRepo extends ChangeNotifier {
     ativosForcados = null;
     atendemForcados = null;
     _servidor = null;
+    _esperando = false;
   }
 }
 

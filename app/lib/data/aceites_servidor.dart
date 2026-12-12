@@ -33,12 +33,13 @@ Future<void> enviarAceite(Aceite a) async {
 }
 
 /// Ao entrar ou abrir o app: os aceites que a conta já fez. Esperar antes
-/// de abrir a Home, senão a folha de aceite aparece à toa.
-Future<void> carregarAceites() async {
-  if (!_noServidor) return;
+/// de abrir a Home, senão a folha de aceite aparece à toa. Falso = não deu
+/// para ler (sem internet).
+Future<bool> carregarAceites() async {
+  if (!_noServidor) return true;
   try {
     final j = await login.chamarFuncao('meus_aceites');
-    if (j is! List) return;
+    if (j is! List) return true;
     final dono = conta.chaveDoAceite;
     aceites.doServidor(dono, [
       for (final m in j.cast<Map>())
@@ -50,7 +51,9 @@ Future<void> carregarAceites() async {
           em: DateTime.parse(m['em'] as String).toLocal(),
         ),
     ]);
+    return true;
   } on ErroLogin {
     // Sem internet: fica como está.
+    return false;
   }
 }

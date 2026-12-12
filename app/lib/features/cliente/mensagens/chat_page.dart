@@ -1647,7 +1647,7 @@ class _ChatPageState extends State<ChatPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (conversas.semInternet || algumaFalhou) ...[
-                        const _SemInternet(),
+                        const FaixaSemInternet(),
                         const SizedBox(height: TatuMedidas.entreItens),
                       ],
                       if (_mostraDicaPedirDeNovo) ...[
@@ -1774,33 +1774,6 @@ class _Topo extends StatelessWidget {
         // RN-319: as opções ficam no ⋯.
         BotaoMais(key: chaveMais, onTap: onMenu),
       ],
-    );
-  }
-}
-
-class _SemInternet extends StatelessWidget {
-  const _SemInternet();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: TatuColors.dangerSoft,
-        borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-      ),
-      child: const Row(
-        children: [
-          Icon(TablerIcons.alert_triangle, size: 20, color: TatuColors.danger),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Sem internet. Reconectando...',
-              style: TextStyle(fontSize: 15, color: TatuColors.danger),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

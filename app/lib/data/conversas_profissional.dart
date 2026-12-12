@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'conversa_servidor.dart';
+import 'guardado/fila_mensagens.dart';
 import 'foto_perfil.dart';
 import 'plano_fixo.dart' show diaMes;
 import 'servico_profissional.dart';
@@ -259,6 +260,23 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         mudou = true;
       }
       c.vistosServidor = s.totalMensagens;
+    }
+    if (mudou) notifyListeners();
+    mostrarFila();
+  }
+
+  /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
+  /// conversa, também depois de reabrir o app.
+  void mostrarFila() {
+    var mudou = false;
+    for (final c in conversas) {
+      final lista = c.aoVivo ?? c.historico;
+      final pedido = c.idPedido;
+      if (pedido == null || lista == null) continue;
+      for (final t in filaMensagens.tirarVoltaram(pedido)) {
+        lista.add((t, true));
+        mudou = true;
+      }
     }
     if (mudou) notifyListeners();
   }
