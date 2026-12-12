@@ -16,6 +16,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/conversas.dart';
+import '../../../data/guardado/guardados.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -253,6 +254,10 @@ class _ProcurandoPageState extends State<ProcurandoPage>
     _saiu = true;
     _repete?.cancel();
     _recados?.cancel();
+    // Issue #167: o pedido não foi; a descrição volta a ficar guardada.
+    if (guardados.rascunho('pedido').isEmpty) {
+      guardados.definirRascunho('pedido', widget.descricao);
+    }
     irParaAba(context, AbaCliente.inicio);
     mostrarAvisoTopo(context, titulo: 'Não deu para chamar', texto: mensagem);
   }

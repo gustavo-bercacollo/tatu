@@ -12,6 +12,7 @@ import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../chamar/chamar.dart';
+import '../chamar/conferir_antes.dart';
 import '../chamar/procurando_page.dart';
 import '../endereco/onde_sheet.dart';
 import '../../../data/plano_fixo.dart';
@@ -40,6 +41,8 @@ Future<void> abrirPedirDeNovo(BuildContext context, PedidoConcluido p) async {
       endereco: p.endereco,
     );
   }
+  // Issue #167: sem internet, nem conta a visita nem abre a busca.
+  if (!await conferirAntesDeChamar(context) || !context.mounted) return;
   // RN-145: com a mesma profissional, no máximo 2 visitas por semana no
   // mesmo endereço, somando o plano fixo.
   if (mesmo &&
