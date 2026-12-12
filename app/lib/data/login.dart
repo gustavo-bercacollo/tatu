@@ -365,6 +365,10 @@ class LoginEmailSupabase implements Login {
         final (codigo, libera) = lerLimite(r.body);
         throw ErroLimite(codigo, libera);
       }
+      // Servidor fora do ar: vale como sem conexão (o app tenta de novo).
+      if (const {502, 503, 504}.contains(r.statusCode)) {
+        throw const ErroSemConexao();
+      }
       if (r.statusCode >= 400) {
         if (corpo == null) {
           throw const ErroLogin('Não deu para carregar sua conta.');

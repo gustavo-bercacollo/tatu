@@ -1,5 +1,6 @@
 import '../../../data/exemplos.dart';
 import '../../../data/dicas.dart' show RegrasDicas;
+import '../../../data/guardado/fila_acoes.dart';
 import '../../../data/ganhos.dart' show ganhos;
 import '../../../shared/widgets/dica.dart';
 import '../../entrada/dicas/dicas_page.dart' show abrirSecaoDicas;
@@ -207,7 +208,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([profissional, esperaCliente]),
+      listenable: Listenable.merge([profissional, esperaCliente, filaAcoes]),
       builder: (context, _) {
         final p = profissional;
         final dica = !p.dicaVista;
@@ -471,6 +472,10 @@ class _Painel extends StatelessWidget {
                   AvisoEscolheuOutro(chamado: c),
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                 ],
+                if (esperaCliente.semInternetDe case final c?) ...[
+                  AvisoAceiteSemInternet(chamado: c),
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                ],
                 Text(
                   p.online ? 'Você está online' : 'Você está offline',
                   style: TatuTexto.tituloFolha,
@@ -482,6 +487,10 @@ class _Painel extends StatelessWidget {
                 Text(
                   p.online
                       ? 'Buscando chamados… Pode fechar o app.'
+                      // Issue #169: o servidor ainda não sabe.
+                      : filaAcoes.esperando(FilaAcoes.online)
+                      ? 'Sem internet. Você sai da busca de chamados assim '
+                            'que ela voltar.'
                       : p.profissoes.length > 1
                       ? 'Fique online para receber chamados.'
                       : 'Fique online para receber chamados perto de você.',

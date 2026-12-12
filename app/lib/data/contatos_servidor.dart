@@ -1,5 +1,6 @@
 import 'conta.dart';
 import 'limites_servidor.dart';
+import 'guardado/fila_acoes.dart';
 import 'login.dart';
 import 'seguranca.dart';
 
@@ -32,10 +33,8 @@ void ligarContatosNoServidor() {
   };
   SegurancaRepo.aoRemover = (id) {
     if (!_noServidor) return;
-    login
-        .chamarFuncao('remover_contato', {'p_id': id})
-        .then((_) {}, onError: (_) {})
-        .ignore();
+    // Issue #169: sem internet, sai quando ela voltar.
+    filaAcoes.enviar('contato:$id', 'remover_contato', {'p_id': id});
   };
 }
 

@@ -1,4 +1,5 @@
 import 'conta.dart';
+import 'guardado/fila_acoes.dart';
 import 'login.dart';
 import 'notificacoes.dart';
 import 'notificacoes_profissional.dart';
@@ -11,7 +12,7 @@ import 'notificacoes_profissional.dart';
 bool get _noServidor => login.ativo && conta.pessoaId != null;
 
 /// Liga o envio de cada mudança ao servidor (app de verdade). Sem
-/// internet, a mudança fica só no aparelho.
+/// internet, a mudança vai quando ela voltar (issue #169).
 void ligarNotificacoesNoServidor() {
   NotificacoesRepo.aoMudar = (d) => _salvar('cliente', d);
   NotificacoesProfissionalRepo.aoMudar = (d) => _salvar('profissional', d);
@@ -19,11 +20,30 @@ void ligarNotificacoesNoServidor() {
 
 void _salvar(String modo, Map<String, Object?> dados) {
   if (!_noServidor) return;
-  login
-      .chamarFuncao('salvar_notificacoes', {'p_modo': modo, 'p_dados': dados})
-      .then((_) {}, onError: (_) {})
-      .ignore();
+  // As escolhas vão todas juntas: sem ter lido as da conta, mandar estas
+  // apagaria as outras. A tela volta ao padrão e a pessoa é avisada.
+  if (_lidasDe != conta.pessoaId) {
+    Future.microtask(() {
+      if (modo == 'cliente') {
+        notificacoes.voltarAoPadrao();
+      } else {
+        notificacoesProfissional.voltarAoPadrao();
+      }
+      FilaAcoes.aoRecusar?.call(
+        'notificacoes:$modo',
+        const ErroSemConexao().mensagem,
+      );
+    });
+    return;
+  }
+  filaAcoes.enviar('notificacoes:$modo', 'salvar_notificacoes', {
+    'p_modo': modo,
+    'p_dados': dados,
+  });
 }
+
+/// A conta de quem as escolhas já vieram do servidor.
+String? _lidasDe;
 
 /// Ao entrar ou abrir o app: as escolhas guardadas na conta.
 Future<void> carregarNotificacoes() async {
@@ -31,6 +51,7 @@ Future<void> carregarNotificacoes() async {
   try {
     final j = await login.chamarFuncao('minhas_notificacoes');
     if (j is! Map) return;
+    _lidasDe = conta.pessoaId;
     notificacoes.doServidor(j['cliente']);
     notificacoesProfissional.doServidor(j['profissional']);
   } on ErroLogin {

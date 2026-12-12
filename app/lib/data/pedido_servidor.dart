@@ -4,6 +4,7 @@ import 'aviso_chamado.dart';
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
 import 'aviso_limite_chat.dart';
+import 'guardado/fila_acoes.dart';
 import 'guardado/fila_mensagens.dart';
 import 'avisos_push.dart';
 import 'atendimento_profissional.dart';
@@ -36,7 +37,7 @@ import 'servico_profissional.dart';
 /// Servidor → cliente: 'aceito', 'desistiu', 'erro'.
 /// Profissional → servidor: 'aceito' (RN-20: só o 1º vale), 'desistiu'
 /// (RN-302). Servidor → profissional: 'chamado', 'escolheu',
-/// 'escolheu_outro'.
+/// 'escolheu_outro' e 'sem_internet' (o aceite não chegou, issue #169).
 /// Fase 4, chat do pedido escolhido (os dois lados): 'msg'; o
 /// profissional manda 'valor' e 'aceitou_proposta'; o cliente,
 /// 'confirmado', 'contraproposta' e 'recusado' (RN-26, RN-27). O que o
@@ -156,6 +157,11 @@ class PonteServidor implements Ponte {
   /// O cliente acabou de agir (ver outro/cancelar): a volta para "buscando"
   /// não é desistência do profissional.
   bool _soltou = false;
+
+  /// Issue #169: quem a cliente já dispensou em "Ver outro" sem o servidor
+  /// saber ainda (profissional + hora do aceite).
+  String? _soltar;
+  bool _soltando = false;
   Timer? _acompanha;
 
   /// RN-352: chave única de cada chamado (pelo id do recado).
@@ -170,6 +176,10 @@ class PonteServidor implements Ponte {
       if (_criando) return;
       _criando = true;
       try {
+        // Issue #169: o cancelamento do pedido anterior sai antes do novo.
+        if (!filaAcoes.vazia && !await filaAcoes.tentar()) {
+          throw const ErroSemConexao();
+        }
         final a = enderecos.atual;
         final distancia = r['distancia'] == true;
         final novo = await login.chamarFuncao('criar_pedido', {
@@ -289,7 +299,14 @@ class PonteServidor implements Ponte {
       case 'aguardando_cliente':
         final f = j['profissional'];
         if (f is! Map) return;
-        final chave = '$_recado|${f['id']}|${j['aceito_em']}';
+        final quem = '${f['id']}|${j['aceito_em']}';
+        // "Ver outro" não tinha chegado (sem internet): vai agora, e a
+        // mesma pessoa não aparece de novo.
+        if (quem == _soltar) {
+          _mandarVerOutro().ignore();
+          return;
+        }
+        final chave = '$_recado|$quem';
         final recado = _recado;
         if (recado == null || chave == _avisado) return;
         _avisado = chave;
@@ -322,6 +339,7 @@ class PonteServidor implements Ponte {
     pedido = null;
     _recado = null;
     _avisado = null;
+    _soltar = null;
     _situacao = null;
   }
 
@@ -357,6 +375,9 @@ class PonteServidor implements Ponte {
   /// escolha ou pausado), ao abrir o app ou tocar num aviso. Volta a
   /// acompanhar daqui; nulo = nenhum (ou sem conexão).
   Future<PedidoAberto?> retomar() async {
+    // Issue #169: um cancelamento que ainda não chegou vale: o pedido não
+    // volta para a tela.
+    if (!await filaAcoes.tentar()) return null;
     final Object? j;
     try {
       j = await login.chamarFuncao('meu_pedido_buscando', {});
@@ -413,12 +434,28 @@ class PonteServidor implements Ponte {
     final p = pedido;
     if (p == null) return;
     _soltou = true;
+    // `recado|profissional|hora`: sem o recado.
+    _soltar = _avisado?.split('|').skip(1).join('|');
     _avisado = null;
     _recado = null;
+    await _mandarVerOutro();
+  }
+
+  Future<void> _mandarVerOutro() async {
+    final p = pedido;
+    if (p == null || _soltando) return;
+    _soltando = true;
     try {
+      // [_soltar] fica: só vale para aquele aceite, e uma consulta atrasada
+      // não traz a pessoa de volta.
       await login.chamarFuncao('ver_outro', {'p_pedido': p});
+    } on ErroSemConexao {
+      // Vai de novo na próxima consulta que responder ([_mudou]).
     } on ErroLogin {
       // A próxima consulta mostra como ficou.
+      _soltar = null;
+    } finally {
+      _soltando = false;
     }
   }
 
@@ -426,11 +463,8 @@ class PonteServidor implements Ponte {
     final p = pedido;
     _encerrarBusca();
     if (p == null) return;
-    try {
-      await login.chamarFuncao('cancelar_pedido', {'p_pedido': p});
-    } on ErroLogin {
-      // Fica buscando no servidor até a validade do pedido.
-    }
+    // Issue #169: sem internet, o pedido é cancelado assim que ela voltar.
+    filaAcoes.enviar(FilaAcoes.cancelar(p), 'cancelar_pedido', {'p_pedido': p});
   }
 
   // ------------------------------------------------------------------
@@ -539,7 +573,20 @@ class PonteServidor implements Ponte {
 
   Future<void> _aceitar(String id) async {
     try {
+      // Uma desistência guardada deste chamado soltaria o aceite de agora.
+      if (filaAcoes.tem(FilaAcoes.desistir(id)) && !await filaAcoes.tentar()) {
+        throw const ErroSemConexao();
+      }
       await login.chamarFuncao('aceitar_chamado', {'p_pedido': id});
+    } on ErroSemConexao {
+      // Issue #169: não é "escolheu outro". Se o aceite chegou e só a
+      // resposta se perdeu, desistir (sem penalidade, RN-302) libera o
+      // pedido para outro profissional.
+      filaAcoes.enviar(FilaAcoes.desistir(id), 'desistir_chamado', {
+        'p_pedido': id,
+      });
+      _emitir({'tipo': 'sem_internet', 'id': id});
+      return;
     } on ErroLogin {
       // RN-20: outro aceitou antes ou o pedido acabou.
       _emitir({'tipo': 'escolheu_outro', 'id': id});
@@ -566,11 +613,11 @@ class PonteServidor implements Ponte {
 
   Future<void> _desistir(String id) async {
     _esperas.remove(id)?.cancel();
-    try {
-      await login.chamarFuncao('desistir_chamado', {'p_pedido': id});
-    } on ErroLogin {
-      // O servidor libera sozinho depois dos 3 minutos (RN-21).
-    }
+    // Sem internet, sai quando ela voltar (ou o servidor libera sozinho
+    // depois dos 3 minutos, RN-21).
+    filaAcoes.enviar(FilaAcoes.desistir(id), 'desistir_chamado', {
+      'p_pedido': id,
+    });
   }
 
   // ------------------------------------------------------------------

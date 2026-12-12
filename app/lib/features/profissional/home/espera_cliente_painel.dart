@@ -170,6 +170,36 @@ class AvisoEscolheuOutro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nome = _artigoNome(chamado);
+    return _AvisoEspera(
+      titulo:
+          '${nome[0].toUpperCase()}${nome.substring(1)} escolheu '
+          'outro profissional.',
+      texto: 'Não conta contra você.',
+    );
+  }
+}
+
+/// Issue #169: o aceite não chegou ao servidor.
+class AvisoAceiteSemInternet extends StatelessWidget {
+  const AvisoAceiteSemInternet({super.key, required this.chamado});
+
+  final ChamadoNovo chamado;
+
+  @override
+  Widget build(BuildContext context) => _AvisoEspera(
+    titulo: 'Sem internet. O chamado d${_artigoNome(chamado)} não foi aceito.',
+    texto: 'Não conta contra você.',
+  );
+}
+
+class _AvisoEspera extends StatelessWidget {
+  const _AvisoEspera({required this.titulo, required this.texto});
+
+  final String titulo;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
@@ -202,15 +232,14 @@ class AvisoEscolheuOutro extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${nome[0].toUpperCase()}${nome.substring(1)} escolheu '
-                  'outro profissional.',
+                  titulo,
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text('Não conta contra você.', style: TatuTexto.nota),
+                Text(texto, style: TatuTexto.nota),
               ],
             ),
           ),
