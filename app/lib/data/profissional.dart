@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'avisos_push.dart';
 import 'catalogo_servicos.dart';
@@ -563,7 +564,10 @@ class ProfissionalRepo extends ChangeNotifier {
   double nota = 4.9;
   int servicosFeitos = 29;
   int desdeAno = 2025;
-  String sobre =
+  String sobre = '';
+
+  /// Texto da demonstração ([demo]).
+  static const sobreDemo =
       'Encanadora com experiência em instalação, manutenção e reparo de '
       'sistemas hidráulicos residenciais e comerciais. Atendo casas, '
       'apartamentos e pequenos comércios.';
@@ -636,7 +640,9 @@ class ProfissionalRepo extends ChangeNotifier {
     celular = '';
     feminino = false;
     profissoes = [];
-    _chamadosDe = null;
+    _desligadas.clear();
+    _profissoesSalvas = null;
+    sobre = '';
     registros.clear();
     documentoVerificacao = DocumentoVerificacao.rg;
     cnhDoDocumento = null;
@@ -684,7 +690,8 @@ class ProfissionalRepo extends ChangeNotifier {
         'Posts para redes sociais',
       ], ModoAtendimento.distancia),
     ];
-    _chamadosDe = null;
+    _desligadas.clear();
+    sobre = sobreDemo;
     pixTipo = comPix ? TipoPix.cpf : null;
     pixChave = comPix ? cpf : null;
     verificacao = aprovada ? Verificacao.aprovada : Verificacao.emAnalise;
@@ -814,11 +821,14 @@ class ProfissionalRepo extends ChangeNotifier {
   }) {
     final r = registros[profissao];
     if (r == null) return;
-    r
-      ..uf = uf
-      ..numero = numero.trim()
-      ..status = StatusRegistro.emAnalise
-      ..motivo = null;
+    // Um registro novo, não o mesmo mudado: se o servidor não aceitar, o
+    // antigo volta (issue #170).
+    registros[profissao] = RegistroProfissional(
+      profissao: profissao,
+      conselho: r.conselho,
+      uf: uf,
+      numero: numero.trim(),
+    );
     notifyListeners();
   }
 
@@ -857,14 +867,14 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// RN-11: profissões em que recebe chamados agora (nulo = todas).
-  List<String>? _chamadosDe;
+  /// RN-11: profissões desligadas em "Receber chamados de" (as outras,
+  /// também uma recém-adicionada, ficam ligadas).
+  final _desligadas = <String>{};
 
   /// RN-157: profissão regulada sem registro conferido fica de fora.
   List<String> get chamadosDe => [
     for (final p in profissoes)
-      if ((_chamadosDe == null || _chamadosDe!.contains(p.nome)) &&
-          podeReceberChamadosDe(p.nome))
+      if (!_desligadas.contains(p.nome) && podeReceberChamadosDe(p.nome))
         p.nome,
   ];
 
@@ -873,11 +883,17 @@ class ProfissionalRepo extends ChangeNotifier {
     final atual = chamadosDe;
     if (atual.contains(profissao)) {
       if (atual.length == 1) return;
-      _chamadosDe = [...atual]..remove(profissao);
+      _desligadas.add(profissao);
     } else {
-      _chamadosDe = [...atual, profissao];
+      _desligadas.remove(profissao);
     }
     notifyListeners();
+    // Issue #170: sem internet, vai quando ela voltar (issue #169).
+    if (noServidor) {
+      filaAcoes.enviar(FilaAcoes.chamadosDe, 'receber_chamados_de', {
+        'p_desligadas': [..._desligadas],
+      });
+    }
   }
 
   /// RN-11/RN-93: online, com [profissao] ligada e atendendo nesse modo.
@@ -1096,6 +1112,7 @@ class ProfissionalRepo extends ChangeNotifier {
       'salvar_cadastro_profissional',
       cadastroParaServidor(),
     );
+    _profissoesSalvas = _retratoProfissoes();
     if (fotos != null) {
       await login.chamarFuncao('registrar_verificacao', fotos);
     }
@@ -1188,9 +1205,97 @@ class ProfissionalRepo extends ChangeNotifier {
                 ? StatusRegistro.conferido
                 : StatusRegistro.emAnalise;
     }
-    _chamadosDe = null;
+    // Uma troca de "Receber chamados de" ainda na fila vale mais que o que
+    // o servidor tinha (issue #170).
+    if (!filaAcoes.tem(FilaAcoes.chamadosDe)) {
+      _desligadas
+        ..clear()
+        ..addAll([
+          for (final p in (j['profissoes'] as List? ?? const []))
+            if ((p as Map)['ativa'] == false) p['profissao'] as String,
+        ]);
+    }
+    raioKm = (j['raio_km'] as num?)?.toInt() ?? 10;
+    nascimento = dataBr(j['nascimento'] as String?);
+    _profissoesSalvas = _retratoProfissoes();
     online = false;
     notifyListeners();
+  }
+
+  // ---------- Mudanças no Perfil (issue #170) ----------
+
+  /// Manda a mudança antes de mostrá-la: falhou, lança [ErroLogin] e nada
+  /// muda no app.
+  Future<void> _salvarNoPerfil(Map<String, Object?> dados) async {
+    if (!noServidor) return;
+    await login.chamarFuncao('salvar_perfil_profissional', dados);
+  }
+
+  Future<void> gravarSobre(String texto) async {
+    await _salvarNoPerfil({'p_sobre': texto.trim()});
+    definirSobre(texto);
+  }
+
+  Future<void> gravarRaio(int km) async {
+    await _salvarNoPerfil({'p_raio_km': km});
+    definirRaio(km);
+  }
+
+  Future<void> gravarPix(TipoPix tipo, String chave) async {
+    await _salvarNoPerfil({
+      'p_pix_tipo': tipo.name,
+      'p_pix_chave': tipo == TipoPix.cpf ? cpf : chave.trim(),
+    });
+    salvarPix(tipo, chave);
+  }
+
+  /// As profissões e os registros como o servidor os tem.
+  ({
+    String texto,
+    List<ProfissaoEscolhida> profissoes,
+    Map<String, RegistroProfissional> registros,
+  })?
+  _profissoesSalvas;
+
+  ({
+    String texto,
+    List<ProfissaoEscolhida> profissoes,
+    Map<String, RegistroProfissional> registros,
+  })
+  _retratoProfissoes() => (
+    texto: jsonEncode(cadastroParaServidor()['p_profissoes']),
+    profissoes: [...profissoes],
+    registros: {...registros},
+  );
+
+  /// Profissões, especialidades, modo ou registro mudaram e ainda não
+  /// foram para o servidor.
+  bool get profissoesPorSalvar =>
+      noServidor &&
+      !soGuardado &&
+      _profissoesSalvas != null &&
+      _profissoesSalvas!.texto != _retratoProfissoes().texto;
+
+  /// Salva as profissões editadas no Perfil. Falhou: voltam a ser as do
+  /// servidor e o erro segue para a tela.
+  Future<void> gravarProfissoes() async {
+    if (!profissoesPorSalvar) return;
+    final novas = _retratoProfissoes();
+    try {
+      await _salvarNoPerfil({
+        'p_profissoes': cadastroParaServidor()['p_profissoes'],
+      });
+      _profissoesSalvas = novas;
+    } on ErroLogin {
+      if (_profissoesSalvas case final antes?) {
+        profissoes = [...antes.profissoes];
+        registros
+          ..clear()
+          ..addAll(antes.registros);
+      }
+      notifyListeners();
+      rethrow;
+    }
   }
 
   void verDica() {

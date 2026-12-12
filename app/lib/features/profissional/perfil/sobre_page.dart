@@ -9,6 +9,7 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/filtro_palavras.dart';
 import '../../../data/profissional.dart';
 import '../../../data/sobre_ia.dart';
+import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/nota_icone.dart';
@@ -31,6 +32,7 @@ class _SobrePageState extends State<SobrePage> {
   late final _texto = _ControleComContato(text: profissional.sobre);
   final _foco = FocusNode();
   bool _melhorando = false;
+  bool _salvando = false;
 
   @override
   void initState() {
@@ -64,8 +66,17 @@ class _SobrePageState extends State<SobrePage> {
     if (usar == true && mounted) setState(() => _texto.text = sugestao);
   }
 
-  void _salvar() {
-    profissional.definirSobre(_texto.text);
+  Future<void> _salvar() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _salvando = true);
+    // Issue #170: só sai da tela depois de o servidor guardar.
+    final salvou = await salvarOuAvisar(
+      context,
+      () => profissional.gravarSobre(_texto.text),
+    );
+    if (!mounted) return;
+    setState(() => _salvando = false);
+    if (!salvou) return;
     Navigator.of(context).pop();
     mostrarAvisoTopo(
       context,
@@ -82,8 +93,8 @@ class _SobrePageState extends State<SobrePage> {
     return TelaInterna(
       titulo: 'Sobre você',
       rodape: FilledButton(
-        onPressed: erro || _vazio || _melhorando ? null : _salvar,
-        child: const Text('Salvar'),
+        onPressed: erro || _vazio || _melhorando || _salvando ? null : _salvar,
+        child: Text(_salvando ? 'Salvando…' : 'Salvar'),
       ),
       corpo: ListView(
         padding: const EdgeInsets.only(top: TatuMedidas.entreSecoes),

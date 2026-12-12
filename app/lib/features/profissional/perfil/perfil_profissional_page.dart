@@ -238,7 +238,8 @@ class PerfilProfissionalPage extends StatelessWidget {
                         ItemLista(
                           icone: TablerIcons.map_pin,
                           texto: 'Região de atendimento',
-                          valor: 'até ${p.raioKm} km',
+                          // Issue #170: a região só vem do servidor.
+                          valor: p.soGuardado ? null : 'até ${p.raioKm} km',
                           onTap: () => _abrir(context, const RegiaoPage()),
                         ),
                       ],

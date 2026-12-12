@@ -5,7 +5,9 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
+import '../../../data/conexao.dart';
 import '../../../data/profissional.dart';
+import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/icone_profissao.dart';
 import '../../../data/sugestoes_profissao.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
@@ -19,10 +21,47 @@ import 'registro_page.dart';
 
 /// P06 · Passo 2: resumo das profissões, com "Editar" e "Adicionar outra".
 /// Com [doPerfil], vem do Perfil: o botão é "Pronto" e só volta.
-class ProfissoesPage extends StatelessWidget {
+class ProfissoesPage extends StatefulWidget {
   const ProfissoesPage({super.key, this.doPerfil = false});
 
   final bool doPerfil;
+
+  @override
+  State<ProfissoesPage> createState() => _ProfissoesPageState();
+}
+
+class _ProfissoesPageState extends State<ProfissoesPage> {
+  bool get doPerfil => widget.doPerfil;
+  bool _salvando = false;
+
+  /// Issue #170: a edição passa por várias telas (especialidades, como
+  /// atende, registro). Ao voltar para esta, o que mudou vai ao servidor.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final naFrente = ModalRoute.isCurrentOf(context) ?? true;
+    if (!doPerfil || !naFrente || _salvando) return;
+    if (!profissional.profissoesPorSalvar) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _salvar());
+  }
+
+  Future<void> _salvar() async {
+    if (!mounted || _salvando) return;
+    setState(() => _salvando = true);
+    await salvarOuAvisar(context, profissional.gravarProfissoes);
+    if (mounted) setState(() => _salvando = false);
+  }
+
+  /// No Perfil, só edita com as profissões de verdade na mão (o registro
+  /// não fica guardado no celular).
+  void _abrir(Widget tela) {
+    if (_salvando) return;
+    if (doPerfil && (profissional.soGuardado || conexao.semInternet)) {
+      avisarErro(context, 'Sem internet. Mude quando ela voltar.');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+  }
 
   void _seguir(BuildContext context) {
     if (doPerfil) {
@@ -50,24 +89,21 @@ class ProfissoesPage extends StatelessWidget {
           passo: doPerfil ? null : 2,
           titulo: 'Suas profissões',
           subtitulo: 'Você só recebe chamados das profissões que adicionar.',
-          botao: doPerfil ? 'Pronto' : 'Continuar',
-          onBotao: lista.isNotEmpty && completas
+          botao: _salvando
+              ? 'Salvando…'
+              : doPerfil
+              ? 'Pronto'
+              : 'Continuar',
+          onBotao: lista.isNotEmpty && completas && !_salvando
               ? () => _seguir(context)
               : null,
           children: [
             for (var i = 0; i < lista.length; i++) ...[
               _CartaoProfissao(
                 profissao: lista[i],
-                onEditar: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => EspecialidadesPage(indice: i, edicao: true),
-                  ),
-                ),
-                onModo: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ComoAtendePage(indice: i, edicao: true),
-                  ),
-                ),
+                onEditar: () =>
+                    _abrir(EspecialidadesPage(indice: i, edicao: true)),
+                onModo: () => _abrir(ComoAtendePage(indice: i, edicao: true)),
               ),
               const SizedBox(height: TatuMedidas.entreItens),
             ],
@@ -120,12 +156,8 @@ class ProfissoesPage extends StatelessWidget {
             ],
             if (lista.length < maxProfissoes)
               OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        const ServicosProfissionalPage(adicionar: true),
-                  ),
-                ),
+                onPressed: () =>
+                    _abrir(const ServicosProfissionalPage(adicionar: true)),
                 icon: const Icon(TablerIcons.plus, size: 18),
                 label: const Text('Adicionar outra profissão'),
                 style: tatuBotaoContorno(),

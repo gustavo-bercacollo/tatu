@@ -170,3 +170,9 @@ class NomeSemCaixaAltaFormatter extends TextInputFormatter {
     );
   }
 }
+
+/// "1990-04-12" (servidor) → "12/04/1990"; vazio se não houver data.
+String dataBr(String? iso) {
+  final p = iso?.split('-');
+  return p == null || p.length != 3 ? '' : '${p[2]}/${p[1]}/${p[0]}';
+}

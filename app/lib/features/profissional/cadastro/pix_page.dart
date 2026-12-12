@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../data/conexao.dart';
+import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../core/theme/tatu_colors.dart';
@@ -69,7 +70,7 @@ class _PixPageState extends State<PixPage> {
       _fase = _Fase.confirmando;
     });
     // Simula a consulta do nome do dono da chave.
-    _timer = Timer(const Duration(milliseconds: 1500), () {
+    _timer = Timer(const Duration(milliseconds: 1500), () async {
       if (!mounted) return;
       final erro = profissional.conferirPix(_tipo, _chave.text);
       if (erro != null) {
@@ -79,7 +80,21 @@ class _PixPageState extends State<PixPage> {
         });
         return;
       }
-      profissional.salvarPix(_tipo, _chave.text);
+      // Issue #170: no Perfil, a chave vai para o servidor agora; no
+      // cadastro, vai junto com o resto.
+      if (widget.doPerfil) {
+        final salvou = await salvarOuAvisar(
+          context,
+          () => profissional.gravarPix(_tipo, _chave.text),
+        );
+        if (!mounted) return;
+        if (!salvou) {
+          setState(() => _fase = _Fase.normal);
+          return;
+        }
+      } else {
+        profissional.salvarPix(_tipo, _chave.text);
+      }
       setState(() => _fase = _Fase.salva);
       _timer = Timer(const Duration(seconds: 1), _seguir);
     });
