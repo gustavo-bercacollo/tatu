@@ -58,6 +58,7 @@ import 'abas.dart';
 import 'atividade/acompanhar.dart';
 import 'atividade/pedido_andamento_page.dart';
 import 'chamar/chamar.dart';
+import 'chamar/conferir_antes.dart';
 import 'chamar/tempo_acabou_page.dart' show FaixaEscolha;
 import 'foto/camera_desativada_page.dart';
 import 'outros/outros_servicos_sheet.dart';
@@ -319,6 +320,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
             regiao.ativos(servico) == 0 &&
             regiao.atendem(servico) == 0;
 
+  /// Um toque por vez enquanto confere a internet (issue #167).
+  bool _conferindo = false;
+
   Future<void> _chamar(String servico) async {
     if (FiltroPalavras.barrada(_descricao.text) != null) {
       ScaffoldMessenger.of(context)
@@ -326,6 +330,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
         ..showSnackBar(const SnackBar(content: Text(FiltroPalavras.aviso)));
       return;
     }
+    if (_conferindo) return;
+    _conferindo = true;
+    final pode = await conferirAntesDeChamar(context);
+    _conferindo = false;
+    if (!pode || !mounted) return;
     // RN-274: sem conta, cadastro em 2 passos e o pedido segue na hora.
     final novo = !conta.logada;
     if (novo && !await cadastrarParaChamar(context, servico)) return;

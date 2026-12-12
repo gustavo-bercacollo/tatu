@@ -190,6 +190,7 @@ class Guardados extends ChangeNotifier {
       final m = v as Map;
       conta.entrouPeloServidor(
         PessoaServidor.deJson(Map<String, dynamic>.from(m['pessoa'] as Map)),
+        guardado: true,
       );
       if (m['foto'] case final String b64) {
         fotoUrl = m['foto_url'] as String?;

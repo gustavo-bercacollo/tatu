@@ -156,6 +156,7 @@ class ContaRepo extends ChangeNotifier {
     pausas.limpar();
     cpf = null;
     pessoaId = null;
+    confirmada = true;
     notifyListeners();
   }
 
@@ -175,10 +176,16 @@ class ContaRepo extends ChangeNotifier {
   /// neste aparelho (testes ou cadastro ainda simulado pelo celular).
   String? pessoaId;
 
+  /// Falso = os dados são os guardados no aparelho e o servidor ainda não
+  /// respondeu: sem [cpf] não quer dizer que falta cadastro (issue #167).
+  bool confirmada = true;
+
   /// Fase 1: entrou pelo login de verdade; os dados vêm do servidor.
   /// Nome só existe depois do CPF (RN-111); até lá fica o digitado aqui.
-  void entrouPeloServidor(PessoaServidor p) {
+  /// [guardado] = veio do aparelho, sem o CPF (RN-355).
+  void entrouPeloServidor(PessoaServidor p, {bool guardado = false}) {
     pessoaId = p.id;
+    confirmada = !guardado;
     logada = true;
     email = p.email;
     celular = p.celular == null ? null : soDigitos(p.celular!);
