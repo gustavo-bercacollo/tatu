@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../conexao.dart';
 import '../aviso_limite_chat.dart';
 import '../conversas.dart';
 import '../login.dart';
@@ -47,7 +48,7 @@ class FilaMensagens extends ChangeNotifier {
     if (_itens.any((i) => i['chave'] == chave)) return;
     _itens.add({'pedido': pedido, 'texto': texto, 'chave': chave});
     conversas.marcarEnvio(texto, EnvioMensagem.enviando, pedido: pedido);
-    conversas.definirSemInternet(true);
+    conexao.falhou();
     _guardar();
     _agendar();
     notifyListeners();
@@ -97,7 +98,7 @@ class FilaMensagens extends ChangeNotifier {
         _guardar();
         notifyListeners();
       }
-      conversas.definirSemInternet(false);
+      conexao.chegou();
     } finally {
       _tentando = false;
       _agendar();

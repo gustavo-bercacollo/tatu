@@ -1,3 +1,4 @@
+import 'conexao.dart';
 import '../core/som/som_mensagem.dart';
 
 import 'package:clock/clock.dart';
@@ -451,6 +452,8 @@ class Conversa {
 class ConversasRepo extends ChangeNotifier {
   ConversasRepo() {
     restaurar();
+    // A faixa "Sem internet" dos dois chats (#166).
+    conexao.addListener(notifyListeners);
   }
 
   late List<Conversa> conversas;
@@ -458,8 +461,8 @@ class ConversasRepo extends ChangeNotifier {
   /// Cobrança do pedido em andamento esperando o pagamento.
   bool cobrancaPendente = false;
 
-  /// Simula ficar sem internet: as mensagens novas não são enviadas.
-  bool semInternet = false;
+  /// Sem internet, as mensagens novas não são enviadas ([conexao]).
+  bool get semInternet => conexao.semInternet;
 
   Iterable<Conversa> get emAndamento => conversas.where((c) => c.emAndamento);
   Iterable<Conversa> get anteriores => conversas.where((c) => !c.emAndamento);
@@ -526,7 +529,6 @@ class ConversasRepo extends ChangeNotifier {
       ),
     ];
     cobrancaPendente = false;
-    semInternet = false;
     notifyListeners();
   }
 
@@ -1302,13 +1304,8 @@ class ConversasRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// O servidor respondeu ou não (RN-355 (5)): a faixa "Sem internet" nos
-  /// dois chats.
-  void definirSemInternet(bool valor) {
-    if (semInternet == valor) return;
-    semInternet = valor;
-    notifyListeners();
-  }
+  /// Testes: com e sem internet (RN-355 (5)).
+  void definirSemInternet(bool valor) => conexao.definir(valor);
 
   void definirCobranca(bool valor) {
     cobrancaPendente = valor;

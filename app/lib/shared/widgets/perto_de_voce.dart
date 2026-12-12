@@ -6,6 +6,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/a_distancia.dart';
 import '../../data/avisos_chegada.dart';
+import '../../data/conexao.dart';
 import '../../data/enderecos.dart';
 import '../../data/foto_perfil.dart';
 import '../../data/regiao.dart';
@@ -59,6 +60,24 @@ const _pontoCinza = SizedBox(
 /// RN-355 (2): quem está perto ou online vem só do servidor; enquanto não
 /// chega (ou sem internet), o esqueleto.
 const _esperandoServidor = BlocoEsqueleto(altura: TatuMedidas.cartaoEsqueleto);
+
+/// Issue #166, RN-355 (2): sem internet, nem o que tinha chegado antes
+/// aparece (quem está perto muda a toda hora).
+class _SemInternet extends StatelessWidget {
+  const _SemInternet();
+
+  @override
+  Widget build(BuildContext context) => const _Caixa(
+    children: [
+      Text('Sem internet', style: TatuTexto.pergunta),
+      SizedBox(height: 6),
+      Text(
+        'Os profissionais disponíveis aparecem aqui quando ela voltar.',
+        style: TatuTexto.corpo,
+      ),
+    ],
+  );
+}
 
 /// Caixa cinza da região (RN-272, RN-313, RN-314).
 class _Caixa extends StatelessWidget {
@@ -192,8 +211,10 @@ class CartaoAgoraPerto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: regiao,
-    builder: (context, _) => regiao.esperando
+    listenable: Listenable.merge([regiao, conexao]),
+    builder: (context, _) => conexao.semInternet
+        ? const _SemInternet()
+        : regiao.esperando
         ? _esperandoServidor
         : regiao.totalAtivos > 0
         ? _CartaoOnline(
@@ -232,9 +253,10 @@ class _CartaoOnlineDistanciaState extends State<CartaoOnlineDistancia> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: aDistancia,
+    listenable: Listenable.merge([aDistancia, conexao]),
     builder: (context, _) {
       final d = aDistancia;
+      if (conexao.semInternet) return const _SemInternet();
       if (d.esperando) return _esperandoServidor;
       if (d.totalOnline > 0) {
         return _CartaoOnline(
@@ -365,8 +387,9 @@ class QuemAtende extends StatelessWidget {
   Widget build(BuildContext context) => distancia
       ? _QuemAtendeDistancia(servico)
       : ListenableBuilder(
-          listenable: regiao,
+          listenable: Listenable.merge([regiao, conexao]),
           builder: (context, _) {
+            if (conexao.semInternet) return const _SemInternet();
             if (regiao.esperando) return _esperandoServidor;
             final n = regiao.ativos(servico);
             if (n == 0) {
@@ -428,9 +451,10 @@ class _QuemAtendeDistanciaState extends State<_QuemAtendeDistancia> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: aDistancia,
+    listenable: Listenable.merge([aDistancia, conexao]),
     builder: (context, _) {
       final d = aDistancia;
+      if (conexao.semInternet) return const _SemInternet();
       if (d.esperando) return _esperandoServidor;
       final n = d.online(servico);
       if (n == 0) {

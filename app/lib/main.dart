@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_real.dart';
+import 'data/conexao.dart';
+import 'shared/widgets/faixa_conexao.dart';
 import 'data/configuracoes_servidor.dart';
 import 'features/entrada/abrir_aviso.dart';
 import 'data/aceites_servidor.dart';
@@ -71,6 +73,8 @@ Future<void> main() async {
   // Fase 1: só no app de verdade (o modo de duas telas segue de teste).
   // RN-151: a Home confere os Termos só depois disso (aceitesProntos).
   if (!duasTelas) {
+    // #166: abriu sem internet: a faixa aparece logo, também sem conta.
+    conexao.conferir().ignore();
     aceitesProntos = retomarSessao().catchError((Object _) {});
     // RN-247/RN-347: limites do chat vêm do servidor.
     carregarConfiguracoes().ignore();
@@ -103,7 +107,7 @@ class TatuApp extends StatelessWidget {
       builder: (_, child) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerUp: (_) => destravarSons(),
-        child: child,
+        child: ComFaixaConexao(child: child ?? const SizedBox()),
       ),
     );
   }

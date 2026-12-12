@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import 'data/conexao.dart';
 import 'data/notificacoes_profissional.dart';
 import 'data/aviso_chamado.dart';
 import 'features/entrada/abrir_aviso.dart';
@@ -108,6 +109,12 @@ void comecarSemExemplos() {
   // Issue #169: o que foi feito sem internet.
   FilaAcoes.aoEsperar = avisarAcaoEsperando;
   FilaAcoes.aoRecusar = desfazerAcaoRecusada;
+  // Issue #166: quem diz se há internet é o próprio servidor do Tatu.
+  Conexao.provar = () async => switch (login) {
+    LoginEmailSupabase l => l.responde(),
+    _ => true,
+  };
+  conexao.addListener(_aoMudarConexao);
   // #92: negociação do plano fixo.
   ligarPlanosNoServidor();
   // RN-144: o pedido do plano não chegou ao profissional: o cliente sabe.
@@ -180,7 +187,39 @@ void comecarSemExemplos() {
   Timer.periodic(const Duration(seconds: 10), (_) {
     if (regiao.esperando) atualizarRegiao();
     if (aDistancia.esperando) aDistancia.carregar().ignore();
+    // #166: sem conta, quase nada vai ao servidor: confere aqui.
+    if (!conta.logada) conexao.conferir().ignore();
   });
+}
+
+bool _estavaSem = false;
+
+/// Issue #166: a internet voltou: as telas se atualizam sozinhas.
+void _aoMudarConexao() {
+  if (_estavaSem == conexao.semInternet) return;
+  _estavaSem = conexao.semInternet;
+  if (_estavaSem) return;
+  atualizarRegiao();
+  aDistancia.carregar().ignore();
+  // Abriu sem internet: [retomarSessao] lê tudo.
+  if (_sessaoLida && conta.logada) _lerDeNovo().ignore();
+}
+
+bool _sessaoLida = false;
+
+Future<void> _lerDeNovo() async {
+  // Issue #169: o que esperava na fila chega antes de ler.
+  if (!await filaAcoes.tentar()) return;
+  filaMensagens.tentar().ignore();
+  for (final ler in [
+    carregarEnderecos,
+    carregarConversas,
+    carregarPlanos,
+    carregarRetornos,
+    carregarFase6,
+  ]) {
+    ler().catchError((Object _) {}).ignore();
+  }
 }
 
 /// Fase 3: o que há perto do endereço em uso.
@@ -209,8 +248,10 @@ Future<void> retomarSessao() async {
     } finally {
       guardados.esperarConta(false);
     }
+    _sessaoLida = pronto;
     if (pronto) return;
-    await Future<void>.delayed(espera);
+    // #166: voltou a internet: não espera o resto do tempo.
+    await Future.any([Future<void>.delayed(espera), conexao.quandoVoltar()]);
     if (espera < const Duration(seconds: 30)) espera *= 2;
   }
 }
@@ -272,7 +313,7 @@ Future<bool> _retomarSessao({required bool primeira}) async {
     }
     return true;
   } on ErroLogin catch (e) {
-    if (e is ErroSemConexao) conversas.definirSemInternet(true);
+    if (e is ErroSemConexao) conexao.falhou();
     return false;
   } on FormatException {
     // Resposta que não é do servidor (ex.: página de entrada do Wi-Fi).

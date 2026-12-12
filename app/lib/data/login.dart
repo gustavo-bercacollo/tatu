@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'conexao.dart';
 import 'limites_servidor.dart';
 
 /// Login por código (RN-02), numa camada separada: o e-mail é provisório e
@@ -208,12 +209,36 @@ class GuardaMemoria implements GuardaSessao {
   Future<void> apagar() async => valor = null;
 }
 
+/// Issue #166: cada resposta (ou falha) do servidor diz se há internet.
+class _ClienteObservado extends http.BaseClient {
+  _ClienteObservado(this._dentro);
+
+  final http.Client _dentro;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final http.StreamedResponse r;
+    try {
+      r = await _dentro.send(request);
+    } catch (_) {
+      conexao.falhou();
+      rethrow;
+    }
+    if (const {502, 503, 504}.contains(r.statusCode)) {
+      conexao.falhou();
+    } else {
+      conexao.chegou();
+    }
+    return r;
+  }
+}
+
 class LoginEmailSupabase implements Login {
   LoginEmailSupabase({
     http.Client? cliente,
     GuardaSessao? guarda,
     this.ativo = false,
-  }) : _cliente = cliente ?? http.Client(),
+  }) : _cliente = _ClienteObservado(cliente ?? http.Client()),
        _guarda = guarda ?? GuardaMemoria();
 
   static const _url = 'https://qtnbnzkitctrywskjlcj.supabase.co';
@@ -244,6 +269,22 @@ class LoginEmailSupabase implements Login {
     });
     await _guardar(resposta);
     if (token == null) throw const ErroLogin('Não deu para entrar.');
+  }
+
+  /// Issue #166: o servidor responde? Qualquer resposta dele vale, menos
+  /// fora do ar.
+  Future<bool> responde() async {
+    try {
+      final r = await _cliente
+          .get(
+            Uri.parse('$_url/auth/v1/health'),
+            headers: const {'apikey': _chave},
+          )
+          .timeout(const Duration(seconds: 6));
+      return !const {502, 503, 504}.contains(r.statusCode);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Há uma sessão guardada no aparelho (sem ir ao servidor).

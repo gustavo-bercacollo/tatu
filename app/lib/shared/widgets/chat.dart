@@ -11,6 +11,7 @@ import 'avatar_iniciais.dart';
 
 import 'dart:async';
 
+import '../../data/conexao.dart';
 import '../../data/ditado.dart';
 import '../../data/foto_perfil.dart';
 import 'ditado.dart';
@@ -1345,8 +1346,26 @@ class LinhaConversa extends StatelessWidget {
 
 /// RN-355 (5): "Sem internet. Reconectando..." acima da barra de mensagem,
 /// nos dois chats.
-class FaixaSemInternet extends StatelessWidget {
+class FaixaSemInternet extends StatefulWidget {
   const FaixaSemInternet({super.key});
+
+  @override
+  State<FaixaSemInternet> createState() => _FaixaSemInternetState();
+}
+
+class _FaixaSemInternetState extends State<FaixaSemInternet> {
+  // Issue #166: com esta, a do topo não aparece (nunca duas).
+  @override
+  void initState() {
+    super.initState();
+    conexao.faixaNaConversa(1);
+  }
+
+  @override
+  void dispose() {
+    conexao.faixaNaConversa(-1);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
