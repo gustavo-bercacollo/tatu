@@ -256,18 +256,17 @@ void main() {
       expect(find.textContaining('R\$ 600', findRichText: true), findsWidgets);
       // RN-210/RN-211: "1 de 3" e "Pedir outro valor" dentro do card.
       expect(find.text('1 de 3'), findsOneWidget);
+      // O card do serviço, acima, tem um botão com o mesmo texto.
+      final pedirOutro = find.descendant(
+        of: find.byType(NegociacaoPlanoChat),
+        matching: find.text('Pedir outro valor'),
+      );
       await t.scrollUntilVisible(
-        find.text('Pedir outro valor'),
+        pedirOutro,
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(
-        find.ancestor(
-          of: find.text('Pedir outro valor'),
-          matching: find.byType(NegociacaoPlanoChat),
-        ),
-        findsOneWidget,
-      );
+      expect(pedirOutro, findsOneWidget);
       // Tira o botão de baixo da barra de mensagem.
       await t.drag(find.byType(Scrollable).first, const Offset(0, -200));
       await t.pumpAndSettle();

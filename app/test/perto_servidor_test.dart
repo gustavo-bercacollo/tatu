@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -8,13 +9,17 @@ import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/exemplos.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/mapas.dart';
+import 'package:tatu/data/a_distancia.dart';
 import 'package:tatu/data/regiao.dart';
+import 'package:tatu/shared/widgets/esqueleto.dart';
+import 'package:tatu/shared/widgets/perto_de_voce.dart';
 
 /// Fase 3: quem está perto vem do servidor (RN-272, RN-313, RN-314) e o
 /// endereço vem do Google Maps.
 class _LoginPerto implements Login {
   Map<String, Object?>? perto;
   Map<String, Object?>? pedido;
+  bool semInternet = false;
 
   @override
   bool get ativo => true;
@@ -25,6 +30,7 @@ class _LoginPerto implements Login {
     Map<String, Object?> dados = const {},
   ]) async {
     pedido = dados;
+    if (semInternet) throw const ErroSemConexao();
     return perto;
   }
 
@@ -68,6 +74,47 @@ void main() {
     regiao.restaurar();
     enderecos.restaurar();
     pegarPosicao = () async => null;
+  });
+
+  // Issue #119, RN-355 (2).
+  testWidgets('sem internet: esqueleto, nunca "não chegou aqui"', (t) async {
+    final falso = _LoginPerto()
+      ..semInternet = true
+      ..perto = {'total_ativos': 0, 'total_atendem': 0, 'profissoes': {}};
+    login = falso;
+    ADistanciaRepo.doServidor = true;
+    addTearDown(() {
+      ADistanciaRepo.doServidor = false;
+      aDistancia.restaurar();
+    });
+    aDistancia.restaurar();
+    await t.runAsync(() => regiao.carregar(-23.55, -46.63));
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Column(
+              children: [
+                CartaoAgoraPerto(),
+                QuemAtende(servico: 'Encanador'),
+                CartaoOnlineDistancia(),
+                QuemAtende(servico: 'Designer', distancia: true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(regiao.esperando, isTrue);
+    expect(find.byType(BlocoEsqueleto), findsNWidgets(4));
+    expect(find.text('O Tatu ainda não chegou aqui'), findsNothing);
+    // A internet voltou e o servidor disse que não há ninguém: aí sim.
+    falso.semInternet = false;
+    await t.runAsync(() => regiao.carregar(-23.55, -46.63));
+    await t.pump();
+    expect(regiao.esperando, isFalse);
+    expect(find.text('O Tatu ainda não chegou aqui'), findsOneWidget);
   });
 
   test('contagem do servidor e iniciais de alguns ativos (RN-272)', () async {

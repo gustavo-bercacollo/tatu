@@ -76,9 +76,11 @@ class TelaChat extends StatelessWidget {
                             Expanded(
                               child: carregando
                                   ? const EsqueletoChat()
-                                  : ListView(
-                                      controller: controle,
-                                      children: mensagens,
+                                  : _FicaNoFim(
+                                      child: ListView(
+                                        controller: controle,
+                                        children: mensagens,
+                                      ),
                                     ),
                             ),
                           ],
@@ -112,6 +114,49 @@ class TelaChat extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quem está no fim da conversa continua nele quando o espaço muda: o
+/// teclado abre, a faixa de sem internet aparece ou o balão ganha
+/// "Enviando…". Quem subiu para ler fica onde está.
+class _FicaNoFim extends StatefulWidget {
+  const _FicaNoFim({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FicaNoFim> createState() => _FicaNoFimState();
+}
+
+class _FicaNoFimState extends State<_FicaNoFim> {
+  bool _noFim = false;
+
+  @override
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: (n) {
+          if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+          if (_noFim && n.metrics.extentAfter > 0) {
+            final p = Scrollable.maybeOf(n.context)?.position;
+            // Com o dedo na tela, quem manda é a pessoa.
+            if (p != null && !p.isScrollingNotifier.value) {
+              p.jumpTo(p.maxScrollExtent);
+            }
+          } else {
+            _noFim = n.metrics.extentAfter <= 0;
+          }
+          return false;
+        },
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: (n) {
+            if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+              _noFim = n.metrics.extentAfter <= 0;
+            }
+            return false;
+          },
+          child: widget.child,
+        ),
+      );
 }
 
 /// Leva a conversa até a última mensagem. A lista mede só o que já

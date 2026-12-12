@@ -48,6 +48,10 @@ class ADistanciaRepo extends ChangeNotifier {
   Map<String, dynamic>? _geral;
   final _escolhidas = <String, Map<String, dynamic>>{};
 
+  /// RN-355 (2): o servidor ainda não respondeu: a Home mostra o esqueleto,
+  /// nunca "ninguém online".
+  bool get esperando => doServidor && _dados == null;
+
   Map<String, dynamic>? get _dados =>
       _geral ?? (Exemplos.ligados ? _exemplo : null);
 

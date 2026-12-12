@@ -312,8 +312,12 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// RN-314 (2): ninguém do [servico] na região (no local); RN-317:
   /// ninguém do [servico] no Tatu (à distância).
   bool _semCobertura(String servico) => _distancia
-      ? aDistancia.online(servico) == 0 && aDistancia.atendem(servico) == 0
-      : regiao.ativos(servico) == 0 && regiao.atendem(servico) == 0;
+      ? !aDistancia.esperando &&
+            aDistancia.online(servico) == 0 &&
+            aDistancia.atendem(servico) == 0
+      : !regiao.esperando &&
+            regiao.ativos(servico) == 0 &&
+            regiao.atendem(servico) == 0;
 
   Future<void> _chamar(String servico) async {
     if (FiltroPalavras.barrada(_descricao.text) != null) {

@@ -169,6 +169,11 @@ void comecarSemExemplos() {
     atualizarRegiao();
     aDistancia.carregar().ignore();
   });
+  // Abriu sem internet: o esqueleto da Home sai logo que ela volta.
+  Timer.periodic(const Duration(seconds: 10), (_) {
+    if (regiao.esperando) atualizarRegiao();
+    if (aDistancia.esperando) aDistancia.carregar().ignore();
+  });
 }
 
 /// Fase 3: o que há perto do endereço em uso.
