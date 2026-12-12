@@ -186,9 +186,10 @@ void main() {
 
     conexao.definir(true);
     profissionalGuardado();
+    // CPF e nascimento (issue #170).
     await abrir(t, const DadosContaProfissionalPage());
     expect(find.textContaining('000.000'), findsNothing);
-    expect(find.text('Sem internet'), findsOneWidget);
+    expect(find.text('Sem internet'), findsNWidgets(2));
   });
 
   testWidgets('Contatos de confiança: nunca "0" sem conferir', (t) async {

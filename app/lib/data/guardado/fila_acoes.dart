@@ -21,6 +21,9 @@ class FilaAcoes extends ChangeNotifier {
   static void Function(String alvo, String mensagem)? aoRecusar;
 
   static const online = 'online';
+
+  /// RN-11: "Receber chamados de" (issue #170).
+  static const chamadosDe = 'chamados_de';
   static String cancelar(String pedido) => 'cancelar:$pedido';
   static String desistir(String pedido) => 'desistir:$pedido';
 

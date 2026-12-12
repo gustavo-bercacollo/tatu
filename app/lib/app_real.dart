@@ -354,7 +354,7 @@ void desfazerAcaoRecusada(String alvo, String mensagem) {
   _avisoCurto(mensagem);
   final tipo = alvo.split(':').first;
   final Future<void> ler = switch (tipo) {
-    'online' => profissional.carregarDoServidor(),
+    'online' || FilaAcoes.chamadosDe => profissional.carregarDoServidor(),
     'endereco' || 'endereco_em_uso' => carregarEnderecos(),
     'notificacoes' => carregarNotificacoes(),
     'contato' => carregarContatos(),

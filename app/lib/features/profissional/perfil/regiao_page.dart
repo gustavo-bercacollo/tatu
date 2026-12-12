@@ -4,9 +4,12 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/profissional.dart';
+import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/back_circle_button.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/mapa_falso.dart';
+import '../../../shared/widgets/tela_interna.dart';
 
 /// Região de atendimento: até onde o profissional aceita ir (2 a 20 km).
 /// Só o profissional configura raio; o cliente nunca.
@@ -21,10 +24,19 @@ class RegiaoPage extends StatefulWidget {
 }
 
 class _RegiaoPageState extends State<RegiaoPage> {
-  double _km = profissional.raioKm.toDouble();
+  // Lido só quando já chegou do servidor (issue #170).
+  late double _km = profissional.raioKm.toDouble();
+  bool _salvando = false;
 
-  void _salvar() {
-    profissional.definirRaio(_km.round());
+  Future<void> _salvar() async {
+    setState(() => _salvando = true);
+    final salvou = await salvarOuAvisar(
+      context,
+      () => profissional.gravarRaio(_km.round()),
+    );
+    if (!mounted) return;
+    setState(() => _salvando = false);
+    if (!salvou) return;
     Navigator.of(context).pop();
     mostrarAvisoTopo(
       context,
@@ -34,7 +46,19 @@ class _RegiaoPageState extends State<RegiaoPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: profissional,
+    builder: (context, _) => profissional.soGuardado
+        ? const TelaInterna(
+            titulo: 'Região de atendimento',
+            corpo: AindaNaoChegou(
+              texto: 'Sua região aparece aqui\nquando ela voltar.',
+            ),
+          )
+        : _conteudo(context),
+  );
+
+  Widget _conteudo(BuildContext context) {
     const margem = EdgeInsets.symmetric(horizontal: TatuMedidas.margemCadastro);
     return Scaffold(
       body: SafeArea(
@@ -154,7 +178,9 @@ class _RegiaoPageState extends State<RegiaoPage> {
                       divisions: RegiaoPage.maximo - RegiaoPage.minimo,
                       label: '${_km.round()} km',
                       semanticFormatterCallback: (v) => '${v.round()} km',
-                      onChanged: (v) => setState(() => _km = v),
+                      onChanged: _salvando
+                          ? null
+                          : (v) => setState(() => _km = v),
                     ),
                   ),
                 ),
@@ -177,8 +203,8 @@ class _RegiaoPageState extends State<RegiaoPage> {
                     TatuMedidas.base,
                   ),
                   child: FilledButton(
-                    onPressed: _salvar,
-                    child: const Text('Salvar'),
+                    onPressed: _salvando ? null : _salvar,
+                    child: Text(_salvando ? 'Salvando…' : 'Salvar'),
                   ),
                 ),
               ],

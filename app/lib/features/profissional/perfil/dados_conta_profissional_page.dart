@@ -121,7 +121,9 @@ class DadosContaProfissionalPage extends StatelessWidget {
                   ),
                   LinhaDado(
                     rotulo: 'Nascimento',
-                    valor: p.nascimento,
+                    valor: p.nascimento.isEmpty && conexao.semInternet
+                        ? 'Sem internet'
+                        : p.nascimento,
                     bloqueado: true,
                     onTap: () =>
                         _doDocumento(context, 'Sua data de nascimento'),
