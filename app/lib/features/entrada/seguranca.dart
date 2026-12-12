@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../data/guardado/guardados.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../data/atendimento_profissional.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
@@ -299,7 +301,10 @@ class SeloAlertaAtivo extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Alerta ativo · $n ${n == 1 ? 'contato' : 'contatos'}',
+              // Issue #168: "0 contatos" só depois de conferir.
+              n == 0 && !guardados.pronto('contatos')
+                  ? 'Alerta ativo'
+                  : 'Alerta ativo · $n ${n == 1 ? 'contato' : 'contatos'}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -863,9 +868,14 @@ class ContatosConfiancaPage extends StatelessWidget {
       titulo: 'Contatos de confiança',
       fundoCinza: true,
       corpo: ListenableBuilder(
-        listenable: seguranca,
+        listenable: Listenable.merge([seguranca, guardados]),
         builder: (_, _) {
           final contatos = seguranca.contatos;
+          if (contatos.isEmpty && !guardados.pronto('contatos')) {
+            return const AindaNaoChegou(
+              texto: 'Seus contatos aparecem aqui\nquando ela voltar.',
+            );
+          }
           final cheio = contatos.length >= SegurancaRepo.maxContatos;
           return ListView(
             children: [

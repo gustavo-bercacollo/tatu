@@ -1,3 +1,5 @@
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../plano_fixo/plano_fixo_profissional.dart'
     show PlanoFixoProfissionalPage;
 import '../../../shared/widgets/selo_plano_fixo.dart';
@@ -76,6 +78,7 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                             atendimentoProfissional,
                             retornos,
                             planosFixos,
+                            guardados,
                           ]),
                           builder: (_, _) =>
                               atendimentoProfissional.ativo ||
@@ -145,6 +148,13 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                                       ],
                                     ],
                                   ],
+                                )
+                              // #168: "nenhum" só depois de conferir.
+                              : !guardados.pronto('andamento')
+                              ? const AindaNaoChegou(
+                                  texto:
+                                      'Seus serviços aparecem aqui\n'
+                                      'quando ela voltar.',
                                 )
                               : const EstadoVazio(
                                   icone: TablerIcons.clock,

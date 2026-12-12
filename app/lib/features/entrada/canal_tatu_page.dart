@@ -1,3 +1,5 @@
+import '../../data/guardado/guardados.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../data/retorno.dart' show DecisaoAutomatica;
 import '../../shared/widgets/retorno.dart' show CartaoDecisaoTatu, PedirRevisao;
 
@@ -230,7 +232,7 @@ class _CanalTatuPageState extends State<CanalTatuPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: widget.canal,
+      listenable: Listenable.merge([widget.canal, guardados]),
       builder: (context, _) {
         final msgs = widget.canal.mensagens;
         final hoje = clock.now();
@@ -291,15 +293,25 @@ class _CanalTatuPageState extends State<CanalTatuPage> {
                   ),
                 ),
                 Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      TatuMedidas.margem,
-                      TatuMedidas.entreItens,
-                      TatuMedidas.margem,
-                      TatuMedidas.entreSecoes,
-                    ),
-                    children: itens,
-                  ),
+                  child: msgs.isEmpty && !guardados.pronto('canal')
+                      ? const Padding(
+                          padding: EdgeInsets.all(TatuMedidas.margem),
+                          child: AindaNaoChegou(
+                            texto:
+                                'As mensagens do Tatu aparecem aqui\n'
+                                'quando ela voltar.',
+                            esqueleto: EsqueletoChat(),
+                          ),
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.fromLTRB(
+                            TatuMedidas.margem,
+                            TatuMedidas.entreItens,
+                            TatuMedidas.margem,
+                            TatuMedidas.entreSecoes,
+                          ),
+                          children: itens,
+                        ),
                 ),
                 // RN-117: só o Tatu envia; suporte continua na Ajuda.
                 Container(

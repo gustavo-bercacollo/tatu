@@ -45,6 +45,8 @@ Future<void> carregarConversas() async {
   try {
     final j = await login.chamarFuncao('minhas_conversas');
     conexao.chegou();
+    // #168: o servidor disse quais pedidos a pessoa tem.
+    if (j is List) guardados.chegou('andamento');
     if (j is! List) return;
     final assinatura = '${conta.pessoaId}$j';
     if (assinatura == _ultimo) return guardados.chegou('conversas');

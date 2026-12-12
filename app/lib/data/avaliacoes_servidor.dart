@@ -88,6 +88,7 @@ Future<void> carregarAvaliacoes() async {
   final j = await login.chamarFuncao('minhas_avaliacoes');
   if (j is! Map) return;
   lerAvaliacoes(j, agora: DateTime.now());
+  guardados.chegou('avaliacoes');
 }
 
 /// Distribui o JSON de `minhas_avaliacoes` pelos repositórios: como

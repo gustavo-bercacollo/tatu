@@ -596,11 +596,17 @@ class ProfissionalRepo extends ChangeNotifier {
 
   String get primeiroNome => nome.trim().split(' ').first;
   bool get temPix => pixChave != null;
+
+  /// Issue #168: a tela mostra só o guardado (RN-355: sem Pix nem CPF); o
+  /// servidor ainda não disse se há chave.
+  bool get soGuardado => !onlineConfirmado;
   String get profissaoPrincipal =>
       profissoes.isEmpty ? '' : profissoes.first.nome;
 
   /// "•••.456.789-••"
   String get cpfMascarado {
+    // Issue #168: nunca um CPF inventado.
+    if (cpf.isEmpty) return '';
     final d = cpf.padRight(11, '0');
     return '•••.${d.substring(3, 6)}.${d.substring(6, 9)}-••';
   }

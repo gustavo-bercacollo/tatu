@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../data/conexao.dart';
+import '../../../shared/widgets/esqueleto.dart';
+import '../../../shared/widgets/tela_interna.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_theme.dart';
@@ -33,7 +36,8 @@ class PixPage extends StatefulWidget {
 }
 
 class _PixPageState extends State<PixPage> {
-  TipoPix _tipo = profissional.pixTipo ?? TipoPix.cpf;
+  // Lidos só quando a chave já chegou do servidor (issue #168).
+  late TipoPix _tipo = profissional.pixTipo ?? TipoPix.cpf;
   late final _chave = TextEditingController(
     text: profissional.pixTipo == null || profissional.pixTipo == TipoPix.cpf
         ? ''
@@ -186,7 +190,23 @@ class _PixPageState extends State<PixPage> {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([profissional, conexao]),
+    builder: (context, _) =>
+        // Issue #168: sem a chave de verdade na mão, nada para salvar.
+        widget.doPerfil &&
+            _fase == _Fase.normal &&
+            (profissional.soGuardado || conexao.semInternet)
+        ? const TelaInterna(
+            titulo: 'Onde receber',
+            corpo: AindaNaoChegou(
+              texto: 'Sua chave Pix aparece aqui\nquando ela voltar.',
+            ),
+          )
+        : _conteudo(context),
+  );
+
+  Widget _conteudo(BuildContext context) {
     final nome = profissional.nome;
     final ocupado = _fase != _Fase.normal;
     return CadastroScaffold(

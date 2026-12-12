@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../../data/conexao.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -12,6 +13,13 @@ import '../../../shared/widgets/campo_busca.dart';
 import '../../../shared/widgets/linha_icone.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import 'confirmar_endereco_page.dart';
+
+/// O que dizer quando a busca não trouxe nada (issue #168).
+String semResultado({required bool falhou}) => !falhou
+    ? 'Nenhum endereço encontrado. Confira a rua e o número.'
+    : conexao.semInternet
+    ? 'Sem internet. A busca continua quando ela voltar.'
+    : 'Não deu para buscar agora. Tente de novo.';
 
 /// Buscar endereço: resultados pela rua digitada e endereços recentes.
 class BuscarEnderecoPage extends StatefulWidget {
@@ -28,10 +36,31 @@ class _BuscarEnderecoPageState extends State<BuscarEnderecoPage> {
   List<ResultadoEndereco> _resultados = const [];
   String _buscado = '';
   bool _buscando = false;
+
+  /// Issue #168: não deu para buscar; a internet voltou, busca de novo.
+  bool _falhou = false;
+
+  void _mudouConexao() {
+    if (!mounted) return;
+    final texto = _busca.text.trim();
+    if (!conexao.semInternet && _falhou && texto.length >= 3) {
+      _buscar(texto).ignore();
+    } else {
+      setState(() {});
+    }
+  }
+
   Timer? _espera;
 
   @override
+  void initState() {
+    super.initState();
+    conexao.addListener(_mudouConexao);
+  }
+
+  @override
   void dispose() {
+    conexao.removeListener(_mudouConexao);
     _espera?.cancel();
     _busca.dispose();
     super.dispose();
@@ -51,10 +80,17 @@ class _BuscarEnderecoPageState extends State<BuscarEnderecoPage> {
   }
 
   Future<void> _buscar(String texto) async {
-    final r = await enderecos.buscar(texto);
+    var r = const <ResultadoEndereco>[];
+    var falhou = false;
+    try {
+      r = await enderecos.buscar(texto);
+    } on ErroMapas {
+      falhou = true;
+    }
     if (!mounted || _busca.text.trim() != texto) return;
     setState(() {
       _resultados = r;
+      _falhou = falhou;
       _buscado = texto;
       _buscando = false;
     });
@@ -75,7 +111,9 @@ class _BuscarEnderecoPageState extends State<BuscarEnderecoPage> {
   @override
   Widget build(BuildContext context) {
     final texto = _busca.text.trim();
-    final resultados = _buscado == texto ? _resultados : const <ResultadoEndereco>[];
+    final resultados = _buscado == texto
+        ? _resultados
+        : const <ResultadoEndereco>[];
     final recentes = enderecos.salvos;
 
     return TelaInterna(
@@ -92,10 +130,10 @@ class _BuscarEnderecoPageState extends State<BuscarEnderecoPage> {
           if (texto.length >= 3) ...[
             _titulo('Resultados'),
             if (resultados.isEmpty && !_buscando)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Nenhum endereço encontrado. Confira a rua e o número.',
+                  semResultado(falhou: _falhou),
                   style: TatuTexto.detalhe,
                 ),
               ),

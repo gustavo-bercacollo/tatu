@@ -1,3 +1,4 @@
+import 'guardado/guardados.dart';
 import 'canal_tatu.dart';
 import 'conta.dart';
 import 'login.dart';
@@ -27,6 +28,7 @@ void _chamar(String funcao, Map<String, Object?> p) {
 /// Ao entrar ou abrir o app: o canal de cada perfil. Depois, quem já tem
 /// cadastro e ainda não tem as boas-vindas passa a ter (RN-116).
 Future<void> carregarCanalTatu({String? cliente, String? profissional}) async {
+  final tudo = <String, Object?>{};
   if (_noServidor) {
     try {
       for (final c in [canalTatu.cliente, canalTatu.profissional]) {
@@ -34,16 +36,26 @@ Future<void> carregarCanalTatu({String? cliente, String? profissional}) async {
           'p_perfil': c.perfil,
         });
         if (j is! Map) continue;
-        final lido = j['lido_em'];
-        c.doServidor([
-          for (final m in (j['mensagens'] as List? ?? const [])) ?_mensagem(m),
-        ], lido is String ? DateTime.parse(lido).toLocal() : null);
+        aplicarCanalTatu(c, j);
+        tudo[c.perfil] = j;
       }
     } on ErroLogin {
-      // Sem internet: fica como está.
+      // Sem internet: fica como está. Sem saber o que há no servidor, não
+      // cria boas-vindas de novo (issue #168).
+      return;
     }
   }
   canalTatu.garantirBoasVindas(cliente: cliente, profissional: profissional);
+  // RN-355: as mensagens do Tatu também abrem na hora e sem internet.
+  if (tudo.isNotEmpty) guardados.chegou('canal', tudo);
+}
+
+/// `meu_canal_tatu` (do servidor ou guardado) no canal [c].
+void aplicarCanalTatu(CanalTatu c, Map j) {
+  final lido = j['lido_em'];
+  c.doServidor([
+    for (final m in (j['mensagens'] as List? ?? const [])) ?_mensagem(m),
+  ], lido is String ? DateTime.parse(lido).toLocal() : null);
 }
 
 /// Uma linha de `meu_canal_tatu`: o conteúdo, com a chave e a hora do

@@ -1,3 +1,4 @@
+import 'guardado/guardados.dart';
 import 'conta.dart';
 import 'limites_servidor.dart';
 import 'guardado/fila_acoes.dart';
@@ -38,6 +39,11 @@ void ligarContatosNoServidor() {
   };
 }
 
+/// No Perfil: quantos são, ou nada enquanto o servidor não disse (nunca
+/// "0" sem conferir, issue #168).
+String? get quantosContatos =>
+    guardados.pronto('contatos') ? '${seguranca.contatos.length}' : null;
+
 /// Ao entrar ou abrir o app: os contatos da conta (quem respondeu SAIR já
 /// não vem).
 Future<void> carregarContatos() async {
@@ -45,6 +51,7 @@ Future<void> carregarContatos() async {
   try {
     final j = await login.chamarFuncao('meus_contatos');
     if (j is! List) return;
+    guardados.chegou('contatos');
     seguranca.doServidor([for (final m in j) ?ContatoConfianca.fromJson(m)]);
   } on ErroLogin {
     // Sem internet: fica como está.

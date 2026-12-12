@@ -1,3 +1,4 @@
+import '../../../data/contatos_servidor.dart';
 import '../../../data/sugestoes_tatu.dart' show ModoConta;
 import '../../entrada/enviar_sugestao_page.dart';
 import '../../entrada/dicas/dicas_page.dart' show itemDicasTatu;
@@ -251,6 +252,8 @@ class PerfilProfissionalPage extends StatelessWidget {
                           texto: 'Onde receber',
                           valor: p.temPix
                               ? 'Pix · ${p.pixTipo!.nome}'
+                              : p.soGuardado
+                              ? null
                               : 'Cadastrar',
                           onTap: () =>
                               _abrir(context, const PixPage(doPerfil: true)),
@@ -284,7 +287,7 @@ class PerfilProfissionalPage extends StatelessWidget {
                         ItemLista(
                           icone: TablerIcons.shield_check,
                           texto: 'Contatos de confiança',
-                          valor: '${seguranca.contatos.length}',
+                          valor: quantosContatos,
                           onTap: () =>
                               _abrir(context, const ContatosConfiancaPage()),
                         ),
