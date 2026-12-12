@@ -179,38 +179,58 @@ void atualizarRegiao() {
 }
 
 /// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do
-/// servidor. Sem sessão ou sem internet, segue sem conta (RN-271).
+/// servidor. Sem sessão, segue sem conta (RN-271). Sem internet, a pessoa
+/// continua na conta com o que está guardado (RN-355) e o app tenta de novo
+/// sozinho; só termina quando o servidor responde, então ninguém vê a folha
+/// dos Termos à toa (`aceitesProntos`).
 Future<void> retomarSessao() async {
   // RN-355: com sessão guardada e nada na tela ainda, o esqueleto aparece
   // até o servidor responder.
   if (login case LoginEmailSupabase l when conta.pessoaId == null) {
     if (await l.temSessao()) guardados.esperarConta(true);
   }
-  try {
-    await _retomarSessao();
-  } finally {
-    guardados.esperarConta(false);
+  var espera = esperaRetomar;
+  for (var primeira = true; ; primeira = false) {
+    final bool pronto;
+    try {
+      pronto = await _retomarSessao(primeira: primeira);
+    } finally {
+      guardados.esperarConta(false);
+    }
+    if (pronto) return;
+    await Future<void>.delayed(espera);
+    if (espera < const Duration(seconds: 30)) espera *= 2;
   }
 }
 
-Future<void> _retomarSessao() async {
+/// Espera antes de tentar de novo ao abrir sem internet (dobra até 30 s).
+Duration esperaRetomar = const Duration(seconds: 5);
+
+/// Falso = não chegou ao servidor: tenta de novo depois.
+Future<bool> _retomarSessao({required bool primeira}) async {
   try {
-    if (!await login.retomar()) return _esquecerConta();
+    if (!await login.retomar()) {
+      _esquecerConta();
+      return true;
+    }
     final p = await login.minhaPessoa();
-    if (p == null) return _esquecerConta();
+    if (p == null) {
+      _esquecerConta();
+      return true;
+    }
     // RN-355: o guardado era de outra conta? Sai da tela antes.
     if (await guardados.conferirConta(p.id)) _limparTelas();
     conta.entrouPeloServidor(p);
     guardados.chegou('perfil');
     // RN-355 (5): mensagens escritas sem internet saem agora.
-    filaMensagens.retomar().ignore();
+    filaMensagens.tentar().ignore();
     // Fase 5: a foto do perfil (sem esperar).
     carregarFotoDoPerfil(p).ignore();
     // Fase 2: quem já é profissional volta com o cadastro do servidor.
     // RN-10: volta online se ficou online quando o app fechou.
     await profissional.carregarDoServidor();
     // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
-    await carregarAceites();
+    if (!await carregarAceites()) return false;
     // Endereços salvos e o em uso (sem esperar).
     carregarEnderecos().ignore();
     // #82: escolhas de notificação (sem esperar).
@@ -233,10 +253,15 @@ Future<void> _retomarSessao() async {
     carregarFase6().ignore();
     // RN-343: pedido aberto (buscando, esperando a escolha ou pausado).
     if (await guardaModo.ler() == ModoApp.cliente) {
-      abrirPedidoAoEntrar().ignore();
+      abrirPedidoAoEntrar(soNoInicio: !primeira).ignore();
     }
-  } on ErroLogin {
-    // Sem conexão: abre sem conta; a sessão continua guardada.
+    return true;
+  } on ErroLogin catch (e) {
+    if (e is ErroSemConexao) conversas.definirSemInternet(true);
+    return false;
+  } on FormatException {
+    // Resposta que não é do servidor (ex.: página de entrada do Wi-Fi).
+    return false;
   }
 }
 
@@ -261,13 +286,16 @@ void _limparTelas() {
 
 /// RN-343: ao abrir o app no modo cliente, volta para o pedido aberto no
 /// servidor (a Home já está na tela; espera o Navigator existir).
-Future<void> abrirPedidoAoEntrar() async {
+/// [soNoInicio]: a internet voltou depois; não tira a pessoa da tela em que
+/// ela já está.
+Future<void> abrirPedidoAoEntrar({bool soNoInicio = false}) async {
   final a = await pedidoAberto();
   if (a == null) return;
   for (var i = 0; i < 25; i++) {
     final nav = chaveNavegacao.currentState;
     final ctx = chaveNavegacao.currentContext;
     if (nav != null && ctx != null && ctx.mounted) {
+      if (soNoInicio && nav.canPop()) return;
       if (!telaDoPedidoNaFrente(ctx)) mostrarPedidoAberto(nav, a);
       return;
     }

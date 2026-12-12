@@ -22,7 +22,9 @@ abstract class Login {
   /// Confere o código e guarda a sessão no aparelho.
   Future<void> confirmar(String destino, String codigo);
 
-  /// Ao abrir o app: volta a sessão guardada. Falso = ninguém logado.
+  /// Ao abrir o app: volta a sessão guardada. Falso = ninguém logado (ou
+  /// a sessão venceu). Sem internet lança [ErroSemConexao]: a pessoa
+  /// continua na conta (RN-355).
   Future<bool> retomar();
 
   /// A pessoa logada, lida do servidor (tabela `pessoas`, só a própria
@@ -327,6 +329,12 @@ class LoginEmailSupabase implements Login {
   /// API do banco com a sessão (GET; POST com [corpo]); renova uma vez se
   /// venceu.
   Future<http.Response?> _rest(String caminho, {Object? corpo}) async {
+    // O app abriu sem internet: a sessão guardada volta na 1ª chamada que
+    // chegar ao servidor (sem conexão, lança [ErroSemConexao]).
+    if (token == null) {
+      _renovacao ??= await _guarda.ler();
+      if (!await _renovar()) return null;
+    }
     for (var tentativa = 0; tentativa < 2; tentativa++) {
       final t = token;
       if (t == null) return null;
@@ -374,7 +382,15 @@ class LoginEmailSupabase implements Login {
     return null;
   }
 
-  Future<bool> _renovar() async {
+  Future<bool>? _renovando;
+
+  /// Renova a sessão; chamadas ao mesmo tempo esperam a mesma renovação.
+  /// Falso = venceu ou saiu. Sem internet (ou servidor fora do ar) lança
+  /// [ErroSemConexao] e a sessão continua guardada.
+  Future<bool> _renovar() =>
+      _renovando ??= _pedirRenovacao().whenComplete(() => _renovando = null);
+
+  Future<bool> _pedirRenovacao() async {
     final r = _renovacao;
     if (r == null) return false;
     final http.Response resposta;
@@ -387,10 +403,19 @@ class LoginEmailSupabase implements Login {
           )
           .timeout(const Duration(seconds: 15));
     } catch (_) {
-      // Sem conexão: a sessão continua guardada para a próxima vez.
-      return false;
+      throw const ErroSemConexao();
     }
-    if (resposta.statusCode >= 400) {
+    // Só o Supabase encerra a sessão. Servidor cheio ou fora do ar, ou a
+    // página de entrada de um Wi-Fi, valem como sem conexão.
+    final codigo = resposta.statusCode;
+    Object? corpo;
+    try {
+      corpo = jsonDecode(resposta.body);
+    } catch (_) {}
+    if (codigo >= 500 || codigo == 408 || codigo == 429 || corpo is! Map) {
+      throw const ErroSemConexao();
+    }
+    if (codigo >= 400) {
       // Sessão vencida ou encerrada em outro lugar: entra de novo.
       token = null;
       _renovacao = null;

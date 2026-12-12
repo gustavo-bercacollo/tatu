@@ -1297,3 +1297,32 @@ class LinhaConversa extends StatelessWidget {
     );
   }
 }
+
+/// RN-355 (5): "Sem internet. Reconectando..." acima da barra de mensagem,
+/// nos dois chats.
+class FaixaSemInternet extends StatelessWidget {
+  const FaixaSemInternet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: TatuColors.dangerSoft,
+        borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+      ),
+      child: const Row(
+        children: [
+          Icon(TablerIcons.alert_triangle, size: 20, color: TatuColors.danger),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Sem internet. Reconectando...',
+              style: TextStyle(fontSize: 15, color: TatuColors.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

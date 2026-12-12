@@ -15,6 +15,10 @@ class FilaMensagens extends ChangeNotifier {
   static Duration intervalo = const Duration(seconds: 5);
 
   final _itens = <Map<String, String>>[];
+
+  /// Chaves que voltaram do celular ao abrir o app e ainda não foram
+  /// postas de volta na conversa.
+  final _voltaram = <String>{};
   Timer? _timer;
   bool _tentando = false;
 
@@ -26,6 +30,13 @@ class FilaMensagens extends ChangeNotifier {
       if (pedido == null || i['pedido'] == pedido) i['texto']!,
   ];
 
+  /// Issue #119: textos que voltaram ao reabrir o app e faltam na conversa
+  /// do [pedido]. Cada um sai daqui uma vez só: nunca aparece repetido.
+  List<String> tirarVoltaram(String pedido) => [
+    for (final i in _itens)
+      if (i['pedido'] == pedido && _voltaram.remove(i['chave'])) i['texto']!,
+  ];
+
   /// Não chegou ao servidor: entra na fila (a mesma chave nunca entra
   /// duas vezes).
   void esperar({
@@ -35,7 +46,7 @@ class FilaMensagens extends ChangeNotifier {
   }) {
     if (_itens.any((i) => i['chave'] == chave)) return;
     _itens.add({'pedido': pedido, 'texto': texto, 'chave': chave});
-    conversas.marcarEnvio(texto, EnvioMensagem.enviando);
+    conversas.marcarEnvio(texto, EnvioMensagem.enviando, pedido: pedido);
     conversas.definirSemInternet(true);
     _guardar();
     _agendar();
@@ -61,7 +72,11 @@ class FilaMensagens extends ChangeNotifier {
             'p_texto': i['texto'],
             'p_chave': i['chave'],
           });
-          conversas.marcarEnvio(i['texto']!, EnvioMensagem.enviada);
+          conversas.marcarEnvio(
+            i['texto']!,
+            EnvioMensagem.enviada,
+            pedido: i['pedido'],
+          );
           avisoLimiteChat.limpar();
         } on ErroSemConexao {
           return;
@@ -76,7 +91,9 @@ class FilaMensagens extends ChangeNotifier {
             conversas.marcarRecusada(i['texto']!);
           }
         }
-        _itens.removeAt(0);
+        // Saiu da conta enquanto esperava a resposta: a fila já era outra.
+        if (!_itens.remove(i)) return;
+        _voltaram.remove(i['chave']);
         _guardar();
         notifyListeners();
       }
@@ -104,6 +121,7 @@ class FilaMensagens extends ChangeNotifier {
             'texto': x['texto'] as String,
             'chave': x['chave'] as String,
           });
+          _voltaram.add(x['chave'] as String);
         }
       }
     }
@@ -115,34 +133,19 @@ class FilaMensagens extends ChangeNotifier {
   void esquecer() {
     _timer?.cancel();
     _itens.clear();
+    _voltaram.clear();
     notifyListeners();
   }
 }
 
-/// Issue #119: das mensagens da [fila], as que não aparecem entre as
-/// minhas do fim da conversa ([minhasNoFim], na ordem). Elas somem quando a
-/// conversa é montada de novo pelo servidor (ex.: ao reabrir o app).
-List<String> faltamNaConversa(List<String> fila, List<String> minhasNoFim) {
-  final restantes = [...minhasNoFim];
-  return [
-    for (final t in fila)
-      if (!restantes.remove(t)) t,
-  ];
-}
-
-/// Issue #119: índices das minhas mensagens do fim da conversa
-/// ((texto, minha)) que ainda estão na [fila] ("Enviando…"). Sem internet
-/// nada chega da outra pessoa, então as da fila são sempre as últimas.
+/// Issue #119: índices das minhas mensagens ((texto, minha)) que ainda estão
+/// na [fila] ("Enviando…"): as últimas com o mesmo texto.
 Set<int> enviandoNoFim(List<(String, bool)> mensagens, List<String> fila) {
   final resta = [...fila];
   final marcadas = <int>{};
   for (var i = mensagens.length - 1; i >= 0 && resta.isNotEmpty; i--) {
     final (texto, minha) = mensagens[i];
-    if (!minha) break;
-    final k = resta.lastIndexOf(texto);
-    if (k < 0) continue;
-    resta.removeAt(k);
-    marcadas.add(i);
+    if (minha && resta.remove(texto)) marcadas.add(i);
   }
   return marcadas;
 }

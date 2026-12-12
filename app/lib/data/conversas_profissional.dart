@@ -271,14 +271,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     var mudou = false;
     for (final c in conversas) {
       final lista = c.aoVivo ?? c.historico;
-      final fila = filaMensagens.pendentes(c.idPedido);
-      if (c.idPedido == null || lista == null || fila.isEmpty) continue;
-      final noFim = <String>[];
-      for (final (texto, minha) in lista.reversed) {
-        if (!minha) break;
-        noFim.insert(0, texto);
-      }
-      for (final t in faltamNaConversa(fila, noFim)) {
+      final pedido = c.idPedido;
+      if (pedido == null || lista == null) continue;
+      for (final t in filaMensagens.tirarVoltaram(pedido)) {
         lista.add((t, true));
         mudou = true;
       }

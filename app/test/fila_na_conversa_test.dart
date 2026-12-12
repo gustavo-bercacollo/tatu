@@ -24,13 +24,6 @@ void main() {
   });
 
   group('regras', () {
-    test('o que falta na conversa', () {
-      expect(faltamNaConversa(['a', 'b'], ['a']), ['b']);
-      expect(faltamNaConversa(['a', 'a'], ['a']), ['a']);
-      expect(faltamNaConversa(['a'], []), ['a']);
-      expect(faltamNaConversa([], ['a']), isEmpty);
-    });
-
     test('só as minhas do fim ficam "Enviando…"', () {
       final msgs = [
         ('ok', true),
@@ -45,19 +38,20 @@ void main() {
     });
   });
 
-  test('cliente: reabriu o app e a mensagem da fila volta à conversa', () {
+  test('duas mensagens iguais: cada uma sai do "Enviando…" na sua vez', () {
     final luiza = conversas.conversas.first..idPedido = 'ped1';
-    final antes = luiza.mensagens.length;
-    // Estava na fila (guardada), mas a conversa veio nova do servidor.
-    filaMensagens.esperar(pedido: 'ped1', texto: 'Já chego', chave: 'k1');
-    conversas.mostrarFila();
-    expect(luiza.mensagens.length, antes + 1);
-    expect(luiza.mensagens.last.texto, 'Já chego');
-    expect(luiza.mensagens.last.minha, isTrue);
-    expect(luiza.mensagens.last.envio, EnvioMensagem.enviando);
-    // Não repete.
-    conversas.mostrarFila();
-    expect(luiza.mensagens.length, antes + 1);
+    conversas.definirSemInternet(true);
+    final a = MensagemChat(texto: 'Oi', minha: true);
+    final b = MensagemChat(texto: 'Oi', minha: true);
+    ConversasRepo.filaLigada = true;
+    conversas
+      ..enviar(luiza, a)
+      ..enviar(luiza, b);
+    ConversasRepo.filaLigada = false;
+    conversas.marcarEnvio('Oi', EnvioMensagem.enviada, pedido: 'ped1');
+    expect((a.envio, b.envio), (EnvioMensagem.enviada, EnvioMensagem.enviando));
+    conversas.marcarEnvio('Oi', EnvioMensagem.enviada, pedido: 'ped1');
+    expect(b.envio, EnvioMensagem.enviada);
   });
 
   test('cliente: enviada neste aparelho não aparece duas vezes', () {
@@ -68,20 +62,6 @@ void main() {
     conversas.mostrarFila();
     expect(luiza.mensagens.length, antes);
     expect(luiza.mensagens.last.envio, EnvioMensagem.enviando);
-  });
-
-  test('profissional: reabriu o app e a mensagem da fila volta', () {
-    final c = conversasProfissional.conversas.firstWhere(
-      (c) => c.aoVivo == null,
-    );
-    c
-      ..idPedido = 'ped2'
-      ..historico = [('Pode vir hoje?', false)];
-    filaMensagens.esperar(pedido: 'ped2', texto: 'Chego às 15h', chave: 'k2');
-    conversasProfissional.mostrarFila();
-    expect(c.historico!.last, ('Chego às 15h', true));
-    conversasProfissional.mostrarFila();
-    expect(c.historico!.length, 2);
   });
 
   testWidgets('profissional: balão da fila mostra "Enviando…"', (t) async {
@@ -104,9 +84,13 @@ void main() {
     filaMensagens.esperar(pedido: 'ped3', texto: 'Chego às 15h', chave: 'k3');
     await t.pump();
     expect(find.text('Enviando…', skipOffstage: false), findsOneWidget);
+    // RN-355 (5): a faixa aparece também para o profissional.
+    expect(find.text('Sem internet. Reconectando...'), findsOneWidget);
     // Saiu da fila: o aviso some.
     filaMensagens.esquecer();
+    conversas.definirSemInternet(false);
     await t.pump();
+    expect(find.text('Sem internet. Reconectando...'), findsNothing);
     expect(find.text('Enviando…', skipOffstage: false), findsNothing);
   });
 }

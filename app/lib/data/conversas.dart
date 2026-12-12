@@ -1178,16 +1178,9 @@ class ConversasRepo extends ChangeNotifier {
   void mostrarFila() {
     var mudou = false;
     for (final c in conversas) {
-      final fila = filaMensagens.pendentes(c.idPedido);
-      if (c.idPedido == null || fila.isEmpty) continue;
-      final noFim = <String>[];
-      for (final m in c.mensagens.reversed) {
-        if (!m.minha) break;
-        if (m.envio == EnvioMensagem.enviando && m.texto != null) {
-          noFim.insert(0, m.texto!);
-        }
-      }
-      for (final t in faltamNaConversa(fila, noFim)) {
+      final pedido = c.idPedido;
+      if (pedido == null) continue;
+      for (final t in filaMensagens.tirarVoltaram(pedido)) {
         c.mensagens.add(
           MensagemChat(texto: t, minha: true, hora: horaAgora())
             ..envio = EnvioMensagem.enviando,
@@ -1280,17 +1273,26 @@ class ConversasRepo extends ChangeNotifier {
     }
   }
 
-  /// A última minha com o texto [texto] passa para [envio].
-  void marcarEnvio(String texto, EnvioMensagem envio) {
+  /// A minha mensagem com o texto [texto] passa para [envio], na conversa
+  /// do [pedido] (a que nasceu aqui pode ainda não saber o pedido). Com
+  /// textos iguais, a resposta é da mais antiga que está "Enviando…".
+  void marcarEnvio(String texto, EnvioMensagem envio, {String? pedido}) {
     for (final c in conversas) {
-      for (final m in c.mensagens.reversed) {
-        if (m.minha && m.texto == texto) {
-          if (m.envio == envio) return;
-          m.envio = envio;
-          notifyListeners();
-          return;
-        }
+      if (pedido != null && c.idPedido != null && c.idPedido != pedido) {
+        continue;
       }
+      final minhas = c.mensagens.where((m) => m.minha && m.texto == texto);
+      if (minhas.isEmpty) continue;
+      final m = envio == EnvioMensagem.enviando
+          ? minhas.last
+          : minhas
+                    .where((m) => m.envio == EnvioMensagem.enviando)
+                    .firstOrNull ??
+                minhas.last;
+      if (m.envio == envio) return;
+      m.envio = envio;
+      notifyListeners();
+      return;
     }
   }
 
@@ -1300,7 +1302,10 @@ class ConversasRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// O servidor respondeu ou não (RN-355 (5)): a faixa "Sem internet" nos
+  /// dois chats.
   void definirSemInternet(bool valor) {
+    if (semInternet == valor) return;
     semInternet = valor;
     notifyListeners();
   }

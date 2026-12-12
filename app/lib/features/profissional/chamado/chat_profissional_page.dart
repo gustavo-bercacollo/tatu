@@ -39,6 +39,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/servico_profissional.dart';
 import '../../../data/ajuda.dart';
+import '../../../data/conversas.dart' show conversas;
 import '../../../data/conversas_profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/folha.dart';
@@ -1414,13 +1415,17 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             )
           // Issue #155: com o aviso de limite, só ele e a barra aparecem.
           : ListenableBuilder(
-              listenable: avisoLimiteChat,
+              listenable: Listenable.merge([avisoLimiteChat, conversas]),
               builder: (context, _) {
                 final semAviso = avisoLimiteChat.texto == null;
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (conversas.semInternet) ...[
+                      const FaixaSemInternet(),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                    ],
                     if (semAviso &&
                         _estado == EstadoValor.inicio &&
                         _concluida) ...[

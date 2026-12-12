@@ -8,7 +8,7 @@ import 'guardado/fila_mensagens.dart';
 import 'avisos_push.dart';
 import 'atendimento_profissional.dart';
 import 'codigo_porta.dart';
-import 'conversas.dart' show conversas;
+import 'conversas.dart' show conversas, EnvioMensagem;
 import 'duas_telas/ponte.dart';
 import 'encontrados.dart';
 import 'enderecos.dart';
@@ -615,9 +615,28 @@ class PonteServidor implements Ponte {
   }) async {
     final p = pedido ?? pedidoEmConversa;
     if (p == null) return;
+    // Há mensagem esperando a internet: esta vai atrás dela, na ordem.
+    if (funcao == 'enviar_mensagem' && filaMensagens.pendentes(p).isNotEmpty) {
+      filaMensagens
+        ..esperar(
+          pedido: p,
+          texto: dados['p_texto'] as String? ?? '',
+          chave: dados['p_chave'] as String,
+        )
+        ..tentar().ignore();
+      return;
+    }
     try {
       await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});
-      if (funcao == 'enviar_mensagem') avisoLimiteChat.limpar();
+      if (funcao == 'enviar_mensagem') {
+        avisoLimiteChat.limpar();
+        // Escrita com a faixa de sem internet na tela, mas chegou.
+        conversas.marcarEnvio(
+          dados['p_texto'] as String? ?? '',
+          EnvioMensagem.enviada,
+          pedido: p,
+        );
+      }
     } on ErroSemConexao catch (e) {
       // RN-355 (5): sem internet, a mensagem fica "Enviando…" e sai
       // sozinha quando a internet volta, com a mesma chave.
