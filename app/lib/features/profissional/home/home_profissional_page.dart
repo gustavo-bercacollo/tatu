@@ -1,3 +1,4 @@
+import '../../../data/conexao.dart';
 import '../../../data/exemplos.dart';
 import '../../../data/dicas.dart' show RegrasDicas;
 import '../../../data/guardado/fila_acoes.dart';
@@ -208,7 +209,12 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([profissional, esperaCliente, filaAcoes]),
+      listenable: Listenable.merge([
+        profissional,
+        esperaCliente,
+        filaAcoes,
+        conexao,
+      ]),
       builder: (context, _) {
         final p = profissional;
         final dica = !p.dicaVista;
@@ -485,12 +491,16 @@ class _Painel extends StatelessWidget {
                 // quais recebe; o texto não repete as profissões.
                 // RN-10/RN-336: continua online com o app fechado.
                 Text(
-                  p.online
+                  p.online && conexao.semInternet
+                      ? 'Sem internet. Os chamados chegam quando ela voltar.'
+                      : p.online
                       ? 'Buscando chamados… Pode fechar o app.'
                       // Issue #169: o servidor ainda não sabe.
                       : filaAcoes.esperando(FilaAcoes.online)
                       ? 'Sem internet. Você sai da busca de chamados assim '
                             'que ela voltar.'
+                      : conexao.semInternet
+                      ? 'Para ficar online, conecte-se à internet.'
                       : p.profissoes.length > 1
                       ? 'Fique online para receber chamados.'
                       : 'Fique online para receber chamados perto de você.',
@@ -567,7 +577,11 @@ class BotaoOnline extends StatelessWidget {
             child: const Text('Ficar offline'),
           )
         : FilledButton.icon(
-            onPressed: profissional.pausada || !profissional.onlineConfirmado
+            onPressed:
+                profissional.pausada ||
+                    !profissional.onlineConfirmado ||
+                    (conexao.semInternet &&
+                        profissional.verificacao != Verificacao.naoEnviada)
                 ? null
                 : () async {
                     // Veio de "Quero trabalhar" sem cadastro: o cadastro
