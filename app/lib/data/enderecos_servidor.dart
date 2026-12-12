@@ -1,5 +1,6 @@
 import 'conta.dart';
 import 'enderecos.dart';
+import 'guardado/fila_acoes.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
 
@@ -11,19 +12,22 @@ import 'login.dart';
 bool get _noServidor => login.ativo && conta.pessoaId != null;
 
 /// Liga o envio de cada mudança ao servidor (app de verdade). Sem
-/// internet, a mudança fica só no aparelho.
+/// internet, a mudança vai quando ela voltar (issue #169).
 void ligarEnderecosNoServidor() {
-  EnderecosRepo.aoSalvar = (e) =>
-      _chamar('salvar_endereco', {'p_chave': e.id, 'p_dados': e.toJson()});
+  EnderecosRepo.aoSalvar = (e) => _chamar(
+    'endereco:${e.id}',
+    'salvar_endereco',
+    {'p_chave': e.id, 'p_dados': e.toJson()},
+  );
   EnderecosRepo.aoExcluir = (id) =>
-      _chamar('excluir_endereco', {'p_chave': id});
+      _chamar('endereco:$id', 'excluir_endereco', {'p_chave': id});
   EnderecosRepo.aoUsar = (e) =>
-      _chamar('usar_endereco', {'p_dados': e?.toJson()});
+      _chamar('endereco_em_uso', 'usar_endereco', {'p_dados': e?.toJson()});
 }
 
-void _chamar(String funcao, Map<String, Object?> p) {
+void _chamar(String alvo, String funcao, Map<String, Object?> p) {
   if (!_noServidor) return;
-  login.chamarFuncao(funcao, p).then((_) {}, onError: (_) {}).ignore();
+  filaAcoes.enviar(alvo, funcao, p);
 }
 
 /// Ao entrar ou abrir o app: os endereços da conta.

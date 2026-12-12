@@ -13,6 +13,7 @@ import '../perfil.dart';
 import '../profissional.dart';
 import 'cache_fotos.dart';
 import 'cofre.dart';
+import 'fila_acoes.dart';
 import 'fila_mensagens.dart';
 
 /// RN-355: o app abre na hora com o que já tem guardado e confere com o
@@ -24,7 +25,8 @@ import 'fila_mensagens.dart';
 /// - `concluidos`: os cards de Atividade → Concluídos;
 /// - `rascunhos`: mensagem não enviada (por conversa) e descrição do
 ///   pedido não enviado;
-/// - `fila`: mensagens escritas sem internet, que saem sozinhas.
+/// - `fila`: mensagens escritas sem internet, que saem sozinhas;
+/// - `acoes`: o que a pessoa fez sem internet (ficar offline, cancelar…).
 /// Nenhuma ação decide pelo guardado: toda ação confere no servidor.
 class Guardados extends ChangeNotifier {
   /// Nulo = desligado (testes e modo de duas telas): nada é lido nem
@@ -192,10 +194,15 @@ class Guardados extends ChangeNotifier {
       }
     });
     await usar('enderecos', (v) => aplicarEnderecos(v as Map));
+    // Issue #169: antes do resto: quem ficou offline sem internet aparece
+    // offline.
+    await filaAcoes.retomar();
     await usar('profissional', (v) {
       profissional.lerDoServidor(Map<String, dynamic>.from(v as Map));
       // RN-355 (2): aparece como estava; o botão espera o servidor.
-      profissional.mostrarOnlineGuardado(v['online'] == true);
+      profissional.mostrarOnlineGuardado(
+        v['online'] == true && !filaAcoes.tem(FilaAcoes.online),
+      );
     });
     await usar('conversas', (v) => aplicarConversas(v as List));
     await usar('concluidos', (v) => aplicarHistorico(v as List));
@@ -221,6 +228,7 @@ class Guardados extends ChangeNotifier {
     if (outra) {
       _esquecerNaMemoria();
       filaMensagens.esquecer();
+      filaAcoes.esquecer();
     }
     await c.abrir(id);
     _agendarPerfil();
@@ -243,6 +251,7 @@ class Guardados extends ChangeNotifier {
   Future<void> esquecer() async {
     _esquecerNaMemoria();
     filaMensagens.esquecer();
+    filaAcoes.esquecer();
     await cofre?.apagarTudo();
     await cacheFotos?.apagarTudo();
   }

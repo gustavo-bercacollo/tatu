@@ -19,6 +19,7 @@ import 'pausa_conta.dart';
 import 'prazos.dart';
 import 'profissoes_reguladas.dart';
 import 'guarda_dica.dart';
+import 'guardado/fila_acoes.dart';
 import 'guardado/guardados.dart';
 import 'regras_distancia.dart';
 import 'retorno.dart';
@@ -952,7 +953,8 @@ class ProfissionalRepo extends ChangeNotifier {
     if (v) return;
     _pararPosicao();
     if (!noServidor) return;
-    login.chamarFuncao('ficar_online', {'p_online': false}).ignore();
+    // Issue #169: sem internet, o servidor fica sabendo assim que ela volta.
+    filaAcoes.enviar(FilaAcoes.online, 'ficar_online', {'p_online': false});
   }
 
   void _pararPosicao() {
@@ -991,6 +993,9 @@ class ProfissionalRepo extends ChangeNotifier {
   Future<String?> entrarOnline() async {
     if (pausada) return null;
     if (noServidor) {
+      // Um "Ficar offline" que ainda não chegou sai antes: senão desfaria
+      // este.
+      if (!await filaAcoes.tentar()) return const ErroSemConexao().mensagem;
       final erro = await _mandarPosicao();
       if (erro != null) return erro;
       online = true;
@@ -1119,7 +1124,9 @@ class ProfissionalRepo extends ChangeNotifier {
       ],
     });
     // RN-10: o app abre como ficou (online se saiu online).
-    if (j['online'] == true) await retomarOnline();
+    if (j['online'] == true && !filaAcoes.tem(FilaAcoes.online)) {
+      await retomarOnline();
+    }
   }
 
   /// RN-355 (2): falso = o online na tela veio do guardado e o botão

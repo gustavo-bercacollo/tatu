@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import 'data/notificacoes_profissional.dart';
@@ -41,6 +41,7 @@ import 'data/modo_app.dart';
 import 'data/pagamentos.dart';
 import 'data/pedidos.dart';
 import 'data/guardado/cache_fotos.dart';
+import 'data/guardado/fila_acoes.dart';
 import 'data/guardado/fila_mensagens.dart';
 import 'data/guarda_dica.dart';
 import 'data/guardado/guardados.dart';
@@ -104,6 +105,9 @@ void comecarSemExemplos() {
   filaMensagens
     ..addListener(conversas.mostrarFila)
     ..addListener(conversasProfissional.mostrarFila);
+  // Issue #169: o que foi feito sem internet.
+  FilaAcoes.aoEsperar = avisarAcaoEsperando;
+  FilaAcoes.aoRecusar = desfazerAcaoRecusada;
   // #92: negociação do plano fixo.
   ligarPlanosNoServidor();
   // RN-144: o pedido do plano não chegou ao profissional: o cliente sabe.
@@ -230,6 +234,9 @@ Future<bool> _retomarSessao({required bool primeira}) async {
     if (await guardados.conferirConta(p.id)) _limparTelas();
     conta.entrouPeloServidor(p);
     guardados.chegou('perfil');
+    // Issue #169: o que foi feito sem internet chega antes de ler o resto
+    // (senão o servidor desfaria na tela).
+    if (!await filaAcoes.tentar()) return false;
     // RN-355 (5): mensagens escritas sem internet saem agora.
     filaMensagens.tentar().ignore();
     // Fase 5: a foto do perfil (sem esperar).
@@ -279,6 +286,39 @@ void _esquecerConta() {
   if (conta.pessoaId == null) return;
   guardados.esquecer().ignore();
   _limparTelas();
+}
+
+void _avisoCurto(String texto) {
+  final ctx = chaveNavegacao.currentContext;
+  if (ctx == null || !ctx.mounted) return;
+  ScaffoldMessenger.of(ctx)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+}
+
+/// Issue #169: a ação ficou para quando a internet voltar. Ficar offline
+/// aparece na própria Home; desistir não muda nada para quem desistiu.
+void avisarAcaoEsperando(String alvo) {
+  if (alvo == FilaAcoes.online || alvo.startsWith('desistir:')) return;
+  _avisoCurto(
+    alvo.startsWith('cancelar:')
+        ? 'Sem internet. Seu pedido é cancelado assim que ela voltar.'
+        : 'Sem internet. A mudança é salva assim que ela voltar.',
+  );
+}
+
+/// Issue #169: o servidor não aceitou: a tela volta ao que vale na conta.
+void desfazerAcaoRecusada(String alvo, String mensagem) {
+  _avisoCurto(mensagem);
+  final tipo = alvo.split(':').first;
+  final Future<void> ler = switch (tipo) {
+    'online' => profissional.carregarDoServidor(),
+    'endereco' || 'endereco_em_uso' => carregarEnderecos(),
+    'notificacoes' => carregarNotificacoes(),
+    'contato' => carregarContatos(),
+    _ => Future<void>.value(),
+  };
+  ler.catchError((Object _) {}).ignore();
 }
 
 /// Tira da tela tudo o que é da conta (outra conta ou sessão vencida).

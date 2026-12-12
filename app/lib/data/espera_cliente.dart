@@ -30,6 +30,10 @@ class EsperaCliente extends ChangeNotifier {
   /// Some com o X ou no próximo chamado.
   ChamadoNovo? escolheuOutroDe;
 
+  /// Issue #169: o aceite não chegou ao servidor (sem internet). Some com o
+  /// X ou no próximo chamado.
+  ChamadoNovo? semInternetDe;
+
   DateTime? _fim;
   Timer? _relogio;
   Timer? _simulada;
@@ -55,6 +59,7 @@ class EsperaCliente extends ChangeNotifier {
     this.idRemoto = idRemoto;
     escolhido = null;
     escolheuOutroDe = null;
+    semInternetDe = null;
     _fim = clock.now().add(Prazos.escolhaCliente);
     _relogio = Timer.periodic(const Duration(seconds: 1), (_) {
       // RN-305: o tempo acabou = escolheu outro.
@@ -65,6 +70,7 @@ class EsperaCliente extends ChangeNotifier {
       _recados = p.recados.listen((r) {
         if (r['id'] != this.idRemoto) return;
         if (r['tipo'] == 'escolheu') escolheu();
+        if (r['tipo'] == 'sem_internet') aceiteNaoChegou();
         // RN-305/RN-308: escolheu outro ou o tempo dela acabou.
         if (r['tipo'] == 'escolheu_outro' || r['tipo'] == 'tempo_acabou') {
           escolheuOutro();
@@ -99,6 +105,16 @@ class EsperaCliente extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Issue #169: sem internet, o aceite não valeu: a espera acaba e a Home
+  /// diz por quê.
+  void aceiteNaoChegou() {
+    final c = chamado;
+    if (c == null) return;
+    _parar();
+    semInternetDe = c;
+    notifyListeners();
+  }
+
   /// RN-302: desistir na espera não tem penalidade; o pedido segue para
   /// outro profissional.
   void desistir() {
@@ -111,6 +127,7 @@ class EsperaCliente extends ChangeNotifier {
 
   void fecharAviso() {
     escolheuOutroDe = null;
+    semInternetDe = null;
     notifyListeners();
   }
 
@@ -135,6 +152,7 @@ class EsperaCliente extends ChangeNotifier {
     idRemoto = null;
     escolhido = null;
     escolheuOutroDe = null;
+    semInternetDe = null;
     notifyListeners();
   }
 }
