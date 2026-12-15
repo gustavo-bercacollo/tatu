@@ -79,7 +79,6 @@ class _FaltaPoucoEmail extends StatefulWidget {
 class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
   final _email = TextEditingController();
   String? _erro;
-  bool _enviando = false;
 
   bool get _valido =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
@@ -91,22 +90,16 @@ class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
   }
 
   Future<void> _enviar() async {
-    if (!_valido || _enviando) return;
+    if (!_valido) return;
     final destino = _email.text.trim();
     final nav = Navigator.of(context);
-    setState(() => _enviando = true);
-    try {
-      await login.enviarCodigo(destino);
-    } on ErroLogin catch (e) {
-      if (mounted) setState(() => _erro = e.mensagem);
-      return;
-    } finally {
-      if (mounted) setState(() => _enviando = false);
-    }
+    // A tela do código abre na hora; o envio segue por trás.
+    final envio = login.enviarCodigo(destino);
     final ok = await nav.push<bool>(
       MaterialPageRoute(
         builder: (_) => CodigoPage.email(
           destino: destino,
+          envio: envio,
           botao: 'Confirmar',
           entrarNoServidor: true,
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
@@ -139,7 +132,7 @@ class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
     ),
     const SizedBox(height: TatuMedidas.entreItens + 4),
     FilledButton(
-      onPressed: _valido && !_enviando ? _enviar : null,
+      onPressed: _valido ? _enviar : null,
       child: const Text('Enviar código por e-mail'),
     ),
     const SizedBox(height: TatuMedidas.entreItens),

@@ -20,8 +20,6 @@ class EmailPage extends StatefulWidget {
 class _EmailPageState extends State<EmailPage> {
   final _controller = TextEditingController();
 
-  bool _enviando = false;
-
   bool get _valido =>
       RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_controller.text.trim());
 
@@ -32,28 +30,17 @@ class _EmailPageState extends State<EmailPage> {
   }
 
   Future<void> _continuar() async {
-    if (!_valido || _enviando) return;
-    // Fase 1: entrar e cadastrar mandam o código de verdade (RN-02).
-    if (login.ativo) {
-      setState(() => _enviando = true);
-      try {
-        await login.enviarCodigo(_controller.text.trim());
-      } on ErroLogin catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(e.mensagem)));
-        }
-        return;
-      } finally {
-        if (mounted) setState(() => _enviando = false);
-      }
-      if (!mounted) return;
-    }
+    if (!_valido) return;
+    final destino = _controller.text.trim();
+    // Fase 1: entrar e cadastrar mandam o código de verdade (RN-02). A tela
+    // do código abre na hora; o envio segue por trás.
+    final envio = login.ativo ? login.enviarCodigo(destino) : null;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CodigoPage.email(
-          destino: _controller.text.trim(),
+          destino: destino,
           entrar: widget.entrar,
+          envio: envio,
         ),
       ),
     );
@@ -65,7 +52,7 @@ class _EmailPageState extends State<EmailPage> {
       titulo: 'Qual é o seu e-mail?',
       subtitulo: 'Vamos enviar um código para ele.\nSem senha para decorar.',
       botao: 'Continuar',
-      onBotao: _valido && !_enviando ? _continuar : null,
+      onBotao: _valido ? _continuar : null,
       botaoSecundario: 'Usar celular',
       onSecundario: () => Navigator.of(context).maybePop(),
       children: [
