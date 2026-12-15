@@ -100,20 +100,13 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
       return;
     }
     final email = _email.text.trim();
-    setState(() => _consultando = true);
-    try {
-      await login.enviarCodigo(email);
-    } on ErroLogin catch (e) {
-      if (mounted) _avisar(context, e.mensagem);
-      return;
-    } finally {
-      if (mounted) setState(() => _consultando = false);
-    }
-    if (!mounted) return;
+    // A tela do código abre na hora; o envio segue por trás.
+    final envio = login.enviarCodigo(email);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CodigoPage.email(
           destino: email,
+          envio: envio,
           entrarNoServidor: true,
           onConfirmado: _salvarNoServidor,
         ),

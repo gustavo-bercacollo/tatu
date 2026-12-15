@@ -39,7 +39,8 @@ class CodigoPage extends StatefulWidget {
     this.botao = 'Continuar',
     this.onConfirmado,
   }) : porEmail = false,
-       entrarNoServidor = false;
+       entrarNoServidor = false,
+       envio = null;
 
   /// Código por e-mail. [destino] é o e-mail informado.
   const CodigoPage.email({
@@ -49,6 +50,7 @@ class CodigoPage extends StatefulWidget {
     this.botao = 'Continuar',
     this.onConfirmado,
     this.entrarNoServidor = false,
+    this.envio,
   }) : porEmail = true;
 
   final String destino;
@@ -68,6 +70,11 @@ class CodigoPage extends StatefulWidget {
   /// antes (1º "Chamar", RN-274). Sem ele, [onConfirmado] é simulado
   /// (trocar e-mail no Perfil).
   final bool entrarNoServidor;
+
+  /// O envio do código, já começado por quem abriu a tela: a tela aparece
+  /// na hora, sem esperar o servidor. Falhou? Volta para a tela anterior com
+  /// o aviso (ou mostra o limite, RN-345).
+  final Future<void>? envio;
 
   @override
   State<CodigoPage> createState() => _CodigoPageState();
@@ -108,6 +115,37 @@ class _CodigoPageState extends State<CodigoPage> {
     // RN-248: o envio que trouxe a pessoa até aqui conta no limite.
     limitesUso.enviarCodigo(widget.destino);
     _iniciarContagem();
+    widget.envio?.then((_) {}, onError: _envioFalhou);
+  }
+
+  void _envioFalhou(Object e) {
+    if (!mounted) return;
+    if (e is ErroLimite) {
+      setState(() => _limite = e.mensagem);
+      return;
+    }
+    final texto = e is ErroLogin
+        ? e.mensagem
+        : 'Não deu para enviar o código. Tente de novo.';
+    final aviso = ScaffoldMessenger.of(context);
+    Navigator.of(context).maybePop();
+    aviso
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+  }
+
+  /// Cola o código copiado (do e-mail). Aceita o código com espaços ou no
+  /// meio de um texto; seguem só os 6 dígitos, e a tela confere sozinha.
+  Future<void> _colar() async {
+    final dados = await Clipboard.getData(Clipboard.kTextPlain);
+    final codigo = codigoDoTexto(dados?.text ?? '');
+    if (!mounted) return;
+    if (codigo == null) {
+      return _avisar('Copie o código do e-mail e toque em Colar.');
+    }
+    _controller.text = codigo;
+    setState(() {});
+    _continuar();
   }
 
   @override
@@ -260,7 +298,12 @@ class _CodigoPageState extends State<CodigoPage> {
           onChanged: () => setState(() {}),
           onCompleto: _continuar,
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: _Link('Colar código', onTap: _colar),
+        ),
+        const SizedBox(height: 12),
         if (_limite != null)
           CaixaAviso(_limite!, icone: TablerIcons.clock)
         else
@@ -295,6 +338,15 @@ class _CodigoPageState extends State<CodigoPage> {
       ],
     );
   }
+}
+
+/// O código de 6 dígitos dentro de [texto] (com ou sem espaços); nulo se
+/// não houver.
+String? codigoDoTexto(String texto) {
+  final junto = RegExp(r'(?<!\d)\d{6}(?!\d)').firstMatch(texto);
+  if (junto != null) return junto.group(0);
+  final digitos = texto.replaceAll(RegExp(r'\D'), '');
+  return digitos.length == 6 ? digitos : null;
 }
 
 /// Seis caixinhas; um campo invisível por trás recebe o teclado.
