@@ -6,7 +6,7 @@ O que só dá para testar com duas pessoas e dois celulares Android de verdade (
 Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados (tudo desfeito no fim): conta e CPF repetido recusado; cadastro aprovado e online; "perto de mim"; chamado chega, aceite, "Ver outro" (não volta para o mesmo); chat (link recusado, estranho não lê); valor, "pedir outro" e aceite; endereço só depois do valor; código só para o cliente, errado conta e certo começa; concluir e confirmar; avaliações (cliente edita, profissional não avalia duas vezes, contestação uma vez); histórico; recusar o valor (sem acordo); cancelar com e sem deslocamento. Passou tudo. Falta a lista abaixo: telas, e-mail chegando e duas pessoas de verdade.
 
 ## Antes de começar
-- [x] SMTP próprio configurado no Supabase (Authentication → Emails → SMTP; e-mail do Tatu desde 08/12/2026). Depois vira o Resend.
+- [x] E-mail do código pelo Resend (gancho do Supabase → função `enviar-email`; desde 15/12/2026).
 - [ ] Duas contas, com dois e-mails diferentes, em dois aparelhos ou em dois navegadores diferentes. Abas do mesmo navegador dividem o login, então não servem.
 - [ ] Conta A = cliente. Conta B = profissional, cadastrado e aprovado (o aprovar sozinho está ligado).
 - [ ] O APK mais recente instalado nos dois celulares: https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk

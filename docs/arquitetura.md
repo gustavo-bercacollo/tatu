@@ -33,7 +33,7 @@ Para quem chega agora (ou para um dev contratado no futuro): o que existe, onde 
 | **Firebase** (`tatu-badf3`, app `com.tatu.tatu`) | Avisos no Android (FCM) e, no futuro, monitor de erros (Crashlytics) | Grátis | `app/chaves.json` (`FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_SENDER_ID`, `FIREBASE_PROJECT_ID`; sem `google-services.json`); segredo `FCM_CONTA_SERVICO` na função |
 | **Web Push (VAPID)** | Avisos no link de teste | Grátis | Chaves criadas pela própria função na 1ª vez, guardadas na tabela `chaves_push` (só o servidor lê) |
 | **Google Maps Platform** (projeto "Tatu") | Busca de endereço, mapa, rua pelo pino | Teste grátis até ~08/03/2027 | `app/chaves.json` (`GOOGLE_MAPS_KEY`); chave presa ao site e aos serviços de mapa |
-| **E-mail do código** | Código de acesso (modelo em `docs/email/codigo-de-acesso.html`, imagens no bucket público `email`) | Hoje SMTP do Gmail do Tatu (provisório, desde 08/12/2026); Resend no M1 | Painel do Supabase (Authentication → Emails → SMTP e Email Templates); com o Resend, segredos da função `enviar-email` (já escrita, ainda não publicada) |
+| **E-mail do código** | Código de acesso (modelo em `docs/email/codigo-de-acesso.html`, imagens no bucket público `email`) | Resend, desde 15/12/2026: domínio `apptatu.com.br` (Registro.br), envio por `mail.apptatu.com.br`, remetente `Tatu <codigo@mail.apptatu.com.br>`, sem rastreio de cliques e aberturas | Gancho Authentication → Hooks → Send Email hook (HTTPS) chama a função `enviar-email`, publicada sem exigir JWT (confere a assinatura do gancho). DNS no Registro.br (modo avançado): DKIM `resend._domainkey.mail`, CNAME `rsend.mail` e `send.mail`, DMARC `_dmarc.mail` com `p=none`. O SMTP do Gmail continua ligado no painel, sem uso: desligar o SMTP próprio baixaria o limite do projeto para 2 e-mails por hora |
 | **GitHub** | Código, issues, marcos, quadro, PRs; link de teste pela branch `gh-pages`; APK do Android no release `app-android` | Grátis | `gustavo-bercacollo/tatu` (repositório público) |
 | **Pagamento** (M2) | Pix, cartão, reserva, repasse | A escolher | — |
 | **SMS** (antes do M4) | Avisar contatos de confiança (RN-330) | A escolher | — |
@@ -58,7 +58,7 @@ Para quem chega agora (ou para um dev contratado no futuro): o que existe, onde 
 |---|---|
 | Chave `service_role` / secret do Supabase, senha do banco | Só no painel do Supabase |
 | Conta de serviço do Firebase | Segredo `FCM_CONTA_SERVICO` da função |
-| Chave do serviço de e-mail, segredo do gancho de envio | Segredos da função `enviar-email` |
+| Chave do Resend (só envio, só o domínio `mail.apptatu.com.br`), remetente e segredo do gancho | Segredos das funções: `RESEND_API_KEY`, `EMAIL_REMETENTE`, `SEND_EMAIL_HOOK_SECRET` |
 | Segredo do `enviar-avisos` | Vault do Supabase (RN-353) |
 | Chaves públicas do app: Maps e Firebase | `app/chaves.json`, fora do git |
 | Endereço e chave publishable do Supabase (pública por natureza; a segurança é a RLS) | No código, `app/lib/data/login.dart` |
