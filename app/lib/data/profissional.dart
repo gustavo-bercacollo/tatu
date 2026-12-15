@@ -561,9 +561,6 @@ class ProfissionalRepo extends ChangeNotifier {
   }
 
   int raioKm = 10;
-  double nota = 4.9;
-  int servicosFeitos = 29;
-  int desdeAno = 2025;
   String sobre = '';
 
   /// Texto da demonstração ([demo]).
@@ -571,32 +568,6 @@ class ProfissionalRepo extends ChangeNotifier {
       'Encanadora com experiência em instalação, manutenção e reparo de '
       'sistemas hidráulicos residenciais e comerciais. Atendo casas, '
       'apartamentos e pequenos comércios.';
-
-  final avaliacoes = const [
-    AvaliacaoRecebida(
-      'Geovanna Berçacollo',
-      'Vazamento',
-      'há 5 dias',
-      'Excelente serviço! Profissional pontual, educada e resolveu o '
-          'problema rapidamente. Recomendo!',
-    ),
-    AvaliacaoRecebida(
-      'Cezar Lima',
-      'Chuveiro',
-      'há 2 semanas',
-      'Resolveu tudo no mesmo dia. Trabalho limpo e caprichado.',
-    ),
-    AvaliacaoRecebida(
-      'Marina Souza',
-      'Torneira',
-      'há 1 mês',
-      'Muito atenciosa, explicou o que estava errado.',
-      nota: 4,
-    ),
-  ];
-
-  /// Distribuição das notas (5, 4, 3) em fração.
-  final barrasNotas = const [0.92, 0.06, 0.02];
 
   String get primeiroNome => nome.trim().split(' ').first;
   bool get temPix => pixChave != null;

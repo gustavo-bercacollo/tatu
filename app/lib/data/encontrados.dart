@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'exemplos.dart';
 import 'foto_perfil.dart';
 import 'perfil_publico.dart';
 import 'profissional.dart' show AvaliacaoRecebida;
@@ -223,34 +224,39 @@ PerfilPublico perfilDe(ProfissionalEncontrado p) => PerfilPublico(
       : '${p.profissao} · ${p.distancia} de você',
   nota: p.nota,
   servicos: p.servicos,
-  resposta: p.resposta,
+  // Issue #171: o servidor ainda não diz o tempo de resposta.
+  resposta: p.resposta == '–' ? null : p.resposta,
   especialidades: p.especialidades,
   sobre: p.sobre,
   verificado: true,
   feminino: p.feminino,
   registros: p.registros,
   selos: p.selos,
-  fotos: const [null, null, null, null],
-  barrasNotas: const [0.9, 0.08, 0.02],
-  avaliacoes: const [
-    AvaliacaoRecebida(
-      'Marcos P.',
-      'Vazamento',
-      'há 3 dias',
-      'Chegou rápido e resolveu o vazamento na hora.',
-    ),
-    AvaliacaoRecebida(
-      'Camila R.',
-      'Troca de registro',
-      'há 1 semana',
-      'Muito educada e deixou tudo limpo.',
-    ),
-    AvaliacaoRecebida(
-      'Paulo T.',
-      'Instalação de pia',
-      'há 2 semanas',
-      'Preço justo, recomendo.',
-      nota: 4,
-    ),
-  ],
+  // Issue #171: avaliações e fotos de exemplo só nos testes; no app de
+  // verdade o servidor ainda não manda (nunca dado inventado).
+  fotos: Exemplos.ligados ? const [null, null, null, null] : const [],
+  barrasNotas: Exemplos.ligados ? const [0.9, 0.08, 0.02] : const [],
+  avaliacoes: !Exemplos.ligados
+      ? const []
+      : const [
+          AvaliacaoRecebida(
+            'Marcos P.',
+            'Vazamento',
+            'há 3 dias',
+            'Chegou rápido e resolveu o vazamento na hora.',
+          ),
+          AvaliacaoRecebida(
+            'Camila R.',
+            'Troca de registro',
+            'há 1 semana',
+            'Muito educada e deixou tudo limpo.',
+          ),
+          AvaliacaoRecebida(
+            'Paulo T.',
+            'Instalação de pia',
+            'há 2 semanas',
+            'Preço justo, recomendo.',
+            nota: 4,
+          ),
+        ],
 );

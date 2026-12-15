@@ -97,19 +97,23 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                       IntrinsicHeight(
                         child: Row(
                           children: [
-                            _Numero(nota, 'nota', estrela: true),
-                            const VerticalDivider(
-                              width: 1,
-                              indent: 12,
-                              endIndent: 12,
-                            ),
-                            _Numero('${p.servicos}', 'serviços feitos'),
-                            const VerticalDivider(
-                              width: 1,
-                              indent: 12,
-                              endIndent: 12,
-                            ),
-                            _Numero(p.resposta, 'resposta média'),
+                            _Numero(nota, 'nota', estrela: nota != 'Novo'),
+                            if (p.servicos != null) ...[
+                              const VerticalDivider(
+                                width: 1,
+                                indent: 12,
+                                endIndent: 12,
+                              ),
+                              _Numero('${p.servicos}', 'serviços feitos'),
+                            ],
+                            if (p.resposta != null) ...[
+                              const VerticalDivider(
+                                width: 1,
+                                indent: 12,
+                                endIndent: 12,
+                              ),
+                              _Numero(p.resposta!, 'resposta média'),
+                            ],
                           ],
                         ),
                       ),
@@ -244,10 +248,7 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: fotos[i] != null
-                                  ? Image.memory(
-                                      fotos[i]!,
-                                      fit: BoxFit.cover,
-                                    )
+                                  ? Image.memory(fotos[i]!, fit: BoxFit.cover)
                                   : const Icon(
                                       TablerIcons.photo,
                                       color: TatuColors.textSecondary,
@@ -256,60 +257,51 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: TatuMedidas.entreSecoes + 4),
-                      const _Titulo('Medalhas'),
-                      const SizedBox(height: TatuMedidas.entreItens),
-                      Row(
-                        children: [
-                          const _Medalha(TablerIcons.clock, 'Pontual'),
-                          _Medalha(
-                            TablerIcons.star,
-                            p.feminino ? 'Bem avaliada' : 'Bem avaliado',
-                          ),
-                          const _Medalha(TablerIcons.award, 'Experiente'),
-                        ],
-                      ),
-                      const SizedBox(height: TatuMedidas.entreSecoes + 4),
-                      _Titulo(
-                        'Avaliações',
-                        acao: 'Ver todas',
-                        onAcao: () => _emBreve('Avaliações'),
-                      ),
-                      const SizedBox(height: TatuMedidas.entreItens),
-                      Row(
-                        children: [
-                          Text(
-                            nota,
-                            style: const TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(TablerIcons.star_filled, size: 18),
-                          const SizedBox(width: 18),
-                          Expanded(
-                            child: Column(
-                              children: [
-                                for (var i = 0; i < p.barrasNotas.length; i++)
-                                  _Barra(5 - i, p.barrasNotas[i]),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: TatuMedidas.entreItens + 4),
-                      SizedBox(
-                        height: 168,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: p.avaliacoes.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 10),
-                          itemBuilder: (_, i) =>
-                              _CartaoAvaliacao(p.avaliacoes[i]),
+                      // Issue #171: sem avaliações, a seção não aparece.
+                      if (p.avaliacoes.isNotEmpty) ...[
+                        const SizedBox(height: TatuMedidas.entreSecoes + 4),
+                        _Titulo(
+                          'Avaliações',
+                          acao: 'Ver todas',
+                          onAcao: () => _emBreve('Avaliações'),
                         ),
-                      ),
+                        const SizedBox(height: TatuMedidas.entreItens),
+                        Row(
+                          children: [
+                            Text(
+                              nota,
+                              style: const TextStyle(
+                                fontSize: 40,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(TablerIcons.star_filled, size: 18),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  for (var i = 0; i < p.barrasNotas.length; i++)
+                                    _Barra(5 - i, p.barrasNotas[i]),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: TatuMedidas.entreItens + 4),
+                        SizedBox(
+                          height: 168,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: p.avaliacoes.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 10),
+                            itemBuilder: (_, i) =>
+                                _CartaoAvaliacao(p.avaliacoes[i]),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -387,35 +379,6 @@ class _Titulo extends StatelessWidget {
       ),
       if (acao != null) LinkAzul(acao!, onTap: onAcao ?? () {}),
     ],
-  );
-}
-
-class _Medalha extends StatelessWidget {
-  const _Medalha(this.icone, this.texto);
-
-  final IconData icone;
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
-      children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: const BoxDecoration(
-            color: TatuColors.fill,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icone, size: 24),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          texto,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-        ),
-      ],
-    ),
   );
 }
 

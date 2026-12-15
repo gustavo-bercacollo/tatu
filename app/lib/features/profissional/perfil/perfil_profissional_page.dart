@@ -151,18 +151,25 @@ class PerfilProfissionalPage extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 4),
+                    // Issue #171: a nota é a das avaliações de verdade;
+                    // sem nenhuma, nada de número.
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
-                          TablerIcons.star_filled,
-                          size: 14,
-                          color: TatuColors.warning,
-                        ),
-                        const SizedBox(width: 6),
+                        if (!avaliacoesProfissional.vazio)
+                          const Icon(
+                            TablerIcons.star_filled,
+                            size: 14,
+                            color: TatuColors.warning,
+                          ),
+                        if (!avaliacoesProfissional.vazio)
+                          const SizedBox(width: 6),
                         Text(
-                          '${p.nota.toStringAsFixed(1).replaceAll('.', ',')}'
-                          ' · ${p.servicosFeitos} serviços',
+                          avaliacoesProfissional.vazio
+                              ? 'Novo no Tatu'
+                              : '${avaliacoesProfissional.media.toStringAsFixed(1).replaceAll('.', ',')}'
+                                    ' · ${avaliacoesProfissional.total}'
+                                    ' ${avaliacoesProfissional.total == 1 ? 'avaliação' : 'avaliações'}',
                           style: TatuTexto.detalhe,
                         ),
                       ],
