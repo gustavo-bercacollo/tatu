@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'esqueleto.dart';
+
 import '../../core/theme/tatu_colors.dart';
 import '../../data/foto_perfil.dart';
 import 'avatar_usuario.dart' show AvatarImagem;
@@ -100,6 +102,15 @@ class _FotoBaixadaState extends State<_FotoBaixada> {
     future: _foto,
     builder: (context, s) {
       final bytes = s.data;
+      // Issue #164: enquanto baixa, círculo cinza com brilho (não as
+      // iniciais, que trocariam pela foto de repente).
+      if (s.connectionState != ConnectionState.done) {
+        return SizedBox(
+          width: widget.tamanho,
+          height: widget.tamanho,
+          child: const EsqueletoPreencher(redondo: true),
+        );
+      }
       if (bytes == null) return widget.reserva;
       return AvatarImagem(imagem: MemoryImage(bytes), tamanho: widget.tamanho);
     },

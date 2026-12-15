@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import 'esqueleto.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
@@ -33,15 +34,10 @@ class MiniaturaAnexo extends StatelessWidget {
                     fit: BoxFit.cover,
                     gaplessPlayback: true,
                   )
-                : Container(
+                : const SizedBox(
                     width: tamanho,
                     height: tamanho,
-                    color: TatuColors.circle,
-                    child: const Icon(
-                      TablerIcons.photo,
-                      size: 20,
-                      color: TatuColors.textSecondary,
-                    ),
+                    child: EsqueletoPreencher(),
                   ),
           )
         : Container(
@@ -68,44 +64,44 @@ class MiniaturaAnexo extends StatelessWidget {
             ),
           );
     return SizedBox(
-        width: tamanho,
-        height: tamanho,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Semantics(
-              label: anexo.foto ? 'Foto anexada' : 'Arquivo ${anexo.etiqueta}',
-              excludeSemantics: true,
-              child: corpo,
-            ),
-            if (onRemover != null)
-              Positioned(
-                right: -5,
-                top: -5,
-                child: Semantics(
-                  button: true,
-                  label: 'Excluir anexo',
-                  child: GestureDetector(
-                    onTap: onRemover,
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: TatuColors.action,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: TatuColors.bg, width: 1.5),
-                      ),
-                      child: const Icon(
-                        TablerIcons.x,
-                        size: 11,
-                        color: TatuColors.onAction,
-                      ),
+      width: tamanho,
+      height: tamanho,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Semantics(
+            label: anexo.foto ? 'Foto anexada' : 'Arquivo ${anexo.etiqueta}',
+            excludeSemantics: true,
+            child: corpo,
+          ),
+          if (onRemover != null)
+            Positioned(
+              right: -5,
+              top: -5,
+              child: Semantics(
+                button: true,
+                label: 'Excluir anexo',
+                child: GestureDetector(
+                  onTap: onRemover,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: TatuColors.action,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: TatuColors.bg, width: 1.5),
+                    ),
+                    child: const Icon(
+                      TablerIcons.x,
+                      size: 11,
+                      color: TatuColors.onAction,
                     ),
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -127,9 +123,7 @@ class FolhaAnexar extends StatelessWidget {
           children: [
             Icon(icone, size: 22),
             const SizedBox(width: 16),
-            Expanded(
-              child: Text(texto, style: const TextStyle(fontSize: 17)),
-            ),
+            Expanded(child: Text(texto, style: const TextStyle(fontSize: 17))),
           ],
         ),
       ),
@@ -219,10 +213,10 @@ class MiniaturasPedido extends StatelessWidget {
       );
     }
     if (a.foto) {
-      return const Icon(
-        TablerIcons.photo,
-        size: 26,
-        color: TatuColors.textSecondary,
+      return const SizedBox(
+        width: TatuMedidas.miniaturaChamado,
+        height: TatuMedidas.miniaturaChamado,
+        child: EsqueletoPreencher(),
       );
     }
     return Column(

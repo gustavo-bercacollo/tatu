@@ -9,6 +9,7 @@ import '../../data/canal_tatu.dart';
 import '../../data/conta.dart';
 import '../../data/aceites_servidor.dart' show aceitesProntos;
 import '../../data/documentos_legais.dart';
+import '../../shared/widgets/esqueleto.dart';
 import '../../shared/widgets/estado_vazio.dart';
 import '../../shared/widgets/folha.dart';
 import '../../shared/widgets/nota_icone.dart';
@@ -79,7 +80,13 @@ class _ComDocumentoState extends State<_ComDocumento> {
             ),
           );
         }
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        return TelaInterna(
+          titulo: widget.tipo.titulo,
+          corpo: const SingleChildScrollView(
+            physics: NeverScrollableScrollPhysics(),
+            child: EsqueletoTexto(),
+          ),
+        );
       },
     );
   }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/esqueleto.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -354,7 +357,10 @@ class _EscolherContatoPageState extends State<EscolherContatoPage> {
                 future: _contatos,
                 builder: (context, s) {
                   if (s.connectionState != ConnectionState.done) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: EsqueletoLista(itens: 6),
+                    );
                   }
                   final todos = s.data;
                   if (todos == null) return const _SemPermissao();

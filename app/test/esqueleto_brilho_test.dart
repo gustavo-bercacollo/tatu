@@ -4,11 +4,13 @@ import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/avaliacoes_profissional.dart';
 import 'package:tatu/data/conexao.dart';
 import 'package:tatu/data/conta.dart';
+import 'package:tatu/data/enderecos.dart';
 import 'package:tatu/data/exemplos.dart';
 import 'package:tatu/data/guardado/cofre.dart';
 import 'package:tatu/data/guardado/guardados.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/profissional.dart';
+import 'package:tatu/features/cliente/endereco/enderecos_page.dart';
 import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 import 'package:tatu/features/profissional/perfil/perfil_profissional_page.dart';
 import 'package:tatu/shared/widgets/esqueleto.dart';
@@ -185,5 +187,40 @@ void main() {
     await t.pump();
     expect(find.byType(BlocoEsqueleto), findsNothing);
     expect(find.text('Você está offline'), findsOneWidget);
+  });
+
+  testWidgets('Endereços: "nenhum" só depois de o servidor responder', (
+    t,
+  ) async {
+    enderecos.doServidor(const [], null);
+    conexao.definir(
+      false,
+    ); // com internet: o esqueleto (sem, diz "Sem internet")
+    await abrir(t, const EnderecosPage());
+    expect(find.byType(BlocoEsqueleto), findsWidgets);
+    expect(find.text('Nenhum endereço salvo'), findsNothing);
+
+    guardados.chegou('enderecos');
+    await t.pump();
+    expect(find.byType(BlocoEsqueleto), findsNothing);
+    expect(find.text('Nenhum endereço salvo'), findsOneWidget);
+  });
+
+  testWidgets('foto e texto que não chegaram: cinza com brilho', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              SizedBox(width: 60, height: 60, child: EsqueletoPreencher()),
+              EsqueletoTexto(linhas: 5),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Brilho), findsNWidgets(2));
+    expect(find.byType(BlocoEsqueleto), findsNWidgets(5));
   });
 }

@@ -213,6 +213,60 @@ class EsqueletoChat extends StatelessWidget {
   }
 }
 
+/// Uma foto ou imagem que ainda não chegou: preenche o espaço que a foto vai
+/// ocupar, em cinza e com brilho (issue #164). O espaço vem de quem usa.
+class EsqueletoPreencher extends StatelessWidget {
+  const EsqueletoPreencher({super.key, this.redondo = false});
+
+  final bool redondo;
+
+  @override
+  Widget build(BuildContext context) => Brilho(
+    child: SizedBox.expand(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: TatuColors.fill,
+          shape: redondo ? BoxShape.circle : BoxShape.rectangle,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Parágrafos de um texto que ainda não chegou (Termos, Política).
+class EsqueletoTexto extends StatelessWidget {
+  const EsqueletoTexto({super.key, this.linhas = 12});
+
+  final int linhas;
+
+  @override
+  Widget build(BuildContext context) {
+    const larguras = [1.0, 0.95, 1.0, 0.9, 0.6, 1.0, 0.97, 1.0, 0.85, 0.5];
+    return Semantics(
+      label: 'Carregando',
+      child: Brilho(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < linhas; i++) ...[
+              if (i > 0)
+                SizedBox(
+                  height: larguras[(i - 1) % larguras.length] < 0.7
+                      ? TatuMedidas.entreSecoes
+                      : TatuMedidas.entreLinhas,
+                ),
+              FractionallySizedBox(
+                widthFactor: larguras[i % larguras.length],
+                child: const BlocoEsqueleto(),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// RN-355 (4): guardado vencido na tela, esperando o servidor: uma linha
 /// fina no topo (o carregando discreto).
 class CarregandoDiscreto extends StatelessWidget {
