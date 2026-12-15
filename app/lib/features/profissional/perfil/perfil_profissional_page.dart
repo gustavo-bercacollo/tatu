@@ -9,6 +9,8 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../data/fotos_trabalho.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/notificacoes_profissional.dart';
@@ -87,6 +89,7 @@ class PerfilProfissionalPage extends StatelessWidget {
         navegacao,
         seguranca,
         avaliacoesProfissional,
+        guardados,
       ]),
       builder: (context, _) {
         final p = profissional;
@@ -110,70 +113,88 @@ class PerfilProfissionalPage extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       child: BackCircleButton(),
                     ),
-                    Center(
-                      child: Semantics(
-                        button: true,
-                        label: 'Foto do perfil',
-                        child: GestureDetector(
-                          onTap: () => trocarFotoDoPerfil(context),
-                          child: AvatarUsuario(
-                            nome: p.nome,
-                            tamanho: TatuMedidas.avatarPerfil,
-                            camera: true,
-                          ),
+                    // Issue #164 (RN-355): 1ª vez, sem nada guardado: foto,
+                    // nome e nota em cinza, com brilho.
+                    if (!guardados.pronto('profissional')) ...[
+                      const Center(
+                        child: BlocoEsqueleto(
+                          altura: TatuMedidas.avatarPerfil,
+                          redondo: true,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            p.nome,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
+                      const SizedBox(height: 14),
+                      const Center(
+                        child: FractionallySizedBox(
+                          widthFactor: 0.5,
+                          child: BlocoEsqueleto(),
+                        ),
+                      ),
+                    ] else ...[
+                      Center(
+                        child: Semantics(
+                          button: true,
+                          label: 'Foto do perfil',
+                          child: GestureDetector(
+                            onTap: () => trocarFotoDoPerfil(context),
+                            child: AvatarUsuario(
+                              nome: p.nome,
+                              tamanho: TatuMedidas.avatarPerfil,
+                              camera: true,
                             ),
                           ),
                         ),
-                        if (p.verificacao == Verificacao.aprovada) ...[
-                          const SizedBox(width: 8),
-                          const Icon(
-                            TablerIcons.circle_check_filled,
-                            size: 20,
-                            color: TatuColors.verified,
-                            semanticLabel: 'Verificado',
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              p.nome,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                          ),
+                          if (p.verificacao == Verificacao.aprovada) ...[
+                            const SizedBox(width: 8),
+                            const Icon(
+                              TablerIcons.circle_check_filled,
+                              size: 20,
+                              color: TatuColors.verified,
+                              semanticLabel: 'Verificado',
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      // Issue #171: a nota é a das avaliações de verdade;
+                      // sem nenhuma, nada de número.
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (!avaliacoesProfissional.vazio)
+                            const Icon(
+                              TablerIcons.star_filled,
+                              size: 14,
+                              color: TatuColors.warning,
+                            ),
+                          if (!avaliacoesProfissional.vazio)
+                            const SizedBox(width: 6),
+                          Text(
+                            avaliacoesProfissional.vazio
+                                ? 'Novo no Tatu'
+                                : '${avaliacoesProfissional.media.toStringAsFixed(1).replaceAll('.', ',')}'
+                                      ' · ${avaliacoesProfissional.total}'
+                                      ' ${avaliacoesProfissional.total == 1 ? 'avaliação' : 'avaliações'}',
+                            style: TatuTexto.detalhe,
                           ),
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    // Issue #171: a nota é a das avaliações de verdade;
-                    // sem nenhuma, nada de número.
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (!avaliacoesProfissional.vazio)
-                          const Icon(
-                            TablerIcons.star_filled,
-                            size: 14,
-                            color: TatuColors.warning,
-                          ),
-                        if (!avaliacoesProfissional.vazio)
-                          const SizedBox(width: 6),
-                        Text(
-                          avaliacoesProfissional.vazio
-                              ? 'Novo no Tatu'
-                              : '${avaliacoesProfissional.media.toStringAsFixed(1).replaceAll('.', ',')}'
-                                    ' · ${avaliacoesProfissional.total}'
-                                    ' ${avaliacoesProfissional.total == 1 ? 'avaliação' : 'avaliações'}',
-                          style: TatuTexto.detalhe,
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                     const SizedBox(height: 26),
                     FilledButton.icon(
                       onPressed: () => _abrir(context, const PreviaPage()),

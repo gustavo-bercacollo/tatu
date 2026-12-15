@@ -124,6 +124,9 @@ class TatuMedidas {
   static const fotoEsqueleto = 44.0; // foto da linha de lista
   static const balaoEsqueleto = 40.0; // balão do chat
   static const entreLinhas = 8.0; // entre as linhas de texto
+  static const duracaoBrilho = Duration(
+    milliseconds: 1500,
+  ); // uma passada do brilho
   static const linhaCarregando = 2.0; // linha fina do topo
   static const cartaoEsqueleto = 112.0; // card "Agora perto de você"
   static const avatarTopo = 36.0; // foto do topo da Home (AvatarUsuario)
