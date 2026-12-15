@@ -6,6 +6,8 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/enderecos.dart';
 import '../../../shared/widgets/botao_tracejado.dart';
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/estado_vazio.dart';
 import '../../../shared/widgets/linha_icone.dart';
 import '../../../shared/widgets/tela_interna.dart';
@@ -24,9 +26,18 @@ class EnderecosPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: enderecos,
+      listenable: Listenable.merge([enderecos, guardados]),
       builder: (context, _) {
         final salvos = enderecos.salvos;
+        // Issue #164 (RN-355, #168): "nenhum" só depois de o servidor dizer.
+        if (salvos.isEmpty && !guardados.pronto('enderecos')) {
+          return const TelaInterna(
+            titulo: 'Endereços',
+            corpo: AindaNaoChegou(
+              texto: 'Seus endereços aparecem aqui\nquando ela voltar.',
+            ),
+          );
+        }
         if (salvos.isEmpty) {
           return TelaInterna(
             titulo: 'Endereços',

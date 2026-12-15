@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../shared/widgets/esqueleto.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
@@ -249,10 +250,7 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                               ),
                               child: fotos[i] != null
                                   ? Image.memory(fotos[i]!, fit: BoxFit.cover)
-                                  : const Icon(
-                                      TablerIcons.photo,
-                                      color: TatuColors.textSecondary,
-                                    ),
+                                  : const EsqueletoPreencher(),
                             ),
                           ),
                         ),
