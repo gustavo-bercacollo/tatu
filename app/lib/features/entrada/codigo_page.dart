@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../../data/guardado/guardados.dart';
 import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
 import '../../data/avisos_push.dart';
@@ -161,6 +162,11 @@ class _CodigoPageState extends State<CodigoPage> {
         // A conta vem do servidor (criada no 1º código, RN-01).
         final pessoa = await login.minhaPessoa();
         if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
+        // RN-355: abre o cofre desta conta já no login. Antes só abria ao
+        // reabrir o app com internet: quem entrava pelo código e ficava sem
+        // internet via a conta sumir (pedia para entrar de novo) e o Pix
+        // ser pedido de novo no modo profissional.
+        await guardados.conferirConta(pessoa.id);
         conta.entrouPeloServidor(pessoa);
         // Fase 5: a foto do perfil (sem esperar).
         carregarFotoDoPerfil(pessoa).ignore();

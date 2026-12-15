@@ -161,6 +161,7 @@ void main() {
     // O servidor respondeu: sem chave, aí sim.
     await t.pumpWidget(const SizedBox());
     profissional.onlineConfirmado = true;
+    guardados.chegou('profissional');
     await abrir(t, const PerfilProfissionalPage());
     expect(find.text('Cadastrar'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
@@ -179,6 +180,7 @@ void main() {
       ..pixTipo = TipoPix.email
       ..pixChave = 'ana@teste.invalid'
       ..onlineConfirmado = true;
+    guardados.chegou('profissional');
     conexao.definir(false);
     await t.pump();
     expect(find.text('Salvar e continuar'), findsOneWidget);
