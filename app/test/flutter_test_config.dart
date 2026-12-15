@@ -13,6 +13,7 @@ import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
 import 'package:tatu/features/cliente/retorno/retorno_cliente.dart';
 import 'package:tatu/features/entrada/camera_prova_page.dart';
 import 'package:tatu/shared/widgets/borda_animada.dart';
+import 'package:tatu/shared/widgets/esqueleto.dart' show Brilho;
 import 'package:tatu/shared/widgets/ponto_buscando.dart';
 import 'package:tatu/features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
@@ -36,6 +37,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   CampoTexto.temCorretor = () => false;
   // RN-311: o ponto da busca pulsa sem parar: nos testes fica parado.
   PontoBuscando.pulsar = false;
+  // Issue #164: o brilho do esqueleto também não para nunca.
+  Brilho.animar = false;
   // RN-222/RN-224: pagamento garantido na hora e sem Pix automático.
   simularPagamentoGarantido = null;
   simularPixPago = null;

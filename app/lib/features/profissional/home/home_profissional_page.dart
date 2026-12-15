@@ -2,6 +2,8 @@ import '../../../data/conexao.dart';
 import '../../../data/exemplos.dart';
 import '../../../data/dicas.dart' show RegrasDicas;
 import '../../../data/guardado/fila_acoes.dart';
+import '../../../data/guardado/guardados.dart';
+import '../../../shared/widgets/esqueleto.dart';
 import '../../../data/ganhos.dart' show ganhos;
 import '../../../shared/widgets/dica.dart';
 import '../../entrada/dicas/dicas_page.dart' show abrirSecaoDicas;
@@ -214,6 +216,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
         esperaCliente,
         filaAcoes,
         conexao,
+        guardados,
       ]),
       builder: (context, _) {
         final p = profissional;
@@ -482,30 +485,36 @@ class _Painel extends StatelessWidget {
                   AvisoAceiteSemInternet(chamado: c),
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                 ],
-                Text(
-                  p.online ? 'Você está online' : 'Você está offline',
-                  style: TatuTexto.tituloFolha,
-                ),
-                const SizedBox(height: 4),
-                // RN-11: com mais de uma profissão, a linha de baixo diz de
-                // quais recebe; o texto não repete as profissões.
-                // RN-10/RN-336: continua online com o app fechado.
-                Text(
-                  p.online && conexao.semInternet
-                      ? 'Sem internet. Os chamados chegam quando ela voltar.'
-                      : p.online
-                      ? 'Buscando chamados… Pode fechar o app.'
-                      // Issue #169: o servidor ainda não sabe.
-                      : filaAcoes.esperando(FilaAcoes.online)
-                      ? 'Sem internet. Você sai da busca de chamados assim '
-                            'que ela voltar.'
-                      : conexao.semInternet
-                      ? 'Para ficar online, conecte-se à internet.'
-                      : p.profissoes.length > 1
-                      ? 'Fique online para receber chamados.'
-                      : 'Fique online para receber chamados perto de você.',
-                  style: TatuTexto.detalhe,
-                ),
+                // Issue #164 (RN-355): 1ª vez, sem nada guardado, o servidor
+                // ainda não disse se está online: esqueleto com brilho.
+                if (!guardados.pronto('profissional'))
+                  const _EsqueletoOnline()
+                else ...[
+                  Text(
+                    p.online ? 'Você está online' : 'Você está offline',
+                    style: TatuTexto.tituloFolha,
+                  ),
+                  const SizedBox(height: 4),
+                  // RN-11: com mais de uma profissão, a linha de baixo diz de
+                  // quais recebe; o texto não repete as profissões.
+                  // RN-10/RN-336: continua online com o app fechado.
+                  Text(
+                    p.online && conexao.semInternet
+                        ? 'Sem internet. Os chamados chegam quando ela voltar.'
+                        : p.online
+                        ? 'Buscando chamados… Pode fechar o app.'
+                        // Issue #169: o servidor ainda não sabe.
+                        : filaAcoes.esperando(FilaAcoes.online)
+                        ? 'Sem internet. Você sai da busca de chamados assim '
+                              'que ela voltar.'
+                        : conexao.semInternet
+                        ? 'Para ficar online, conecte-se à internet.'
+                        : p.profissoes.length > 1
+                        ? 'Fique online para receber chamados.'
+                        : 'Fique online para receber chamados perto de você.',
+                    style: TatuTexto.detalhe,
+                  ),
+                ],
                 // RN-337: sem "Permitir sempre", os chamados usam a última
                 // localização enviada.
                 if (p.online && !p.localizacaoSempre)
@@ -554,6 +563,26 @@ class _Painel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Título e frase da folha, em cinza, enquanto o servidor não respondeu.
+class _EsqueletoOnline extends StatelessWidget {
+  const _EsqueletoOnline();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Carregando',
+    child: const Brilho(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FractionallySizedBox(widthFactor: 0.5, child: BlocoEsqueleto()),
+          SizedBox(height: TatuMedidas.entreLinhas),
+          FractionallySizedBox(widthFactor: 0.8, child: BlocoEsqueleto()),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Botão "Ficar online" / "Ficar offline".
