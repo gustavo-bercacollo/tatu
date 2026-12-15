@@ -574,7 +574,9 @@ class ProfissionalRepo extends ChangeNotifier {
 
   /// Issue #168: a tela mostra só o guardado (RN-355: sem Pix nem CPF); o
   /// servidor ainda não disse se há chave.
-  bool get soGuardado => !onlineConfirmado;
+  /// Também sem nada guardado e sem resposta (1ª vez, sem internet): nunca
+  /// pedir o Pix sem saber se há um.
+  bool get soGuardado => !onlineConfirmado || !guardados.pronto('profissional');
   String get profissaoPrincipal =>
       profissoes.isEmpty ? '' : profissoes.first.nome;
 
@@ -1117,6 +1119,8 @@ class ProfissionalRepo extends ChangeNotifier {
             },
       ],
     });
+    // As telas que só ouvem o profissional também saem do "só guardado".
+    notifyListeners();
     // RN-10: o app abre como ficou (online se saiu online).
     if (j['online'] == true && !filaAcoes.tem(FilaAcoes.online)) {
       await retomarOnline();
