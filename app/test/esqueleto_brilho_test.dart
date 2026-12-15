@@ -90,6 +90,27 @@ void main() {
       ..mostrarOnlineGuardado(false);
   }
 
+  testWidgets('entrar pelo código tira o esqueleto do Perfil do cliente', (
+    t,
+  ) async {
+    guardados.desligar(); // o setUp já deu a conta como chegada
+    conta.limpar();
+    guardados.cofre = Cofre(
+      armazem: ArmazemMemoria(),
+      chave: GuardaChaveMemoria(),
+    );
+    expect(guardados.pronto('perfil'), isTrue); // sem conta: nada a esperar
+    conta.entrouPeloServidor(
+      const PessoaServidor(id: 'p2', email: 'bia@teste.invalid', nome: 'Bia'),
+      guardado: true,
+    );
+    expect(guardados.pronto('perfil'), isFalse); // só o guardado
+    conta.entrouPeloServidor(
+      const PessoaServidor(id: 'p2', email: 'bia@teste.invalid', nome: 'Bia'),
+    );
+    expect(guardados.pronto('perfil'), isTrue); // o servidor respondeu
+  });
+
   testWidgets('um bloco solto tem o seu brilho; a lista, um só para todos', (
     t,
   ) async {

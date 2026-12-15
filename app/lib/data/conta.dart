@@ -2,6 +2,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../shared/formatadores.dart';
+import 'guardado/guardados.dart';
 import 'login.dart';
 import 'pausa_conta.dart';
 import 'prazos.dart';
@@ -196,6 +197,10 @@ class ContaRepo extends ChangeNotifier {
       nome = partes.first;
       sobrenome = partes.skip(1).join(' ');
     }
+    // Issue #164: o servidor disse quem é a pessoa, então a foto e o nome
+    // deixam de ser esqueleto (antes só valia ao reabrir o app: quem entrava
+    // pelo código ficava com o esqueleto no Perfil).
+    if (!guardado) guardados.chegou('perfil');
     notifyListeners();
   }
 
