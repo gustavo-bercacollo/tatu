@@ -33,9 +33,9 @@ class PagamentoPage extends StatelessWidget {
               icone: TablerIcons.credit_card,
               titulo: 'Nenhuma forma de pagamento',
               texto:
-                  'Adicione um cartão para pagar pelo app.\n'
-                  'Você também pode pagar por Pix\n'
-                  'ou combinar direto com o profissional.',
+                  'Todo pagamento é pelo app.\n'
+                  'Adicione um cartão ou pague por Pix\n'
+                  'na hora de confirmar o valor.',
             ),
             rodape: FilledButton(
               onPressed: () => _novo(context),
@@ -122,8 +122,8 @@ class PagamentoPage extends StatelessWidget {
               ),
               const SizedBox(height: TatuMedidas.entreSecoes),
               const Text(
-                'Pagar pelo app é opcional. Você também pode '
-                'combinar o pagamento direto com o profissional.',
+                'Todo pagamento é feito pelo app, com cartão ou Pix. '
+                'Nunca pague por fora.',
                 style: TatuTexto.nota,
               ),
             ],

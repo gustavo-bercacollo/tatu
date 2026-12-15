@@ -10,8 +10,8 @@ class PerfilPublico {
     required this.nome,
     required this.subtitulo,
     required this.nota,
-    required this.servicos,
-    required this.resposta,
+    this.servicos,
+    this.resposta,
     required this.especialidades,
     required this.sobre,
     required this.verificado,
@@ -46,20 +46,22 @@ class PerfilPublico {
   /// "Encanadora · 1,2 km de você".
   final String subtitulo;
 
-  /// "4,9".
+  /// "4,9" ou "Novo" (sem avaliações).
   final String nota;
-  final int servicos;
 
-  /// Tempo médio de resposta ("5 min").
-  final String resposta;
+  /// Issue #171: nulo = o servidor não informa (não aparece).
+  final int? servicos;
+
+  /// Tempo médio de resposta ("5 min"); nulo = não aparece.
+  final String? resposta;
   final List<String> especialidades;
   final String sobre;
   final bool verificado;
 
-  /// Fotos de trabalhos aprovadas (nula = sem imagem na demo).
+  /// Fotos de trabalhos aprovadas (nula = sem imagem nos exemplos).
   final List<Uint8List?> fotos;
 
-  /// Distribuição das notas (5, 4, 3) em fração.
+  /// Distribuição das notas (5, 4, 3) em fração; vazia = não aparece.
   final List<double> barrasNotas;
 
   /// As 3 mais recentes aparecem no carrossel.

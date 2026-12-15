@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/data/documentos_legais.dart';
 import 'package:tatu/data/consulta_cpf.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/avaliacoes_profissional.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/features/profissional/cadastro/dados_page.dart';
 import 'package:tatu/features/profissional/cadastro/pix_page.dart';
@@ -232,9 +233,13 @@ void main() {
 
   testWidgets('Perfil: foto ou avatar, igual ao cliente', (t) async {
     profissional.demo();
+    avaliacoesProfissional.limpar();
+    addTearDown(avaliacoesProfissional.restaurar);
     await _abrir(t, const PerfilProfissionalPage());
     expect(find.text('Luiza Vilela'), findsOneWidget);
-    expect(find.text('4,9 · 29 serviços'), findsOneWidget);
+    // Issue #171: sem avaliações de verdade, nenhum número inventado.
+    expect(find.text('Novo no Tatu'), findsOneWidget);
+    expect(find.textContaining('29 serviços'), findsNothing);
     await t.tap(find.bySemanticsLabel(RegExp('Foto do perfil')));
     await t.pumpAndSettle();
     expect(find.text('Tirar foto'), findsOneWidget);
