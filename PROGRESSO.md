@@ -11,7 +11,7 @@ Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/hi
 
 ## Próximos 3 passos (M1, em "Aprovado")
 1. #100 Limites de uso: o que falta (telas L2, L5 a L9, novas tentativas, registro dos limites).
-2. #105 E-mail do código pelo Resend: no ar e testado (chegou; 4º pedido em 15 min recusado). Falta testar com Gmail e Outlook de outra pessoa.
+2. #105 E-mail do código pelo Resend: no ar e testado (chegou; 4º pedido em 15 min recusado). Também chegou na caixa de entrada no Gmail de outra pessoa e no Outlook.
 3. #108 Conferir e aplicar as migrações marcadas como "falta aplicar".
 
 ## Na fila
