@@ -41,6 +41,7 @@ import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../abas.dart';
 import 'receber_chamados.dart';
+import '../cadastro/resultado_page.dart';
 import '../cadastro/boas_vindas_profissional_page.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
@@ -620,6 +621,16 @@ class BotaoOnline extends StatelessWidget {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => const BoasVindasProfissionalPage(),
+                        ),
+                      );
+                      return;
+                    }
+                    // #217: em análise não fica online nem por um instante;
+                    // mostra a situação do cadastro.
+                    if (profissional.verificacao == Verificacao.emAnalise) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const EmAnalisePage(),
                         ),
                       );
                       return;
