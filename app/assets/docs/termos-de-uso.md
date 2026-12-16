@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.13 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.14 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -61,7 +61,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 4. Quem pode usar
 
-4.1. O Tatu é **exclusivo para maiores de 18 anos**. A idade é confirmada pela consulta do CPF e, para Profissionais, pelo documento. Não existe conta de menor nem uso com autorização dos pais. Um adulto pode pedir um serviço para a casa dele, usando a própria conta, endereço e cartão.
+4.1. O Tatu é **exclusivo para maiores de 18 anos**. A idade é confirmada pela consulta do CPF na Receita e, para Profissionais, também pela selfie comparada com a base oficial. Não existe conta de menor nem uso com autorização dos pais. Um adulto pode pedir um serviço para a casa dele, usando a própria conta, endereço e cartão.
 
 4.2. O cartão usado no app deve ser de um adulto. O Cliente declara que tem autorização para usar o cartão cadastrado.
 
@@ -69,7 +69,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 5. Conta e acesso
 
-5.1. **Uma conta por pessoa**, ligada a um CPF. A mesma conta pode ter perfil de Cliente e de Profissional. Ao criar o segundo perfil, os dados que a conta já tem (nome, CPF e celular) são reaproveitados; o documento enviado na verificação do Profissional precisa ser da mesma pessoa da conta. Cada pessoa da família usa a própria conta.
+5.1. **Uma conta por pessoa**, ligada a um CPF. A mesma conta pode ter perfil de Cliente e de Profissional. Ao criar o segundo perfil, os dados que a conta já tem (nome, CPF e celular) são reaproveitados; a verificação do Profissional precisa ser da mesma pessoa da conta. Cada pessoa da família usa a própria conta.
 
 5.2. O acesso é feito por **código enviado por SMS ou e-mail**, sem senha. Você é responsável por manter seu celular e seu e-mail seguros. Cinco códigos errados bloqueiam novas tentativas por 15 minutos.
 
@@ -83,7 +83,9 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 6. Regras específicas para Profissionais
 
-6.1. **Verificação.** Antes de receber chamados, o Profissional envia documento com foto e uma selfie. Podemos recusar o cadastro, pedir novo envio ou recusar de forma definitiva. Nome, CPF e data de nascimento vêm do documento e não podem ser alterados sem novo documento.
+6.1. **Verificação.** Antes de receber chamados, o Profissional tira uma selfie ao vivo, que o fornecedor de verificação compara com a foto oficial ligada ao CPF; CPF e data de nascimento são conferidos na Receita. Se a base oficial não tiver foto ou o resultado não for conclusivo, pedimos foto do documento e uma nova selfie. Podemos pedir novo envio, mandar o caso para revisão ou recusar o cadastro; **a recusa definitiva só acontece depois que uma pessoa do Tatu revisa.** Nome, CPF e data de nascimento vêm da Receita e não podem ser alterados sem nova verificação.
+
+6.1.1. **Antecedentes criminais.** Quando o Tatu ligar esta etapa, na aprovação do Profissional consultaremos a certidão de antecedentes criminais da Polícia Federal pelo fornecedor de verificação. Se constar algum registro, o cadastro fica "Em análise" e uma pessoa do Tatu revisa; o Profissional é avisado e pode explicar. Nunca há recusa automática, e o resultado nunca aparece para Clientes. A certidão cobre só a Justiça Federal: ela não mostra processos da Justiça Estadual e não é garantia de segurança.
 
 6.2. **Profissões.** O Profissional pode ter até 3 profissões, com até 3 especialidades cada, e informa se atende no local, à distância ou dos dois jeitos. Ele declara que tem a qualificação, as licenças e os registros exigidos para cada profissão que cadastrar. Profissões reguladas (lista em `profissoes-reguladas.md`) só recebem chamados depois de o Tatu conferir o registro no conselho; algumas profissões não podem ser oferecidas no Tatu.
 
@@ -248,7 +250,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 15.1.1. **Contatos de confiança.** Você pode ter até 5. Só adicione quem concordaria em receber seus avisos: cada contato recebe um SMS dizendo que foi adicionado e pode responder SAIR. Quem sai não pode ser adicionado de novo por você por 30 dias, e você recebe um aviso.
 
-15.2. **Atendimento entre mulheres.** Clientes e Profissionais podem preferir atender ou ser atendidas só por mulheres, depois de verificar a identidade com documento e selfie. Quem usar identidade falsa para se aproximar de uma mulher é banido e denunciado à polícia.
+15.2. **Atendimento entre mulheres.** Clientes e Profissionais podem preferir atender ou ser atendidas só por mulheres, depois de verificar a identidade com CPF e selfie ao vivo comparada com a base oficial (documento só se a base não tiver foto). Quem usar identidade falsa para se aproximar de uma mulher é banido e denunciado à polícia.
 
 15.3. **Denúncias.** É possível denunciar uma pessoa, uma mensagem ou um arquivo. A denúncia não é mostrada para o denunciado. O suporte analisa todas. Denúncia de assédio ou discriminação bloqueia as duas partes uma para a outra imediatamente. Denúncias falsas feitas de propósito e repetidas também são punidas. Denúncias repetidas sobre o mesmo fato são tratadas como uma só.
 
@@ -390,6 +392,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.14 | 15/12/2026 (rascunho) | Verificação do Profissional por selfie comparada com a base oficial, com documento só como plano B, e recusa definitiva só depois de revisão por uma pessoa (4.1, 5.1, 6.1; RN-06, RN-357). Antecedentes criminais da Polícia Federal, ainda desligados, sem recusa automática e só federais (6.1.1; RN-358). Atendimento entre mulheres com CPF e selfie (15.2; RN-59). |
 | 1.13 | 15/12/2026 (rascunho) | Busca no local até 20 km, em etapas, e o Profissional escolhe até onde recebe pedidos (7.2; RN-19, RN-356). Taxa de deslocamento até R$ 25 (10.7 e Anexo I; RN-250). |
 | 1.12 | 10/12/2026 (rascunho) | Limites de uso: proibido usar robôs ou sobrecarregar o app (14.1); tamanho dos arquivos no chat (14.2); limites de ações, sem penalidade e nunca na segurança (14.6); novos itens no Anexo I (RN-344 a RN-353). |
 | 1.11 | 10/12/2026 (rascunho) | Perigo no pedido: orientação e botão para ligar para 193, 192, 190 ou 199, conforme o caso (15.1.2; RN-260). |
