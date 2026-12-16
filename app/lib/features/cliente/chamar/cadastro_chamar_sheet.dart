@@ -58,11 +58,53 @@ Future<bool> completarCadastroParaChamar(
   BuildContext context,
   String servico,
 ) async {
-  if (!login.ativo || conta.cpf != null) return true;
+  if (!login.ativo) return true;
+  var naoBate = false;
+  if (conta.cpf != null) {
+    // #199: CPF guardado antes da consulta na Receita existir. Confere uma
+    // vez com os dados guardados; não bate, a pessoa corrige no "Quase lá".
+    if (cpfConferidoNaSessao) return true;
+    final barra = ScaffoldMessenger.of(context);
+    void avisar(String texto) => barra
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(texto)));
+    final ResultadoCpf? r;
+    try {
+      r = await conferirCpfGuardado();
+    } on ErroLogin catch (e) {
+      avisar(e.mensagem);
+      return false;
+    }
+    if (!context.mounted) return false;
+    if (r == null) return true;
+    switch (r.situacao) {
+      case SituacaoCpf.aprovado:
+        if (r.menor) {
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
+          return false;
+        }
+        cpfConferidoNaSessao = true;
+        return true;
+      case SituacaoCpf.naoBate:
+        naoBate = true;
+      case SituacaoCpf.limite:
+        avisar('Muitas consultas de CPF hoje. Tente amanhã.');
+        return false;
+      case SituacaoCpf.duvida:
+        avisar('Não conseguimos confirmar seu CPF. Fale com a gente na Ajuda.');
+        return false;
+      case SituacaoCpf.erro:
+        avisar('Não deu para conferir agora. Tente em instantes.');
+        return false;
+    }
+  }
   final ok = await mostrarFolha<bool>(
     context,
-    builder: (_) => QuaseLa(servico: servico, celular: null),
+    builder: (_) => QuaseLa(servico: servico, celular: null, naoBate: naoBate),
   );
+  if (ok == true) cpfConferidoNaSessao = true;
   return ok == true;
 }
 
@@ -256,9 +298,17 @@ DateTime? lerData(String texto) {
 
 /// Passo 2 "Quase lá" (público para as capturas).
 class QuaseLa extends StatefulWidget {
-  const QuaseLa({super.key, required this.servico, required this.celular});
+  const QuaseLa({
+    super.key,
+    required this.servico,
+    required this.celular,
+    this.naoBate = false,
+  });
 
   final String servico;
+
+  /// C1 já de início: o CPF guardado não bateu com a Receita (#199).
+  final bool naoBate;
 
   /// Nulo = Fase 1 (conta de verdade, entrou pelo e-mail).
   final String? celular;
@@ -275,9 +325,7 @@ class _QuaseLaState extends State<QuaseLa> {
   );
   String? _erro;
   bool _consultando = false;
-
-  /// C1 (#199): CPF e nascimento não batem com a Receita.
-  bool _naoBate = false;
+  late bool _naoBate = widget.naoBate;
 
   @override
   void initState() {

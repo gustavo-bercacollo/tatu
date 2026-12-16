@@ -135,6 +135,23 @@ typedef ConferirCpf = Future<ResultadoCpf?> Function(
 
 ConferirCpf conferirCpfNaReceita = _pelaFuncao;
 
+/// Contas que guardaram o CPF antes da consulta existir: o servidor confere
+/// com o CPF e a data já guardados (#199). Nulo = sem servidor.
+Future<ResultadoCpf?> Function() conferirCpfGuardado = _guardadoPelaFuncao;
+
+/// Já conferido nesta sessão do app (o servidor também guarda).
+bool cpfConferidoNaSessao = false;
+
+Future<ResultadoCpf?> _guardadoPelaFuncao() async {
+  final l = login;
+  if (l is! LoginEmailSupabase) return null;
+  final (status, corpo) = await l.chamarEdge('verificar-identidade', {
+    'tipo': 'cpf_receita',
+    'guardado': true,
+  });
+  return lerResultadoCpf(status, corpo);
+}
+
 Future<ResultadoCpf?> _pelaFuncao(String cpf, DateTime nascimento) async {
   final l = login;
   if (l is! LoginEmailSupabase) return null;
@@ -146,5 +163,8 @@ Future<ResultadoCpf?> _pelaFuncao(String cpf, DateTime nascimento) async {
         '${nascimento.month.toString().padLeft(2, '0')}-'
         '${nascimento.day.toString().padLeft(2, '0')}',
   });
+  if (corpo['erro'] == 'cpf_em_uso') {
+    throw ErroLogin(mensagensDoServidor['cpf_em_uso']!);
+  }
   return lerResultadoCpf(status, corpo);
 }

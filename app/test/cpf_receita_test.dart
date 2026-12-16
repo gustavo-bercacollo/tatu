@@ -47,6 +47,7 @@ void main() {
   late _Servidor servidor;
   late Login original;
   late ConferirCpf conferirOriginal;
+  late Future<ResultadoCpf?> Function() guardadoOriginal;
   ResultadoCpf? resposta;
   var consultas = 0;
   bool? seguiu;
@@ -54,6 +55,7 @@ void main() {
   setUp(() {
     original = login;
     conferirOriginal = conferirCpfNaReceita;
+    guardadoOriginal = conferirCpfGuardado;
     login = servidor = _Servidor();
     consultas = 0;
     seguiu = null;
@@ -61,6 +63,7 @@ void main() {
       consultas++;
       return resposta;
     };
+    cpfConferidoNaSessao = false;
     limitesUso.restaurar();
     conta.limpar();
     conta.entrouPeloServidor(const PessoaServidor(id: 'p1', nome: 'Ana'));
@@ -69,6 +72,7 @@ void main() {
   tearDown(() {
     login = original;
     conferirCpfNaReceita = conferirOriginal;
+    conferirCpfGuardado = guardadoOriginal;
     conta.restaurar();
   });
 
@@ -170,5 +174,63 @@ void main() {
     await preencherEChamar(t);
     expect(find.byType(MenorDeIdadePage), findsOneWidget);
     expect(servidor.salvos, isEmpty);
+  });
+
+  Future<void> chamarComCpfGuardado(WidgetTester t, ResultadoCpf r) async {
+    conta.entrouPeloServidor(
+      const PessoaServidor(id: 'p1', nome: 'Ana', cpf: '52998224725'),
+    );
+    conferirCpfGuardado = () async {
+      consultas++;
+      return r;
+    };
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () async =>
+                  seguiu = await completarCadastroParaChamar(c, 'Encanador'),
+              child: const Text('Chamar'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Chamar'));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('conta antiga com CPF que bate: segue sem pedir nada', (t) async {
+    await chamarComCpfGuardado(t, const ResultadoCpf(SituacaoCpf.aprovado));
+    expect(consultas, 1);
+    expect(find.byType(QuaseLa), findsNothing);
+    expect(seguiu, isTrue);
+    // Na mesma sessão, não consulta de novo.
+    await t.tap(find.text('Chamar'));
+    await t.pumpAndSettle();
+    expect(consultas, 1);
+  });
+
+  testWidgets('conta antiga com CPF que não bate: corrige no Quase lá', (
+    t,
+  ) async {
+    await chamarComCpfGuardado(t, const ResultadoCpf(SituacaoCpf.naoBate));
+    expect(find.byType(QuaseLa), findsOneWidget);
+    expect(
+      find.text('CPF e data de nascimento não batem com a Receita.'),
+      findsOneWidget,
+    );
+    expect(seguiu, isNull);
+  });
+
+  testWidgets('conta antiga e servidor fora: não chama', (t) async {
+    await chamarComCpfGuardado(t, const ResultadoCpf(SituacaoCpf.erro));
+    expect(
+      find.text('Não deu para conferir agora. Tente em instantes.'),
+      findsOneWidget,
+    );
+    expect(seguiu, isFalse);
   });
 }
