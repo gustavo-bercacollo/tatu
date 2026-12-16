@@ -958,7 +958,7 @@ Widget _cancelar() {
                     'só o deslocamento',
                     style: _forte.copyWith(color: TatuColors.warningTexto),
                   ),
-                  const Text('até R\$ 20', style: TatuTexto.nota),
+                  const Text('até R\$ 25', style: TatuTexto.nota),
                 ],
               ),
             ),

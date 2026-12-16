@@ -31,9 +31,11 @@ void main() {
     atendimentoProfissional.moverPara(0);
   });
 
-  test('RN-250: R\$ 5 + R\$ 1 por km, até R\$ 20; visita menor vale', () {
+  test('RN-250: R\$ 5 + R\$ 1 por km, até R\$ 25; visita menor vale', () {
     expect(RegrasDeslocamento.taxa(8), 13);
-    expect(RegrasDeslocamento.taxa(30), 20);
+    // #175: 20 km (a maior etapa) dá o teto, R\$ 25.
+    expect(RegrasDeslocamento.taxa(20), 25);
+    expect(RegrasDeslocamento.taxa(30), 25);
     expect(const Deslocamento(km: 8, visita: 40).valor, 13);
     expect(const Deslocamento(km: 8, visita: 10).valor, 10);
     // Visita zero: vale a taxa.

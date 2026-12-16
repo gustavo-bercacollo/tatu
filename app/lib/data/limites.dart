@@ -64,7 +64,7 @@ abstract final class Limites {
   /// RN-250: taxa de deslocamento = base + por km, até o teto.
   static double deslocamentoBase = 5;
   static double deslocamentoPorKm = 1;
-  static double deslocamentoTeto = 20;
+  static double deslocamentoTeto = 25;
 
   /// RN-252: cancelar é grátis até este tempo depois de "Estou a
   /// caminho", e enquanto o profissional não se aproximou disso.
@@ -94,6 +94,8 @@ abstract final class Limites {
     mensagensPorMinuto = i('limite_mensagens_minuto', mensagensPorMinuto);
     arquivosPor10Min = i('limite_arquivos_10min', arquivosPor10Min);
     arquivosPorChat = i('limite_arquivos_chat', arquivosPorChat);
+    final teto = c['deslocamento_teto_centavos'];
+    if (teto is num && teto > 0) deslocamentoTeto = teto / 100;
   }
 
   /// RN-247: aplica a configuração que veio do servidor. Chave
@@ -172,7 +174,7 @@ abstract final class Limites {
     pedidosPorHora = 5;
     deslocamentoBase = 5;
     deslocamentoPorKm = 1;
-    deslocamentoTeto = 20;
+    deslocamentoTeto = 25;
     cancelarGratis = const Duration(minutes: 2);
     aproximacaoMinimaKm = 0.5;
     raioEsperaMetros = 200;

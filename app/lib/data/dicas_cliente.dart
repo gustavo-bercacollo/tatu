@@ -68,7 +68,7 @@ const secoesDicasCliente = [
         resumo: 'Quase sempre é grátis. Quando não é, é pouco.',
         dicas: [
           'Até 2 min depois que o profissional sair: grátis.',
-          'Depois disso, você paga só o deslocamento, até R\$ 20.',
+          'Depois disso, você paga só o deslocamento, até R\$ 25.',
           'Ele chegou e você não estava? Também só o deslocamento.',
         ],
         ilustracao: IlustracaoTipo.cancelar,

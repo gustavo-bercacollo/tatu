@@ -23,7 +23,7 @@ Figma: https://www.figma.com/design/zprQlhIOqkpKJ5esa3zean/Tatu (telas originais
 Minimalista, iPhone/Mac. Fundo branco, cinzas translúcidos, texto preto, botão principal preto em pílula (56 px), sem cor de marca. Verde `#34C759` online/pago; azul `#007AFF` verificado/links; vermelho `#FF3B30` erro. Fonte Inter (SF Pro no iOS). Margem 20 px (24 no cadastro). Ícones de traço fino. Perfil com foto (câmera/galeria) ou avatar 3D pronto (`assets/avatares/`); sem nenhum, iniciais. Outras pessoas (avaliações etc.) ainda com iniciais.
 
 ## Regras que não podem ser quebradas
-- Pedido enviado **ao mesmo tempo** a todos os profissionais ativos; raio expande sozinho em 60–90 s ("Expandindo a busca para sua região…"); sem ninguém ativo, a busca continua em segundo plano e avisa quando alguém **aceita**. Nunca tela parada.
+- Pedido enviado **ao mesmo tempo** a todos os profissionais ativos; raio expande sozinho em etapas (2, 5, 10 e 20 km, 30 s cada; "Expandindo a busca para sua região…"); o profissional escolhe até onde vai; sem ninguém ativo, a busca continua em segundo plano e avisa quando alguém **aceita**. Nunca tela parada.
 - O cliente **não configura raio**.
 - IA marca o serviço (✦) pela descrição; escolha manual nunca é sobrescrita; conflito só gera folha de confirmação.
 - Profissional envia valor; cliente confirma ou pede outro (até 3 rodadas). **Endereço exato só depois do valor confirmado.**

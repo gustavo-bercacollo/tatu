@@ -18,6 +18,7 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/conversas.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../data/pedidos.dart';
+import '../../../data/raio_busca.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/abas_cliente.dart';
@@ -47,8 +48,10 @@ enum TrocaProfissional {
 }
 
 /// Procurando um profissional: o pedido vai ao mesmo tempo para todos os
-/// ativos por perto (radar no mapa). O raio expande sozinho aos 60 s e,
-/// aos 90 s sem ninguém, a busca segue em segundo plano ("Ninguém ativo").
+/// ativos por perto (radar no mapa). O raio expande sozinho a cada etapa
+/// (RN-19: 2, 5, 10 e 20 km, 30 s cada, da configuração do servidor) e,
+/// depois da última sem ninguém, a busca segue em segundo plano
+/// ("Ninguém ativo").
 /// Fechar (x) também deixa a busca em segundo plano.
 ///
 /// Com [anterior], é a busca depois que esse profissional cancelou
@@ -135,7 +138,8 @@ class ProcurandoPage extends StatefulWidget {
   final bool animar;
   final FaseBusca fase;
 
-  /// Tempo até expandir o raio e até desistir (regra: 60–90 s).
+  /// À distância (RN-94): tempo até a 2ª onda e até desistir. No local, as
+  /// etapas do raio ([RaioBusca]).
   static const expandeEm = Duration(seconds: 60);
   static const desisteEm = Duration(seconds: 90);
 
@@ -145,11 +149,16 @@ class ProcurandoPage extends StatefulWidget {
 
 class _ProcurandoPageState extends State<ProcurandoPage>
     with TickerProviderStateMixin {
+  /// RN-19: no local, a busca dura as etapas do raio; à distância, as ondas.
+  Duration get _total =>
+      widget.distancia ? ProcurandoPage.desisteEm : RaioBusca.duracao;
+  Duration get _expande =>
+      widget.distancia ? ProcurandoPage.expandeEm : RaioBusca.porEtapa;
+  int get _etapas => widget.distancia ? 3 : RaioBusca.etapas.length;
+
   late final _busca = AnimationController(
     vsync: this,
-    duration: widget.direto == null
-        ? ProcurandoPage.desisteEm
-        : ProcurandoPage.esperaDireto,
+    duration: widget.direto == null ? _total : ProcurandoPage.esperaDireto,
     value: widget.animar
         ? 0
         : widget.direto != null
@@ -168,9 +177,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
   StreamSubscription<Recado>? _recados;
   bool _saiu = false;
 
-  double get _limiteExpandir =>
-      ProcurandoPage.expandeEm.inMilliseconds /
-      ProcurandoPage.desisteEm.inMilliseconds;
+  double get _limiteExpandir => _expande.inMilliseconds / _total.inMilliseconds;
 
   @override
   void initState() {
@@ -179,7 +186,7 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       _busca.forward();
       _pulso.repeat();
       _fim = widget.direto == null
-          ? Timer(ProcurandoPage.desisteEm, _ninguemAtivo)
+          ? Timer(_total, _ninguemAtivo)
           : Timer(ProcurandoPage.esperaDireto, _chamarOutros);
       final aceita = ProcurandoPage.aceitaEm;
       if (ponte case final p?) {
@@ -601,16 +608,16 @@ class _ProcurandoPageState extends State<ProcurandoPage>
           ),
           const SizedBox(height: TatuMedidas.entreItens + 4),
         ],
-        // Três etapas da busca (o raio cresce a cada uma).
+        // Etapas da busca (o raio cresce a cada uma).
         Row(
           children: [
-            for (var i = 0; i < 3; i++) ...[
+            for (var i = 0; i < _etapas; i++) ...[
               if (i > 0) const SizedBox(width: 6),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(3),
                   child: LinearProgressIndicator(
-                    value: (_busca.value * 3 - i).clamp(0.0, 1.0),
+                    value: (_busca.value * _etapas - i).clamp(0.0, 1.0),
                     minHeight: 6,
                     color: TatuColors.action,
                     backgroundColor: TatuColors.trilho,

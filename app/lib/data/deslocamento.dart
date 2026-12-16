@@ -23,7 +23,7 @@ class Deslocamento {
   double get base => Limites.deslocamentoBase;
   double get porKm => Limites.deslocamentoPorKm * kmCobrados;
 
-  /// R$ 5 + R$ 1 por km, até R$ 20; visita menor que isso vale a visita.
+  /// R$ 5 + R$ 1 por km, até R$ 25; visita menor que isso vale a visita.
   double get valor {
     final t = RegrasDeslocamento.taxa(km);
     return visita > 0 && visita < t ? visita.toDouble() : t;
@@ -34,7 +34,7 @@ class Deslocamento {
 }
 
 abstract final class RegrasDeslocamento {
-  /// RN-250: R$ 5 + R$ 1 por km, até R$ 20.
+  /// RN-250: R$ 5 + R$ 1 por km, até R$ 25 (configurável).
   static double taxa(double km) {
     final t = Limites.deslocamentoBase + Limites.deslocamentoPorKm * km.round();
     return t > Limites.deslocamentoTeto ? Limites.deslocamentoTeto : t;
