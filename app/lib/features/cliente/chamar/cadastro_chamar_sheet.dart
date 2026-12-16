@@ -276,6 +276,9 @@ class _QuaseLaState extends State<QuaseLa> {
   String? _erro;
   bool _consultando = false;
 
+  /// C1 (#199): CPF e nascimento não batem com a Receita.
+  bool _naoBate = false;
+
   @override
   void initState() {
     super.initState();
@@ -338,10 +341,50 @@ class _QuaseLaState extends State<QuaseLa> {
         return;
       }
       setState(() => _consultando = true);
-      // PROVISÓRIO: sem o Serpro (RN-111), o servidor guarda o CPF e a
-      // data digitados; o nome chega quando a consulta existir.
+      // RN-111/RN-357 (#199): o servidor confere CPF e nascimento na
+      // Receita antes de guardar. Falha nunca deixa passar.
+      final String? nomeReceita;
+      try {
+        final r = await conferirCpfNaReceita(_cpf.text, nascimento);
+        if (!mounted) return;
+        if (r != null && r.situacao != SituacaoCpf.aprovado) {
+          if (r.situacao == SituacaoCpf.naoBate) limitesUso.erroCpf();
+          setState(() {
+            _consultando = false;
+            // C1: texto vermelho no lugar da nota e os dois campos marcados.
+            _naoBate = r.situacao == SituacaoCpf.naoBate;
+            _erro = switch (r.situacao) {
+              SituacaoCpf.naoBate => null,
+              SituacaoCpf.limite =>
+                'Muitas consultas de CPF hoje. Tente amanhã.',
+              SituacaoCpf.duvida =>
+                'Não conseguimos confirmar seu CPF. Confira os dados.',
+              _ => 'Não deu para conferir agora. Tente em instantes.',
+            };
+          });
+          return;
+        }
+        if (r != null && r.menor) {
+          // RN-110: a Receita diz que é menor.
+          setState(() => _consultando = false);
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const MenorDeIdadePage()));
+          return;
+        }
+        nomeReceita = r?.nome;
+      } on ErroLogin catch (e) {
+        if (mounted) {
+          setState(() {
+            _consultando = false;
+            _erro = e.mensagem;
+          });
+        }
+        return;
+      }
       try {
         await login.chamarFuncao('salvar_meus_dados', {
+          'p_nome': ?nomeReceita,
           'p_cpf': soDigitos(_cpf.text),
           'p_nascimento':
               '${nascimento.year.toString().padLeft(4, '0')}-'
@@ -396,7 +439,7 @@ class _QuaseLaState extends State<QuaseLa> {
     setState(() => _consultando = false);
     if (r == null) {
       limitesUso.erroCpf();
-      setState(() => _erro = 'Confira o CPF e a data de nascimento');
+      setState(() => _naoBate = true);
       return null;
     }
     if (!r.maior) {
@@ -424,21 +467,31 @@ class _QuaseLaState extends State<QuaseLa> {
     return _folha(context, [
       const Text('Quase lá', style: TatuTexto.tituloFolha),
       const SizedBox(height: 4),
-      const Text(
-        'Seu nome e sua idade vêm do CPF, direto da Receita.',
-        style: TatuTexto.nota,
-      ),
+      if (_naoBate)
+        Text(
+          'CPF e data de nascimento não batem com a Receita.',
+          style: TatuTexto.nota.copyWith(color: TatuColors.danger),
+        )
+      else
+        const Text(
+          'Seu nome e sua idade vêm do CPF, direto da Receita.',
+          style: TatuTexto.nota,
+        ),
       const SizedBox(height: TatuMedidas.entreItens),
       TatuField(
         label: 'CPF',
         hintText: '000.000.000-00',
         controller: _cpf,
         keyboardType: TextInputType.number,
+        errorText: _naoBate ? '' : null,
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,
           MascaraFormatter('###.###.###-##'),
         ],
-        onChanged: (_) => setState(() => _erro = null),
+        onChanged: (_) => setState(() {
+          _erro = null;
+          _naoBate = false;
+        }),
       ),
       const SizedBox(height: TatuMedidas.entreItens),
       TatuField(
@@ -446,12 +499,15 @@ class _QuaseLaState extends State<QuaseLa> {
         hintText: 'dd/mm/aaaa',
         controller: _nascimento,
         keyboardType: TextInputType.number,
-        errorText: _erro,
+        errorText: _erro ?? (_naoBate ? '' : null),
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,
           MascaraFormatter('##/##/####'),
         ],
-        onChanged: (_) => setState(() => _erro = null),
+        onChanged: (_) => setState(() {
+          _erro = null;
+          _naoBate = false;
+        }),
       ),
       const SizedBox(height: TatuMedidas.entreItens),
       // RN-274: endereço do GPS, "Alterar" (RN-327) e complemento.
