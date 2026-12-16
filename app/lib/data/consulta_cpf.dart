@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 
 import '../shared/formatadores.dart';
+import 'login.dart';
 
 /// RN-110: o Tatu é só para maiores de 18 anos (cliente e profissional).
 abstract final class RegrasIdade {
@@ -90,4 +91,80 @@ ConsultaCpf consultaCpf = ConsultaCpfMock();
 Future<bool> cpfDeMaior(String cpf) async {
   final n = await consultaCpf.nascimento(cpf);
   return n == null || RegrasIdade.maiorDeIdade(n);
+}
+
+/// RN-111/RN-357 (#199): resultado da consulta do CPF na Receita, feita
+/// pelo servidor (função `verificar-identidade`) com o fornecedor de
+/// verificação.
+enum SituacaoCpf { aprovado, naoBate, duvida, limite, erro }
+
+class ResultadoCpf {
+  const ResultadoCpf(this.situacao, {this.nome, this.menor = false});
+
+  final SituacaoCpf situacao;
+
+  /// Nome como está na Receita (só quando aprovado na hora).
+  final String? nome;
+
+  /// RN-110: a Receita diz que é menor de 18.
+  final bool menor;
+}
+
+/// Lê a resposta da função (código HTTP + JSON).
+ResultadoCpf lerResultadoCpf(int status, Map<String, Object?> corpo) {
+  if (status == 429) return const ResultadoCpf(SituacaoCpf.limite);
+  if (status != 200) return const ResultadoCpf(SituacaoCpf.erro);
+  return switch (corpo['situacao']) {
+    'aprovado' => ResultadoCpf(
+      SituacaoCpf.aprovado,
+      nome: corpo['nome'] as String?,
+      menor: corpo['menor_18'] == true,
+    ),
+    'recusado_corrigivel' => const ResultadoCpf(SituacaoCpf.naoBate),
+    'duvida' => const ResultadoCpf(SituacaoCpf.duvida),
+    _ => const ResultadoCpf(SituacaoCpf.erro),
+  };
+}
+
+/// Pede a consulta ao servidor. Nulo = o app não está ligado ao servidor
+/// (testes, demonstração): segue sem consultar.
+typedef ConferirCpf = Future<ResultadoCpf?> Function(
+  String cpf,
+  DateTime nascimento,
+);
+
+ConferirCpf conferirCpfNaReceita = _pelaFuncao;
+
+/// Contas que guardaram o CPF antes da consulta existir: o servidor confere
+/// com o CPF e a data já guardados (#199). Nulo = sem servidor.
+Future<ResultadoCpf?> Function() conferirCpfGuardado = _guardadoPelaFuncao;
+
+/// Já conferido nesta sessão do app (o servidor também guarda).
+bool cpfConferidoNaSessao = false;
+
+Future<ResultadoCpf?> _guardadoPelaFuncao() async {
+  final l = login;
+  if (l is! LoginEmailSupabase) return null;
+  final (status, corpo) = await l.chamarEdge('verificar-identidade', {
+    'tipo': 'cpf_receita',
+    'guardado': true,
+  });
+  return lerResultadoCpf(status, corpo);
+}
+
+Future<ResultadoCpf?> _pelaFuncao(String cpf, DateTime nascimento) async {
+  final l = login;
+  if (l is! LoginEmailSupabase) return null;
+  final (status, corpo) = await l.chamarEdge('verificar-identidade', {
+    'tipo': 'cpf_receita',
+    'cpf': soDigitos(cpf),
+    'nascimento':
+        '${nascimento.year.toString().padLeft(4, '0')}-'
+        '${nascimento.month.toString().padLeft(2, '0')}-'
+        '${nascimento.day.toString().padLeft(2, '0')}',
+  });
+  if (corpo['erro'] == 'cpf_em_uso') {
+    throw ErroLogin(mensagensDoServidor['cpf_em_uso']!);
+  }
+  return lerResultadoCpf(status, corpo);
 }

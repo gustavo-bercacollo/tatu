@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
   const { data: login } = await daPessoa.auth.getUser();
   if (!login?.user) return responder({ erro: "sem_login" }, 401);
 
-  let pedido: { tipo?: string; cpf?: string; nascimento?: string };
+  let pedido: { tipo?: string; cpf?: string; nascimento?: string; guardado?: boolean };
   try {
     pedido = await req.json();
   } catch {
@@ -84,9 +84,12 @@ Deno.serve(async (req) => {
   const tipo = pedido.tipo ?? "";
   if (tipo !== "cpf_receita") return responder({ erro: "tipo_ainda_nao" }, 400);
 
-  const cpf = (pedido.cpf ?? "").replace(/\D/g, "");
-  const nascimento = pedido.nascimento ?? "";
-  if (!/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento)) {
+  // `guardado`: conta antiga que já tem CPF e data no servidor, guardados
+  // antes da consulta existir; confere com eles (#199).
+  let cpf = (pedido.cpf ?? "").replace(/\D/g, "");
+  let nascimento = pedido.nascimento ?? "";
+  if (!pedido.guardado &&
+      (!/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento))) {
     return responder({ erro: "dados_invalidos" }, 400);
   }
 
@@ -102,6 +105,20 @@ Deno.serve(async (req) => {
     preco: number;
   };
   if (p.ja_aprovado) return responder({ situacao: "aprovado", ja_conferido: true });
+  if (pedido.guardado) {
+    const { data: eu } = await servidor.from("pessoas")
+      .select("cpf, nascimento").eq("id", p.pessoa_id).single();
+    cpf = eu?.cpf ?? "";
+    nascimento = eu?.nascimento ?? "";
+    // Sem a data guardada não dá para conferir: o app pede no "Quase lá".
+    if (!/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento)) {
+      return responder({ situacao: "recusado_corrigivel", sem_dados: true });
+    }
+  }
+  // RN-01: um CPF, uma conta. Confere antes de pagar a consulta.
+  const { data: outro } = await servidor.from("pessoas")
+    .select("id").eq("cpf", cpf).neq("id", p.pessoa_id).limit(1);
+  if (outro && outro.length > 0) return responder({ erro: "cpf_em_uso" }, 409);
   if (p.limite_atingido) {
     return responder({ erro: "limite", mensagem: "Muitas consultas de CPF hoje. Tente amanhã." }, 429);
   }
@@ -130,7 +147,10 @@ Deno.serve(async (req) => {
       if (situacao !== "erro" && !teste) custo = p.preco;
       if (situacao === "aprovado") {
         paraApp = {
-          nome: [fonte.first_name, fonte.last_name].filter(Boolean).join(" ") || null,
+          // Chave de teste devolve um nome inventado: não usar.
+          nome: teste
+            ? null
+            : [fonte.first_name, fonte.last_name].filter(Boolean).join(" ") || null,
           menor_18: fonte.minor_under_18 === true,
         };
       }
@@ -151,6 +171,18 @@ Deno.serve(async (req) => {
     custo_centavos_usd: custo,
   });
   if (gravou.error) console.error("verificacoes:", gravou.error.message);
+
+  // Aprovado: o servidor guarda CPF, data e nome da Receita na conta (o app
+  // não escolhe outro CPF depois; RN-09).
+  if (situacao === "aprovado") {
+    const nome = (paraApp.nome as string | null) ?? null;
+    const salvou = await servidor.from("pessoas").update({
+      cpf,
+      nascimento,
+      ...(nome ? { nome } : {}),
+    }).eq("id", p.pessoa_id);
+    if (salvou.error) console.error("pessoas:", salvou.error.message);
+  }
 
   if (situacao === "erro") return responder({ situacao, mensagem: MSG_ERRO }, 503);
   return responder({ situacao, ...paraApp });

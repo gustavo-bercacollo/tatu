@@ -430,6 +430,51 @@ class LoginEmailSupabase implements Login {
     return null;
   }
 
+  /// Edge Function do Supabase (`supabase/functions`), com a sessão.
+  /// Devolve o código HTTP e o JSON da resposta. Sem internet (ou servidor
+  /// fora do ar) lança [ErroSemConexao]; sem sessão, [ErroLogin].
+  Future<(int, Map<String, Object?>)> chamarEdge(
+    String nome,
+    Map<String, Object?> dados,
+  ) async {
+    if (token == null) {
+      _renovacao ??= await _guarda.ler();
+      if (!await _renovar()) {
+        throw ErroLogin(mensagensDoServidor['sem_conta']!);
+      }
+    }
+    for (var tentativa = 0; tentativa < 2; tentativa++) {
+      final http.Response r;
+      try {
+        r = await _cliente
+            .post(
+              Uri.parse('$_url/functions/v1/$nome'),
+              headers: {
+                'apikey': _chave,
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode(dados),
+            )
+            .timeout(const Duration(seconds: 30));
+      } catch (_) {
+        throw const ErroSemConexao();
+      }
+      if (r.statusCode == 401 && tentativa == 0 && await _renovar()) {
+        continue;
+      }
+      if (const {502, 504}.contains(r.statusCode)) {
+        throw const ErroSemConexao();
+      }
+      Map<String, Object?> corpo = const {};
+      try {
+        corpo = (jsonDecode(r.body) as Map).cast<String, Object?>();
+      } catch (_) {}
+      return (r.statusCode, corpo);
+    }
+    throw ErroLogin(mensagensDoServidor['sem_conta']!);
+  }
+
   Future<bool>? _renovando;
 
   /// Renova a sessão; chamadas ao mesmo tempo esperam a mesma renovação.

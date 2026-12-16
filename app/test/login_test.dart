@@ -48,6 +48,13 @@ class _Servidor {
       return _sessao('acesso-2', 'renova-2');
     }
     if (caminho.endsWith('/logout')) return http.Response('', 204);
+    // #199: a consulta do CPF na Receita (sandbox: sempre bate).
+    if (caminho.endsWith('/functions/v1/verificar-identidade')) {
+      return http.Response(
+        jsonEncode({'situacao': 'aprovado', 'nome': 'Ana Martins'}),
+        200,
+      );
+    }
     if (caminho.contains('/rpc/')) {
       if (erroFuncao != null) {
         return http.Response(jsonEncode({'message': erroFuncao}), 400);
@@ -188,7 +195,10 @@ void main() {
   test('função do banco: erro vira mensagem em português', () async {
     await real.confirmar('ana@teste.invalid', '123456');
     await real.chamarFuncao('excluir_minha_conta');
-    expect(servidor.pedidos.last.url.path, endsWith('/rpc/excluir_minha_conta'));
+    expect(
+      servidor.pedidos.last.url.path,
+      endsWith('/rpc/excluir_minha_conta'),
+    );
     servidor.erroFuncao = 'cpf_em_uso';
     await expectLater(
       real.chamarFuncao('salvar_meus_dados', {'p_cpf': '52998224725'}),
@@ -305,6 +315,7 @@ void main() {
       final funcao = servidor.pedidos.last;
       expect(funcao.url.path, endsWith('/rpc/salvar_meus_dados'));
       expect(jsonDecode(funcao.body), {
+        'p_nome': 'Ana Martins', // #199: o nome vem da Receita.
         'p_cpf': '52998224725',
         'p_nascimento': '1992-03-14',
       });
@@ -369,10 +380,15 @@ void main() {
       await t.pump();
       await t.tap(find.text('Chamar encanador'));
       await t.pumpAndSettle();
+      final caminhos = servidor.pedidos.map((p) => p.url.path).toList();
+      // #199: confere na Receita antes de guardar.
       expect(
-        servidor.pedidos.last.url.path,
-        endsWith('/rpc/salvar_meus_dados'),
+        caminhos.indexWhere((p) => p.endsWith('/verificar-identidade')),
+        lessThan(
+          caminhos.lastIndexWhere((p) => p.endsWith('/rpc/salvar_meus_dados')),
+        ),
       );
+      expect(caminhos.last, endsWith('/rpc/salvar_meus_dados'));
       expect(conta.cpf, '52998224725');
       expect(find.text('Quase lá'), findsNothing);
     });
