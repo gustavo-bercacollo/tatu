@@ -65,7 +65,7 @@ const mensagensDoServidor = {
   'profissoes_invalidas': 'Escolha de 1 a 3 profissões.',
   'pix_invalido': 'Confira a chave Pix.',
   'sobre_longo': 'O texto passou de 300 caracteres.',
-  'raio_invalido': 'Escolha de 2 a 20 km.',
+  'raio_invalido': 'Escolha uma das distâncias.',
   'cadastro_reprovado': 'Seu cadastro não foi aprovado.',
   'sem_cadastro': 'Termine o cadastro de profissional.',
   'cadastro_em_analise':

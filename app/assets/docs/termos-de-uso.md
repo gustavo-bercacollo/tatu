@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.12 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.13 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -103,7 +103,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 7.1. O Cliente descreve o que precisa (por texto, fotos, arquivos ou ditado por voz) e escolhe **No local** ou **À distância**. O app pode sugerir o tipo de serviço por inteligência artificial; o Cliente pode trocar a sugestão.
 
-7.2. **No local:** o pedido usa o endereço escolhido pelo Cliente e vai ao mesmo tempo para profissionais próximos, com raio que aumenta sozinho. **À distância:** o pedido vai para profissionais online que atendem à distância, de qualquer cidade.
+7.2. **No local:** o pedido usa o endereço escolhido pelo Cliente e vai ao mesmo tempo para profissionais próximos, com raio que aumenta sozinho (hoje, de 2 até 20 km). Cada Profissional escolhe até que distância recebe pedidos. **À distância:** o pedido vai para profissionais online que atendem à distância, de qualquer cidade.
 
 7.3. O primeiro Profissional que aceitar aparece para o Cliente, que tem **3 minutos** para aceitá-lo ou ver outro (até 3 trocas por pedido). Se o tempo acabar, o Profissional é liberado e o pedido fica pausado até o Cliente buscar de novo (conta como uma troca) ou cancelar, sem custo.
 
@@ -161,7 +161,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 10.6. Abandonos e ausências repetidos levam à pausa da conta (seção 15).
 
-10.7. **Taxa de deslocamento:** R$ 5 + R$ 1 por km da rota calculada no aceite, até R$ 20, nunca maior que a Visita quando ela existir. Sai do valor reservado, vai inteira para o Profissional (sem taxa do Tatu) e o restante é liberado ao Cliente.
+10.7. **Taxa de deslocamento:** R$ 5 + R$ 1 por km da rota calculada no aceite, até R$ 25, nunca maior que a Visita quando ela existir. Sai do valor reservado, vai inteira para o Profissional (sem taxa do Tatu) e o restante é liberado ao Cliente.
 
 10.8. **Valor mínimo:** o primeiro valor de cada atendimento é de no mínimo R$ 30.
 
@@ -365,7 +365,8 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Anexos por pedido | até 5 | RN-139 |
 | Contatos de confiança | até 5 | RN-53 |
 | Cancelar grátis | até 2 min depois de "Estou a caminho" | RN-252 |
-| Taxa de deslocamento | R$ 5 + R$ 1/km, até R$ 20 | RN-250 |
+| Taxa de deslocamento | R$ 5 + R$ 1/km, até R$ 25 | RN-250 |
+| Raio da busca no local | 2, 5, 10 e 20 km (30 s cada etapa) | RN-19, RN-356 |
 | Longe do endereço durante a espera | até 5 min | RN-253 |
 | Valor mínimo do atendimento | R$ 30 | RN-254 |
 | Trocas de profissional por pedido | até 3 | RN-239 |
@@ -389,6 +390,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.13 | 15/12/2026 (rascunho) | Busca no local até 20 km, em etapas, e o Profissional escolhe até onde recebe pedidos (7.2; RN-19, RN-356). Taxa de deslocamento até R$ 25 (10.7 e Anexo I; RN-250). |
 | 1.12 | 10/12/2026 (rascunho) | Limites de uso: proibido usar robôs ou sobrecarregar o app (14.1); tamanho dos arquivos no chat (14.2); limites de ações, sem penalidade e nunca na segurança (14.6); novos itens no Anexo I (RN-344 a RN-353). |
 | 1.11 | 10/12/2026 (rascunho) | Perigo no pedido: orientação e botão para ligar para 193, 192, 190 ou 199, conforme o caso (15.1.2; RN-260). |
 | 1.10 | 09/12/2026 (rascunho) | O tempo para escolher o Profissional acabou: o pedido fica pausado até o Cliente buscar de novo ou cancelar (7.3; RN-308, RN-343). |

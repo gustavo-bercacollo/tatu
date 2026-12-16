@@ -51,7 +51,7 @@ Nada muda sem você aprovar no app.
 Quase sempre é grátis. Quando não é, é pouco.
 
 1. Até 2 min depois que o profissional sair: grátis.
-2. Depois disso, você paga só o deslocamento, até R$ 20.
+2. Depois disso, você paga só o deslocamento, até R$ 25.
 3. Ele chegou e você não estava? Também só o deslocamento.
 
 *Ilustração:* ver `design/user/dicas`. · *Regra oficial:* RN-250, RN-252

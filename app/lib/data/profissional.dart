@@ -22,6 +22,7 @@ import 'profissoes_reguladas.dart';
 import 'guarda_dica.dart';
 import 'guardado/fila_acoes.dart';
 import 'guardado/guardados.dart';
+import 'raio_busca.dart';
 import 'regras_distancia.dart';
 import 'retorno.dart';
 import 'selos.dart';
@@ -560,7 +561,8 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  int raioKm = 10;
+  /// RN-356: até onde recebe chamados (uma das etapas da busca).
+  int raioKm = RaioBusca.maior;
   String sobre = '';
 
   /// Texto da demonstração ([demo]).
@@ -631,7 +633,7 @@ class ProfissionalRepo extends ChangeNotifier {
     ultimaPosicaoEm = null;
     localizacaoSempre = false;
     dicaVista = _dicaNoAparelho;
-    raioKm = 10;
+    raioKm = RaioBusca.maior;
     visitas.clear();
     abandonos.clear();
     sinaisSemEntrega.clear();
@@ -1190,7 +1192,9 @@ class ProfissionalRepo extends ChangeNotifier {
             if ((p as Map)['ativa'] == false) p['profissao'] as String,
         ]);
     }
-    raioKm = (j['raio_km'] as num?)?.toInt() ?? 10;
+    raioKm = RaioBusca.opcaoValida(
+      (j['raio_km'] as num?)?.toInt() ?? RaioBusca.maior,
+    );
     nascimento = dataBr(j['nascimento'] as String?);
     _profissoesSalvas = _retratoProfissoes();
     online = false;

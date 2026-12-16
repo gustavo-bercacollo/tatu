@@ -505,7 +505,7 @@ Cada caso tem o mesmo formato:
 
 #### S-17 · Ninguém aceita meu pedido
 **Quem:** cliente · **P2** · **Chega por:** Um pedido recente
-- **O app já faz:** avisa todos os profissionais perto ao mesmo tempo (RN-18); amplia o raio em 3 etapas (RN-19); continua em segundo plano e avisa quando alguém aceitar (RN-20, RN-311); sem ativos, mostra "Peça mesmo assim" (RN-313, RN-314).
+- **O app já faz:** avisa todos os profissionais perto ao mesmo tempo (RN-18); amplia o raio em 4 etapas, de 2 até 20 km, respeitando a região de cada profissional (RN-19, RN-356); continua em segundo plano e avisa quando alguém aceitar (RN-20, RN-311); sem ativos, mostra "Peça mesmo assim" (RN-313, RN-314).
 - **Analisar:** profissão e modo (no local ou à distância); raio já esgotado; quantos profissionais existem na região e quantos estavam online; descrição muito vaga ou com risco (RN-260); profissão errada.
 - **Sim:** profissão errada → ajudar a trocar. Descrição vaga → sugerir detalhes e foto. Sem profissionais → dizer a verdade com os números e oferecer "Avisar quando chegar" (RN-315).
 - **Não:** o suporte não "manda" profissional nem pede para alguém aceitar.
@@ -640,7 +640,7 @@ Cada caso tem o mesmo formato:
 
 #### S-32 · Cobraram deslocamento quando cancelei
 **Quem:** cliente · **P2** · **Chega por:** Pagamento ou cobrança, ou o detalhe do pedido cancelado
-- **O app já faz:** grátis até 2 minutos depois de "Estou a caminho"; depois, R$ 5 + R$ 1 por km já percorrido, até a taxa cheia (máximo R$ 20); grátis se o profissional não se aproximou pelo menos 0,5 km (RN-43, RN-250, RN-252). A folha "Cancelar pedido?" mostra o custo antes (RN-320).
+- **O app já faz:** grátis até 2 minutos depois de "Estou a caminho"; depois, R$ 5 + R$ 1 por km já percorrido, até a taxa cheia (máximo R$ 25); grátis se o profissional não se aproximou pelo menos 0,5 km (RN-43, RN-250, RN-252). A folha "Cancelar pedido?" mostra o custo antes (RN-320).
 - **Analisar:** hora do "Estou a caminho" e do cancelamento; rota inicial e quanto faltava; se ele se aproximou 0,5 km; se a visita era menor que a taxa (cobra a visita, RN-250); se o atraso já passava do dobro do previsto (RN-78: grátis).
 - **Sim:** cancelou dentro dos 2 minutos, ele não se aproximou 0,5 km, o atraso passava do dobro do previsto ou o valor foi calculado errado → devolver (IA, erro provado pelo sistema).
 - **Não:** cobrança certa → mostrar a conta: hora da saída, hora do cancelamento e km percorridos.
@@ -681,11 +681,11 @@ Cada caso tem o mesmo formato:
 
 #### S-36 · O cliente cancelou depois que eu saí e o deslocamento foi pouco
 **Quem:** profissional · **P3** · **Chega por:** Um chamado recente ou Ganhos
-- **O app já faz:** paga o deslocamento já feito, até R$ 20, 100% para ele, sem taxa do Tatu (RN-250, RN-252); não conta contra ele (RN-321).
+- **O app já faz:** paga o deslocamento já feito, até R$ 25, 100% para ele, sem taxa do Tatu (RN-250, RN-252); não conta contra ele (RN-321).
 - **Sim:** cálculo errado → corrigir.
 - **Não:** o deslocamento é o que a regra prevê; o suporte não paga a visita nem um valor maior.
 - **Resposta:**
-  > Wagner, a Ana cancelou quando você tinha andado 3 km, então você recebe R$ 8,00 de deslocamento, sem taxa do Tatu, no próximo Pix. Isso não conta contra você. O valor segue a regra de deslocamento: R$ 5 + R$ 1 por km, até R$ 20.
+  > Wagner, a Ana cancelou quando você tinha andado 3 km, então você recebe R$ 8,00 de deslocamento, sem taxa do Tatu, no próximo Pix. Isso não conta contra você. O valor segue a regra de deslocamento: R$ 5 + R$ 1 por km, até R$ 25.
 - **Ver:** Dicas do profissional "A visita paga sua ida" · RN-250, RN-252.
 
 #### S-37 · O código na porta não funciona

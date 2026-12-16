@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 15/12/2026 | **Busca até 20 km em 4 etapas (2, 5, 10, 20); profissional escolhe até onde vai; teto do deslocamento R$ 25** | 3 km era pouco para o começo, com poucos profissionais | RN-19, RN-250, RN-356 |
 | 15/12/2026 | **Domínio `apptatu.com.br` (Registro.br); o e-mail do código sai por `mail.apptatu.com.br` pelo Resend** | O subdomínio protege a reputação do domínio principal e deixa ele livre para e-mail comum | RN-345, `arquitetura.md` |
 | 11/12/2026 | **Primeira versão só com o serviço no local**, no Android, numa região. À distância, plano fixo, retorno e "Algo errado" completo ficam para depois, com a entrada escondida no app | Lançar antes; o app crescia mais rápido do que era testado | `roteiro.md` |
 | 11/12/2026 | **Marcos M1 a M5** no GitHub (Milestones), quadro em Kanban (Ideias → Desenhando → Aprovado → Programando → Testar no celular → Pronto) e rotina semanal | Organizar um projeto de uma pessoa só com duas sessões do Claude | `roteiro.md`, `como-trabalhamos.md` |

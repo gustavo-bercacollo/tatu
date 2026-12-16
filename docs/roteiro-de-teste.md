@@ -124,7 +124,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] "Até eu responder" (padrão), app fechado: o som toca até B abrir a barra de notificações, tocar no aviso ou os 90 s acabarem.
 - [ ] B escolhe "Só no começo (30 s)": o som toca 30 s e para; o aviso fica na tela em silêncio até os 90 s.
 - [ ] "Testar som do chamado" toca do jeito escolhido.
-- [ ] O raio continua ampliando a cada 30 s (1, 2 e 3 km) para outros profissionais.
+- [ ] O raio continua ampliando a cada 30 s (2, 5, 10 e 20 km) para outros profissionais, só até a região que cada um escolheu (RN-356).
 - [ ] No banco: `update configuracoes set valor = 60 where chave = 'chamado_segundos'`; o próximo chamado conta 1:00. Voltar para 90.
 
 ## 17. Tocar no aviso abre a tela dele (#87)

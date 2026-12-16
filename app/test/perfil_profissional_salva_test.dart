@@ -184,12 +184,29 @@ void main() {
 
   testWidgets('Região: salva e continua depois de reabrir', (t) async {
     await abrir(t, const RegiaoPage());
-    t.widget<Slider>(find.byType(Slider)).onChanged!(15);
+    // RN-356: as opções são as etapas da busca (2, 5, 10, 20 km).
+    for (final o in ['2 km', '5 km', '10 km', '20 km']) {
+      expect(find.text(o), findsWidgets);
+    }
+    t.widget<Slider>(find.byType(Slider)).onChanged!(1);
     await t.pump();
+    expect(find.text('5 km'), findsWidgets);
     await t.tap(find.text('Salvar'));
     await t.pumpAndSettle(const Duration(seconds: 4));
     await reabrir();
-    expect(profissional.raioKm, 15);
+    expect(profissional.raioKm, 5);
+  });
+
+  testWidgets('Região: escolha antiga fora das opções vai para a de cima', (
+    t,
+  ) async {
+    // RN-356: 3 km deixou de existir; vira 5 km, sem aviso.
+    servidor.cadastro['raio_km'] = 3;
+    await reabrir();
+    expect(profissional.raioKm, 5);
+    servidor.cadastro['raio_km'] = 15;
+    await reabrir();
+    expect(profissional.raioKm, 20);
   });
 
   testWidgets('Região: só com o guardado, não mostra nem salva 10 km', (

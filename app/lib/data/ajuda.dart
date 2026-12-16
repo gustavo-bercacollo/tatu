@@ -95,7 +95,7 @@ const artigoCancelar = Artigo(
     (
       'Com o profissional a caminho',
       'Grátis até 2 min depois que ele sair. Depois, você paga só o '
-          'deslocamento já percorrido: R\$ 5 + R\$ 1 por km, até R\$ 20. O '
+          'deslocamento já percorrido: R\$ 5 + R\$ 1 por km, até R\$ 25. O '
           'resto da reserva é liberado na hora.',
     ),
     (
@@ -302,7 +302,7 @@ const _quandoRecebo = Artigo(
       'Quando o cliente confirma o valor, ele fica reservado. Se o cliente '
           'estiver e o serviço não acontecer, a visita é sua. Se ele não '
           'estiver, você recebe o deslocamento (R\$ 5 + R\$ 1 por km, até '
-          'R\$ 20), sem taxa do Tatu.',
+          'R\$ 25), sem taxa do Tatu.',
     ),
   ],
 );

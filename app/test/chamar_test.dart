@@ -87,7 +87,9 @@ void main() {
     expect(find.textContaining('Chega em'), findsOneWidget);
   });
 
-  testWidgets('Busca: expande aos 60 s e vira "Ninguém ativo" aos 90 s', (
+  // RN-19: 4 etapas de 30 s (2, 5, 10 e 20 km): expande depois da 1ª e,
+  // depois da última, vira "Ninguém ativo".
+  testWidgets('Busca: expande aos 30 s e vira "Ninguém ativo" aos 120 s', (
     t,
   ) async {
     pedidos.limpar();
@@ -96,9 +98,11 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Procurando um profissional'), findsOneWidget);
-    await t.pump(const Duration(seconds: 61));
+    await t.pump(const Duration(seconds: 25));
+    expect(find.text('Expandindo a busca para sua região…'), findsNothing);
+    await t.pump(const Duration(seconds: 6));
     expect(find.text('Expandindo a busca para sua região…'), findsOneWidget);
-    await t.pump(const Duration(seconds: 30));
+    await t.pump(const Duration(seconds: 90));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Ninguém ativo nesse momento'), findsOneWidget);
     expect(pedidos.busca?.servico, 'Encanador');

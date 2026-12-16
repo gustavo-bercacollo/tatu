@@ -4,6 +4,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/profissional.dart';
+import '../../../data/raio_busca.dart';
 import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/back_circle_button.dart';
@@ -11,13 +12,11 @@ import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../../../shared/widgets/tela_interna.dart';
 
-/// Região de atendimento: até onde o profissional aceita ir (2 a 20 km).
+/// RN-356: região de atendimento: até onde o profissional aceita ir. As
+/// opções são as etapas da busca (RN-19, da configuração do servidor).
 /// Só o profissional configura raio; o cliente nunca.
 class RegiaoPage extends StatefulWidget {
   const RegiaoPage({super.key});
-
-  static const minimo = 2;
-  static const maximo = 20;
 
   @override
   State<RegiaoPage> createState() => _RegiaoPageState();
@@ -25,14 +24,16 @@ class RegiaoPage extends StatefulWidget {
 
 class _RegiaoPageState extends State<RegiaoPage> {
   // Lido só quando já chegou do servidor (issue #170).
-  late double _km = profissional.raioKm.toDouble();
+  late int _i = _opcoes.indexOf(RaioBusca.opcaoValida(profissional.raioKm));
+  final _opcoes = RaioBusca.etapas;
+  int get _km => _opcoes[_i];
   bool _salvando = false;
 
   Future<void> _salvar() async {
     setState(() => _salvando = true);
     final salvou = await salvarOuAvisar(
       context,
-      () => profissional.gravarRaio(_km.round()),
+      () => profissional.gravarRaio(_km),
     );
     if (!mounted) return;
     setState(() => _salvando = false);
@@ -41,7 +42,7 @@ class _RegiaoPageState extends State<RegiaoPage> {
     mostrarAvisoTopo(
       context,
       titulo: 'Região salva',
-      texto: 'Você recebe chamados até ${_km.round()} km.',
+      texto: 'Você recebe chamados até $_km km.',
     );
   }
 
@@ -116,8 +117,11 @@ class _RegiaoPageState extends State<RegiaoPage> {
                       ),
                       AnimatedContainer(
                         duration: const Duration(milliseconds: 150),
-                        width: 60 + _km * 9,
-                        height: 60 + _km * 9,
+                        // Cresce por opção, não por km (20 km caberia mal).
+                        width:
+                            80.0 + _i * 140 / (_opcoes.length - 1).clamp(1, 99),
+                        height:
+                            80.0 + _i * 140 / (_opcoes.length - 1).clamp(1, 99),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: TatuColors.verified.withValues(alpha: 0.12),
@@ -152,7 +156,7 @@ class _RegiaoPageState extends State<RegiaoPage> {
                         ),
                       ),
                       Text(
-                        '${_km.round()} km',
+                        '$_km km',
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w700,
@@ -172,25 +176,25 @@ class _RegiaoPageState extends State<RegiaoPage> {
                       trackHeight: 4,
                     ),
                     child: Slider(
-                      value: _km,
-                      min: RegiaoPage.minimo.toDouble(),
-                      max: RegiaoPage.maximo.toDouble(),
-                      divisions: RegiaoPage.maximo - RegiaoPage.minimo,
-                      label: '${_km.round()} km',
-                      semanticFormatterCallback: (v) => '${v.round()} km',
+                      value: _i.toDouble(),
+                      max: (_opcoes.length - 1).toDouble(),
+                      divisions: _opcoes.length - 1,
+                      label: '$_km km',
+                      semanticFormatterCallback: (v) =>
+                          '${_opcoes[v.round()]} km',
                       onChanged: _salvando
                           ? null
-                          : (v) => setState(() => _km = v),
+                          : (v) => setState(() => _i = v.round()),
                     ),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: margem,
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('${RegiaoPage.minimo} km', style: TatuTexto.nota),
-                      Spacer(),
-                      Text('${RegiaoPage.maximo} km', style: TatuTexto.nota),
+                      for (final o in _opcoes)
+                        Text('$o km', style: TatuTexto.nota),
                     ],
                   ),
                 ),
