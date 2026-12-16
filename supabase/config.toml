@@ -9,3 +9,8 @@ verify_jwt = false
 # própria, sem login).
 [functions.enviar-email]
 verify_jwt = false
+
+# #198 (RN-357): chamada pelo app com o login da pessoa; a chave do Didit
+# fica só no segredo DIDIT_API_KEY.
+[functions.verificar-identidade]
+verify_jwt = true
