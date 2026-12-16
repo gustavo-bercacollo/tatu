@@ -367,6 +367,14 @@ async function selfie(daPessoa: any, base64: string): Promise<Response> {
     custo_centavos_usd: custo,
   });
   if (gravou.error) console.error("verificacoes:", gravou.error.message);
+  // #200: a selfie decide a situação do profissional (sem aprovação
+  // automática). Aprovado libera os chamados; dúvida fica em análise.
+  if (situacao === "aprovado" || situacao === "duvida") {
+    const muda = await servidor.from("profissionais")
+      .update({ verificacao: situacao === "aprovado" ? "aprovada" : "em_analise" })
+      .eq("pessoa_id", p.pessoa_id).neq("verificacao", "recusada_definitiva");
+    if (muda.error) console.error("profissionais:", muda.error.message);
+  }
   // A selfie confere com a foto ligada ao CPF: o CPF fica conferido também.
   if (situacao === "aprovado") {
     await servidor.from("verificacoes").insert({

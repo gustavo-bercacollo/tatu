@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 16/12/2026 · Correções do teste da selfie: data de nascimento no passo 1 do profissional, a selfie decide a aprovação (servidor não aprova mais sozinho), guia de enquadramento na câmera (#216); app abre no modo profissional depois do cadastro (#215); bolinha de mensagens na Home do cliente (#214).
 - 16/12/2026 · Selfie do profissional comparada com a foto do governo, sem documento (#200): passo "Selfie · 1 min", telas "Agora uma selfie", "Conferindo sua identidade" e "A selfie não ficou boa" (3 tentativas, depois revisão); função `verificar-identidade` com prova de vida e `bra_unico_idcloud`; dúvida nunca recusa sozinho.
 
 - 16/12/2026 — **Verificação: CPF na Receita no primeiro Chamar (#199).** O "Quase lá" pede ao servidor (`verificar-identidade`) para conferir CPF e nascimento antes de guardar; o nome vem da Receita. Não bate: texto vermelho e os dois campos marcados (C1). Menor: tela da RN-110. Falha, dúvida ou limite: aviso, e nada é guardado. Telas novas da verificação e do Painel do time copiadas para `design/` (#197). A C2 (CPF irregular) ainda não aparece: o Didit não informa a situação do CPF.

@@ -1,4 +1,5 @@
 import '../../../data/retorno.dart';
+import '../../cliente/chamar/cadastro_chamar_sheet.dart' show lerData;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,6 +35,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   final _cpf = TextEditingController();
   final _celular = TextEditingController();
   final _email = TextEditingController();
+  final _nascimento = TextEditingController();
   bool _cpfTocado = false;
 
   /// RN-328: a conta já tem CPF (é cliente): os dados vêm dela.
@@ -64,6 +66,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     _cpf.dispose();
     _celular.dispose();
     _email.dispose();
+    _nascimento.dispose();
     super.dispose();
   }
 
@@ -74,9 +77,16 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   /// Fase 2: grava nome e CPF na conta (RN-01) e segue para os serviços.
   Future<void> _salvarNoServidor(BuildContext c) async {
     try {
+      final n = lerData(_nascimento.text);
       await login.chamarFuncao('salvar_meus_dados', {
         'p_cpf': soDigitos(_cpf.text),
         'p_nome': nomeProprio(_nome.text),
+        // #200: a selfie é comparada com a foto ligada a CPF e nascimento.
+        if (n != null)
+          'p_nascimento':
+              '${n.year.toString().padLeft(4, '0')}-'
+              '${n.month.toString().padLeft(2, '0')}-'
+              '${n.day.toString().padLeft(2, '0')}',
       });
       final p = await login.minhaPessoa();
       if (p != null) conta.entrouPeloServidor(p);
@@ -120,6 +130,15 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   bool get _cpfComDivida => retornos.cpfComDivida(_cpf.text);
   bool get _cpfOk => cpfValido(_cpf.text) && !_cpfComDivida;
   bool get _celularOk => soDigitos(_celular.text).length == 11;
+
+  /// #200: quem já tem CPF na conta já deu a data (RN-328).
+  bool get _pedeNascimento => !_daConta;
+  DateTime? get _dataNascimento => lerData(_nascimento.text);
+  bool get _nascimentoOk {
+    if (!_pedeNascimento) return true;
+    final d = _dataNascimento;
+    return d != null && d.isBefore(DateTime.now());
+  }
 
   bool _consultando = false;
 
@@ -173,7 +192,13 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
       link: _daConta ? 'Não é você? Sair e criar a sua conta' : null,
       onLink: _daConta ? () => sairDaConta(context) : null,
       botao: 'Continuar',
-      onBotao: _nomeOk && _cpfOk && _celularOk && _emailOk && !_consultando
+      onBotao:
+          _nomeOk &&
+              _cpfOk &&
+              _nascimentoOk &&
+              _celularOk &&
+              _emailOk &&
+              !_consultando
           ? _continuar
           : null,
       children: [
@@ -210,6 +235,24 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
               : null,
           onChanged: (_) => setState(() => _cpfTocado = true),
         ),
+        if (_pedeNascimento) ...[
+          const SizedBox(height: TatuMedidas.entreItens),
+          TatuField(
+            label: 'Data de nascimento',
+            hintText: 'dd/mm/aaaa',
+            controller: _nascimento,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.next,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              MascaraFormatter('##/##/####'),
+            ],
+            errorText: soDigitos(_nascimento.text).length == 8 && !_nascimentoOk
+                ? 'Data inválida. Confira dia, mês e ano.'
+                : null,
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
         const SizedBox(height: TatuMedidas.entreItens),
         TatuField(
           label: 'Celular com DDD',

@@ -51,7 +51,9 @@ void main() {
     await t.pump();
     expect(find.text('CPF inválido. Confira os números.'), findsOneWidget);
     await t.enterText(campos.at(1), '12345678909');
-    await t.enterText(campos.at(2), '11977776666');
+    // #200: a data de nascimento vai junto (a selfie usa CPF e data).
+    await t.enterText(campos.at(2), '14031990');
+    await t.enterText(campos.at(3), '11977776666');
     await t.pump();
     await _tocar(t, 'Continuar');
 

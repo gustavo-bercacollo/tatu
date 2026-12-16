@@ -146,6 +146,7 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
     final erro = _erro;
     if (erro != null) {
       return TelaPermissao(
+        voltar: false,
         aviso: true,
         icone: const Icon(
           TablerIcons.alert_triangle,
@@ -156,6 +157,9 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
         texto: erro,
         principal: 'Tentar de novo',
         onPrincipal: _conferir,
+        // Sai para a Home do profissional (em análise), nunca a do cliente.
+        alternativa: 'Fazer depois',
+        onAlternativa: () => abrirHomeProfissional(context),
       );
     }
     return PopScope(
