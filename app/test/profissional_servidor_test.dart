@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/localizacao.dart';
@@ -185,6 +187,44 @@ void main() {
     profissional.ficarOnline(false);
     expect(falso.chamadas['ficar_online'], {'p_online': false});
   });
+
+  test('#191: fica online na hora, antes do GPS responder', () async {
+    final gps = Completer<Posicao?>();
+    pegarPosicao = () => gps.future;
+    final espera = profissional.entrarOnline();
+    expect(profissional.online, isTrue);
+    expect(falso.chamadas['ficar_online'], isNull);
+    gps.complete(const Posicao(-23.55, -46.63));
+    expect(await espera, isNull);
+    expect(profissional.online, isTrue);
+    expect(falso.chamadas['ficar_online']?['p_online'], isTrue);
+    profissional.ficarOnline(false);
+  });
+
+  test('#191: o GPS falha depois: volta para offline com o aviso', () async {
+    final gps = Completer<Posicao?>();
+    pegarPosicao = () => gps.future;
+    final espera = profissional.entrarOnline();
+    expect(profissional.online, isTrue);
+    gps.complete(null);
+    expect(await espera, 'Permita a localização para ficar online.');
+    expect(profissional.online, isFalse);
+  });
+
+  test(
+    '#191: "Ficar offline" antes do GPS responder não manda online',
+    () async {
+      final gps = Completer<Posicao?>();
+      pegarPosicao = () => gps.future;
+      final espera = profissional.entrarOnline();
+      await Future<void>.delayed(Duration.zero);
+      profissional.ficarOnline(false);
+      gps.complete(const Posicao(-23.55, -46.63));
+      expect(await espera, isNull);
+      expect(profissional.online, isFalse);
+      expect(falso.chamadas['ficar_online']?['p_online'], isNot(true));
+    },
+  );
 
   test('Fase 3: sem permissão de localização, não fica online', () async {
     pegarPosicao = () async => null;
