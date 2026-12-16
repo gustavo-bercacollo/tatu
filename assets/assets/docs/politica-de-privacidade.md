@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.7 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.8 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -12,7 +12,7 @@ Esta Política explica **quais dados pessoais o Tatu usa, por que, com quem comp
 
 - Usamos seus dados **para fazer o Tatu funcionar** (encontrar profissionais, combinar e pagar o serviço), **para manter todos seguros** e **para cumprir a lei**.
 - **Não vendemos** seus dados. Não mostramos seu telefone, e-mail ou CPF para a outra parte.
-- A selfie e o documento servem **só para confirmar quem você é** e para apurar denúncias.
+- A selfie (e o documento, quando ele for pedido) serve **só para confirmar quem você é** e para apurar denúncias.
 - Sua **localização** é usada quando você usa o app: para achar profissionais perto, para o profissional chegar e, se você pedir, para o alerta de segurança. Se você é Profissional e permitir, ela também é enviada **com o app fechado, só enquanto você está online**, para você receber chamados.
 - Mensagens e arquivos passam por **verificação automática** contra golpes, vírus, nudez e abuso infantil.
 - Você pode **ver, baixar, corrigir e apagar** seus dados em **Perfil → Privacidade e termos → Seus dados e direitos**.
@@ -66,15 +66,17 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 
 | Dado | Para que usamos | Base legal |
 | --- | --- | --- |
-| Documento com foto | Verificar identidade e idade antes de liberar chamados e conferir que o CPF do documento é o mesmo da conta (o perfil de Profissional aproveita nome, CPF e celular que a conta já tem) | Cumprimento de obrigação legal; prevenção a fraude |
-| **Selfie (dado biométrico, sensível)** | Confirmar que a pessoa é a dona do documento e apurar denúncias de identidade falsa | Garantia da prevenção à fraude e à segurança do titular em processos de identificação (art. 11, II, "g") |
+| **Selfie ao vivo (dado biométrico, sensível)** | Comparar com a foto oficial ligada ao CPF (base do governo, por meio do fornecedor de verificação) antes de liberar chamados e apurar denúncias de identidade falsa | Garantia da prevenção à fraude e à segurança do titular em processos de identificação (art. 11, II, "g") |
+| Documento com foto (só no plano B) | Quando a base oficial não tem foto ou o resultado não é conclusivo: verificar identidade e idade e conferir que o CPF do documento é o mesmo da conta | Cumprimento de obrigação legal; prevenção a fraude |
+| Resultado da verificação (aprovado, em análise, recusado) e decisão da revisão | Liberar ou não os chamados; registrar quem revisou, quando e por quê | Prevenção a fraude; exercício regular de direitos |
+| Certidão de antecedentes criminais da Polícia Federal (**quando a etapa for ligada**; guardamos só o resultado e a data) | Camada a mais de segurança para quem vai à casa do Cliente. Cobre só a Justiça Federal. "Consta" leva a revisão por uma pessoa, nunca a recusa automática, e o resultado nunca é mostrado a Clientes | [Base legal a definir com o advogado] |
 | Profissões, especialidades, "Sobre você", fotos de trabalhos | Montar o perfil público | Execução de contrato |
 | Chave Pix (do mesmo CPF) | Fazer os repasses | Execução de contrato |
 | Status online, aceites, recusas, abandonos, sinais sem entrega | Distribuir chamados e aplicar as regras de pausa | Execução de contrato; legítimo interesse |
 
 ### 2.4. Verificação de identidade para o atendimento entre mulheres
 
-Quem ativa a preferência de atendimento entre mulheres (Cliente ou Profissional) envia documento e **selfie ao vivo**. Esses dados, que incluem biometria, são usados só para confirmar a identidade e apurar denúncias, com base no art. 11, II, "g" da LGPD. A outra parte vê apenas o selo de verificação, nunca a selfie.
+Quem ativa a preferência de atendimento entre mulheres (Cliente ou Profissional) faz uma **selfie ao vivo**, comparada com a foto oficial ligada ao CPF (documento só se a base não tiver foto). Esses dados, que incluem biometria, são usados só para confirmar a identidade e apurar denúncias, com base no art. 11, II, "g" da LGPD. A outra parte vê apenas o selo de verificação, nunca a selfie.
 
 ## 3. Moderação e decisões automatizadas
 
@@ -82,7 +84,7 @@ Quem ativa a preferência de atendimento entre mulheres (Cliente ou Profissional
 
 3.2. **Abuso infantil.** Quando há suspeita, preservamos o conteúdo e os dados necessários e **comunicamos às autoridades competentes**, como exige a lei. Nesses casos podemos não avisar a pessoa investigada.
 
-3.3. **Decisões automatizadas.** Algumas decisões são tomadas por sistemas: sugestão de serviço a partir da descrição, ordem de chamados, bloqueio de arquivos e mensagens, pausa automática por repetições (abandonos, ausências, sinais sem entrega) e, no retorno, devolução automática, faltas, retorno dado como cumprido e retorno considerado resolvido por falta de resposta. Você pode **pedir revisão** de uma decisão automatizada (art. 20 da LGPD): no retorno, pelo botão "Pedir revisão", em até 7 dias; nos demais casos, pelo suporte. Uma pessoa do Tatu revisa.
+3.3. **Decisões automatizadas.** Algumas decisões são tomadas por sistemas: sugestão de serviço a partir da descrição, ordem de chamados, bloqueio de arquivos e mensagens, pausa automática por repetições (abandonos, ausências, sinais sem entrega) e, no retorno, devolução automática, faltas, retorno dado como cumprido e retorno considerado resolvido por falta de resposta. Na verificação de identidade, o sistema aprova ou pede nova tentativa, mas **nunca recusa de forma definitiva sozinho**: casos de dúvida e antecedentes com registro vão para uma pessoa do Tatu. Você pode **pedir revisão** de uma decisão automatizada (art. 20 da LGPD): no retorno, pelo botão "Pedir revisão", em até 7 dias; nos demais casos, pelo suporte. Uma pessoa do Tatu revisa.
 
 3.4. **Assistente virtual do suporte.** O primeiro atendimento do suporte pode ser feito por um assistente virtual (IA), que usa os dados do seu caso (conta, pedido, conversa, pagamentos e histórico) só para responder ao seu pedido. Ele não recusa pedidos de dinheiro, não aplica penalidades e não trata casos de segurança nem pedidos sobre seus dados: isso é sempre feito por uma pessoa. Você pode pedir para falar com uma pessoa a qualquer momento.
 
@@ -102,8 +104,7 @@ Quem ativa a preferência de atendimento entre mulheres (Cliente ou Profissional
 Compartilhamos dados **somente o necessário** e com contratos que exigem proteção dos dados:
 
 - **Parceiro de pagamentos** [NOME]: processar cartão, Pix, reservas, cobranças, estornos e repasses.
-- **Consulta de CPF** [NOME, ex.: Serpro]: confirmar idade e situação do CPF.
-- **Verificação de identidade** [NOME]: conferir documento e selfie.
+- **Verificação de identidade: Didit** (sede nos EUA; dados processados na União Europeia por padrão): conferir CPF e data de nascimento na Receita (Serpro), comparar a selfie com a foto oficial ligada ao CPF (bases do governo e da Unico), conferir documento e selfie no plano B e, quando ligada, consultar a certidão de antecedentes da Polícia Federal. Enviamos só CPF, nome, data de nascimento, selfie e, no plano B, o documento.
 - **Envio de SMS, e-mail e notificações** [NOMES; e-mail do código de acesso: NOME, ex.: Resend ou Brevo].
 - **Moderação de conteúdo** [NOMES, ex.: antivírus, detecção de nudez, PhotoDNA/Safer/Content Safety API]: verificar arquivos e links.
 - **Ditado por voz** [NOME ou "processado no próprio aparelho"]: transformar fala em texto.
@@ -117,7 +118,7 @@ Compartilhamos dados **somente o necessário** e com contratos que exigem prote�
 
 ## 6. Transferência internacional
 
-Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso acontecer, usaremos as garantias previstas nos arts. 33 a 36 da LGPD (por exemplo, cláusulas contratuais aprovadas pela ANPD). [Listar países e fornecedores após definição.]
+Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso acontecer, usaremos as garantias previstas nos arts. 33 a 36 da LGPD (por exemplo, cláusulas contratuais aprovadas pela ANPD). O fornecedor de verificação de identidade (Didit) tem sede nos EUA e processa os dados na União Europeia por padrão. [Listar os demais países e fornecedores após definição.]
 
 ## 7. Por quanto tempo guardamos
 
@@ -128,7 +129,8 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Pagamentos, recibos e repasses | [5 anos], por obrigação fiscal e contábil |
 | Mensagens, propostas e arquivos do chat | Enquanto a conta existir e por [prazo] depois, para contestações e defesa em processos |
 | Fotos do serviço e provas do retorno | [5 anos] depois do serviço (prazo do Código de Defesa do Consumidor para ações por danos, art. 27), com acesso restrito ao suporte |
-| Documento e selfie de verificação | Enquanto a conta existir e por [prazo] depois, para prevenção a fraude e apuração de denúncias |
+| Selfie e documento de verificação | Enquanto a conta existir e por [prazo] depois, para prevenção a fraude e apuração de denúncias (no fornecedor de verificação, pelo prazo do contrato com ele: [prazo]) |
+| Resultado dos antecedentes criminais | Só o resultado e a data, até a próxima renovação (12 meses, exemplo) |
 | Denúncias e provas de casos graves (inclusive abuso infantil) | Pelo tempo exigido por lei ou por autoridade |
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
@@ -193,6 +195,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.8 | 15/12/2026 (rascunho) | Verificação de identidade pelo Didit: selfie comparada com a foto oficial ligada ao CPF, documento só no plano B, revisão por uma pessoa antes de recusa definitiva e antecedentes criminais da Polícia Federal, ainda desligados (2, 2.4, 3.3, 5, 6, 7; RN-06, RN-357, RN-358). |
 | 1.7 | 11/12/2026 (rascunho) | Cópia no celular para o app abrir rápido: o que fica guardado, proteção e quando é apagada (7, 8; RN-355). |
 | 1.6 | 10/12/2026 (rascunho) | Limites de uso: registro de limites atingidos guardado por 90 dias (7), proteção contra robôs e sobrecarga (8) e fornecedor do e-mail do código de acesso (5) (RN-344 a RN-353). |
 | 1.5 | 09/12/2026 (rascunho) | Assistente virtual do suporte: dados usados e limites (3.4). Localização do Profissional online com o app fechado ("Permitir sempre") e identificador do aparelho para notificações (RN-336 a RN-338). |
