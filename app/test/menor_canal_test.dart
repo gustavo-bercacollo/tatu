@@ -142,7 +142,8 @@ void main() {
     final campos = find.byType(TextField);
     await t.enterText(campos.at(0), 'Pedro Vilela');
     await t.enterText(campos.at(1), _cpfMenor);
-    await t.enterText(campos.at(2), '11977776666');
+    await t.enterText(campos.at(2), '01012010'); // #200: nascimento
+    await t.enterText(campos.at(3), '11977776666');
     await t.pump();
     await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();

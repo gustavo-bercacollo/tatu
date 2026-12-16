@@ -1,4 +1,5 @@
 import '../../../data/exemplos.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../data/avisos_push.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -121,11 +123,17 @@ class _EmAnalisePageState extends State<EmAnalisePage> {
     super.dispose();
   }
 
-  void _ativarAvisos() {
+  Future<void> _ativarAvisos() async {
+    // De verdade: liga os avisos deste celular na conta. O servidor avisa
+    // quando o cadastro for aprovado (#217).
+    final ligou = Exemplos.ligados || await avisosPush.ativar(pedir: true);
+    if (!mounted) return;
     mostrarAvisoTopo(
       context,
-      titulo: 'Avisos ativados',
-      texto: 'Avisamos assim que o cadastro for aprovado.',
+      titulo: ligou ? 'Avisos ativados' : 'Avisos desligados',
+      texto: ligou
+          ? 'Avisamos assim que o cadastro for aprovado.'
+          : 'Permita as notificações do Tatu nos ajustes do celular.',
     );
     // Protótipo: a aprovação chega alguns segundos depois. Fase real: só
     // a análise de verdade aprova (fase 2).
@@ -147,7 +155,7 @@ class _EmAnalisePageState extends State<EmAnalisePage> {
       topo: const IconeResultado(TablerIcons.hourglass),
       titulo: 'Recebemos seus dados',
       subtitulo:
-          'Estamos verificando seu documento. '
+          'Estamos conferindo sua identidade. '
           'Avisamos assim que estiver pronto.',
       botao: 'Ativar avisos',
       onBotao: _aprovacao == null ? _ativarAvisos : null,

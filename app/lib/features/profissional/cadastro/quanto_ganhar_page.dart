@@ -206,8 +206,8 @@ Future<void> abrirTresPassos(BuildContext context) async {
             ),
             const _Passo(
               TablerIcons.user,
-              'Documento e selfie',
-              'Protege você e o cliente · 2 min',
+              'Selfie',
+              'Protege você e o cliente · 1 min',
             ),
             const _Passo(
               TablerIcons.wallet,

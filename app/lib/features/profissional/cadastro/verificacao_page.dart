@@ -1,65 +1,30 @@
-import 'dart:typed_data';
-
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/canal_tatu.dart';
+import '../../../data/guia_selfie.dart';
 import '../../../data/login.dart';
+import '../../../data/modo_app.dart';
 import '../../../data/profissional.dart';
-import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../data/seguranca.dart';
 import '../../cliente/verificar_identidade_page.dart';
 import 'resultado_page.dart';
 import 'aceite_page.dart';
+import 'selfie_page.dart';
 
-/// P12 · Passo 4: o que vai ser pedido na verificação.
+/// Passo 4 (#200, RN-277): só a selfie, comparada com a foto que o
+/// governo já tem (V2). Documento só no plano B (#201).
 class VerificacaoIntroPage extends StatelessWidget {
   const VerificacaoIntroPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return CadastroScaffold(
-      passo: 4,
-      titulo: 'Vamos confirmar que é você',
-      subtitulo: 'É rápido e deixa seu perfil mais seguro para os clientes.',
-      botao: 'Começar',
-      onBotao: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const CameraVerificacaoPage(etapa: EtapaFoto.frente),
-        ),
-      ),
-      children: const [
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.id,
-          titulo: 'Foto do documento',
-          texto: 'RG ou CNH, frente e verso.',
-        ),
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.face_id,
-          titulo: 'Uma selfie',
-          texto: 'Para comparar com o documento.',
-        ),
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.rosette_discount_check,
-          titulo: 'Selo de verificado',
-          texto: 'Aparece no seu perfil e os clientes confiam mais.',
-        ),
-        NotaIcone(
-          icone: TablerIcons.lock,
-          texto:
-              'Suas fotos ficam protegidas e são usadas só para confirmar '
-              'sua identidade.',
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const AntesDaSelfiePage();
 }
 
 enum EtapaFoto { frente, verso, selfie }
@@ -103,6 +68,17 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
   Uint8List? _foto;
   bool _tirando = false;
 
+  /// #200: guia de enquadramento da selfie (só Android, câmera ao vivo).
+  FaceDetector? _detector;
+  DicaSelfie? _dica;
+  bool _analisando = false;
+  DateTime _ultimaAnalise = DateTime(0);
+  bool get _comGuia =>
+      _selfie &&
+      !widget.cliente &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
+
   bool get _selfie => _etapa == EtapaFoto.selfie;
   bool get _aoVivo => _camera?.value.isInitialized ?? false;
 
@@ -114,8 +90,79 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
 
   @override
   void dispose() {
+    _pararGuia();
     _camera?.dispose();
     super.dispose();
+  }
+
+  /// Liga a análise do rosto nos quadros da câmera (poucas por segundo).
+  Future<void> _ligarGuia() async {
+    final cam = _camera;
+    if (!_comGuia || cam == null || !cam.value.isInitialized) return;
+    if (cam.value.isStreamingImages) return;
+    _detector ??= FaceDetector(
+      options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast),
+    );
+    try {
+      await cam.startImageStream(_analisar);
+    } catch (_) {
+      // Sem guia: a selfie continua funcionando.
+    }
+  }
+
+  Future<void> _pararGuia() async {
+    final cam = _camera;
+    try {
+      if (cam != null && cam.value.isStreamingImages) {
+        await cam.stopImageStream();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _analisar(CameraImage quadro) async {
+    final agora = DateTime.now();
+    if (_analisando ||
+        agora.difference(_ultimaAnalise) < const Duration(milliseconds: 300)) {
+      return;
+    }
+    final cam = _camera;
+    final detector = _detector;
+    if (cam == null || detector == null || quadro.planes.isEmpty) return;
+    _analisando = true;
+    _ultimaAnalise = agora;
+    try {
+      final giro = InputImageRotationValue.fromRawValue(
+        cam.description.sensorOrientation,
+      );
+      if (giro == null) return;
+      final imagem = InputImage.fromBytes(
+        bytes: quadro.planes.first.bytes,
+        metadata: InputImageMetadata(
+          size: Size(quadro.width.toDouble(), quadro.height.toDouble()),
+          rotation: giro,
+          format: InputImageFormat.nv21,
+          bytesPerRow: quadro.planes.first.bytesPerRow,
+        ),
+      );
+      final rostos = await detector.processImage(imagem);
+      // Imagem em pé: largura e altura trocam quando a câmera está deitada.
+      final deitada =
+          giro == InputImageRotation.rotation90deg ||
+          giro == InputImageRotation.rotation270deg;
+      final larg = (deitada ? quadro.height : quadro.width).toDouble();
+      final alt = (deitada ? quadro.width : quadro.height).toDouble();
+      final dica = dicaDoEnquadramento(
+        rostos: [for (final f in rostos) f.boundingBox],
+        largura: larg,
+        altura: alt,
+        giro: rostos.length == 1 ? rostos.single.headEulerAngleY : null,
+      );
+      if (mounted && dica != _dica) setState(() => _dica = dica);
+    } catch (_) {
+      // Quadro que não deu para ler: tenta no próximo.
+    } finally {
+      _analisando = false;
+    }
   }
 
   CameraDescription? _escolher(bool frontal) {
@@ -138,13 +185,17 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       if (antiga != null && antiga.description == desc) return;
       final nova = CameraController(
         desc,
-        ResolutionPreset.high,
+        // Selfie menor: o fornecedor aceita até 2 MB (#200).
+        _selfie ? ResolutionPreset.medium : ResolutionPreset.high,
         enableAudio: false,
+        // NV21: o formato que a detecção de rosto lê no Android.
+        imageFormatGroup: _comGuia ? ImageFormatGroup.nv21 : null,
       );
       _camera = nova;
       await antiga?.dispose();
       await nova.initialize().timeout(const Duration(seconds: 8));
       if (mounted) setState(() {});
+      await _ligarGuia();
     } catch (_) {
       // Sem câmera ao vivo: o botão abre a câmera do celular.
       if (mounted) setState(() {});
@@ -157,6 +208,7 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
     try {
       Uint8List? foto;
       if (_aoVivo) {
+        await _pararGuia();
         final arquivo = await _camera!.takePicture();
         foto = await arquivo.readAsBytes();
       } else {
@@ -209,6 +261,13 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       case EtapaFoto.selfie:
         profissional.selfie = foto;
     }
+    if (_selfie && widget.refazendo) {
+      // V6 → nova selfie: confere de novo (#200).
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => ConferindoSelfiePage(selfie: foto)),
+      );
+      return;
+    }
     if (_selfie && !widget.refazendo) {
       // RN-150: aceite ativo antes de enviar para análise.
       Navigator.of(context).push(
@@ -246,12 +305,10 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       return;
     }
     if (!mounted) return;
-    // Modo de teste do servidor: aprovado na hora (sem análise).
-    if (aprovado) {
-      profissional.definirVerificacao(Verificacao.aprovada);
-    } else {
-      profissional.enviarVerificacao();
-    }
+    // Cadastro enviado: o app passa a abrir no modo profissional, mesmo se
+    // a pessoa fechar antes do resultado.
+    lembrarModo(ModoApp.profissional);
+    final selfie = profissional.selfie;
     // RN-115/RN-116: cadastro concluído: o canal do Tatu dá as
     // boas-vindas (só na primeira vez).
     if (!widget.refazendo) {
@@ -259,10 +316,23 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
         boasVindasProfissional(profissional.primeiroNome),
       );
     }
+    // #200 (RN-357): a selfie é conferida com a foto oficial (V4), que
+    // decide a próxima tela. Sem selfie (refazendo o documento): como antes.
+    if (selfie != null && !widget.refazendo) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => ConferindoSelfiePage(selfie: selfie)),
+        (r) => r.isFirst,
+      );
+      return;
+    }
+    if (aprovado) {
+      profissional.definirVerificacao(Verificacao.aprovada);
+    } else {
+      profissional.enviarVerificacao();
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) =>
-            aprovado ? const AprovadoPage() : const EmAnalisePage(),
+        builder: (_) => aprovado ? const AprovadoPage() : const EmAnalisePage(),
       ),
       (r) => r.isFirst,
     );
@@ -299,7 +369,15 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
 
   /// O que aparece dentro do quadro: a foto tirada ou a câmera ao vivo.
   Widget _conteudoQuadro() {
-    if (_foto != null) return Image.memory(_foto!, fit: BoxFit.cover);
+    if (_foto != null) {
+      final foto = Image.memory(_foto!, fit: BoxFit.cover);
+      // #216: a câmera da frente mostra a pessoa como num espelho; a foto
+      // tirada aparece do mesmo jeito, para não parecer "virada". Só a
+      // tela muda: o que vai para a conferência é a foto como saiu.
+      return _etapa == EtapaFoto.selfie
+          ? Transform.flip(flipX: true, child: foto)
+          : foto;
+    }
     if (_aoVivo) {
       final tamanho = _camera!.value.previewSize;
       final larg = tamanho?.height ?? 3;
@@ -332,14 +410,21 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
     if (widget.cliente) return _visualCliente();
     const branco = TatuColors.onAction;
     final cinzaClaro = branco.withValues(alpha: 0.75);
+    final dica = _foto == null ? _dica : null;
     final quadro = _selfie
         ? AspectRatio(
             aspectRatio: 0.78,
             child: Container(
-              decoration: const ShapeDecoration(
+              decoration: ShapeDecoration(
                 color: TatuColors.editorFundo,
+                // #200: oval verde quando o rosto está bem enquadrado.
                 shape: OvalBorder(
-                  side: BorderSide(color: TatuColors.onAction, width: 4),
+                  side: BorderSide(
+                    color: dica == DicaSelfie.ok
+                        ? TatuColors.online
+                        : TatuColors.onAction,
+                    width: 4,
+                  ),
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -423,9 +508,19 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _texto,
+                    dica?.texto ?? _texto,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 15, color: cinzaClaro),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: dica == null
+                          ? FontWeight.w400
+                          : FontWeight.w600,
+                      color: dica == DicaSelfie.ok
+                          ? TatuColors.online
+                          : dica == null
+                          ? cinzaClaro
+                          : branco,
+                    ),
                   ),
                   const SizedBox(height: 28),
                   Expanded(child: Center(child: quadro)),
@@ -446,9 +541,13 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
                         foregroundColor: branco,
                       ),
                       onPressed: () {
-                        setState(() => _foto = null);
+                        setState(() {
+                          _foto = null;
+                          _dica = null;
+                        });
                         // Sem câmera ao vivo, já abre a câmera do celular.
                         if (!_aoVivo) _tirar();
+                        _ligarGuia();
                       },
                       child: const Text('Tirar outra'),
                     ),

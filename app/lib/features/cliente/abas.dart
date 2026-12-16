@@ -57,17 +57,22 @@ class AbasDoCliente extends StatelessWidget {
     children: [
       // RN-355 (4): guardado vencido esperando o servidor.
       const CarregandoDiscreto(),
-      AbasCliente(
-        ativa: ativa,
-        // RN-155: contador de não lidas na aba Mensagens.
-        // RN-271: sem conta não há mensagens.
-        lado: conta.logada ? LadoMensagens.cliente : null,
-        // Início sempre volta para a Home (também do Perfil); as outras abas
-        // não reabrem a si mesmas.
-        onTrocar: (a) {
-          if (a == ativa && a != AbaCliente.inicio) return;
-          irParaAba(context, a);
-        },
+      // A Home abre antes de a conta voltar do servidor: refaz a barra
+      // quando a conta entra, senão o contador não aparece na Home (#214).
+      ListenableBuilder(
+        listenable: conta,
+        builder: (context, _) => AbasCliente(
+          ativa: ativa,
+          // RN-155: contador de não lidas na aba Mensagens.
+          // RN-271: sem conta não há mensagens.
+          lado: conta.logada ? LadoMensagens.cliente : null,
+          // Início sempre volta para a Home (também do Perfil); as outras
+          // abas não reabrem a si mesmas.
+          onTrocar: (a) {
+            if (a == ativa && a != AbaCliente.inicio) return;
+            irParaAba(context, a);
+          },
+        ),
       ),
     ],
   );

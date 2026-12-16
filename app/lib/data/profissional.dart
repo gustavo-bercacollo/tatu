@@ -1122,10 +1122,9 @@ class ProfissionalRepo extends ChangeNotifier {
     if (fotos != null) {
       await login.chamarFuncao('registrar_verificacao', fotos);
     }
-    // A situação que o servidor deu (no modo de teste, já aprovada).
-    final j = await login.chamarFuncao('meu_cadastro_profissional');
-    return j is Map &&
-        _verificacaoDoServidor[j['verificacao']] == Verificacao.aprovada;
+    // A situação que o servidor deu; a Home lê o cadastro novo (#216).
+    await carregarDoServidor();
+    return verificacao == Verificacao.aprovada;
   }
 
   /// Ao entrar ou abrir o app: o cadastro guardado no servidor (nada se
@@ -1134,7 +1133,12 @@ class ProfissionalRepo extends ChangeNotifier {
     if (!noServidor) return;
     final j = await login.chamarFuncao('meu_cadastro_profissional');
     onlineConfirmado = true;
-    if (j is! Map) return notifyListeners();
+    if (j is! Map) {
+      // Ainda não é profissional: o servidor respondeu, a Home sai do
+      // esqueleto (#216).
+      guardados.chegou('profissional');
+      return notifyListeners();
+    }
     lerDoServidor(Map<String, dynamic>.from(j));
     // RN-355: guarda só a situação, as profissões e se estava online
     // (nunca Pix, CPF nem documentos).
@@ -1171,13 +1175,30 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// #217: quando o cadastro foi enviado e até quando vai a análise
+  /// (entrada + 1 dia útil, calculado pelo servidor).
+  DateTime? enviadoEm;
+  DateTime? analiseAte;
+
   /// Preenche o cadastro com o JSON de `meu_cadastro_profissional`.
+  /// #217: a análise acabou desde a última leitura (aprovado ou recusado
+  /// de vez). A Home mostra a tela do resultado uma vez e limpa.
+  Verificacao? analiseTerminou;
+
   void lerDoServidor(Map<String, dynamic> j) {
+    final antes = verificacao;
+    enviadoEm = DateTime.tryParse('${j['enviado_em']}')?.toLocal();
+    analiseAte = DateTime.tryParse('${j['analise_ate']}')?.toLocal();
     nome = [conta.nome, conta.sobrenome].where((s) => s.isNotEmpty).join(' ');
     cpf = conta.cpf ?? '';
     celular = conta.celular ?? '';
     verificacao =
         _verificacaoDoServidor[j['verificacao']] ?? Verificacao.emAnalise;
+    if ((antes == Verificacao.emAnalise || antes == Verificacao.refazer) &&
+        (verificacao == Verificacao.aprovada ||
+            verificacao == Verificacao.reprovada)) {
+      analiseTerminou = verificacao;
+    }
     final tipo = j['pix_tipo'] as String?;
     pixTipo = tipo == null
         ? null
@@ -1350,7 +1371,9 @@ Future<Uint8List?> _tirarComCamera({required bool frontal}) async {
     final arquivo = await ImagePicker().pickImage(
       source: ImageSource.camera,
       preferredCameraDevice: frontal ? CameraDevice.front : CameraDevice.rear,
-      maxWidth: 1600,
+      // Selfie menor: o fornecedor aceita até 2 MB (#200).
+      maxWidth: frontal ? 1000 : 1600,
+      imageQuality: frontal ? 85 : null,
     );
     return await arquivo?.readAsBytes();
   } on Exception catch (e) {
