@@ -38,6 +38,12 @@ Duration intervaloAviso = const Duration(seconds: 2);
 
 Future<void> abrirAviso(Map<String, String> dados) async {
   final tela = dados['tela'];
+  // #217: aviso do cadastro (aprovado, nova selfie): relê o cadastro; a
+  // Home do profissional mostra o resultado.
+  if (tela == 'inicio') {
+    await profissional.carregarDoServidor();
+    return;
+  }
   final pedido = dados['pedido'];
   if (pedido == null || (tela != 'chat' && tela != 'pedido')) return;
   final doProfissional = dados['modo'] == 'profissional';

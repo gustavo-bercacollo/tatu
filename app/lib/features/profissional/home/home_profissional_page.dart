@@ -42,6 +42,8 @@ import '../../../shared/widgets/mapa_falso.dart';
 import '../abas.dart';
 import 'receber_chamados.dart';
 import '../cadastro/resultado_page.dart';
+import '../cadastro/verificacao_page.dart';
+import 'situacao_cadastro.dart';
 import '../cadastro/boas_vindas_profissional_page.dart';
 import '../cadastro/pix_page.dart';
 import '../perfil/perfil_profissional_page.dart';
@@ -180,6 +182,20 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   /// Ao ficar online, um chamado chega depois de alguns segundos
   /// (uma vez por período online).
   void _mudou() {
+    // #217: a análise terminou: "Cadastro aprovado!" ou V9, uma vez.
+    if (profissional.analiseTerminou case final v?) {
+      profissional.analiseTerminou = null;
+      Future.microtask(() {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => v == Verificacao.aprovada
+                ? const AprovadoPage()
+                : const ReprovadoPage(),
+          ),
+        );
+      });
+    }
     if (profissional.online == _online) return;
     _online = profissional.online;
     _chamado?.cancel();
@@ -268,7 +284,10 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
                       Row(
                         children: [
                           // Issue #153: foto à direita, como no cliente.
-                          _Situacao(online: p.online),
+                          _Situacao(
+                            online: p.online,
+                            verificacao: p.verificacao,
+                          ),
                           const Spacer(),
                           _Avatar(
                             nome: p.nome,
@@ -406,9 +425,10 @@ class _Avatar extends StatelessWidget {
 }
 
 class _Situacao extends StatelessWidget {
-  const _Situacao({required this.online});
+  const _Situacao({required this.online, required this.verificacao});
 
   final bool online;
+  final Verificacao verificacao;
 
   @override
   Widget build(BuildContext context) {
@@ -427,12 +447,21 @@ class _Situacao extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: online ? TatuColors.online : TatuColors.textSecondary,
+                // #217: laranja enquanto o cadastro não libera chamados.
+                color: cadastroEsperando(verificacao)
+                    ? TatuColors.warning
+                    : online
+                    ? TatuColors.online
+                    : TatuColors.textSecondary,
               ),
             ),
             const SizedBox(width: 8),
             Text(
-              online ? 'Online' : 'Offline',
+              switch (verificacao) {
+                Verificacao.emAnalise => 'Em análise',
+                Verificacao.refazer => 'Falta um passo',
+                _ => online ? 'Online' : 'Offline',
+              },
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ],
@@ -490,7 +519,20 @@ class _Painel extends StatelessWidget {
                 // ainda não disse se está online: esqueleto com brilho.
                 if (!guardados.pronto('profissional'))
                   const _EsqueletoOnline()
-                else ...[
+                // #217 (H1/H2): a situação do cadastro, no próprio Início.
+                else if (cadastroEsperando(p.verificacao)) ...[
+                  Text(
+                    textosSituacao(p.verificacao).$1,
+                    style: TatuTexto.tituloFolha,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    textosSituacao(p.verificacao).$2,
+                    style: TatuTexto.detalhe,
+                  ),
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                  AcompanhamentoCadastro(verificacao: p.verificacao),
+                ] else ...[
                   Text(
                     p.online ? 'Você está online' : 'Você está offline',
                     style: TatuTexto.tituloFolha,
@@ -529,11 +571,14 @@ class _Painel extends StatelessWidget {
                     ),
                   ],
                 // P20b/P21c · RN-11: offline e online; toque abre P21d.
-                if (p.profissoes.length > 1) ...[
+                if (p.profissoes.length > 1 &&
+                    !cadastroEsperando(p.verificacao)) ...[
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   const LinhaProfissoes(),
                 ],
-                if (!p.temPix && !p.soGuardado) ...[
+                if (!p.temPix &&
+                    !p.soGuardado &&
+                    !cadastroEsperando(p.verificacao)) ...[
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   const _LembretePix(),
                 ],
@@ -597,6 +642,28 @@ class BotaoOnline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // #217 (H2): falta uma nova selfie: o botão leva direto a resolver.
+    if (profissional.verificacao == Verificacao.refazer) {
+      return FilledButton(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const CameraVerificacaoPage(
+              etapa: EtapaFoto.selfie,
+              refazendo: true,
+            ),
+          ),
+        ),
+        child: const Text('Tirar selfie de novo'),
+      );
+    }
+    // #217 (H1): em análise, apagado e com cadeado; não faz nada.
+    if (profissional.verificacao == Verificacao.emAnalise) {
+      return FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(TablerIcons.lock, size: 20),
+        label: const Text('Ficar online'),
+      );
+    }
     final botao = online
         ? FilledButton(
             style: tatuBotaoSecundario(),
@@ -625,12 +692,11 @@ class BotaoOnline extends StatelessWidget {
                       );
                       return;
                     }
-                    // #217: em análise não fica online nem por um instante;
-                    // mostra a situação do cadastro.
-                    if (profissional.verificacao == Verificacao.emAnalise) {
+                    // RN-06/V9: recusado de vez não fica online.
+                    if (profissional.verificacao == Verificacao.reprovada) {
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const EmAnalisePage(),
+                          builder: (_) => const ReprovadoPage(),
                         ),
                       );
                       return;

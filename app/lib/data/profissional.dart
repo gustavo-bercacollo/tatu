@@ -1175,13 +1175,30 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// #217: quando o cadastro foi enviado e até quando vai a análise
+  /// (entrada + 1 dia útil, calculado pelo servidor).
+  DateTime? enviadoEm;
+  DateTime? analiseAte;
+
   /// Preenche o cadastro com o JSON de `meu_cadastro_profissional`.
+  /// #217: a análise acabou desde a última leitura (aprovado ou recusado
+  /// de vez). A Home mostra a tela do resultado uma vez e limpa.
+  Verificacao? analiseTerminou;
+
   void lerDoServidor(Map<String, dynamic> j) {
+    final antes = verificacao;
+    enviadoEm = DateTime.tryParse('${j['enviado_em']}')?.toLocal();
+    analiseAte = DateTime.tryParse('${j['analise_ate']}')?.toLocal();
     nome = [conta.nome, conta.sobrenome].where((s) => s.isNotEmpty).join(' ');
     cpf = conta.cpf ?? '';
     celular = conta.celular ?? '';
     verificacao =
         _verificacaoDoServidor[j['verificacao']] ?? Verificacao.emAnalise;
+    if ((antes == Verificacao.emAnalise || antes == Verificacao.refazer) &&
+        (verificacao == Verificacao.aprovada ||
+            verificacao == Verificacao.reprovada)) {
+      analiseTerminou = verificacao;
+    }
     final tipo = j['pix_tipo'] as String?;
     pixTipo = tipo == null
         ? null
