@@ -30,7 +30,26 @@ enum SituacaoSelfie {
 }
 
 /// Por que a selfie não serviu (dica da V6).
-enum MotivoSelfie { poucaLuz, semRosto, variosRostos }
+enum MotivoSelfie {
+  poucaLuz,
+  semRosto,
+  variosRostos,
+
+  /// Plano B (#201): o documento não deu para ler.
+  documentoIlegivel,
+
+  /// Plano B: o documento está vencido.
+  documentoVencido,
+
+  /// Plano B (RN-328): o documento é de outra pessoa.
+  outraPessoa,
+}
+
+/// O motivo é do documento (o plano B pede outra foto dele).
+bool motivoDoDocumento(MotivoSelfie m) =>
+    m == MotivoSelfie.documentoIlegivel ||
+    m == MotivoSelfie.documentoVencido ||
+    m == MotivoSelfie.outraPessoa;
 
 class ResultadoSelfie {
   const ResultadoSelfie(
@@ -57,6 +76,9 @@ ResultadoSelfie lerResultadoSelfie(int status, Map<String, Object?> corpo) {
   final motivo = switch (corpo['motivo']) {
     'sem_rosto' => MotivoSelfie.semRosto,
     'varios_rostos' => MotivoSelfie.variosRostos,
+    'documento_ilegivel' => MotivoSelfie.documentoIlegivel,
+    'documento_vencido' => MotivoSelfie.documentoVencido,
+    'outra_pessoa' => MotivoSelfie.outraPessoa,
     _ => MotivoSelfie.poucaLuz,
   };
   return switch (corpo['situacao']) {
@@ -85,8 +107,16 @@ ConferirSelfie conferirSelfie = _pelaFuncao;
 /// celulares grava fotos maiores que isso).
 const ladoMaiorSelfie = 1024;
 
+/// Plano B: o documento precisa de mais detalhe para ler os dados.
+const ladoMaiorDocumento = 1600;
+
 /// Reduz e regrava em JPEG. Se não der para ler, manda como veio.
-Uint8List reduzirSelfie(Uint8List foto) {
+Uint8List reduzirSelfie(Uint8List foto) => _reduzir(foto, ladoMaiorSelfie);
+
+Uint8List reduzirDocumento(Uint8List foto) =>
+    _reduzir(foto, ladoMaiorDocumento);
+
+Uint8List _reduzir(Uint8List foto, int ladoMaiorSelfie) {
   final imagem = img.decodeImage(foto);
   if (imagem == null) return foto;
   final reta = img.bakeOrientation(imagem);
@@ -108,6 +138,36 @@ Future<ResultadoSelfie?> _pelaFuncao(Uint8List selfie) async {
   final (status, corpo) = await l.chamarEdge('verificar-identidade', {
     'tipo': 'cpf_selfie',
     'selfie': base64Encode(pequena),
+  });
+  return lerResultadoSelfie(status, corpo);
+}
+
+/// #201 (RN-357): plano B. A base oficial não tem foto da pessoa: o
+/// documento (frente e verso) e a selfie vão ao servidor, que confere o
+/// documento, se o CPF é o da conta e se o rosto é o mesmo.
+typedef ConferirDocumento = Future<ResultadoSelfie?> Function(
+  Uint8List frente,
+  Uint8List? verso,
+  Uint8List selfie,
+);
+
+ConferirDocumento conferirDocumento = _documentoPelaFuncao;
+
+Future<ResultadoSelfie?> _documentoPelaFuncao(
+  Uint8List frente,
+  Uint8List? verso,
+  Uint8List selfie,
+) async {
+  final l = login;
+  if (l is! LoginEmailSupabase) return null;
+  final f = await compute(reduzirDocumento, frente);
+  final v = verso == null ? null : await compute(reduzirDocumento, verso);
+  final s = await compute(reduzirSelfie, selfie);
+  final (status, corpo) = await l.chamarEdge('verificar-identidade', {
+    'tipo': 'documento_selfie',
+    'frente': base64Encode(f),
+    if (v != null) 'verso': base64Encode(v),
+    'selfie': base64Encode(s),
   });
   return lerResultadoSelfie(status, corpo);
 }

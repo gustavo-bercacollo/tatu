@@ -16,6 +16,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DIDIT = "https://verification.didit.me/v3/database-validation/";
 const DIDIT_VIDA = "https://verification.didit.me/v3/passive-liveness/";
+const DIDIT_DOC = "https://verification.didit.me/v3/id-verification/";
+const DIDIT_ROSTO = "https://verification.didit.me/v3/face-match/";
 // RN-357: depois de 3 selfies ruins, uma pessoa do Tatu revisa.
 const TENTATIVAS_SELFIE = 3;
 const MSG_ERRO = "Não deu para conferir agora. Tente em instantes.";
@@ -128,7 +130,7 @@ Deno.serve(async (req) => {
 
   let pedido: {
     tipo?: string; cpf?: string; nascimento?: string; guardado?: boolean;
-    selfie?: string;
+    selfie?: string; frente?: string; verso?: string;
   };
   try {
     pedido = await req.json();
@@ -137,6 +139,9 @@ Deno.serve(async (req) => {
   }
   const tipo = pedido.tipo ?? "";
   if (tipo === "cpf_selfie") return await selfie(daPessoa, pedido.selfie ?? "");
+  if (tipo === "documento_selfie") {
+    return await documento(daPessoa, pedido.frente ?? "", pedido.verso ?? "", pedido.selfie ?? "");
+  }
   if (tipo !== "cpf_receita") return responder({ erro: "tipo_ainda_nao" }, 400);
 
   // `guardado`: conta antiga que já tem CPF e data no servidor, guardados
@@ -388,4 +393,171 @@ async function selfie(daPessoa: any, base64: string): Promise<Response> {
 
   if (situacao === "erro") return responder({ situacao, mensagem: MSG_ERRO }, 503);
   return responder({ situacao, motivo, tentativa, plano_b: planoB });
+}
+
+// #201 (RN-357): plano B. A base oficial não tem foto da pessoa: frente e
+// verso do documento + selfie. Ordem: prova de vida da selfie; o documento
+// (leitura e sinais de fraude); o CPF do documento é o da conta (RN-328);
+// o rosto da selfie com a foto do documento. Nunca recusa de vez: fraude
+// ou rosto diferente vão para uma pessoa do Tatu (duvida).
+function deBase64(b: string): Uint8Array | null {
+  try {
+    return Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+async function multipart(url: string, chave: string, form: FormData, ms = 30000) {
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "x-api-key": chave },
+    body: form,
+    signal: AbortSignal.timeout(ms),
+  });
+  const corpo = await r.json().catch(() => ({}));
+  return { http: r.status, corpo };
+}
+
+// deno-lint-ignore no-explicit-any
+async function documento(daPessoa: any, frente64: string, verso64: string, selfie64: string): Promise<Response> {
+  const frente = deBase64(frente64);
+  const verso = verso64 ? deBase64(verso64) : null;
+  const rosto = deBase64(selfie64);
+  if (!frente || !rosto || (verso64 && !verso)) return responder({ erro: "dados_invalidos" }, 400);
+  for (const b of [frente, verso, rosto]) {
+    if (b && (b.length < 1000 || b.length > 4_000_000)) {
+      return responder({ erro: "foto_tamanho" }, 400);
+    }
+  }
+  const prep = await daPessoa.rpc("verificacao_preparar", { p_tipo: "documento_selfie" });
+  if (prep.error) {
+    const sem = prep.error.message.includes("sem_conta");
+    return responder({ erro: sem ? "sem_conta" : "servidor" }, sem ? 401 : 500);
+  }
+  const p = prep.data as {
+    pessoa_id: string; ja_aprovado: boolean; limite_atingido: boolean; preco: number;
+  };
+  if (p.ja_aprovado) return responder({ situacao: "aprovado", ja_conferido: true });
+  if (p.limite_atingido) {
+    return responder({ erro: "limite", mensagem: "Muitas tentativas hoje. Tente amanhã." }, 429);
+  }
+  const { data: eu } = await servidor.from("pessoas")
+    .select("cpf, nascimento").eq("id", p.pessoa_id).single();
+  const cpf = eu?.cpf ?? "";
+  const nascimento = eu?.nascimento ?? "";
+
+  const chave = Deno.env.get("DIDIT_API_KEY") ?? "";
+  const teste = chave.startsWith("sk_test_");
+  const jpg = (b: Uint8Array) => new Blob([b], { type: "image/jpeg" });
+
+  let situacao: Situacao = "erro";
+  let resultado: Record<string, unknown> = {};
+  let custo = 0;
+  let motivo: string | null = null;
+  let sessao: string | null = null;
+  try {
+    if (!chave) throw new Error("sem DIDIT_API_KEY");
+    // 1. Selfie ao vivo.
+    const vida = await provaDeVida(chave, jpg(rosto), p.pessoa_id);
+    const l = vida.corpo?.liveness ?? {};
+    if (vida.http !== 200) {
+      resultado = { etapa: "vida", http: vida.http };
+      throw new Error("vida");
+    }
+    resultado = { vida: l.status ?? null };
+    if (l.status !== "Approved") {
+      const t = JSON.stringify(l.warnings ?? []);
+      if (t.includes("FACE_ATTACK") || t.includes("BLOCKLIST")) {
+        situacao = "duvida"; motivo = "revisao";
+      } else {
+        situacao = "recusado_corrigivel"; motivo = motivoDaSelfie(l.warnings);
+      }
+    } else {
+      // 2. Documento.
+      const fd = new FormData();
+      fd.append("front_image", jpg(frente), "frente.jpg");
+      if (verso) fd.append("back_image", jpg(verso), "verso.jpg");
+      fd.append("minimum_age", "18");
+      fd.append("vendor_data", p.pessoa_id);
+      fd.append("save_api_request", "false");
+      const doc = await multipart(DIDIT_DOC, chave, fd);
+      sessao = doc.corpo?.request_id ?? null;
+      const iv = doc.corpo?.id_verification ?? {};
+      const avisos = JSON.stringify(iv.warnings ?? []);
+      if (doc.http === 400) {
+        situacao = "recusado_corrigivel"; motivo = "documento_ilegivel";
+        resultado = { ...resultado, documento: "ilegivel" };
+      } else if (doc.http !== 200) {
+        resultado = { ...resultado, etapa: "documento", http: doc.http };
+        throw new Error("documento");
+      } else {
+        resultado = { ...resultado, documento: iv.status ?? null, tipo_doc: iv.document_type ?? null };
+        const numDoc = String(iv.personal_number ?? "").replace(/\D/g, "");
+        const fraude = ["SCREEN_CAPTURE", "PRINTED_COPY", "PORTRAIT_MANIPULATION", "SPECIMEN"]
+          .some((w) => avisos.includes(w));
+        if (fraude || iv.status === "In Review") {
+          situacao = "duvida"; motivo = "revisao";
+        } else if (avisos.includes("MINIMUM_AGE_NOT_MET")) {
+          situacao = "duvida"; motivo = "revisao";
+        } else if (avisos.includes("DOCUMENT_EXPIRED")) {
+          situacao = "recusado_corrigivel"; motivo = "documento_vencido";
+        } else if (iv.status === "Declined") {
+          situacao = "recusado_corrigivel"; motivo = "documento_ilegivel";
+        } else if (!teste && numDoc.length === 11 && numDoc !== cpf) {
+          // RN-328: o documento precisa ser da pessoa da conta.
+          situacao = "recusado_corrigivel"; motivo = "outra_pessoa";
+        } else if (!teste && iv.date_of_birth && nascimento && iv.date_of_birth !== nascimento) {
+          situacao = "duvida"; motivo = "revisao";
+        } else {
+          // 3. Rosto da selfie × foto do documento.
+          const retrato = typeof iv.portrait_image === "string" && !iv.portrait_image.startsWith("http")
+            ? deBase64(iv.portrait_image.replace(/^data:[^,]*,/, ""))
+            : null;
+          if (!retrato) {
+            situacao = teste ? "aprovado" : "duvida";
+            motivo = teste ? null : "revisao";
+          } else {
+            const fm = new FormData();
+            fm.append("user_image", jpg(rosto), "selfie.jpg");
+            fm.append("ref_image", jpg(retrato), "documento.jpg");
+            fm.append("vendor_data", p.pessoa_id);
+            fm.append("save_api_request", "false");
+            const m = await multipart(DIDIT_ROSTO, chave, fm);
+            if (m.http !== 200) {
+              resultado = { ...resultado, etapa: "rosto", http: m.http };
+              throw new Error("rosto");
+            }
+            const st = m.corpo?.face_match?.status;
+            resultado = { ...resultado, rosto: st ?? null, rosto_nota: m.corpo?.face_match?.score ?? null };
+            if (st === "Approved") situacao = "aprovado";
+            else { situacao = "duvida"; motivo = "revisao"; }
+          }
+        }
+      }
+    }
+    if (!teste && situacao !== "erro") custo = p.preco;
+  } catch (e) {
+    if (!resultado.etapa) resultado = { ...resultado, falha: String(e).slice(0, 120) };
+    situacao = "erro";
+  }
+  resultado = { ...resultado, motivo };
+
+  const gravou = await servidor.from("verificacoes").insert({
+    pessoa_id: p.pessoa_id,
+    tipo: "documento_selfie",
+    situacao,
+    resultado,
+    sessao_didit: sessao,
+    custo_centavos_usd: custo,
+  });
+  if (gravou.error) console.error("verificacoes:", gravou.error.message);
+  if (situacao === "aprovado" || situacao === "duvida") {
+    const muda = await servidor.from("profissionais")
+      .update({ verificacao: situacao === "aprovado" ? "aprovada" : "em_analise" })
+      .eq("pessoa_id", p.pessoa_id).neq("verificacao", "recusada_definitiva");
+    if (muda.error) console.error("profissionais:", muda.error.message);
+  }
+  if (situacao === "erro") return responder({ situacao, mensagem: MSG_ERRO }, 503);
+  return responder({ situacao, motivo, tentativa: 1, plano_b: false });
 }

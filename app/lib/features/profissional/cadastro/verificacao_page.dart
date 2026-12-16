@@ -43,12 +43,16 @@ class CameraVerificacaoPage extends StatefulWidget {
     super.key,
     required this.etapa,
     this.refazendo = false,
+    this.planoB = false,
     this.cliente = false,
     this.ligarPreferencia = true,
   });
 
   final EtapaFoto etapa;
   final bool refazendo;
+
+  /// #201 (V7): frente e verso do documento; a selfie já foi tirada.
+  final bool planoB;
   final bool cliente;
 
   /// Cliente: ao terminar, liga "Preferir profissionais mulheres".
@@ -260,6 +264,19 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
         profissional.fotoVerso = foto;
       case EtapaFoto.selfie:
         profissional.selfie = foto;
+    }
+    // #201: o verso fecha o plano B; documento e selfie vão juntos.
+    if (widget.planoB && _etapa == EtapaFoto.verso) {
+      final selfie = profissional.selfie;
+      if (selfie != null) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) =>
+                ConferindoSelfiePage(selfie: selfie, documento: true),
+          ),
+        );
+        return;
+      }
     }
     if (_selfie && widget.refazendo) {
       // V6 → nova selfie: confere de novo (#200).

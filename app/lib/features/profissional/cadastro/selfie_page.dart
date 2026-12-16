@@ -86,9 +86,17 @@ class AntesDaSelfiePage extends StatelessWidget {
 /// V4 (#200): conferindo a selfie no servidor. Leva alguns segundos; o
 /// resultado decide a próxima tela.
 class ConferindoSelfiePage extends StatefulWidget {
-  const ConferindoSelfiePage({super.key, required this.selfie});
+  const ConferindoSelfiePage({
+    super.key,
+    required this.selfie,
+    this.documento = false,
+  });
 
   final Uint8List selfie;
+
+  /// Plano B (#201): confere o documento (frente e verso já tirados) com a
+  /// selfie, em vez da foto do governo.
+  final bool documento;
 
   @override
   State<ConferindoSelfiePage> createState() => _ConferindoSelfiePageState();
@@ -107,7 +115,14 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
     setState(() => _erro = null);
     ResultadoSelfie? r;
     try {
-      r = await conferirSelfie(widget.selfie);
+      final frente = profissional.fotoFrente;
+      r = widget.documento && frente != null
+          ? await conferirDocumento(
+              frente,
+              profissional.fotoVerso,
+              widget.selfie,
+            )
+          : await conferirSelfie(widget.selfie);
     } on ErroLogin catch (e) {
       if (mounted) setState(() => _erro = e.mensagem);
       return;
@@ -119,11 +134,15 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
       case SituacaoSelfie.aprovado:
         profissional.definirVerificacao(Verificacao.aprovada);
         _ir(const AprovadoPage());
+      case SituacaoSelfie.tenteDeNovo when motivoDoDocumento(r!.motivo):
+        // #201: o documento não serviu; outra foto dele (a selfie fica).
+        _ir(PrecisamosDocumentoPage(motivo: r.motivo));
       case SituacaoSelfie.tenteDeNovo:
         _ir(SelfieRuimPage(motivo: r!.motivo, tentativa: r.tentativa));
+      // #201 (V7): a base oficial não tem foto da pessoa: documento.
+      case SituacaoSelfie.planoB when !widget.documento:
+        _ir(const PrecisamosDocumentoPage());
       case SituacaoSelfie.analise:
-      // PROVISÓRIO até o plano B (#201): sem foto na base, uma pessoa do
-      // Tatu revisa (V8).
       case SituacaoSelfie.planoB:
         profissional.enviarVerificacao();
         _ir(const EmAnalisePage());
@@ -198,9 +217,11 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
                   style: TatuTexto.tituloFolha,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Comparando sua selfie com a foto que o governo já tem de '
-                  'você.',
+                Text(
+                  widget.documento
+                      ? 'Comparando sua selfie com a foto do documento.'
+                      : 'Comparando sua selfie com a foto que o governo já '
+                            'tem de você.',
                   textAlign: TextAlign.center,
                   style: TatuTexto.detalhe,
                 ),
@@ -211,13 +232,20 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
                     color: TatuColors.surfaceGrouped,
                     borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
                   ),
-                  child: const Checklist([
-                    ItemChecklist('CPF na Receita', EstadoItem.feito),
-                    ItemChecklist('Selfie ao vivo', EstadoItem.feito),
-                    ItemChecklist(
-                      'Rosto confere com o governo',
-                      EstadoItem.analise,
-                    ),
+                  child: Checklist([
+                    const ItemChecklist('CPF na Receita', EstadoItem.feito),
+                    const ItemChecklist('Selfie ao vivo', EstadoItem.feito),
+                    if (widget.documento) ...const [
+                      ItemChecklist('Documento', EstadoItem.analise),
+                      ItemChecklist(
+                        'Rosto confere com o documento',
+                        EstadoItem.analise,
+                      ),
+                    ] else
+                      const ItemChecklist(
+                        'Rosto confere com o governo',
+                        EstadoItem.analise,
+                      ),
                   ]),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens),
@@ -249,7 +277,7 @@ class SelfieRuimPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (titulo, texto, icone) = switch (motivo) {
-      MotivoSelfie.poucaLuz => (
+      _ when motivoDoDocumento(motivo) || motivo == MotivoSelfie.poucaLuz => (
         'Pouca luz',
         'Procure um lugar claro, de frente para a janela.',
         TablerIcons.sun,
@@ -259,7 +287,7 @@ class SelfieRuimPage extends StatelessWidget {
         'Deixe o rosto inteiro no círculo, sem boné e sem óculos escuros.',
         TablerIcons.face_id,
       ),
-      MotivoSelfie.variosRostos => (
+      _ => (
         'Mais de uma pessoa',
         'Tire a selfie sozinho, sem ninguém atrás.',
         TablerIcons.users,
@@ -296,4 +324,123 @@ class SelfieRuimPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// V7 (#201, RN-357): plano B. A base oficial não tem foto da pessoa (ex.:
+/// nunca tirou CNH): frente e verso do documento; a selfie já foi feita.
+/// Com [motivo], o documento anterior não serviu e a caixa diz por quê.
+class PrecisamosDocumentoPage extends StatelessWidget {
+  const PrecisamosDocumentoPage({super.key, this.motivo});
+
+  final MotivoSelfie? motivo;
+
+  @override
+  Widget build(BuildContext context) {
+    final aviso = switch (motivo) {
+      MotivoSelfie.documentoVencido =>
+        'Este documento está vencido. Use um RG ou uma CNH dentro da '
+            'validade.',
+      MotivoSelfie.outraPessoa =>
+        'Este documento é de outra pessoa. Cada pessoa precisa da própria '
+            'conta.',
+      null => null,
+      _ =>
+        'Não deu para ler o documento. Tire em um lugar com luz, com o '
+            'documento inteiro no quadro.',
+    };
+    return TelaPermissao(
+      icone: const Icon(
+        TablerIcons.id,
+        size: 40,
+        color: TatuColors.textPrimary,
+      ),
+      titulo: 'Precisamos do seu documento',
+      texto:
+          'Não achamos sua foto na base oficial. Acontece, por exemplo, com '
+          'quem nunca tirou CNH. É rapidinho.',
+      extra: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (aviso != null) ...[
+            CaixaAviso(aviso, icone: TablerIcons.alert_triangle),
+            const SizedBox(height: TatuMedidas.entreItens),
+          ],
+          GrupoCartao(
+            fundo: TatuColors.surfaceGrouped,
+            inicioDivisor: 48,
+            linhas: const [
+              _Passo(numero: '1', texto: 'Frente do RG ou da CNH'),
+              _Passo(numero: '2', texto: 'Verso'),
+              _Passo(texto: 'Selfie', feito: true),
+            ],
+          ),
+        ],
+      ),
+      principal: 'Tirar foto do documento',
+      onPrincipal: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => const CameraVerificacaoPage(
+            etapa: EtapaFoto.frente,
+            planoB: true,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha da V7: número do passo, ou ✓ verde com "já feita".
+class _Passo extends StatelessWidget {
+  const _Passo({this.numero, required this.texto, this.feito = false});
+
+  final String? numero;
+  final String texto;
+  final bool feito;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: TatuMedidas.alturaLinha,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 20,
+            height: 20,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: feito ? TatuColors.onlineTexto : null,
+              border: feito
+                  ? null
+                  : Border.all(color: TatuColors.textPrimary, width: 1.5),
+            ),
+            child: feito
+                ? const Icon(TablerIcons.check, size: 13, color: TatuColors.bg)
+                : Text(
+                    numero ?? '',
+                    style: TatuTexto.nota.copyWith(
+                      color: TatuColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              texto,
+              style: TatuTexto.corpo.copyWith(
+                color: feito ? TatuColors.textSecondary : null,
+              ),
+            ),
+          ),
+          if (feito)
+            Text(
+              'já feita',
+              style: TatuTexto.nota.copyWith(color: TatuColors.onlineTexto),
+            ),
+        ],
+      ),
+    ),
+  );
 }

@@ -156,6 +156,77 @@ void main() {
     expect(find.text('Você está offline'), findsOneWidget);
   });
 
+  group('Plano B com documento (#201)', () {
+    final foto = File('assets/avatares/avatar-2.png').readAsBytesSync();
+
+    testWidgets('sem foto na base: V7 com a selfie já feita', (t) async {
+      conferirSelfie = (_) async =>
+          const ResultadoSelfie(SituacaoSelfie.planoB);
+      await _abrir(t, ConferindoSelfiePage(selfie: foto));
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(find.text('Precisamos do seu documento'), findsOneWidget);
+      expect(find.text('Frente do RG ou da CNH'), findsOneWidget);
+      expect(find.text('já feita'), findsOneWidget);
+      expect(find.text('Tirar foto do documento'), findsOneWidget);
+    });
+
+    Future<void> conferirDoc(WidgetTester t, ResultadoSelfie r) async {
+      profissional.fotoFrente = foto;
+      profissional.fotoVerso = foto;
+      conferirDocumento = (_, _, _) async => r;
+      await _abrir(t, ConferindoSelfiePage(selfie: foto, documento: true));
+      await t.pump();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('documento confere: cadastro aprovado', (t) async {
+      await conferirDoc(t, const ResultadoSelfie(SituacaoSelfie.aprovado));
+      expect(find.text('Cadastro aprovado!'), findsOneWidget);
+    });
+
+    testWidgets('documento ilegível: V7 de novo com o motivo', (t) async {
+      await conferirDoc(
+        t,
+        const ResultadoSelfie(
+          SituacaoSelfie.tenteDeNovo,
+          motivo: MotivoSelfie.documentoIlegivel,
+        ),
+      );
+      expect(find.text('Precisamos do seu documento'), findsOneWidget);
+      expect(
+        find.textContaining('Não deu para ler o documento'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('documento de outra pessoa: avisa (RN-328)', (t) async {
+      await conferirDoc(
+        t,
+        const ResultadoSelfie(
+          SituacaoSelfie.tenteDeNovo,
+          motivo: MotivoSelfie.outraPessoa,
+        ),
+      );
+      expect(find.textContaining('é de outra pessoa'), findsOneWidget);
+    });
+
+    testWidgets('dúvida: em análise (nunca recusa sozinho)', (t) async {
+      await conferirDoc(t, const ResultadoSelfie(SituacaoSelfie.analise));
+      expect(find.text('Recebemos seus dados'), findsOneWidget);
+    });
+
+    test('lê os motivos do documento', () {
+      expect(
+        lerResultadoSelfie(200, {
+          'situacao': 'recusado_corrigivel',
+          'motivo': 'documento_vencido',
+        }).motivo,
+        MotivoSelfie.documentoVencido,
+      );
+    });
+  });
+
   group('Selfie com a foto do governo (#200)', () {
     final selfie = File('assets/avatares/avatar-2.png').readAsBytesSync();
 
