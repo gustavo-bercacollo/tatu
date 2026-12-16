@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
+import 'package:image/image.dart' as img;
+
 import 'login.dart';
 
 /// #200 (RN-357): selfie do profissional comparada com a foto que o
@@ -77,12 +80,34 @@ typedef ConferirSelfie = Future<ResultadoSelfie?> Function(Uint8List selfie);
 
 ConferirSelfie conferirSelfie = _pelaFuncao;
 
+/// Lado maior da selfie enviada: o bastante para comparar o rosto e bem
+/// abaixo do limite de 2 MB do fornecedor (#216: a câmera de alguns
+/// celulares grava fotos maiores que isso).
+const ladoMaiorSelfie = 1024;
+
+/// Reduz e regrava em JPEG. Se não der para ler, manda como veio.
+Uint8List reduzirSelfie(Uint8List foto) {
+  final imagem = img.decodeImage(foto);
+  if (imagem == null) return foto;
+  final reta = img.bakeOrientation(imagem);
+  final grande = reta.width >= reta.height;
+  final menor = (grande ? reta.width : reta.height) <= ladoMaiorSelfie
+      ? reta
+      : img.copyResize(
+          reta,
+          width: grande ? ladoMaiorSelfie : null,
+          height: grande ? null : ladoMaiorSelfie,
+        );
+  return img.encodeJpg(menor, quality: 85);
+}
+
 Future<ResultadoSelfie?> _pelaFuncao(Uint8List selfie) async {
   final l = login;
   if (l is! LoginEmailSupabase) return null;
+  final pequena = await compute(reduzirSelfie, selfie);
   final (status, corpo) = await l.chamarEdge('verificar-identidade', {
     'tipo': 'cpf_selfie',
-    'selfie': base64Encode(selfie),
+    'selfie': base64Encode(pequena),
   });
   return lerResultadoSelfie(status, corpo);
 }

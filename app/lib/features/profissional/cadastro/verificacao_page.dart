@@ -1,4 +1,3 @@
-
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -370,7 +369,15 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
 
   /// O que aparece dentro do quadro: a foto tirada ou a câmera ao vivo.
   Widget _conteudoQuadro() {
-    if (_foto != null) return Image.memory(_foto!, fit: BoxFit.cover);
+    if (_foto != null) {
+      final foto = Image.memory(_foto!, fit: BoxFit.cover);
+      // #216: a câmera da frente mostra a pessoa como num espelho; a foto
+      // tirada aparece do mesmo jeito, para não parecer "virada". Só a
+      // tela muda: o que vai para a conferência é a foto como saiu.
+      return _etapa == EtapaFoto.selfie
+          ? Transform.flip(flipX: true, child: foto)
+          : foto;
+    }
     if (_aoVivo) {
       final tamanho = _camera!.value.previewSize;
       final larg = tamanho?.height ?? 3;

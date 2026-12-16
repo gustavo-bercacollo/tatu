@@ -1122,10 +1122,9 @@ class ProfissionalRepo extends ChangeNotifier {
     if (fotos != null) {
       await login.chamarFuncao('registrar_verificacao', fotos);
     }
-    // A situação que o servidor deu (no modo de teste, já aprovada).
-    final j = await login.chamarFuncao('meu_cadastro_profissional');
-    return j is Map &&
-        _verificacaoDoServidor[j['verificacao']] == Verificacao.aprovada;
+    // A situação que o servidor deu; a Home lê o cadastro novo (#216).
+    await carregarDoServidor();
+    return verificacao == Verificacao.aprovada;
   }
 
   /// Ao entrar ou abrir o app: o cadastro guardado no servidor (nada se
@@ -1134,7 +1133,12 @@ class ProfissionalRepo extends ChangeNotifier {
     if (!noServidor) return;
     final j = await login.chamarFuncao('meu_cadastro_profissional');
     onlineConfirmado = true;
-    if (j is! Map) return notifyListeners();
+    if (j is! Map) {
+      // Ainda não é profissional: o servidor respondeu, a Home sai do
+      // esqueleto (#216).
+      guardados.chegou('profissional');
+      return notifyListeners();
+    }
     lerDoServidor(Map<String, dynamic>.from(j));
     // RN-355: guarda só a situação, as profissões e se estava online
     // (nunca Pix, CPF nem documentos).
