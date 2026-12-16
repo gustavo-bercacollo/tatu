@@ -2,9 +2,10 @@
 
 Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/historico.md`; o plano, em `docs/roteiro.md`; como trabalhamos, em `docs/como-trabalhamos.md`.
 
-## Estado atual (11/12/2026)
+## Estado atual (15/12/2026)
 - **Marco atual:** M1 · Fluxo no local em 2 celulares (até 15/01/2027). Aba "Marco atual" do quadro "Tatu".
-- **Regras:** v85 · Termos 1.12 · Política 1.7.
+- **Regras:** v87 · Termos 1.14 · Política 1.8.
+- **Verificação pelo Didit (#208):** decisão registrada (#193) e regras, Termos e Política atualizados (#196; RN-357 verificação, RN-358 antecedentes, desligados até o advogado). Próximo: conta no Didit (#195, passo a passo na issue) e base do servidor (#198).
 - **Funciona de verdade (Supabase):** entrar com código no e-mail (Resend, `codigo@mail.apptatu.com.br`, desde 15/12/2026), cadastro do cliente e do profissional com verificação, Home e pedido com fotos e ditado, busca com raio que expande (2, 5, 10 e 20 km, até a região de cada profissional), "Ficar online" na hora, chamado tocando, aceite e escolha do cliente, pedido pausado, chat e valor, andamento no local (a caminho, código, concluir), avaliações, Atividade e Mensagens, avisos no celular (Android e navegador), contatos de confiança, limites de uso, dados guardados no celular.
 - **Ainda simulado:** pagamento (reserva, cobrança, Pix, repasse), IA que marca o serviço (palavras-chave), suporte (respostas fixas), SMS dos contatos (fica na fila), aprovação do profissional (automática), consulta do CPF, partes do plano fixo, retorno e à distância (ficam para depois).
 - **App:** link https://gustavo-bercacollo.github.io/tatu/ · APK https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk

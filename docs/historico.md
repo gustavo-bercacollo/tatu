@@ -4,6 +4,7 @@ O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PR
 
 ## Feito
 
+- 15/12/2026 — **Verificação pelo Didit: regras, Termos e Política (#196).** Regras v87 (RN-06, 09, 59, 73, 111, 112, 157, 277, 328, 350; novas RN-357 verificação e RN-358 antecedentes; seção 10 sem as duas decisões resolvidas), Termos 1.14 (4.1, 5.1, 6.1, 6.1.1, 15.2), Política 1.8 (Didit na lista de fornecedores). A folha "Atualizamos os Termos" passou a rolar a lista de mudanças.
 - 15/12/2026 — **Verificação pelo Didit: decisão registrada (#193).** 15 issues e a issue-mãe #208 criadas. #90 e #104 fechadas; #144 comentada. As duas decisões saem da seção 10 das regras na #196.
 - 15/12/2026 — **"Ficar online" na hora (#191, RN-10).** O botão esperava o GPS e o servidor. Agora o app mostra online no toque e confirma por trás; se falhar, volta com o aviso; "Ficar offline" antes da resposta vale. 3 testes novos (1014).
 - 15/12/2026 — **Busca até 20 km e região do profissional (#175, RN-19, RN-250, RN-356).** Busca no local em 4 etapas (2, 5, 10 e 20 km, 30 s cada) lidas da configuração do servidor; o profissional escolhe uma delas como região (padrão 20 km) e o servidor respeita nos chamados e em "perto de você". Teto do deslocamento R$ 25. Migração `20261215000002` aplicada no Supabase de teste (os 3 profissionais, que tinham o padrão antigo de 10 km, foram para 20 km); teste do banco OK. Regras v86, Termos 1.13. Tela de busca com 4 barras; tela de região com as opções. 1011 testes do app.

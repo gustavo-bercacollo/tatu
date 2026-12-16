@@ -45,6 +45,9 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    // A Política cresceu (v1.8): o link pode parar rente à borda.
+    await t.ensureVisible(find.text('Ver seus dados e direitos'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Ver seus dados e direitos'));
     await t.pumpAndSettle();
     expect(find.text('Baixar meus dados'), findsOneWidget);

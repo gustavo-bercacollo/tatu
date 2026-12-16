@@ -575,28 +575,38 @@ class _TermosAtualizadosPageState extends State<TermosAtualizadosPage> {
                 const SizedBox(height: TatuMedidas.entreSecoes),
                 Text('O que mudou', style: TatuTexto.grupo),
                 const SizedBox(height: 6),
-                for (final item in d.desta!.itens)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                // Lista longa rola dentro da folha (nunca corta o botão).
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(2, 8, 10, 0),
-                          child: CircleAvatar(
-                            radius: 2.5,
-                            backgroundColor: TatuColors.textSecondary,
+                        for (final item in d.desta!.itens)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.fromLTRB(2, 8, 10, 0),
+                                  child: CircleAvatar(
+                                    radius: 2.5,
+                                    backgroundColor: TatuColors.textSecondary,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    item,
+                                    style: const TextStyle(fontSize: 15),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            item,
-                            style: const TextStyle(fontSize: 15),
-                          ),
-                        ),
                       ],
                     ),
                   ),
+                ),
               ],
               const SizedBox(height: TatuMedidas.entreItens + 4),
               Text(
