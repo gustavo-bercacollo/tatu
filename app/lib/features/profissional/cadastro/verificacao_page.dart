@@ -9,57 +9,20 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/canal_tatu.dart';
 import '../../../data/login.dart';
 import '../../../data/profissional.dart';
-import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../data/seguranca.dart';
 import '../../cliente/verificar_identidade_page.dart';
 import 'resultado_page.dart';
 import 'aceite_page.dart';
+import 'selfie_page.dart';
 
-/// P12 · Passo 4: o que vai ser pedido na verificação.
+/// Passo 4 (#200, RN-277): só a selfie, comparada com a foto que o
+/// governo já tem (V2). Documento só no plano B (#201).
 class VerificacaoIntroPage extends StatelessWidget {
   const VerificacaoIntroPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return CadastroScaffold(
-      passo: 4,
-      titulo: 'Vamos confirmar que é você',
-      subtitulo: 'É rápido e deixa seu perfil mais seguro para os clientes.',
-      botao: 'Começar',
-      onBotao: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const CameraVerificacaoPage(etapa: EtapaFoto.frente),
-        ),
-      ),
-      children: const [
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.id,
-          titulo: 'Foto do documento',
-          texto: 'RG ou CNH, frente e verso.',
-        ),
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.face_id,
-          titulo: 'Uma selfie',
-          texto: 'Para comparar com o documento.',
-        ),
-        ItemVantagem(
-          fundo: true,
-          icone: TablerIcons.rosette_discount_check,
-          titulo: 'Selo de verificado',
-          texto: 'Aparece no seu perfil e os clientes confiam mais.',
-        ),
-        NotaIcone(
-          icone: TablerIcons.lock,
-          texto:
-              'Suas fotos ficam protegidas e são usadas só para confirmar '
-              'sua identidade.',
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => const AntesDaSelfiePage();
 }
 
 enum EtapaFoto { frente, verso, selfie }
@@ -138,7 +101,8 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       if (antiga != null && antiga.description == desc) return;
       final nova = CameraController(
         desc,
-        ResolutionPreset.high,
+        // Selfie menor: o fornecedor aceita até 2 MB (#200).
+        _selfie ? ResolutionPreset.medium : ResolutionPreset.high,
         enableAudio: false,
       );
       _camera = nova;
@@ -209,6 +173,13 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       case EtapaFoto.selfie:
         profissional.selfie = foto;
     }
+    if (_selfie && widget.refazendo) {
+      // V6 → nova selfie: confere de novo (#200).
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => ConferindoSelfiePage(selfie: foto)),
+      );
+      return;
+    }
     if (_selfie && !widget.refazendo) {
       // RN-150: aceite ativo antes de enviar para análise.
       Navigator.of(context).push(
@@ -246,12 +217,7 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
       return;
     }
     if (!mounted) return;
-    // Modo de teste do servidor: aprovado na hora (sem análise).
-    if (aprovado) {
-      profissional.definirVerificacao(Verificacao.aprovada);
-    } else {
-      profissional.enviarVerificacao();
-    }
+    final selfie = profissional.selfie;
     // RN-115/RN-116: cadastro concluído: o canal do Tatu dá as
     // boas-vindas (só na primeira vez).
     if (!widget.refazendo) {
@@ -259,10 +225,23 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
         boasVindasProfissional(profissional.primeiroNome),
       );
     }
+    // #200 (RN-357): a selfie é conferida com a foto oficial (V4), que
+    // decide a próxima tela. Sem selfie (refazendo o documento): como antes.
+    if (selfie != null && !widget.refazendo) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => ConferindoSelfiePage(selfie: selfie)),
+        (r) => r.isFirst,
+      );
+      return;
+    }
+    if (aprovado) {
+      profissional.definirVerificacao(Verificacao.aprovada);
+    } else {
+      profissional.enviarVerificacao();
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) =>
-            aprovado ? const AprovadoPage() : const EmAnalisePage(),
+        builder: (_) => aprovado ? const AprovadoPage() : const EmAnalisePage(),
       ),
       (r) => r.isFirst,
     );

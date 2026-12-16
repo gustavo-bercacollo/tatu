@@ -1350,7 +1350,9 @@ Future<Uint8List?> _tirarComCamera({required bool frontal}) async {
     final arquivo = await ImagePicker().pickImage(
       source: ImageSource.camera,
       preferredCameraDevice: frontal ? CameraDevice.front : CameraDevice.rear,
-      maxWidth: 1600,
+      // Selfie menor: o fornecedor aceita até 2 MB (#200).
+      maxWidth: frontal ? 1000 : 1600,
+      imageQuality: frontal ? 85 : null,
     );
     return await arquivo?.readAsBytes();
   } on Exception catch (e) {

@@ -8,7 +8,9 @@ import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/avaliacoes_profissional.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/features/profissional/cadastro/dados_page.dart';
+import 'package:tatu/data/verificacao_selfie.dart';
 import 'package:tatu/features/profissional/cadastro/pix_page.dart';
+import 'package:tatu/features/profissional/cadastro/selfie_page.dart';
 import 'package:tatu/features/profissional/cadastro/verificacao_page.dart';
 import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 import 'package:tatu/features/profissional/perfil/perfil_profissional_page.dart';
@@ -36,6 +38,8 @@ void main() {
   consultaCpf = ConsultaCpfMock(demora: Duration.zero);
   CameraVerificacaoPage.cameraAoVivo = false;
   setUp(profissional.restaurar);
+  // #200: sem servidor, a selfie segue para "em análise".
+  setUp(() => conferirSelfie = (_) async => null);
 
   testWidgets('Cadastro completo: dados → serviços → Pix → verificação', (
     t,
@@ -108,21 +112,16 @@ void main() {
     // Passo 4: câmera de verdade (aqui, trocada por uma foto pronta).
     final bytes = File('assets/avatares/avatar-2.png').readAsBytesSync();
     profissional.tirarFoto = ({required bool frontal}) async => bytes;
-    expect(find.text('Vamos confirmar que é você'), findsOneWidget);
-    await _tocar(t, 'Começar');
-    for (final etapa in [
-      'Frente do documento',
-      'Agora, o verso',
-      'Agora, uma selfie',
-    ]) {
-      expect(find.text(etapa), findsOneWidget);
-      expect(find.text('Usar esta foto'), findsNothing);
-      await t.tap(find.bySemanticsLabel('Tirar foto'));
-      await t.pump();
-      await t.pump();
-      expect(find.text('Ficou boa?'), findsOneWidget);
-      await _tocar(t, 'Usar esta foto');
-    }
+    // #200: só a selfie (V2); nenhum documento no caminho normal.
+    expect(find.text('Agora uma selfie'), findsOneWidget);
+    expect(find.textContaining('Você não envia nenhum documento'), findsOne);
+    await _tocar(t, 'Tirar selfie');
+    expect(find.text('Agora, uma selfie'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Tirar foto'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Ficou boa?'), findsOneWidget);
+    await _tocar(t, 'Usar esta foto');
     // RN-150: "Antes de enviar": só envia com a caixa marcada.
     expect(find.text('Antes de enviar'), findsOneWidget);
     expect(
@@ -136,8 +135,7 @@ void main() {
     await t.tap(find.bySemanticsLabel(RegExp('^Li e concordo')).first);
     await t.pump();
     await _tocar(t, 'Enviar para análise');
-    expect(profissional.fotoFrente, isNotNull);
-    expect(profissional.fotoVerso, isNotNull);
+    expect(profissional.fotoFrente, isNull);
     expect(profissional.selfie, isNotNull);
     expect(find.text('Recebemos seus dados'), findsOneWidget);
     expect(profissional.verificacao, Verificacao.emAnalise);
@@ -154,6 +152,84 @@ void main() {
     expect(find.text('Pronto para começar?'), findsOneWidget);
     await _tocar(t, 'Entendi');
     expect(find.text('Você está offline'), findsOneWidget);
+  });
+
+  group('Selfie com a foto do governo (#200)', () {
+    final selfie = File('assets/avatares/avatar-2.png').readAsBytesSync();
+
+    Future<void> conferir(WidgetTester t, ResultadoSelfie? r) async {
+      conferirSelfie = (_) async => r;
+      await _abrir(t, ConferindoSelfiePage(selfie: selfie));
+      await t.pump();
+      await t.pump();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('bateu: cadastro aprovado', (t) async {
+      await conferir(t, const ResultadoSelfie(SituacaoSelfie.aprovado));
+      expect(find.text('Cadastro aprovado!'), findsOneWidget);
+      expect(profissional.verificacao, Verificacao.aprovada);
+    });
+
+    testWidgets('selfie ruim: dica e tentativa (V6)', (t) async {
+      await conferir(
+        t,
+        const ResultadoSelfie(
+          SituacaoSelfie.tenteDeNovo,
+          motivo: MotivoSelfie.poucaLuz,
+          tentativa: 1,
+        ),
+      );
+      expect(find.text('A selfie não ficou boa'), findsOneWidget);
+      expect(find.textContaining('Pouca luz'), findsOneWidget);
+      expect(find.text('Tentativa 1 de 3'), findsOneWidget);
+      expect(find.text('Tirar de novo'), findsOneWidget);
+    });
+
+    testWidgets('dúvida: em análise (nunca recusa sozinho)', (t) async {
+      await conferir(t, const ResultadoSelfie(SituacaoSelfie.analise));
+      expect(find.text('Recebemos seus dados'), findsOneWidget);
+      expect(profissional.verificacao, Verificacao.emAnalise);
+    });
+
+    testWidgets('falha do servidor: não aprova; tenta de novo', (t) async {
+      await conferir(t, const ResultadoSelfie(SituacaoSelfie.erro));
+      expect(find.text('Não deu para conferir'), findsOneWidget);
+      expect(profissional.verificacao, isNot(Verificacao.aprovada));
+      conferirSelfie = (_) async =>
+          const ResultadoSelfie(SituacaoSelfie.aprovado);
+      await _tocar(t, 'Tentar de novo');
+      await t.pumpAndSettle();
+      expect(find.text('Cadastro aprovado!'), findsOneWidget);
+    });
+
+    test('lê a resposta do servidor', () {
+      expect(
+        lerResultadoSelfie(200, {'situacao': 'aprovado'}).situacao,
+        SituacaoSelfie.aprovado,
+      );
+      final ruim = lerResultadoSelfie(200, {
+        'situacao': 'recusado_corrigivel',
+        'motivo': 'sem_rosto',
+        'tentativa': 2,
+      });
+      expect(ruim.situacao, SituacaoSelfie.tenteDeNovo);
+      expect(ruim.motivo, MotivoSelfie.semRosto);
+      expect(ruim.tentativa, 2);
+      expect(
+        lerResultadoSelfie(200, {
+          'situacao': 'duvida',
+          'plano_b': true,
+        }).situacao,
+        SituacaoSelfie.planoB,
+      );
+      expect(
+        lerResultadoSelfie(200, {'situacao': 'duvida'}).situacao,
+        SituacaoSelfie.analise,
+      );
+      expect(lerResultadoSelfie(429, {}).situacao, SituacaoSelfie.limite);
+      expect(lerResultadoSelfie(503, {}).situacao, SituacaoSelfie.erro);
+    });
   });
 
   testWidgets('Câmera: desistir não avança; dá para tirar outra', (t) async {
@@ -196,7 +272,7 @@ void main() {
     await _tocar(t, 'Fazer isso depois');
     expect(find.text('Deixar para depois?'), findsOneWidget);
     await _tocar(t, 'Fazer depois');
-    expect(find.text('Vamos confirmar que é você'), findsOneWidget);
+    expect(find.text('Agora uma selfie'), findsOneWidget);
     expect(profissional.temPix, isFalse);
   });
 
