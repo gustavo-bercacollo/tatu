@@ -628,10 +628,13 @@ class BotaoOnline extends StatelessWidget {
                     // RN-337: na 1ª vez, explica e pede "Permitir sempre".
                     await explicarLocalizacaoSempre(context);
                     if (!context.mounted) return;
-                    // RN-10: com o servidor, só fica online se ele aceitar.
+                    // RN-10: aparece online na hora; se o servidor não
+                    // aceitar, volta e avisa. O aviso é pego antes: o
+                    // botão pode sair da tela enquanto espera.
+                    final avisos = ScaffoldMessenger.of(context);
                     final erro = await profissional.entrarOnline();
-                    if (erro == null || !context.mounted) return;
-                    ScaffoldMessenger.of(context)
+                    if (erro == null || !avisos.mounted) return;
+                    avisos
                       ..hideCurrentSnackBar()
                       ..showSnackBar(SnackBar(content: Text(erro)));
                   },

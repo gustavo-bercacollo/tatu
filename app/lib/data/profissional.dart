@@ -629,6 +629,7 @@ class ProfissionalRepo extends ChangeNotifier {
     selfie = null;
     tirarFoto = _tirarComCamera;
     online = false;
+    _vezOnline++;
     _pararPosicao();
     ultimaPosicaoEm = null;
     localizacaoSempre = false;
@@ -945,6 +946,8 @@ class ProfissionalRepo extends ChangeNotifier {
       entrarOnline().ignore();
       return;
     }
+    // Issue #191: a resposta de um "Ficar online" em curso não vale mais.
+    if (!v) _vezOnline++;
     online = v;
     notifyListeners();
     if (v) return;
@@ -984,25 +987,53 @@ class ProfissionalRepo extends ChangeNotifier {
   Timer? _posicao;
   static const reenviarPosicao = Duration(minutes: 5);
 
-  /// RN-10: "Ficar online" pelo botão. Com o servidor, só fica online
-  /// depois que ele aceita (cadastro aprovado, RN-06) e com a posição do
-  /// aparelho (Fase 3). Devolve o erro.
+  /// Muda a cada "Ficar online", "Ficar offline" e saída da conta: diz se
+  /// a resposta que chegou ainda é a da última escolha.
+  int _vezOnline = 0;
+
+  /// RN-10: "Ficar online" pelo botão. Aparece online na hora (issue #191);
+  /// a posição do aparelho (Fase 3) e o aceite do servidor (cadastro
+  /// aprovado, RN-06) vêm por trás. Se um dos dois falha, volta como estava
+  /// e devolve o erro.
   Future<String?> entrarOnline() async {
     if (pausada) return null;
-    if (noServidor) {
-      // Um "Ficar offline" que ainda não chegou sai antes: senão desfaria
-      // este.
-      if (!await filaAcoes.tentar()) return const ErroSemConexao().mensagem;
-      final erro = await _mandarPosicao();
-      if (erro != null) return erro;
-      online = true;
-      await _manterPosicao();
-      // Issue #87/RN-336: chamados com o app fechado (pede a permissão na
-      // 1ª vez).
-      avisosPush.ativar(pedir: true).ignore();
+    final antes = online;
+    final vez = ++_vezOnline;
+    online = true;
+    notifyListeners();
+    if (!noServidor) return null;
+    String? erro;
+    // Um "Ficar offline" que ainda não chegou sai antes: senão desfaria
+    // este.
+    if (!await filaAcoes.tentar()) {
+      erro = const ErroSemConexao().mensagem;
+    } else if (vez == _vezOnline) {
+      final p = await pegarPosicao();
+      if (vez == _vezOnline) {
+        erro = p == null
+            ? mensagensDoServidor['sem_localizacao']
+            : await _enviarPosicao(p);
+        if (vez != _vezOnline && !online && erro == null && noServidor) {
+          // Tocou em "Ficar offline" com o envio no ar: o offline pode ter
+          // chegado antes deste online.
+          filaAcoes.enviar(FilaAcoes.online, 'ficar_online', {
+            'p_online': false,
+          });
+        }
+      }
+    }
+    if (vez != _vezOnline) return null;
+    if (erro != null) {
+      online = antes;
+      notifyListeners();
+      return erro;
     }
     online = true;
     notifyListeners();
+    await _manterPosicao();
+    // Issue #87/RN-336: chamados com o app fechado (pede a permissão na
+    // 1ª vez).
+    avisosPush.ativar(pedir: true).ignore();
     return null;
   }
 
