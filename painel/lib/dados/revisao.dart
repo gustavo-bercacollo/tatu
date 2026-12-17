@@ -289,6 +289,12 @@ abstract class ServidorPainel {
 
   /// Link temporário (5 min) do print.
   Future<String> linkPrint(String caminho);
+
+  /// #233: profissões sugeridas. [aba]: esperando ou decididas.
+  Future<List<SugestaoProfissaoPainel>> filaProfissoes(String aba);
+
+  /// [decisao]: aprovada ou recusada (com motivo).
+  Future<void> decidirProfissao(String id, String decisao, {String? motivo});
 }
 
 /// O servidor de verdade: a mesma chave pública do app; cada função só
@@ -400,6 +406,25 @@ class ServidorSupabase implements ServidorPainel {
   Future<void> apagarSugestao(String id) async => _apagarPrint(
     await _login.chamarFuncao('painel_apagar_sugestao', {'p_id': id}),
   );
+
+  @override
+  Future<List<SugestaoProfissaoPainel>> filaProfissoes(String aba) async {
+    final r = await _login.chamarFuncao('painel_fila_sugestoes_profissao', {
+      'p_aba': aba,
+    });
+    return [
+      for (final j in (r as List? ?? []))
+        SugestaoProfissaoPainel.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  @override
+  Future<void> decidirProfissao(String id, String decisao, {String? motivo}) =>
+      _login.chamarFuncao('painel_decidir_sugestao_profissao', {
+        'p_id': id,
+        'p_decisao': decisao,
+        'p_motivo': motivo,
+      });
 
   @override
   Future<String> linkPrint(String caminho) =>

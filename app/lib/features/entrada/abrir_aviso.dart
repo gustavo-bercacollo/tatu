@@ -8,6 +8,7 @@ import '../../data/conversas_profissional.dart';
 import '../../data/conversas_servidor.dart';
 import '../../data/modo_app.dart';
 import '../../data/profissional.dart';
+import '../../data/sugestoes_profissao.dart';
 import '../cliente/chamar/retomar_pedido.dart';
 import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
@@ -43,6 +44,11 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   // #181: registro conferido ou não encontrado: também relê.
   if (tela == 'inicio' || tela == 'registro') {
     await profissional.carregarDoServidor();
+    return;
+  }
+  // #233: sugestão de profissão decidida.
+  if (tela == 'profissoes') {
+    await sugestoesProfissao.carregar(profissional.nome);
     return;
   }
   final pedido = dados['pedido'];

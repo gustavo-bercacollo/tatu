@@ -4,6 +4,7 @@ import 'package:tatu_comum/tema/tatu_theme.dart';
 import 'dados/revisao.dart';
 import 'telas/entrar_page.dart';
 import 'telas/registros_page.dart';
+import 'telas/profissoes_page.dart';
 import 'telas/revisao_page.dart';
 import 'telas/sugestoes_page.dart';
 import 'telas/suporte_page.dart';
@@ -63,6 +64,13 @@ class _PainelAppState extends State<PainelApp> {
         ? EntrarPage(
             servidor: widget.servidor,
             entrou: (nome) => setState(() => _nome = nome),
+          )
+        : _secao == 'profissoes'
+        ? ProfissoesPage(
+            servidor: widget.servidor,
+            nome: _nome!,
+            sair: _sair,
+            irPara: (s) => setState(() => _secao = s),
           )
         : _secao == 'sugestoes'
         ? SugestoesPage(

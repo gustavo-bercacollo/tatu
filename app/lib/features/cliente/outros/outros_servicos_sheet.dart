@@ -14,6 +14,7 @@ import '../../../shared/widgets/identificar_profissao.dart';
 import '../../../shared/widgets/lista_agrupada.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/tatu_chip.dart';
+import '../../../data/login.dart';
 import '../../../data/profissional.dart';
 import '../../../data/sugestoes_profissao.dart';
 import '../../../shared/widgets/botao_tracejado.dart';
@@ -538,11 +539,33 @@ class _FolhaSugerirState extends State<_FolhaSugerir> {
     super.dispose();
   }
 
-  void _enviar() {
-    final s = sugestoesProfissao.sugerir(
-      _nome.text,
-      profissional: profissional.nome,
-    );
+  bool _enviando = false;
+  String? _erro;
+
+  Future<void> _enviar() async {
+    if (_enviando) return;
+    setState(() {
+      _enviando = true;
+      _erro = null;
+    });
+    final SugestaoProfissao? s;
+    try {
+      // #233: vai ao Painel do time; só diz "enviada" se chegou.
+      s = await sugestoesProfissao.sugerirNoServidor(
+        _nome.text,
+        profissional: profissional.nome,
+      );
+    } on ErroLogin catch (e) {
+      if (mounted) {
+        setState(() {
+          _enviando = false;
+          _erro = e.mensagem;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _enviando = false);
     if (s == null) return;
     Navigator.of(context).pop(s.nome);
     mostrarAvisoTopo(
@@ -593,10 +616,17 @@ class _FolhaSugerirState extends State<_FolhaSugerir> {
                 'Fica em análise por até ${RegrasSugestao.diasUteis} dias úteis.',
                 style: TatuTexto.nota,
               ),
+              if (_erro != null) ...[
+                const SizedBox(height: TatuMedidas.entreItens),
+                Text(
+                  _erro!,
+                  style: TatuTexto.nota.copyWith(color: TatuColors.danger),
+                ),
+              ],
               const SizedBox(height: TatuMedidas.entreItens + 4),
               FilledButton(
-                onPressed: ok ? _enviar : null,
-                child: const Text('Enviar sugestão'),
+                onPressed: ok && !_enviando ? _enviar : null,
+                child: Text(_enviando ? 'Enviando…' : 'Enviar sugestão'),
               ),
             ],
           ),

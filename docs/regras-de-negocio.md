@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 17/12/2026 (v90)
+Atualizado em 17/12/2026 (v91)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -57,7 +57,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-159 | Registro conferido aparece no perfil para o cliente: "Registro conferido · [conselho] [número]/[UF]". |
 | RN-160 | Registro cancelado, suspenso ou vencido (ex.: CNH) pausa só aquela profissão. O Tatu confere de novo periodicamente e antes do vencimento. Profissões da seção "Fora do Tatu por enquanto" não podem ser cadastradas. |
 | RN-161 | No cadastro, a escolha da profissão segue o mesmo padrão do pedido do cliente: as principais aparecem como botões e "Outros" abre todas as profissões do Tatu separadas por segmento, com as mais procuradas no topo e busca (aceita sinônimos, ex.: "bombeiro hidráulico" → Encanador). A lista vem de `docs/catalogo-de-servicos.md`. **"Outros" não é profissão:** o botão é branco, com contorno cinza e uma seta para baixo, nunca fica preto (selecionado) e só abre a lista "Outras profissões". |
-| RN-162 | Não achou a profissão: "Não achei a minha · Sugerir uma profissão ao Tatu". A sugestão fica em análise (até 2 dias úteis, exemplo) e, aprovada, entra no catálogo para todos. |
+| RN-162 | Não achou a profissão: "Não achei a minha · Sugerir uma profissão ao Tatu". A sugestão vai para a aba Profissões do Painel do time e fica em análise (até 2 dias úteis, exemplo); até 3 por dia por pessoa. Aprovada, entra no catálogo para todos na próxima versão do app; recusada, o profissional vê o motivo em Suas profissões. Nos dois casos ele recebe um aviso. |
 | RN-114 | O cadastro atende ao ECA Digital (Lei 15.211/2025, em vigor desde 17/03/2026): a idade é verificada de forma confiável, não só declarada. Revisar com advogado junto com os termos (RN-108). |
 
 
