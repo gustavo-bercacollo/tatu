@@ -147244,11 +147244,13 @@ if(n==null){A.ax()
 n=A.av()}n=A.er(n)
 j=a.Q
 i=j==="concluido"
-j=i||j==="cancelado"||j==="sem_acordo"
+h=i||j==="cancelado"||j==="sem_acordo"
 q=q?f:A.er(d)
-r=A.a90(q,a.x,a.z,!j,p,c,a.ay,a.e,!1,o,n,a.y,r,f)
+r=A.a90(q,a.x,a.z,!h,p,c,a.ay,a.e,!1,o,n,a.y,r,f)
 r.fr=a.c
 r.fx=a.r
+r.go=j
+r.id=s.length===0?f:B.b.ga0(s).c
 r.fy=s.length+a.a
 r.z=a.b
 r.d=i
