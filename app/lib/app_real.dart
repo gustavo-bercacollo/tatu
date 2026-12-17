@@ -422,6 +422,12 @@ Future<Widget?> telaDeEntrada(GuardaModo guarda) async {
 void _ligarAvisoChamado() {
   final a = AvisoChamadoAndroid();
   avisoChamado = a;
+  // #181: aviso do registro ou do cadastro com o app aberto: relê na hora.
+  avisoNaFrente = (d) {
+    if (d['tela'] == 'registro' || d['tela'] == 'inicio') {
+      profissional.carregarDoServidor().ignore();
+    }
+  };
   String? atual;
   void preparar() {
     final n = notificacoesProfissional;

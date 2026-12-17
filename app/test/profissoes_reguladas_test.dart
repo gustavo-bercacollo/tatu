@@ -9,6 +9,7 @@ import 'package:tatu/data/profissoes_reguladas.dart';
 import 'package:tatu/data/servicos.dart';
 import 'package:tatu/features/entrada/perfil_publico_page.dart';
 import 'package:tatu/features/profissional/cadastro/registro_page.dart';
+import 'package:tatu/features/profissional/home/receber_chamados.dart';
 import 'package:tatu/shared/widgets/avatar_iniciais.dart';
 
 /// Profissões reguladas (RN-156 a RN-160).
@@ -36,7 +37,11 @@ const _professor = 'Professor particular';
 void _cadastro() {
   profissional
     ..restaurar()
-    ..salvarDados(nome: 'Renato Teixeira', cpf: '12345678909', celular: '11988887777')
+    ..salvarDados(
+      nome: 'Renato Teixeira',
+      cpf: '12345678909',
+      celular: '11988887777',
+    )
     ..definirProfissoes(const [
       ProfissaoEscolhida(_professor, ['Matemática', 'Física']),
       ProfissaoEscolhida(_personal, ['Musculação', 'Funcional']),
@@ -54,6 +59,29 @@ void main() {
     consultaRegistro = consulta = ConsultaRegistroMock();
     _cadastro();
   });
+
+  test(
+    '#181: folha "Receber chamados de" diz por que a regulada está travada',
+    () async {
+      expect(motivoTravada(_professor), isNull);
+      expect(motivoTravada(_personal), 'Falta o registro · informe no Perfil');
+      profissional.enviarRegistro(
+        profissao: _personal,
+        conselho: 'CREF',
+        uf: 'SP',
+        numero: '012345-G/SP',
+      );
+      expect(motivoTravada(_personal), 'Em análise · conferindo seu registro');
+      expect(profissional.podeReceberChamadosDe(_personal), isFalse);
+      profissional.registros[_personal]!.status = StatusRegistro.naoEncontrado;
+      expect(
+        motivoTravada(_personal),
+        'Registro não encontrado · corrija no Perfil',
+      );
+      profissional.registros[_personal]!.status = StatusRegistro.conferido;
+      expect(motivoTravada(_personal), isNull);
+    },
+  );
 
   group('RN-156/RN-160: lista lida do .md', () {
     test('campos de cada profissão', () {
@@ -82,9 +110,10 @@ void main() {
       );
       // Sem repetir quem já estava no catálogo (Advogado).
       expect(
-        buscarServicos('advogad', profissional: true).where(
-          (s) => s.nome == 'Advogado',
-        ),
+        buscarServicos(
+          'advogad',
+          profissional: true,
+        ).where((s) => s.nome == 'Advogado'),
         hasLength(1),
       );
     });
@@ -141,7 +170,10 @@ void main() {
       );
       // Corrigir volta para análise.
       profissional.corrigirRegistro(_personal, uf: 'SP', numero: '012345-G');
-      expect(profissional.registros[_personal]!.status, StatusRegistro.emAnalise);
+      expect(
+        profissional.registros[_personal]!.status,
+        StatusRegistro.emAnalise,
+      );
     });
   });
 
@@ -164,7 +196,10 @@ void main() {
       final depois = hoje.add(RegrasRegistro.rechecarACada);
       expect(profissional.paraRechecar(depois), hasLength(1));
       await profissional.rechecarRegistros(depois);
-      expect(profissional.registros[_personal]!.status, StatusRegistro.suspenso);
+      expect(
+        profissional.registros[_personal]!.status,
+        StatusRegistro.suspenso,
+      );
       expect(profissional.chamadosDe, [_professor]);
     });
 
@@ -198,7 +233,10 @@ void main() {
       ]);
       final r = profissional.registrarCnh('Motorista particular');
       expect(r.faltaNumero, isTrue);
-      expect(profissional.podeReceberChamadosDe('Motorista particular'), isFalse);
+      expect(
+        profissional.podeReceberChamadosDe('Motorista particular'),
+        isFalse,
+      );
     });
   });
 
@@ -222,7 +260,10 @@ void main() {
       await t.tap(find.text('Enviar registro'));
       await t.pump();
       expect(enviou, isTrue);
-      expect(profissional.registros[_personal]!.status, StatusRegistro.emAnalise);
+      expect(
+        profissional.registros[_personal]!.status,
+        StatusRegistro.emAnalise,
+      );
       expect(profissional.registros[_personal]!.uf, 'SP');
     });
 

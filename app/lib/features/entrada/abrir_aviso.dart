@@ -40,7 +40,8 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   final tela = dados['tela'];
   // #217: aviso do cadastro (aprovado, nova selfie): relê o cadastro; a
   // Home do profissional mostra o resultado.
-  if (tela == 'inicio') {
+  // #181: registro conferido ou não encontrado: também relê.
+  if (tela == 'inicio' || tela == 'registro') {
     await profissional.carregarDoServidor();
     return;
   }
