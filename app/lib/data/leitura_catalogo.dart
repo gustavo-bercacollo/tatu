@@ -130,6 +130,9 @@ const _vazias = {
   'consegue',
   'ajuda',
   'ajudar',
+  // Cômodos dizem onde é, não quem resolve ("torneira da cozinha").
+  'cozinha', 'sala', 'quarto', 'quartos', 'quintal', 'varanda', 'garagem',
+  'corredor', 'lavanderia', 'escritorio', 'apartamento', 'apto',
 };
 
 /// Palavras curtas que importam ("painel de TV", "ar-condicionado").

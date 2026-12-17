@@ -371,7 +371,7 @@ class SugestaoServicoMock extends SugestaoServico {
       final junto = doCatalogo == null || doCatalogo == servico
           ? 0.0
           : notas.remove(doCatalogo) ?? 0.0;
-      notas[servico] = (notas[servico] ?? 0) + junto + 2.0 * p;
+      notas[servico] = (notas[servico] ?? 0) + junto + 3.0 * p;
     });
     final ordem = notas.entries.map((e) => (e.key, e.value)).toList()
       ..sort((a, b) => b.$2.compareTo(a.$2));
