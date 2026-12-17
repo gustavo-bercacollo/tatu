@@ -52,7 +52,6 @@ void main() {
   });
   setUp(() {
     consultaRegistro = consulta = ConsultaRegistroMock();
-    demoConferencia = null;
     _cadastro();
   });
 
