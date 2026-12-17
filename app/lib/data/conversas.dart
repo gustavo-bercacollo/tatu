@@ -435,6 +435,11 @@ class Conversa {
   String? idServidor;
   String? idPedido;
   int vistosServidor = 0;
+
+  /// Situação do pedido no servidor e hora da última mensagem (para
+  /// voltar a acompanhar o pedido ao reabrir o app sem repetir mensagens).
+  String? situacaoServidor;
+  DateTime? ultimaEmServidor;
   String get artigo => feminino ? 'a' : 'o';
 
   String get ultima {
@@ -1154,7 +1159,9 @@ class ConversasRepo extends ChangeNotifier {
       }
       c
         ..idServidor = s.id
-        ..idPedido = s.pedido;
+        ..idPedido = s.pedido
+        ..situacaoServidor = s.situacao
+        ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
       // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
       // agora: as mensagens chegam pelo chat do pedido.
       if (nova || s.pedido == pedidoAoVivo) {
@@ -1225,6 +1232,8 @@ class ConversasRepo extends ChangeNotifier {
       )
       ..idServidor = s.id
       ..idPedido = s.pedido
+      ..situacaoServidor = s.situacao
+      ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3
       ..vistosServidor = s.totalMensagens
       ..foto = s.foto
       ..servicoConcluido = s.concluido;

@@ -1,4 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/conversas.dart';
+import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/conversa_servidor.dart';
 import 'package:tatu/data/conversas_profissional.dart';
@@ -52,5 +56,38 @@ void main() {
     );
     expect(homem.feminino, isFalse);
     expect(mulher.feminino, isTrue);
+  });
+
+  testWidgets('cliente reabriu o app no meio do pedido: volta a acompanhar', (
+    t,
+  ) async {
+    String? reaberto;
+    reabrirConversaCliente = (p, {desde}) => reaberto = p;
+    addTearDown(() => reabrirConversaCliente = null);
+    conversas.doServidor([
+      const ConversaServidor(
+        id: 'cv9',
+        souCliente: true,
+        nome: 'koko',
+        feminino: false,
+        pedido: 'p9',
+        profissao: 'Eletricista',
+        descricao: 'tomada',
+        situacao: 'negociando',
+        mensagens: [],
+      ),
+    ]);
+    final c = conversas.conversas.firstWhere((c) => c.idServidor == 'cv9');
+    t.view.physicalSize = const Size(1179, 2556);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: ChatPage(conversa: c),
+      ),
+    );
+    await t.pump();
+    expect(reaberto, 'p9');
   });
 }

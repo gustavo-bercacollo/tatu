@@ -63,6 +63,8 @@ class PonteServidor implements Ponte {
       // abria a mesma conversa, o valor sumia).
       _abrirConversa(p, cliente: false, desde: desde);
     };
+    reabrirConversaCliente = (p, {desde}) =>
+        _abrirConversa(p, cliente: true, desde: desde);
     if (ouvirProfissional) {
       profissional.addListener(_conferirOnline);
       _conferirOnline();
@@ -948,6 +950,11 @@ String? pedidoEmConversa;
 /// refaz a negociação); as mensagens, só as depois de [desde]. Nulo nos
 /// testes e no modo de duas telas.
 void Function(String pedido, {String? desde})? reabrirConversaProfissional;
+
+/// O mesmo do lado do cliente: reabriu o app com o pedido em andamento, o
+/// card do valor e as etapas voltam (antes a conversa perdia o pedido de
+/// hoje e não dava mais para confirmar nem pagar).
+void Function(String pedido, {String? desde})? reabrirConversaCliente;
 
 /// RN-21/RN-343: quanto falta para escolher, contado no servidor (a tela
 /// "Encontramos…" começa o relógio daqui; nulo = 3 minutos cheios).

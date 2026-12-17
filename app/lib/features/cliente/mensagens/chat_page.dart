@@ -1,6 +1,8 @@
 import '../../../data/aviso_limite_chat.dart';
 import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/duas_telas/lado_cliente.dart';
+import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
@@ -160,6 +162,35 @@ class _ChatPageState extends State<ChatPage> {
   Conversa? _naTela() =>
       mounted && ModalRoute.of(context)?.isCurrent == true ? _c : null;
 
+  /// Situações de um pedido aceito que ainda não acabou.
+  static const _emAndamento = {
+    'negociando',
+    'valor_confirmado',
+    'a_caminho',
+    'chegou',
+    'em_servico',
+    'aguardando_confirmacao',
+  };
+
+  /// Reabriu o app no meio do pedido: volta a acompanhar no servidor; o
+  /// valor e as etapas chegam pelos recados.
+  void _reabrirNoServidor() {
+    final p = _c.idPedido;
+    // Mesmo que o app já esteja ouvindo este pedido: a conversa da tela
+    // precisa receber de novo o valor (senão ele fica numa fila sem dono).
+    if (p == null) return;
+    if (!_emAndamento.contains(_c.situacaoServidor)) return;
+    ladoCliente.comecou(_c);
+    final ultima = _c.ultimaEmServidor;
+    reabrirConversaCliente?.call(
+      p,
+      desde: ultima
+          ?.add(const Duration(milliseconds: 1))
+          .toUtc()
+          .toIso8601String(),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -170,6 +201,7 @@ class _ChatPageState extends State<ChatPage> {
     _campo.addListener(
       () => guardados.definirRascunho(_ondeRascunho, _campo.text),
     );
+    _reabrirNoServidor();
     // RN-100: entregas sem resposta há 48 h já foram aprovadas.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       conversas.aprovarSozinhas();
