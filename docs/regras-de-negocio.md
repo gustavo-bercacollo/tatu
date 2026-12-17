@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 16/12/2026 (v88)
+Atualizado em 17/12/2026 (v89)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -28,6 +28,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-05 | Foto do perfil: foto própria ou um dos avatares prontos do Tatu. |
 | RN-06 | O profissional passa por verificação antes de receber chamados: CPF e data de nascimento conferidos na Receita e selfie ao vivo comparada com a foto oficial ligada ao CPF (RN-357). Sem foto oficial ou com resultado inconclusivo, ele envia foto do documento e selfie. A recusa pode ser corrigível (tenta de novo) ou definitiva; recusa definitiva só depois de uma pessoa do Tatu revisar. |
 | RN-07 | O profissional pode ter até 3 profissões, com até 3 especialidades cada. As especialidades são escolhidas da lista da profissão em `catalogo-de-servicos.md` (até 15 por profissão, das mais pedidas para as menos, nenhuma de outra profissão). Profissão sem lista no catálogo segue sem especialidade. |
+| RN-359 | **Mudar de profissão.** No Perfil, o profissional pode remover uma profissão (com confirmação; nunca a última nem uma com serviço em andamento) e adicionar outra. Até 3 mudanças a cada 30 dias, somando o que adiciona e o que tira (exemplo; configurável). A escolha no cadastro não conta. Passou do limite: "Você já mudou suas profissões 3 vezes nos últimos 30 dias. Pode mudar de novo em [data]." Quem confere é o servidor. As avaliações recebidas continuam no perfil. Profissão regulada removida e adicionada de novo volta para a conferência do registro (RN-157). |
 | RN-08 | O profissional recebe só por Pix, numa chave do mesmo CPF dele. |
 | RN-09 | Nome, CPF e nascimento do profissional vêm da Receita e ficam travados. Mudar o nome exige nova verificação. |
 | RN-10 | **Online até tocar em "Ficar offline".** Ficar online é uma escolha do profissional. Sair do app, fechar o app ou bloquear a tela não deixa ninguém offline: o app abre no estado em que ficou (online se ele saiu online, offline se saiu offline). Só fica offline quem toca em "Ficar offline" (no app ou no aviso fixo do Android, RN-337), quem tem a conta pausada ou suspensa, ou quem sai da conta. |

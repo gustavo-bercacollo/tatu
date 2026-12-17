@@ -17,6 +17,7 @@ import 'package:tatu/features/profissional/perfil/sobre_page.dart';
 class _Servidor implements Login {
   bool rede = true;
   String? recusa;
+  bool recusaLimite = false;
   final chamadas = <(String, Map<String, Object?>)>[];
   late Map<String, Object?> cadastro = {
     'verificacao': 'aprovada',
@@ -54,6 +55,12 @@ class _Servidor implements Login {
     chamadas.add((nome, d));
     if (!rede) throw const ErroSemConexao();
     if (recusa != null) throw ErroLogin(recusa!);
+    if (recusaLimite && d['p_profissoes'] != null) {
+      throw ErroLimite(
+        'muitas_mudancas_profissoes',
+        DateTime.utc(2027, 1, 15, 15),
+      );
+    }
     switch (nome) {
       case 'meu_cadastro_profissional':
         return cadastro;
@@ -288,6 +295,36 @@ void main() {
     expect(find.text(semInternet), findsOneWidget);
     expect(profissional.profissoes.first.especialidades, ['Vazamentos']);
     expect(servidor.quantas('salvar_perfil_profissional'), 1);
+  });
+
+  testWidgets('#229: remover profissão confirma e salva', (t) async {
+    await abrir(t, const ProfissoesPage(doPerfil: true));
+    expect(find.text('Remover'), findsNWidgets(2));
+    await t.tap(find.text('Remover').last);
+    await t.pumpAndSettle();
+    expect(find.text('Remover Pintor?'), findsOneWidget);
+    await t.tap(find.text('Remover').last);
+    await t.pumpAndSettle();
+    expect(servidor.quantas('salvar_perfil_profissional'), 1);
+    await reabrir();
+    expect(profissional.profissoes.map((p) => p.nome), ['Encanador']);
+    // Com uma só, não aparece "Remover".
+    await t.pumpAndSettle();
+    expect(find.text('Remover'), findsNothing);
+  });
+
+  testWidgets('#229: passou do limite, a profissão volta e avisa', (t) async {
+    await abrir(t, const ProfissoesPage(doPerfil: true));
+    servidor.recusaLimite = true;
+    await t.tap(find.text('Remover').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Remover').last);
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining('Você já mudou suas profissões 3 vezes'),
+      findsOneWidget,
+    );
+    expect(profissional.profissoes.map((p) => p.nome), ['Encanador', 'Pintor']);
   });
 
   testWidgets('Profissões: sem internet, não abre a edição', (t) async {

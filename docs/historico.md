@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 17/12/2026 · Remover profissão (#229, RN-359): até 3 mudanças a cada 30 dias, conferido no servidor; Termos 1.15.
 - 16/12/2026 · Registros no Painel do time (#181): o time confere o registro da profissão regulada e libera ou marca "não encontrado"; o profissional recebe aviso.
 - 16/12/2026 · Suporte de verdade (#225): chat do app ↔ aba Suporte do painel, com fila, prioridade, aviso no celular e e-mail ao time.
 - 16/12/2026 · Cliente verificada (#203): selfie comparada com a foto do governo para usar a preferência por mulheres (tela C3); selo vem do servidor.

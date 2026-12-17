@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.14 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.15 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -87,7 +87,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 6.1.1. **Antecedentes criminais.** Quando o Tatu ligar esta etapa, na aprovação do Profissional consultaremos a certidão de antecedentes criminais da Polícia Federal pelo fornecedor de verificação. Se constar algum registro, o cadastro fica "Em análise" e uma pessoa do Tatu revisa; o Profissional é avisado e pode explicar. Nunca há recusa automática, e o resultado nunca aparece para Clientes. A certidão cobre só a Justiça Federal: ela não mostra processos da Justiça Estadual e não é garantia de segurança.
 
-6.2. **Profissões.** O Profissional pode ter até 3 profissões, com até 3 especialidades cada, e informa se atende no local, à distância ou dos dois jeitos. Ele declara que tem a qualificação, as licenças e os registros exigidos para cada profissão que cadastrar. Profissões reguladas (lista em `profissoes-reguladas.md`) só recebem chamados depois de o Tatu conferir o registro no conselho; algumas profissões não podem ser oferecidas no Tatu.
+6.2. **Profissões.** O Profissional pode ter até 3 profissões, com até 3 especialidades cada, e informa se atende no local, à distância ou dos dois jeitos. Ele declara que tem a qualificação, as licenças e os registros exigidos para cada profissão que cadastrar. Profissões reguladas (lista em `profissoes-reguladas.md`) só recebem chamados depois de o Tatu conferir o registro no conselho; algumas profissões não podem ser oferecidas no Tatu. O Profissional pode remover e adicionar profissões pelo Perfil até 3 vezes a cada 30 dias, sem remover a última nem uma com serviço em andamento; as avaliações já recebidas continuam no perfil.
 
 6.3. **Perfil.** "Sobre você" (até 300 caracteres) e fotos de trabalhos (até 12, revisadas antes de aparecer) não podem ter telefone, e-mail, redes sociais, links, rosto de outras pessoas ou endereços.
 
@@ -392,6 +392,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.15 | 17/12/2026 (rascunho) | Remover e adicionar profissões pelo Perfil, até 3 mudanças a cada 30 dias (6.2; RN-359). |
 | 1.14 | 15/12/2026 (rascunho) | Verificação do Profissional por selfie comparada com a base oficial, com documento só como plano B, e recusa definitiva só depois de revisão por uma pessoa (4.1, 5.1, 6.1; RN-06, RN-357). Antecedentes criminais da Polícia Federal, ainda desligados, sem recusa automática e só federais (6.1.1; RN-358). Atendimento entre mulheres com CPF e selfie (15.2; RN-59). |
 | 1.13 | 15/12/2026 (rascunho) | Busca no local até 20 km, em etapas, e o Profissional escolhe até onde recebe pedidos (7.2; RN-19, RN-356). Taxa de deslocamento até R$ 25 (10.7 e Anexo I; RN-250). |
 | 1.12 | 10/12/2026 (rascunho) | Limites de uso: proibido usar robôs ou sobrecarregar o app (14.1); tamanho dos arquivos no chat (14.2); limites de ações, sem penalidade e nunca na segurança (14.6); novos itens no Anexo I (RN-344 a RN-353). |
