@@ -98,11 +98,21 @@ class MolduraPainel extends StatelessWidget {
     required this.sair,
     required this.esperando,
     required this.filho,
+    this.secao = 'revisao',
+    this.irPara,
+    this.suporte = 0,
   });
   final String nome;
   final VoidCallback sair;
   final int esperando;
   final Widget filho;
+
+  /// #225: seção aberta (revisao ou suporte) e a troca pelo menu.
+  final String secao;
+  final ValueChanged<String>? irPara;
+
+  /// Casos de suporte esperando resposta.
+  final int suporte;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -118,35 +128,20 @@ class MolduraPainel extends StatelessWidget {
             children: [
               const MarcaPainel(),
               const SizedBox(height: TatuMedidas.entreSecoes),
-              Container(
-                height: TatuMedidas.alturaBotaoMenor,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: TatuMedidas.entreItens,
-                ),
-                decoration: BoxDecoration(
-                  color: TatuColors.surfaceGrouped,
-                  borderRadius: BorderRadius.circular(TatuMedidas.raioSegmento),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(TablerIcons.face_id, size: 18),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Revisão', style: TatuTexto.selo),
-                    ),
-                    if (esperando > 0)
-                      CircleAvatar(
-                        radius: 10,
-                        backgroundColor: TatuColors.action,
-                        child: Text(
-                          '$esperando',
-                          style: TatuTexto.legenda.copyWith(
-                            color: TatuColors.onAction,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              _ItemMenu(
+                icone: TablerIcons.face_id,
+                texto: 'Revisão',
+                ativo: secao == 'revisao',
+                numero: esperando,
+                tocar: irPara == null ? null : () => irPara!('revisao'),
+              ),
+              const SizedBox(height: 6),
+              _ItemMenu(
+                icone: TablerIcons.message_circle,
+                texto: 'Suporte',
+                ativo: secao == 'suporte',
+                numero: suporte,
+                tocar: irPara == null ? null : () => irPara!('suporte'),
               ),
               const Spacer(),
               Row(
@@ -177,6 +172,63 @@ class MolduraPainel extends StatelessWidget {
         ),
         Expanded(child: filho),
       ],
+    ),
+  );
+}
+
+/// Item do menu lateral (#225: Revisão e Suporte).
+class _ItemMenu extends StatelessWidget {
+  const _ItemMenu({
+    required this.icone,
+    required this.texto,
+    required this.ativo,
+    required this.numero,
+    required this.tocar,
+  });
+  final IconData icone;
+  final String texto;
+  final bool ativo;
+  final int numero;
+  final VoidCallback? tocar;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: tocar,
+    borderRadius: BorderRadius.circular(TatuMedidas.raioSegmento),
+    child: Container(
+      height: TatuMedidas.alturaBotaoMenor,
+      padding: const EdgeInsets.symmetric(horizontal: TatuMedidas.entreItens),
+      decoration: BoxDecoration(
+        color: ativo ? TatuColors.surfaceGrouped : null,
+        borderRadius: BorderRadius.circular(TatuMedidas.raioSegmento),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            icone,
+            size: 18,
+            color: ativo ? TatuColors.textPrimary : TatuColors.textSecondary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              texto,
+              style: ativo
+                  ? TatuTexto.selo
+                  : TatuTexto.selo.copyWith(color: TatuColors.textSecondary),
+            ),
+          ),
+          if (numero > 0)
+            CircleAvatar(
+              radius: 10,
+              backgroundColor: TatuColors.action,
+              child: Text(
+                '$numero',
+                style: TatuTexto.legenda.copyWith(color: TatuColors.onAction),
+              ),
+            ),
+        ],
+      ),
     ),
   );
 }

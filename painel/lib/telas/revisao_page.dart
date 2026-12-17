@@ -17,10 +17,12 @@ class RevisaoPage extends StatefulWidget {
     required this.nome,
     required this.sair,
     this.agora,
+    this.irPara,
   });
   final ServidorPainel servidor;
   final String nome;
   final VoidCallback sair;
+  final ValueChanged<String>? irPara;
   final DateTime Function()? agora;
 
   @override
@@ -65,6 +67,7 @@ class _RevisaoPageState extends State<RevisaoPage> {
     nome: widget.nome,
     sair: widget.sair,
     esperando: _esperando?.length ?? 0,
+    irPara: widget.irPara,
     filho: _aberto != null
         ? CasoPage(
             servidor: widget.servidor,

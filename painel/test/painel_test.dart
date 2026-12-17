@@ -70,6 +70,54 @@ class Falso implements ServidorPainel {
   }) async => decisoes.add((pessoaId, decisao, motivo));
   @override
   Future<String> linkFoto(String caminho) async => '';
+
+  // #225: suporte.
+  final respostas = <String>[];
+  bool encerrado = false;
+  CasoSuporte _caso() => CasoSuporte.deJson({
+    'id': 's1',
+    'nome': 'Ana Lima',
+    'cpf': '···.111.222-··',
+    'modo': 'cliente',
+    'assunto': 'Pagamento ou cobrança',
+    'prioridade': 1,
+    'situacao': encerrado
+        ? 'encerrado'
+        : respostas.isEmpty
+        ? 'esperando'
+        : 'respondido',
+    'entrou': agora.toIso8601String(),
+    'prazo': agora.add(const Duration(minutes: 15)).toIso8601String(),
+    'mensagens': [
+      {'de': 'assistente', 'texto': 'Como posso ajudar?'},
+      {'de': 'pessoa', 'texto': 'Cobraram duas vezes'},
+      for (final r in respostas) {'de': 'time', 'texto': r, 'autor': 'Gustavo'},
+    ],
+  });
+  @override
+  Future<List<LinhaSuporte>> filaSuporte(String aba) async => [
+    if (aba == 'esperando' && respostas.isEmpty && !encerrado)
+      LinhaSuporte(
+        id: 's1',
+        nome: 'Ana Lima',
+        modo: 'cliente',
+        assunto: 'Pagamento ou cobrança',
+        prioridade: 1,
+        desde: agora,
+        prazo: agora.add(const Duration(minutes: 15)),
+        ultima: 'Cobraram duas vezes',
+      ),
+  ];
+  @override
+  Future<CasoSuporte> casoSuporte(String id) async => _caso();
+  @override
+  Future<CasoSuporte> responderSuporte(String id, String texto) async {
+    respostas.add(texto);
+    return _caso();
+  }
+
+  @override
+  Future<void> encerrarSuporte(String id) async => encerrado = true;
 }
 
 Future<void> entrar(WidgetTester t, Falso f) async {
@@ -177,5 +225,28 @@ void main() {
     expect(haQuanto(a.subtract(const Duration(hours: 2)), a), 'há 2 h');
     expect(venceEm(a.add(const Duration(hours: 22)), a), 'vence em 22 h');
     expect(venceEm(a.subtract(const Duration(hours: 1)), a), 'venceu');
+  });
+
+  testWidgets('#225: suporte no menu, fila e resposta', (t) async {
+    final f = Falso();
+    await entrar(t, f);
+    await t.tap(find.text('Suporte'));
+    await t.pumpAndSettle();
+    expect(find.text('Ana Lima'), findsOneWidget);
+    expect(find.text('Urgente'), findsOneWidget);
+    await t.tap(find.text('Ana Lima'));
+    await t.pumpAndSettle();
+    expect(find.text('Cobraram duas vezes'), findsOneWidget);
+    expect(find.text('Assistente virtual'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Já estornei a segunda.');
+    await t.tap(find.text('Responder'));
+    await t.pumpAndSettle();
+    expect(f.respostas, ['Já estornei a segunda.']);
+    expect(find.text('Já estornei a segunda.'), findsOneWidget);
+    await t.tap(find.text('Encerrar conversa'));
+    await t.pumpAndSettle();
+    expect(f.encerrado, isTrue);
+    expect(find.text('Ninguém esperando.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 }

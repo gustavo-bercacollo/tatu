@@ -4,6 +4,7 @@ import 'package:tatu_comum/tema/tatu_theme.dart';
 import 'dados/revisao.dart';
 import 'telas/entrar_page.dart';
 import 'telas/revisao_page.dart';
+import 'telas/suporte_page.dart';
 
 /// Painel do time (#202): só no navegador, em painel.apptatu.com.br.
 /// O app do cliente e do profissional não tem nenhum link para cá.
@@ -20,6 +21,9 @@ class PainelApp extends StatefulWidget {
 class _PainelAppState extends State<PainelApp> {
   bool _abrindo = true;
   String? _nome;
+
+  /// #225: seção aberta no menu (revisao ou suporte).
+  String _secao = 'revisao';
 
   @override
   void initState() {
@@ -58,6 +62,18 @@ class _PainelAppState extends State<PainelApp> {
             servidor: widget.servidor,
             entrou: (nome) => setState(() => _nome = nome),
           )
-        : RevisaoPage(servidor: widget.servidor, nome: _nome!, sair: _sair),
+        : _secao == 'suporte'
+        ? SuportePage(
+            servidor: widget.servidor,
+            nome: _nome!,
+            sair: _sair,
+            irPara: (s) => setState(() => _secao = s),
+          )
+        : RevisaoPage(
+            servidor: widget.servidor,
+            nome: _nome!,
+            sair: _sair,
+            irPara: (s) => setState(() => _secao = s),
+          ),
   );
 }
