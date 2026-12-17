@@ -702,6 +702,17 @@ class ProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// #229 (RN-359): tira uma profissão (nunca a última). Quem salva é a
+  /// tela, por [gravarProfissoes]; o servidor confere o limite.
+  void removerProfissao(String nome) {
+    if (profissoes.length <= 1) return;
+    _desligadas.remove(nome);
+    definirProfissoes([
+      for (final p in profissoes)
+        if (p.nome != nome) p,
+    ]);
+  }
+
   // ---------- Profissões reguladas (RN-156 a RN-160) ----------
 
   /// RN-156: a profissão exige registro?

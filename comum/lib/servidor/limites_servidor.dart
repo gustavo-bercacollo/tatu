@@ -33,7 +33,21 @@ const textosLimite = {
   'muitas_fotos_perfil': 'Você trocou a foto muitas vezes hoje. Tente amanhã.',
   'muitas_tentativas_cpf': 'Muitas tentativas. Tente em 15 minutos.',
   'consultas_cpf': 'Muitas consultas de CPF hoje. Tente amanhã.',
+  // #229 (RN-359).
+  'muitas_mudancas_profissoes':
+      'Você já mudou suas profissões 3 vezes nos últimos 30 dias. Pode mudar '
+      'de novo em [data].',
+  'profissao_em_servico':
+      'Você tem um serviço em andamento desta profissão. Termine antes de '
+      'remover.',
 };
+
+/// Dia de Brasília ("15/01").
+String dataBrasilia(DateTime d) {
+  final b = d.toUtc().subtract(const Duration(hours: 3));
+  return '${b.day.toString().padLeft(2, '0')}/'
+      '${b.month.toString().padLeft(2, '0')}';
+}
 
 /// Hora de Brasília ("14:35"), que é a do aviso (RN-344: "no dia" vai de
 /// 00:00 a 23:59 de Brasília, UTC−3 o ano todo).
@@ -53,6 +67,11 @@ DateTime inicioDoDiaBrasilia(DateTime agora) {
 /// sem o "às [hora]" vira "mais tarde".
 String textoLimite(String codigo, DateTime? liberaEm) {
   final t = textosLimite[codigo] ?? textosLimite['muitas_acoes']!;
+  if (t.contains('[data]')) {
+    return liberaEm == null
+        ? t.replaceAll('em [data]', 'mais tarde')
+        : t.replaceAll('[data]', dataBrasilia(liberaEm));
+  }
   if (!t.contains('[hora]')) return t;
   return liberaEm == null
       ? t.replaceAll('às [hora]', 'mais tarde')

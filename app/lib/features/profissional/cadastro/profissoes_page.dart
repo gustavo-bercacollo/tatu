@@ -11,6 +11,7 @@ import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/icone_profissao.dart';
 import '../../../data/sugestoes_profissao.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
+import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import 'como_atende_page.dart';
@@ -50,6 +51,30 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
     setState(() => _salvando = true);
     await salvarOuAvisar(context, profissional.gravarProfissoes);
     if (mounted) setState(() => _salvando = false);
+  }
+
+  /// #229 (RN-359): confirma e salva; o servidor barra além de 3 mudanças
+  /// em 30 dias (aí a profissão volta).
+  Future<void> _remover(String nome) async {
+    if (_salvando) return;
+    if (conexao.semInternet) {
+      avisarErro(context, 'Sem internet. Mude quando ela voltar.');
+      return;
+    }
+    final sim = await confirmar(
+      context,
+      titulo: 'Remover $nome?',
+      texto:
+          'Você deixa de receber chamados de $nome. As avaliações que já '
+          'recebeu continuam no seu perfil.',
+      nota: 'Dá para mudar suas profissões até 3 vezes a cada 30 dias.',
+      confirmar: 'Remover',
+      perigo: true,
+      destacarCancelar: true,
+    );
+    if (!sim || !mounted) return;
+    profissional.removerProfissao(nome);
+    await _salvar();
   }
 
   /// No Perfil, só edita com as profissões de verdade na mão (o registro
@@ -104,6 +129,10 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
                 onEditar: () =>
                     _abrir(EspecialidadesPage(indice: i, edicao: true)),
                 onModo: () => _abrir(ComoAtendePage(indice: i, edicao: true)),
+                // #229 (RN-359): no Perfil, com mais de uma.
+                onRemover: doPerfil && lista.length > 1
+                    ? () => _remover(lista[i].nome)
+                    : null,
               ),
               const SizedBox(height: TatuMedidas.entreItens),
             ],
@@ -181,10 +210,14 @@ class _CartaoProfissao extends StatelessWidget {
     required this.profissao,
     required this.onEditar,
     required this.onModo,
+    this.onRemover,
   });
 
   final ProfissaoEscolhida profissao;
   final VoidCallback onEditar;
+
+  /// #229: nulo esconde o "Remover".
+  final VoidCallback? onRemover;
 
   /// RN-97: muda como atende (no local, à distância ou os dois).
   final VoidCallback onModo;
@@ -275,6 +308,20 @@ class _CartaoProfissao extends StatelessWidget {
                       ),
                     ),
                   ),
+                if (onRemover != null) ...[
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: onRemover,
+                    behavior: HitTestBehavior.opaque,
+                    child: Text(
+                      'Remover',
+                      style: TatuTexto.nota.copyWith(
+                        color: TatuColors.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
