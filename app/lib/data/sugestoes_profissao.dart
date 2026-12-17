@@ -25,7 +25,19 @@ class SugestaoProfissao {
   final String profissional;
   final DateTime em;
   StatusSugestao status = StatusSugestao.emAnalise;
+
+  /// #233: por que foi recusada (vem do Painel do time).
+  String? motivo;
 }
+
+/// #233: conversa com o servidor (ligada em `app_real.dart`; nula nos
+/// testes e sem conta).
+abstract class SugestoesProfissaoServidor {
+  Future<void> sugerir(String nome);
+  Future<List<Map<String, dynamic>>> minhas();
+}
+
+SugestoesProfissaoServidor? sugestoesProfissaoServidor;
 
 /// Sugestões. A fila do suporte é a mesma lista (o suporte aprova e, aí,
 /// a profissão entra no catálogo para todos com nova versão do `.md`).
@@ -44,6 +56,42 @@ class SugestoesProfissaoRepo extends ChangeNotifier {
   void restaurar() {
     _fila.clear();
     notifyListeners();
+  }
+
+  /// #233: lê as minhas do servidor (situação e motivo) no lugar das
+  /// locais.
+  Future<void> carregar(String profissional) async {
+    final s = sugestoesProfissaoServidor;
+    if (s == null) return;
+    final lista = await s.minhas();
+    _fila.removeWhere((x) => x.profissional == profissional);
+    for (final j in lista) {
+      _fila.add(
+        SugestaoProfissao(
+            nome: j['nome'] as String,
+            profissional: profissional,
+            em: DateTime.tryParse('${j['criada_em']}') ?? clock.now(),
+          )
+          ..status = switch (j['situacao']) {
+            'aprovada' => StatusSugestao.aprovada,
+            'recusada' => StatusSugestao.recusada,
+            _ => StatusSugestao.emAnalise,
+          }
+          ..motivo = j['motivo'] as String?,
+      );
+    }
+    notifyListeners();
+  }
+
+  /// #233: envia ao servidor e só então guarda. Falhou: lança e nada fica.
+  Future<SugestaoProfissao?> sugerirNoServidor(
+    String nome, {
+    required String profissional,
+  }) async {
+    final n = nome.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (n.length < RegrasSugestao.minimoLetras) return null;
+    await sugestoesProfissaoServidor?.sugerir(n);
+    return sugerir(n, profissional: profissional);
   }
 
   /// RN-162: envia a sugestão; fica em análise. Nula se o nome for curto

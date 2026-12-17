@@ -35,6 +35,13 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
   bool get doPerfil => widget.doPerfil;
   bool _salvando = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // #233: situação das profissões sugeridas, vinda do Painel do time.
+    sugestoesProfissao.carregar(profissional.nome).catchError((_) {});
+  }
+
   /// Issue #170: a edição passa por várias telas (especialidades, como
   /// atende, registro). Ao voltar para esta, o que mudou vai ao servidor.
   @override
@@ -155,26 +162,60 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
                     'Analisamos em até ${RegrasSugestao.diasUteis} dias úteis.',
                 linhas: [
                   for (final s in sugestoes)
-                    SizedBox(
-                      height: TatuMedidas.alturaLinha,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: TatuMedidas.alturaLinha,
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Text(
-                                s.nome,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    s.nome,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
                                 ),
+                                switch (s.status) {
+                                  StatusSugestao.emAnalise =>
+                                    const EtiquetaCinza(
+                                      icone: TablerIcons.clock,
+                                      texto: 'Em análise',
+                                    ),
+                                  StatusSugestao.aprovada =>
+                                    const EtiquetaCinza(
+                                      icone: TablerIcons.check,
+                                      texto: 'Aprovada',
+                                      verde: true,
+                                    ),
+                                  StatusSugestao.recusada =>
+                                    const EtiquetaCinza(
+                                      icone: TablerIcons.x,
+                                      texto: 'Não entrou',
+                                    ),
+                                },
+                              ],
+                            ),
+                            // #233: o que acontece depois.
+                            if (s.status == StatusSugestao.aprovada)
+                              const Text(
+                                'Entra no app na próxima atualização.',
+                                style: TatuTexto.nota,
                               ),
-                            ),
-                            const EtiquetaCinza(
-                              icone: TablerIcons.clock,
-                              texto: 'Em análise',
-                            ),
+                            if (s.status == StatusSugestao.recusada &&
+                                s.motivo != null)
+                              Text(s.motivo!, style: TatuTexto.nota),
                           ],
                         ),
                       ),

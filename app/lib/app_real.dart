@@ -53,6 +53,8 @@ import 'data/a_distancia.dart';
 import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
+import 'data/sugestoes_profissao.dart';
+import 'data/sugestoes_profissao_servidor.dart';
 import 'data/sugestoes_servidor.dart';
 import 'data/sugestoes_tatu.dart';
 import 'data/suporte_servidor.dart';
@@ -175,6 +177,8 @@ void comecarSemExemplos() {
   canalSuporte = CanalSuporteSupabase(login);
   // #231: sugestões chegam ao Painel do time.
   sugestaoAoServidor = enviarSugestaoAoServidor;
+  // #233: profissão sugerida chega ao Painel do time.
+  sugestoesProfissaoServidor = SugestoesProfissaoSupabase();
 
   // RN-315: "Avisar quando chegar" fica guardado no aparelho.
   AvisosChegadaRepo.salvarNoAparelho = true;
@@ -430,6 +434,10 @@ void _ligarAvisoChamado() {
   avisoNaFrente = (d) {
     if (d['tela'] == 'registro' || d['tela'] == 'inicio') {
       profissional.carregarDoServidor().ignore();
+    }
+    // #233: sugestão de profissão decidida.
+    if (d['tela'] == 'profissoes') {
+      sugestoesProfissao.carregar(profissional.nome).ignore();
     }
   };
   String? atual;

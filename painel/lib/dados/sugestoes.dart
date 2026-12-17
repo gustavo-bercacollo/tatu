@@ -52,3 +52,49 @@ Uri linkIssueSugestao(
       'Versão ${s.versao ?? '?'} · ${s.aparelho ?? '?'}',
   'labels': s.tipo == 'algo_nao_funciona' ? 'bug' : 'ideia',
 });
+
+/// #233 (RN-162): profissão sugerida por profissionais. [pedidos] conta
+/// quantos pediram a mesma.
+class SugestaoProfissaoPainel {
+  const SugestaoProfissaoPainel({
+    required this.id,
+    required this.nome,
+    required this.quem,
+    required this.situacao,
+    required this.pedidos,
+    required this.prazo,
+    this.motivo,
+  });
+
+  factory SugestaoProfissaoPainel.deJson(Map<String, dynamic> j) =>
+      SugestaoProfissaoPainel(
+        id: j['id'] as String,
+        nome: j['nome'] as String? ?? '',
+        quem: j['quem'] as String? ?? '',
+        situacao: j['situacao'] as String? ?? 'em_analise',
+        pedidos: (j['pedidos'] as num?)?.toInt() ?? 1,
+        prazo: DateTime.parse(j['prazo'] as String),
+        motivo: j['motivo'] as String?,
+      );
+
+  final String id, nome, quem, situacao;
+  final int pedidos;
+  final DateTime prazo;
+  final String? motivo;
+}
+
+const motivosProfissao = [
+  'Já existe no catálogo com outro nome',
+  'Não é um serviço que o Tatu atende',
+  'Precisa de registro que ainda não conferimos',
+];
+
+/// Aprovar: issue para pôr no catálogo (sem nome de quem pediu).
+Uri linkIssueProfissao(String nome) =>
+    Uri.https('github.com', '/gustavo-bercacollo/tatu/issues/new', {
+      'title': 'Catálogo: adicionar a profissão "$nome"',
+      'body':
+          'Aprovada no Painel do time (RN-162). Acrescentar em '
+          'docs/catalogo-de-servicos.md, rodar tool/copiar_docs.py e publicar.',
+      'labels': 'profissional',
+    });

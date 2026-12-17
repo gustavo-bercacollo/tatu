@@ -25,6 +25,7 @@ void main() {
   setUp(() {
     profissional.restaurar();
     sugestoesProfissao.restaurar();
+    sugestoesProfissaoServidor = null;
   });
 
   test('RN-161: catálogo vem do .md, com segmentos e sinônimos', () {
@@ -97,6 +98,36 @@ void main() {
     expect(find.text('Em análise'), findsOneWidget);
   });
 
+  testWidgets('#233: vai ao servidor; recusada mostra o motivo', (t) async {
+    final s = _Servidor();
+    sugestoesProfissaoServidor = s;
+    await _abrirOutras(t);
+    await t.scrollUntilVisible(
+      find.text('Não achei a minha'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await t.tap(find.text('Não achei a minha'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Afinador  de piano');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'Enviar sugestão'));
+    await t.pumpAndSettle();
+    expect(s.enviadas, ['Afinador de piano']);
+    expect(find.text('Sugestão enviada'), findsOneWidget);
+
+    s.situacao = 'recusada';
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: const ProfissoesPage(doPerfil: true),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Não entrou'), findsOneWidget);
+    expect(find.text('Já existe como Músico.'), findsOneWidget);
+  });
+
   test('RN-162: nome curto ou repetido não entra na fila', () {
     expect(sugestoesProfissao.sugerir('ab', profissional: 'Rafael'), isNull);
     expect(sugestoesProfissao.sugerir('Afinador', profissional: 'Rafael'),
@@ -143,4 +174,23 @@ void main() {
     // Só a Diarista conta no limite.
     expect(find.text('1 selecionado'), findsOneWidget);
   });
+}
+
+class _Servidor implements SugestoesProfissaoServidor {
+  final enviadas = <String>[];
+  String situacao = 'em_analise';
+
+  @override
+  Future<void> sugerir(String nome) async => enviadas.add(nome);
+
+  @override
+  Future<List<Map<String, dynamic>>> minhas() async => [
+    for (final n in enviadas)
+      {
+        'nome': n,
+        'situacao': situacao,
+        'motivo': situacao == 'recusada' ? 'Já existe como Músico.' : null,
+        'criada_em': '2026-12-17T12:00:00Z',
+      },
+  ];
 }

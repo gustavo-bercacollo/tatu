@@ -182,6 +182,43 @@ class Falso implements ServidorPainel {
   @override
   Future<String> linkPrint(String caminho) async => '';
 
+  final profissoes = <SugestaoProfissaoPainel>[
+    SugestaoProfissaoPainel(
+      id: 'p1',
+      nome: 'Afinador de piano',
+      quem: 'Bruno',
+      situacao: 'em_analise',
+      pedidos: 2,
+      prazo: DateTime.utc(2026, 12, 19, 12),
+    ),
+  ];
+  final decisoesProfissao = <(String, String, String?)>[];
+
+  @override
+  Future<List<SugestaoProfissaoPainel>> filaProfissoes(String aba) async => [
+    for (final p in profissoes)
+      if ((aba == 'esperando') == (p.situacao == 'em_analise')) p,
+  ];
+
+  @override
+  Future<void> decidirProfissao(
+    String id,
+    String decisao, {
+    String? motivo,
+  }) async {
+    decisoesProfissao.add((id, decisao, motivo));
+    final p = profissoes.single;
+    profissoes[0] = SugestaoProfissaoPainel(
+      id: p.id,
+      nome: p.nome,
+      quem: p.quem,
+      situacao: decisao,
+      pedidos: p.pedidos,
+      prazo: p.prazo,
+      motivo: motivo,
+    );
+  }
+
   @override
   Future<List<LinhaRegistro>> filaRegistros(String aba) async => [
     for (final r in registros)
@@ -407,6 +444,33 @@ void main() {
     await t.tap(find.text('Apagar'));
     await t.pumpAndSettle();
     expect(f.sugestoes, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('#233: profissões — juntas, recusar com motivo e aprovar', (
+    t,
+  ) async {
+    final f = Falso();
+    final abertos = <Uri>[];
+    abrirConsulta = (u) async => abertos.add(u);
+    await entrar(t, f);
+    await t.tap(find.text('Profissões'));
+    await t.pumpAndSettle();
+    expect(find.text('Afinador de piano'), findsOneWidget);
+    expect(find.text('2 profissionais pediram'), findsOneWidget);
+    await t.tap(find.text('Recusar'));
+    await t.pumpAndSettle();
+    final botao = find.widgetWithText(FilledButton, 'Recusar');
+    expect(t.widget<FilledButton>(botao).onPressed, isNull);
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+    expect(f.decisoesProfissao, isEmpty);
+    await t.tap(find.text('Aprovar'));
+    await t.pumpAndSettle();
+    expect(f.decisoesProfissao, [('p1', 'aprovada', null)]);
+    expect(abertos.single.toString(), contains('issues/new'));
+    expect(abertos.single.toString(), isNot(contains('Bruno')));
+    expect(find.text('Nenhuma profissão esperando.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 }
