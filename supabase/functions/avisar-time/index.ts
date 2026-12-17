@@ -3,7 +3,7 @@
 // `verificacoes`, pg_net), sem login (verify_jwt = false), com o cabeçalho
 // x-tatu-segredo (o mesmo dos avisos; fica no Vault). Envio pelo Resend
 // (RESEND_API_KEY, EMAIL_REMETENTE). O e-mail não leva CPF nem foto: só o
-// nome e o link do painel.
+// nome e o link do painel. #206: também o alerta de custo do mês.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -37,14 +37,29 @@ Deno.serve(async (req) => {
   if (recebido.length < 32 || !(await segredoCerto(recebido))) {
     return new Response("não autorizado", { status: 401 });
   }
-  const { pessoa_id } = await req.json().catch(() => ({}));
-  if (typeof pessoa_id !== "string") return new Response("sem pessoa", { status: 400 });
-  const { data, error } = await banco.rpc("dados_aviso_time", { p_pessoa: pessoa_id });
+  const pedido = await req.json().catch(() => ({}));
+  // #206: alerta de custo do mês (sem pessoa).
+  const custo = typeof pedido.alerta_custo === "number";
+  if (!custo && typeof pedido.pessoa_id !== "string") {
+    return new Response("sem pessoa", { status: 400 });
+  }
+  const { data, error } = await banco.rpc("dados_aviso_time", {
+    p_pessoa: custo ? null : pedido.pessoa_id,
+  });
   if (error) return new Response("banco", { status: 500 });
   const emails = (data?.emails ?? []) as string[];
   if (emails.length === 0) return new Response("sem time", { status: 200 });
+  const dolar = (c: number) => `US$ ${(c / 100).toFixed(2).replace(".", ",")}`;
   const nome = escapar(String(data?.nome ?? "Um profissional"));
-  const html = `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+  const assunto = custo
+    ? "Tatu · custo da verificação passou do limite do mês"
+    : "Tatu · caso novo para revisar";
+  const html = custo
+    ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+<p><b>Custo da verificação no mês: ${dolar(pedido.alerta_custo)}</b></p>
+<p>Passou do limite de ${dolar(Number(pedido.limite ?? 0))}. As consultas continuam; o limite fica em
+<code>configuracoes.verif_alerta_mes</code> e os detalhes em supabase/consultas/custos_verificacao.sql.</p></div>`
+    : `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
 <p><b>Caso novo na Revisão</b></p>
 <p>${nome} precisa de uma conferência de identidade. Responder em até 1 dia útil.</p>
 <p><a href="${PAINEL}" style="color:#007AFF">Abrir o Painel do time</a></p></div>`;
@@ -57,7 +72,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       from: Deno.env.get("EMAIL_REMETENTE"),
       to: emails,
-      subject: "Tatu · caso novo para revisar",
+      subject: assunto,
       html,
     }),
   });
