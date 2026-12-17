@@ -295,8 +295,15 @@ class SegurancaRepo extends ChangeNotifier {
   Identidade identidade = Identidade.naoInformado;
   bool preferirMulheres = false;
 
-  /// Cliente mandou documento e selfie (protótipo: aprova na hora).
+  /// #203 (RN-59): selfie da cliente aprovada (selo "Cliente verificada").
   bool identidadeVerificada = false;
+
+  /// O servidor disse se a conta já tem a identidade conferida.
+  void definirIdentidadeVerificada(bool v) {
+    if (v == identidadeVerificada) return;
+    identidadeVerificada = v;
+    notifyListeners();
+  }
 
   /// Com [ligarPreferencia], veio do "Preferir profissionais mulheres"
   /// e já liga a preferência.

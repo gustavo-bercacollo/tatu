@@ -33,21 +33,22 @@ void main() {
     };
   });
 
-  testWidgets('Escudo abre Segurança; alerta silencioso deixa o topo vermelho', (
-    t,
-  ) async {
-    await _abrir(t, EmAndamentoPage(inicio: _inicio));
-    expect(find.text('Iniciado às 14:32'), findsOneWidget);
-    expect(find.text('Em serviço'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('Segurança'));
-    await t.pumpAndSettle();
-    expect(find.text('Ligar 180'), findsOneWidget);
-    await t.tap(find.text('Alerta silencioso'));
-    await t.pumpAndSettle();
-    expect(seguranca.alertaProfissional || seguranca.alertaCliente, isTrue);
-    expect(find.text('Alerta ativo · 2 contatos'), findsOneWidget);
-    await t.pump(const Duration(seconds: 4));
-  });
+  testWidgets(
+    'Escudo abre Segurança; alerta silencioso deixa o topo vermelho',
+    (t) async {
+      await _abrir(t, EmAndamentoPage(inicio: _inicio));
+      expect(find.text('Iniciado às 14:32'), findsOneWidget);
+      expect(find.text('Em serviço'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Segurança'));
+      await t.pumpAndSettle();
+      expect(find.text('Ligar 180'), findsOneWidget);
+      await t.tap(find.text('Alerta silencioso'));
+      await t.pumpAndSettle();
+      expect(seguranca.alertaProfissional || seguranca.alertaCliente, isTrue);
+      expect(find.text('Alerta ativo · 2 contatos'), findsOneWidget);
+      await t.pump(const Duration(seconds: 4));
+    },
+  );
 
   testWidgets('Segurar o escudo 3 s dispara o alerta', (t) async {
     await _abrir(t, EmAndamentoPage(inicio: _inicio));
@@ -186,11 +187,11 @@ void main() {
     await t.tap(find.byType(CupertinoSwitch));
     await t.pumpAndSettle();
     // Antes de ligar, pede a verificação da identidade.
-    expect(find.text('Verifique sua identidade'), findsOneWidget);
-    expect(
-      filaPara(soMulheres: true).map((p) => p.primeiroNome),
-      ['Luiza', 'Fernanda'],
-    );
+    expect(find.text('Confirme que é você'), findsOneWidget);
+    expect(filaPara(soMulheres: true).map((p) => p.primeiroNome), [
+      'Luiza',
+      'Fernanda',
+    ]);
   });
 
   testWidgets('Dica do escudo: espera 0,8 s e fica 4 s', (t) async {

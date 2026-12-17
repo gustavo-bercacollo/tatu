@@ -53,6 +53,7 @@ import 'data/a_distancia.dart';
 import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
+import 'data/verificacao_selfie.dart';
 import 'features/cliente/chamar/procurando_page.dart';
 import 'features/cliente/chamar/retomar_pedido.dart';
 import 'features/entrada/boas_vindas_page.dart';
@@ -290,6 +291,10 @@ Future<bool> _retomarSessao({required bool primeira}) async {
     if (!await carregarAceites()) return false;
     // Endereços salvos e o em uso (sem esperar).
     carregarEnderecos().ignore();
+    // #203: selo "Cliente verificada" vem do servidor (sem esperar).
+    identidadeVerificadaNoServidor().then((v) {
+      if (v != null) seguranca.definirIdentidadeVerificada(v);
+    }).ignore();
     // #82: escolhas de notificação (sem esperar).
     carregarNotificacoes().ignore();
     // #87: renova os avisos com o app fechado (quem já permitiu).
