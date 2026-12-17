@@ -7,4 +7,7 @@ abstract final class MedidasPainel {
   static const alturaFoto = 380.0;
   static const larguraDialogo = 480.0;
   static const avatarLinha = 36.0;
+
+  /// #225: botões ao lado do campo e do título (Suporte).
+  static const larguraBotaoLado = 200.0;
 }

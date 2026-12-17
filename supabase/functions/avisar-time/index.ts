@@ -4,6 +4,7 @@
 // x-tatu-segredo (o mesmo dos avisos; fica no Vault). Envio pelo Resend
 // (RESEND_API_KEY, EMAIL_REMETENTE). O e-mail não leva CPF nem foto: só o
 // nome e o link do painel. #206: também o alerta de custo do mês.
+// #225: e o caso novo de suporte.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -40,6 +41,8 @@ Deno.serve(async (req) => {
   const pedido = await req.json().catch(() => ({}));
   // #206: alerta de custo do mês (sem pessoa).
   const custo = typeof pedido.alerta_custo === "number";
+  // #225: caso novo de suporte.
+  const suporte = typeof pedido.suporte_caso === "string";
   if (!custo && typeof pedido.pessoa_id !== "string") {
     return new Response("sem pessoa", { status: 400 });
   }
@@ -51,10 +54,18 @@ Deno.serve(async (req) => {
   if (emails.length === 0) return new Response("sem time", { status: 200 });
   const dolar = (c: number) => `US$ ${(c / 100).toFixed(2).replace(".", ",")}`;
   const nome = escapar(String(data?.nome ?? "Um profissional"));
+  const urgente = suporte && Number(pedido.prioridade ?? 2) <= 1;
   const assunto = custo
     ? "Tatu · custo da verificação passou do limite do mês"
+    : suporte
+    ? `Tatu · ${urgente ? "URGENTE · " : ""}suporte: ${String(pedido.assunto ?? "caso novo").slice(0, 60)}`
     : "Tatu · caso novo para revisar";
-  const html = custo
+  const html = suporte
+    ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+<p><b>${urgente ? "Caso urgente" : "Caso novo"} no Suporte</b></p>
+<p>${nome} quer falar com uma pessoa do Tatu (${escapar(String(pedido.assunto ?? ""))}). ${urgente ? "Responder em até 15 minutos." : "Responder em até 2 horas."}</p>
+<p><a href="${PAINEL}" style="color:#007AFF">Abrir o Painel do time</a></p></div>`
+    : custo
     ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
 <p><b>Custo da verificação no mês: ${dolar(pedido.alerta_custo)}</b></p>
 <p>Passou do limite de ${dolar(Number(pedido.limite ?? 0))}. As consultas continuam; o limite fica em

@@ -1,5 +1,9 @@
 import 'package:tatu_comum/servidor/login.dart';
 
+import 'suporte.dart';
+
+export 'suporte.dart';
+
 /// Um caso na fila (P2).
 class CasoFila {
   const CasoFila({
@@ -257,6 +261,12 @@ abstract class ServidorPainel {
 
   /// Link temporário (5 min) de uma foto da verificação.
   Future<String> linkFoto(String caminho);
+
+  /// #225: suporte. [aba]: esperando, respondidos ou encerrados.
+  Future<List<LinhaSuporte>> filaSuporte(String aba);
+  Future<CasoSuporte> casoSuporte(String id);
+  Future<CasoSuporte> responderSuporte(String id, String texto);
+  Future<void> encerrarSuporte(String id);
 }
 
 /// O servidor de verdade: a mesma chave pública do app; cada função só
@@ -325,6 +335,34 @@ class ServidorSupabase implements ServidorPainel {
   @override
   Future<String> linkFoto(String caminho) =>
       _login.linkTemporario('verificacao', caminho);
+
+  @override
+  Future<List<LinhaSuporte>> filaSuporte(String aba) async {
+    final r = await _login.chamarFuncao('painel_fila_suporte', {'p_aba': aba});
+    return [
+      for (final j in (r as List? ?? []))
+        LinhaSuporte.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  @override
+  Future<CasoSuporte> casoSuporte(String id) async {
+    final r = await _login.chamarFuncao('painel_caso_suporte', {'p_caso': id});
+    return CasoSuporte.deJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  @override
+  Future<CasoSuporte> responderSuporte(String id, String texto) async {
+    final r = await _login.chamarFuncao('painel_responder_suporte', {
+      'p_caso': id,
+      'p_texto': texto,
+    });
+    return CasoSuporte.deJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  @override
+  Future<void> encerrarSuporte(String id) =>
+      _login.chamarFuncao('painel_encerrar_suporte', {'p_caso': id});
 }
 
 /// "há 2 h" / "vence em 22 h".

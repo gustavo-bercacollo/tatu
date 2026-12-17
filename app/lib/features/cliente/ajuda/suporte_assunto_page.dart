@@ -27,7 +27,10 @@ class _SuporteAssuntoPageState extends State<SuporteAssuntoPage> {
       MaterialPageRoute(
         builder: (_) => _escolhida == 0
             ? EscolherPedidoPage(conteudo: widget.conteudo)
-            : ChatSuportePage(conteudo: widget.conteudo),
+            : ChatSuportePage(
+                conteudo: widget.conteudo,
+                assunto: widget.conteudo.opcoesSuporte[_escolhida].$1,
+              ),
       ),
     );
   }
