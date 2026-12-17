@@ -21,6 +21,18 @@ Para quem chega agora (ou para um dev contratado no futuro): o que existe, onde 
   funções)
         │
    Edge Functions ── enviar-avisos (push) · enviar-email (código; RN-345)
+                     verificar-identidade (Didit) · avisar-time (e-mail de caso novo)
+```
+
+Pastas do código (16/12/2026):
+
+```
+app/      o aplicativo (cliente e profissional; Android e link de teste)
+painel/   Painel do time, só no navegador (painel.apptatu.com.br; #202)
+comum/    pacote tatu_comum: tema, login por código e conversa com o servidor
+          (o app e o painel dependem dele; nenhum depende do outro; nada só
+          de celular: câmera, GPS, Firebase e ditado ficam no app)
+supabase/ banco, funções e testes do servidor
    pg_cron / pg_net ── tarefas de tempo em tempo e chamadas às funções
    SMS dos contatos ── fila no banco; serviço de SMS a escolher (antes do M4)
 ```
@@ -76,6 +88,7 @@ Para quem chega agora (ou para um dev contratado no futuro): o que existe, onde 
 
 | Onde | Como |
 |---|---|
+| Painel do time (`painel.apptatu.com.br`) | `cd painel` → `flutter build web --release --no-web-resources-cdn`; copiar `build/web` para o repositório `tatu-painel` (só o site compilado; GitHub Pages pela branch `main`, com o arquivo `CNAME` e `.nojekyll`) e dar push. DNS: CNAME `painel` → `gustavo-bercacollo.github.io` no Registro.br. Usa só a chave pública; quem pode ver e decidir é o servidor (tabela `time_tatu`) |
 | Link de teste (GitHub Pages) | Build web com `--base-href /tatu/` e `chaves.json`, `tool/versionar_web.py`, copiar para a branch `gh-pages` (detalhes no `CLAUDE.md`). https://gustavo-bercacollo.github.io/tatu/ |
 | Celular na mesma rede | Build web e `tool/serve_web.py` |
 | Android (APK) | `flutter build apk --release --dart-define-from-file=chaves.json` e subir no release `app-android` do GitHub (`gh release upload app-android tatu.apk --clobber`). Link fixo: https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk . O Android SDK já está instalado; o Android Studio não |

@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 16/12/2026 · Painel do time no navegador (#202): `painel/` e `comum/`, fila de revisão, decisões registradas, fotos por link temporário, aviso por e-mail ao time e GitHub Actions dos testes.
 - 16/12/2026 · Plano B da verificação: sem foto na base oficial, a V7 pede frente e verso do documento; o servidor confere o documento, se o CPF é o da conta e o rosto com a selfie (#201).
 - 16/12/2026 · Início do profissional em análise (H1) e falta um passo (H2): pílula, acompanhamento em 3 etapas com prazo do servidor, botão com cadeado ou "Tirar selfie de novo"; sem barra preta; aviso e tela do resultado quando a análise termina (#217).
 - 16/12/2026 · Correções do teste da selfie: data de nascimento no passo 1 do profissional, a selfie decide a aprovação (servidor não aprova mais sozinho), guia de enquadramento na câmera (#216); app abre no modo profissional depois do cadastro (#215); bolinha de mensagens na Home do cliente (#214).

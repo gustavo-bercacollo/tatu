@@ -1,0 +1,32 @@
+name: tatu_painel
+description: "Painel do time do Tatu (navegador): revisão da verificação de identidade. Só contas do time entram; a segurança fica no servidor."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  tatu_comum:
+    path: ../comum
+  flutter_tabler_icons: ^1.43.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: packages/tatu_comum/fonts/Inter-400.ttf
+        - asset: packages/tatu_comum/fonts/Inter-500.ttf
+          weight: 500
+        - asset: packages/tatu_comum/fonts/Inter-600.ttf
+          weight: 600
+        - asset: packages/tatu_comum/fonts/Inter-700.ttf
+          weight: 700

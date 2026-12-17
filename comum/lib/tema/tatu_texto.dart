@@ -1,0 +1,109 @@
+import 'package:flutter/material.dart';
+
+import 'tatu_colors.dart';
+
+/// Estilos de texto padrão do Tatu (medidos nos desenhos). Usar estes em vez
+/// de tamanhos soltos nas telas.
+class TatuTexto {
+  TatuTexto._();
+
+  /// Endereço no topo da Home: um pouco menor e levemente transparente,
+  /// para não roubar o destaque de "Do que você precisa?".
+  static const endereco = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: Color(0xD9000000), // preto a 85%
+  );
+
+  /// Pergunta da IA na Home ("Qual destes resolve?", RN-257).
+  static const pergunta = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+
+  /// Nome de uma opção em cartão (profissão possível).
+  static const opcao = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+
+  /// Título grande de aba (ex.: "Atividade").
+  static const tituloGrande = TextStyle(
+    fontSize: 34,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.8,
+  );
+
+  /// Título de folha e de estado vazio.
+  static const tituloFolha = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.4,
+  );
+
+  /// Texto explicativo de folhas e estados vazios (centralizado).
+  static const corpo = TextStyle(
+    fontSize: 15,
+    height: 1.4,
+    color: TatuColors.textSecondary,
+  );
+
+  /// Linha cinza de detalhe (ex.: "Vence 08/28", "Oi, Ana", "4,8 · 23 pedidos").
+  static const detalhe = TextStyle(
+    fontSize: 15,
+    color: TatuColors.textSecondary,
+  );
+
+  /// Comentário de avaliação nos cartões.
+  static const comentario = TextStyle(fontSize: 16, height: 1.35);
+
+  /// Título de grupo numa lista (ex.: "Novembro", "Em andamento").
+  static const grupo = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: TatuColors.textSecondary,
+  );
+
+  /// Avisos e dicas pequenas (cadeado, "Toque para editar"…).
+  /// Legenda pequena cinza (ex.: "Transcrito do áudio · confira").
+  static const legenda = TextStyle(
+    fontSize: 12,
+    color: TatuColors.textSecondary,
+  );
+
+  static const nota = TextStyle(
+    fontSize: 13,
+    height: 1.35,
+    color: TatuColors.textSecondary,
+  );
+
+  /// Título de seção em maiúsculas (ex.: SALVOS, CONTA).
+  static const secao = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    letterSpacing: 0.4,
+    color: TatuColors.textSecondary,
+  );
+
+  /// RN-39: código da porta no app do cliente ("4 8 2 1").
+  static const codigo = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 12,
+    height: 1.1,
+  );
+
+  /// RN-312: valor no card do chat ("R$ 445,00": moeda e centavos menores).
+  static const valorGrande = TextStyle(
+    fontSize: 44,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -1.5,
+    height: 1,
+  );
+  static const valorPequeno = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    height: 1,
+  );
+
+  /// Selo pequeno do card do valor ("até 13:29", "Confirmado").
+  static const selo = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// Dígito nas caixas e no teclado numérico do profissional.
+  static const digito = TextStyle(fontSize: 28, fontWeight: FontWeight.w700);
+  static const tecla = TextStyle(fontSize: 26, fontWeight: FontWeight.w400);
+}

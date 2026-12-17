@@ -1,0 +1,69 @@
+// #202 (RN-357): avisa o time por e-mail quando entra um caso em dúvida
+// (Painel do time → Revisão). Quem chama é o próprio banco (gatilho em
+// `verificacoes`, pg_net), sem login (verify_jwt = false), com o cabeçalho
+// x-tatu-segredo (o mesmo dos avisos; fica no Vault). Envio pelo Resend
+// (RESEND_API_KEY, EMAIL_REMETENTE). O e-mail não leva CPF nem foto: só o
+// nome e o link do painel.
+
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const banco = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+const PAINEL = "https://painel.apptatu.com.br";
+let segredo: string | null = null;
+
+async function segredoCerto(recebido: string): Promise<boolean> {
+  if (!segredo) {
+    const { data, error } = await banco.rpc("segredo_avisos");
+    if (error || !data) return false;
+    segredo = data as string;
+  }
+  if (recebido.length !== segredo.length) return false;
+  let dif = 0;
+  for (let i = 0; i < recebido.length; i++) {
+    dif |= recebido.charCodeAt(i) ^ segredo.charCodeAt(i);
+  }
+  return dif === 0;
+}
+
+function escapar(t: string) {
+  return t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
+Deno.serve(async (req) => {
+  const recebido = req.headers.get("x-tatu-segredo") ?? "";
+  if (recebido.length < 32 || !(await segredoCerto(recebido))) {
+    return new Response("não autorizado", { status: 401 });
+  }
+  const { pessoa_id } = await req.json().catch(() => ({}));
+  if (typeof pessoa_id !== "string") return new Response("sem pessoa", { status: 400 });
+  const { data, error } = await banco.rpc("dados_aviso_time", { p_pessoa: pessoa_id });
+  if (error) return new Response("banco", { status: 500 });
+  const emails = (data?.emails ?? []) as string[];
+  if (emails.length === 0) return new Response("sem time", { status: 200 });
+  const nome = escapar(String(data?.nome ?? "Um profissional"));
+  const html = `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+<p><b>Caso novo na Revisão</b></p>
+<p>${nome} precisa de uma conferência de identidade. Responder em até 1 dia útil.</p>
+<p><a href="${PAINEL}" style="color:#007AFF">Abrir o Painel do time</a></p></div>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: Deno.env.get("EMAIL_REMETENTE"),
+      to: emails,
+      subject: "Tatu · caso novo para revisar",
+      html,
+    }),
+  });
+  if (!r.ok) {
+    console.error("resend", r.status, await r.text());
+    return new Response("falha", { status: 502 });
+  }
+  return new Response("ok");
+});

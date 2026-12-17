@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 16/12/2026 | **Painel em projeto próprio (`painel/`) no mesmo repositório, com código comum em `comum/`** | Vai crescer (suporte, denúncias, reembolsos, relatórios) e poderá ir para um repositório próprio depois sem retrabalho | #202, `arquitetura.md` |
 | 15/12/2026 | **Painel do time no navegador (`painel.apptatu.com.br`)**, mesmo código do app, só para contas do time | Revisão da verificação agora e, no futuro, suporte, denúncias e reembolsos | #202, `design/painel/` |
 | 15/12/2026 | **Verificação pelo Didit:** cliente só CPF e nascimento na Receita (no 1º Chamar); profissional CPF + selfie comparada com a base oficial, documento só como plano B; antecedentes criminais federais na aprovação | Menos etapas (sem foto de documento), conferência em segundos, custo baixo e pago uma vez | #208 |
 | 15/12/2026 | **Busca até 20 km em 4 etapas (2, 5, 10, 20); profissional escolhe até onde vai; teto do deslocamento R$ 25** | 3 km era pouco para o começo, com poucos profissionais | RN-19, RN-250, RN-356 |

@@ -47,6 +47,9 @@ dependencies:
   screen_protector: ^1.5.3
   flutter_svg: ^2.5.1
   http: ^1.6.0
+  # Tema, login e servidor, comuns ao app e ao painel (16/12/2026).
+  tatu_comum:
+    path: ../comum
   shared_preferences: ^2.5.6
   geolocator: ^14.1.2
   speech_to_text: ^7.5.0
