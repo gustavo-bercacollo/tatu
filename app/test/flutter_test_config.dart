@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/ia_servidor.dart';
 import 'package:tatu/data/base_tecnica.dart';
 import 'package:tatu/data/catalogo_servicos.dart';
 import 'package:tatu/data/icones_profissoes.dart';
@@ -38,6 +39,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   CampoTexto.temCorretor = () => false;
   // RN-311: o ponto da busca pulsa sem parar: nos testes fica parado.
   PontoBuscando.pulsar = false;
+  // #235: sem a IA do servidor nos testes (cada teste controla).
+  perguntarIaServidor = null;
   // Issue #164: o brilho do esqueleto também não para nunca.
   Brilho.animar = false;
   // RN-222/RN-224: pagamento garantido na hora e sem Pix automático.

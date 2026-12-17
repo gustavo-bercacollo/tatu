@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/duvidas.dart';
+import 'package:tatu/data/ia_servidor.dart';
+import 'package:tatu/data/leitura_catalogo.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/sugestao_servico.dart';
 import 'package:tatu/features/cliente/home_page.dart';
@@ -71,6 +73,67 @@ void main() {
     expect(ia.analisar('tem um fio solto na sala').risco, Risco.fio);
     expect(ia.analisar('a torneira dá choque').risco, Risco.choque);
     expect(ia.analisar('saindo fumaça da tomada').risco, Risco.fumaca);
+  });
+
+  test('#235: lê o catálogo inteiro', () {
+    const ia = SugestaoServicoMock();
+    for (final (texto, servico) in [
+      ('quero colocar forro de gesso na sala', 'Gesseiro'),
+      ('meu cachorro precisa de banho e tosa', 'Banho e tosa'),
+      ('piscina verde precisa limpar', 'Piscineiro'),
+      ('trocar o vidro da janela', 'Vidraceiro'),
+      ('a máquina de lavar não centrifuga', 'Técnico de eletrodomésticos'),
+      ('instalar câmera de segurança', 'Instalador de antenas e câmeras'),
+      ('o portão eletrônico não abre', 'Serralheiro'),
+    ]) {
+      expect(ia.analisar(texto).servico, servico, reason: texto);
+    }
+    // Duas ou três perto: dúvida, nunca uma escolha errada.
+    expect(
+      ia.analisar('quero fazer uma festa de aniversário').certeza,
+      Certeza.duvida,
+    );
+  });
+
+  test('#235: texto sem sentido não vai ao servidor', () {
+    for (final t in [
+      '',
+      '   ',
+      'dkfsjofdsjf dsifjosdfj',
+      'asdasd qweqwe zxczxc',
+      'kkkkkkk aaaaaa hhhhh',
+      '123 456 789',
+      'oi',
+    ]) {
+      expect(semSentido(t), isTrue, reason: t);
+    }
+    for (final t in [
+      'o cano da pia está vazando',
+      'deu um problema aqui em casa',
+      'preciso de alguém para arrumar o portão',
+    ]) {
+      expect(semSentido(t), isFalse, reason: t);
+    }
+  });
+
+  testWidgets('#235: só pergunta ao servidor quando não sabe', (t) async {
+    final perguntas = <String>[];
+    perguntarIaServidor = (texto, {required distancia, required opcoes}) async {
+      perguntas.add(texto);
+      return ['Encanador', 'Inventada'];
+    };
+    addTearDown(() => perguntarIaServidor = null);
+    await _abrir(t);
+    // Sabe sozinho: não pergunta.
+    await _descrever(t, 'o cano da pia vazando');
+    // Sem sentido: não pergunta.
+    await _descrever(t, 'dkfsjofdsjf dsifjosdfj');
+    expect(perguntas, isEmpty);
+    // Não sabe e o texto faz sentido: pergunta e usa a resposta.
+    await _descrever(t, _vago);
+    await t.pumpAndSettle();
+    expect(perguntas, [_vago]);
+    expect(find.text('Encanador'), findsWidgets);
   });
 
   test('RN-260: cada perigo com a autoridade e o número certos', () {
@@ -223,7 +286,7 @@ void main() {
 
   testWidgets('RN-258: à distância, outra pergunta e sem foto', (t) async {
     await _abrir(t, distancia: true);
-    await _descrever(t, 'preciso de ajuda com um projeto');
+    await _descrever(t, 'preciso de ajuda com uma coisa');
     expect(find.text('Sobre o que é?'), findsOneWidget);
     expect(find.text('Ou mande uma foto do problema'), findsNothing);
     await _tocar(t, 'Outro');
