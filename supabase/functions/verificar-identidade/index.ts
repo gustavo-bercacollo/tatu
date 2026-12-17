@@ -30,10 +30,18 @@ const servidor = createClient(
 
 type Situacao = "aprovado" | "recusado_corrigivel" | "duvida" | "recusado" | "erro";
 
+// O app no navegador (link) pergunta antes de cada chamada (CORS); sem
+// estas respostas, o navegador bloqueia e o app mostra "Sem conexão".
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
 function responder(corpo: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(corpo), {
     status,
-    headers: { "Content-Type": "application/json" },
+    headers: { ...CORS, "Content-Type": "application/json" },
   });
 }
 
@@ -116,6 +124,7 @@ function motivoDaSelfie(avisos: { feature?: string; short_description?: string; 
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return responder({ erro: "metodo" }, 405);
 
   // O login da pessoa vem no cabeçalho; o banco descobre quem é.
