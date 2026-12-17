@@ -1130,6 +1130,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.6.1+1"
+  tatu_comum:
+    dependency: "direct main"
+    description:
+      path: "../comum"
+      relative: true
+    source: path
+    version: "0.1.0"
   term_glyph:
     dependency: transitive
     description:

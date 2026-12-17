@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:tatu_comum/tema/tatu_theme.dart';
+
+import 'dados/revisao.dart';
+import 'telas/entrar_page.dart';
+import 'telas/revisao_page.dart';
+
+/// Painel do time (#202): só no navegador, em painel.apptatu.com.br.
+/// O app do cliente e do profissional não tem nenhum link para cá.
+void main() => runApp(PainelApp(servidor: ServidorSupabase()));
+
+class PainelApp extends StatefulWidget {
+  const PainelApp({super.key, required this.servidor});
+  final ServidorPainel servidor;
+
+  @override
+  State<PainelApp> createState() => _PainelAppState();
+}
+
+class _PainelAppState extends State<PainelApp> {
+  bool _abrindo = true;
+  String? _nome;
+
+  @override
+  void initState() {
+    super.initState();
+    _retomar();
+  }
+
+  Future<void> _retomar() async {
+    String? nome;
+    try {
+      if (await widget.servidor.retomar()) {
+        nome = await widget.servidor.quemSou();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _abrindo = false;
+      _nome = nome;
+    });
+  }
+
+  Future<void> _sair() async {
+    await widget.servidor.sair();
+    if (mounted) setState(() => _nome = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Tatu · Painel do time',
+    debugShowCheckedModeBanner: false,
+    theme: tatuTheme(),
+    home: _abrindo
+        ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+        : _nome == null
+        ? EntrarPage(
+            servidor: widget.servidor,
+            entrou: (nome) => setState(() => _nome = nome),
+          )
+        : RevisaoPage(servidor: widget.servidor, nome: _nome!, sair: _sair),
+  );
+}

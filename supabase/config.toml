@@ -14,3 +14,8 @@ verify_jwt = false
 # fica só no segredo DIDIT_API_KEY.
 [functions.verificar-identidade]
 verify_jwt = true
+
+# #202: chamada pelo banco (gatilho em verificacoes) quando entra caso em
+# dúvida; segredo x-tatu-segredo, sem login.
+[functions.avisar-time]
+verify_jwt = false

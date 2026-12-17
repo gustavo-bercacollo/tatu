@@ -1,0 +1,22 @@
+name: tatu_comum
+description: "Código comum do Tatu: tema, login por código e conversa com o servidor. Usado pelo app e pelo painel; nada que só funcione no celular."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+  shared_preferences: ^2.5.6
+  flutter_secure_storage: ^11.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+# As fontes ficam em lib/fonts para o painel usar como
+# packages/tatu_comum/fonts/... (o app tem a própria cópia em assets/fonts).

@@ -286,10 +286,15 @@ async function selfie(daPessoa: any, base64: string): Promise<Response> {
   if (!/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento)) {
     return responder({ erro: "sem_cpf" }, 400);
   }
+  // #202: "Pedir selfie de novo" no Painel do time zera as tentativas.
+  const { data: liberou } = await servidor.from("decisoes_revisao")
+    .select("decidido_em").eq("pessoa_id", p.pessoa_id).eq("decisao", "pedir_selfie")
+    .order("decidido_em", { ascending: false }).limit(1).maybeSingle();
   const { count: ruins } = await servidor.from("verificacoes")
     .select("id", { count: "exact", head: true })
     .eq("pessoa_id", p.pessoa_id).eq("tipo", "cpf_selfie")
-    .eq("situacao", "recusado_corrigivel");
+    .eq("situacao", "recusado_corrigivel")
+    .gt("criada_em", liberou?.decidido_em ?? "1970-01-01");
   const tentativa = (ruins ?? 0) + 1;
 
   const chave = Deno.env.get("DIDIT_API_KEY") ?? "";

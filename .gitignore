@@ -5,3 +5,5 @@ __pycache__/
 
 # Segredos
 .env
+painel/build/
+painel/.dart_tool/

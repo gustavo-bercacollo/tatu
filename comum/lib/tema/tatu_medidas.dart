@@ -1,0 +1,133 @@
+/// Medidas padrão do Tatu. Toda tela usa estes valores; nada de números
+/// soltos de margem, raio ou altura nas telas.
+class TatuMedidas {
+  TatuMedidas._();
+
+  // Margens laterais
+  static const margem = 20.0; // telas internas, Home, Perfil, folhas
+  static const margemCadastro = 24.0; // entrada e cadastro (guia de design)
+
+  // Respiro vertical das telas
+  static const topo = 20.0; // acima do botão de voltar / topo
+  static const base = 24.0; // abaixo do último botão
+
+  // Espaços entre blocos
+  static const entreItens = 12.0; // campos e cartões seguidos
+  static const entreSecoes = 24.0; // seções (ex.: lista → botão tracejado)
+  static const tituloSecao = 8.0; // título em maiúsculas → cartão
+
+  // Raios
+  static const raioCartao = 18.0; // cartões, listas agrupadas, caixas
+  static const raioCampo = 16.0; // campos de texto e busca
+  static const raioOpcao = 22.0; // cartões grandes de escolha (Boas-vindas)
+  static const raioFolha = 30.0; // topo das folhas
+  static const raioCodigo = 14.0; // caixinhas do código
+  static const raioCaixa =
+      14.0; // caixinhas de dados (nota, serviços, estimativa)
+  static const raioSegmento = 12.0; // seletor Recebidas/Enviadas
+
+  // Alturas
+  static const alturaBotao = 56.0;
+  static const alturaBotaoMenor = 48.0; // "Ligar 193" (RN-260)
+  static const alturaCampo = 62.0;
+  static const alturaBusca = 48.0;
+  static const alturaDescricao =
+      150.0; // caixa "O que está acontecendo?" (Home)
+  static const alturaChip = 38.0;
+  static const alturaChipPequeno = 34.0; // botões dentro de cartões
+  static const alturaBotaoCartao =
+      44.0; // botão preto dentro de cartão (RN-130)
+  static const alturaLinha = 52.0;
+  static const alturaCardAtivo = 108.0; // RN-273: 1, 2 ou 3 cards, mesma altura
+  static const avatarProposta = 32.0; // card do plano no chat (RN-211)
+  static const avatarPropostaPequeno = 26.0; // proposta encolhida (RN-212)
+  static const diaSemana = 30.0; // bolinhas D S T Q Q S S do plano (RN-211)
+  static const bolinhaRodada = 8.0; // ● ○ ○ da rodada (RN-211)
+  static const alturaHorario =
+      38.0; // quadradinho da grade de horários (RN-213)
+  static const raioHorario = 10.0; // quadradinho da grade (RN-213)
+  static const larguraDiaGrade = 94.0; // coluna dos dias na grade (RN-213)
+  static const alturaCaixaHora = 40.0; // "9h" nas folhas do retorno (RN-213)
+  static const alturaCaixaDia =
+      52.0; // "Sáb 28" e "Manhã 8h–12h" (RN-213/RN-214)
+  static const larguraCaixaDia = 61.0; // "Sáb 28" (RN-213/RN-214)
+  static const raioCaixaHora = 12.0; // caixas de dia, período e hora (RN-213)
+  static const alturaVisitaPlano = 52.0; // quadradinho da visita paga (RN-233)
+  static const raioVisitaPlano = 12.0; // quadradinho da visita paga (RN-233)
+  static const seloPequeno = 16.0; // selos no card de quem aceitou (RN-219)
+  static const seloCartao = 36.0; // selo no card do perfil (RN-219)
+  static const seloGrande = 40.0; // "Seus selos" do profissional (RN-219)
+  static const raioSelo = 10.0; // selos "até 13:29" e "Confirmado" (RN-312)
+  static const qrPix = 190.0; // QR code da folha "Pagar com Pix" (RN-224)
+  static const iconeProfissaoSelecao =
+      52.0; // quadrado cinza na seleção (RN-227)
+  static const iconeProfissaoCard =
+      40.0; // círculo cinza em cards e listas (RN-227)
+  static const iconeProfissaoTexto = 16.0; // junto de texto (RN-227)
+  static const relogioEspera = 52.0; // relógio dos 3 min no painel (RN-302)
+  static const relogioEsperaPequeno = 20.0; // relógio na faixa preta (RN-303)
+  static const alturaFaixaEspera = 44.0;
+  static const alturaFaixaEscolha =
+      56.0; // faixa "Encontramos a Luiza" (RN-307)
+  static const avatarFaixa = 32.0; // foto/ícone na faixa do Início (RN-307)
+  static const miniaturaChamado = 74.0; // fotos no Novo chamado (RN-310)
+  static const pontoBuscando =
+      40.0; // ponto verde da busca na Atividade (RN-311)
+  static const relogioFaixa = 24.0; // anel do relógio na faixa (RN-307) // faixa "Aguardando a Ana" (RN-303)
+  static const iconeProfissaoLinha =
+      30.0; // círculos sobrepostos na linha do Início (RN-11)
+  static const alturaOpcaoLista = 46.0; // motivos de denúncia (RN-133)
+  static const larguraMenu = 244.0; // menu ⋯ do chat (RN-319)
+  static const separadorMenu =
+      8.0; // faixa cinza entre os grupos do menu (RN-319)
+  static const botaoTopo = 36.0; // voltar e ⋯ no topo
+  static const alturaSegmento = 36.0;
+  static const alturaSegmentoPequeno = 28.0; // "No local | À distância"
+  static const larguraSegmentoPequeno = 196.0;
+
+  /// Largura máxima do conteúdo (no computador a tela não estica).
+  static const larguraMax = 430.0;
+
+  // Avatares e foto do perfil
+  static const avatarPerfil = 76.0; // topo do Perfil
+  static const avatarGrande = 124.0; // prévia em "Escolha um avatar"
+  static const avatarOpcao = 80.0; // cada avatar para escolher (3 por fileira)
+  static const aroAvatar = 3.0; // aro preto do avatar escolhido
+  static const circuloRecorte = 300.0; // círculo de "Ajustar foto"
+  static const quadradoFoto = 64.0; // quadrado tracejado de foto (contestação)
+
+  // Acompanhar o profissional (RN-165) e código na porta (RN-39)
+  static const avatarAcompanhar = 48.0; // cartão do profissional no mapa
+  static const marcadorMapa = 30.0; // iniciais do profissional no mapa
+  static const botaoCirculo = 44.0; // Mensagem e Ligar no cartão
+  static const codigoDigitarAltura = 76.0; // caixas onde o profissional digita
+  static const teclaAltura = 58.0; // teclado numérico
+  static const raioTecla = 8.0;
+
+  /// RN-206: parte de baixo do card da visita do plano (barra do mês ou
+  /// etapas): a mesma altura nos dois estados.
+  static const progressoCartao = 46.0;
+
+  /// RN-207: parte de baixo do card do retorno (data e dica, ou etapas):
+  /// a mesma altura nos dois estados.
+  static const progressoRetorno = 62.0;
+
+  /// RN-206: selo de repetição no canto da foto.
+  static const seloFoto = 18.0;
+
+  /// Mínimo da linha da lista que fica para o valor à direita: o rótulo
+  /// ("Profissões") cabe inteiro e o valor longo ganha "…".
+  static const fracaoValorLinha = 0.3;
+
+  // RN-355: esqueleto cinza da primeira vez e carregando discreto.
+  static const linhaEsqueleto = 14.0; // uma linha de texto
+  static const fotoEsqueleto = 44.0; // foto da linha de lista
+  static const balaoEsqueleto = 40.0; // balão do chat
+  static const entreLinhas = 8.0; // entre as linhas de texto
+  static const duracaoBrilho = Duration(
+    milliseconds: 1500,
+  ); // uma passada do brilho
+  static const linhaCarregando = 2.0; // linha fina do topo
+  static const cartaoEsqueleto = 112.0; // card "Agora perto de você"
+  static const avatarTopo = 36.0; // foto do topo da Home (AvatarUsuario)
+}
