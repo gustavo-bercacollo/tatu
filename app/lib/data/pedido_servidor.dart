@@ -58,7 +58,9 @@ class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
     reabrirConversaProfissional = (p, {desde}) {
-      if (pedidoEmConversa == p && _conversa != null) return;
+      // Sempre de novo, mesmo já ouvindo este pedido: a tela nova do chat
+      // precisa receber outra vez o valor e a etapa (#118: na 2ª vez que
+      // abria a mesma conversa, o valor sumia).
       _abrirConversa(p, cliente: false, desde: desde);
     };
     if (ouvirProfissional) {
@@ -1047,6 +1049,9 @@ Recado chamadoDoServidor(
     'tipo': 'chamado',
     'id': c['pedido'] as String,
     'cliente': c['cliente'] as String? ?? '',
+    // "o Gustavo" / "a Ana": sem o gênero, o app tratava todo cliente
+    // como mulher.
+    'feminino': c['cliente_genero'] == 'mulher',
     if (FotoPerfil.de(c['cliente_foto']) case final f?) 'foto': f.json,
     'servico': c['profissao'] as String? ?? '',
     'descricao': c['descricao'] as String? ?? '',

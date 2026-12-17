@@ -164,16 +164,20 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: TatuMedidas.entreSecoes),
-                      const _Titulo('Sobre'),
-                      const SizedBox(height: 6),
-                      Text(
-                        p.sobre,
-                        maxLines: _sobreAberto ? null : 3,
-                        overflow: _sobreAberto ? null : TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, height: 1.4),
-                      ),
-                      if (!_sobreAberto)
+                      // Sem texto do profissional: a seção não aparece
+                      // (antes ficava o título vazio com "Ler mais").
+                      if (p.sobre.trim().isNotEmpty) ...[
+                        const SizedBox(height: TatuMedidas.entreSecoes),
+                        const _Titulo('Sobre'),
+                        const SizedBox(height: 6),
+                        Text(
+                          p.sobre,
+                          maxLines: _sobreAberto ? null : 3,
+                          overflow: _sobreAberto ? null : TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16, height: 1.4),
+                        ),
+                      ],
+                      if (p.sobre.trim().isNotEmpty && !_sobreAberto)
                         Align(
                           alignment: Alignment.centerLeft,
                           child: LinkAzul(

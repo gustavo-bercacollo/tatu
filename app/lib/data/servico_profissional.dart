@@ -224,6 +224,7 @@ class ChamadoNovo {
       descricao: descricao,
       resumo: descricao.isEmpty ? titulo : descricao,
       cliente: r['cliente'] as String,
+      feminino: r['feminino'] as bool? ?? true,
       rua: r['endereco'] as String,
       complemento: '',
       bairro: bairro,

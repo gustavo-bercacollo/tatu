@@ -34,8 +34,10 @@ enum Selo {
   verificado(
     'Verificado',
     'verificado',
-    'Documento e selfie conferidos',
-    'Documento e selfie conferidos.',
+    // RN-06: a selfie é comparada com a foto oficial (documento só no
+    // plano B).
+    'Identidade conferida',
+    'Identidade conferida pelo Tatu.',
   ),
   registroConferido(
     'Registro conferido',

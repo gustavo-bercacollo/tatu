@@ -106,8 +106,9 @@ void verPerfilDaConversa(
       nome: c.nome,
       profissao: c.profissao,
       feminino: c.feminino,
-      nota: '4,9',
-      servicos: 120,
+      // Fora da lista da busca: sem número inventado (issue #171).
+      nota: 'Novo',
+      servicos: 0,
       chegaEm: '',
     ),
   );

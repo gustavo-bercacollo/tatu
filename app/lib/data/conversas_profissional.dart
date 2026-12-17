@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'atendimento_profissional.dart';
 import 'conversa_servidor.dart';
 import 'guardado/fila_mensagens.dart';
 import 'foto_perfil.dart';
@@ -113,6 +114,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   ];
 
   void restaurar() {
+    _restaurou = false;
     conversas
       ..clear()
       ..addAll([
@@ -270,7 +272,37 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       c.vistosServidor = s.totalMensagens;
     }
     if (mudou) notifyListeners();
+    _restaurarAtendimento();
     mostrarFila();
+  }
+
+  /// Situações de um pedido aceito que ainda não acabou.
+  static const situacoesEmAndamento = {
+    'aguardando_cliente',
+    'negociando',
+    'valor_confirmado',
+    'a_caminho',
+    'chegou',
+    'em_servico',
+    'aguardando_confirmacao',
+  };
+  bool _restaurou = false;
+
+  /// #118: o app foi fechado no meio de um atendimento. Ao abrir de novo,
+  /// o Início e a Atividade voltam a mostrar esse atendimento (antes
+  /// diziam "Buscando chamados" e "Nenhum serviço agora"). Uma vez por
+  /// abertura do app, para não ressuscitar um atendimento já encerrado.
+  void _restaurarAtendimento() {
+    if (_restaurou || atendimentoProfissional.ativo) return;
+    final c = conversas
+        .where(
+          (c) =>
+              c.idPedido != null && situacoesEmAndamento.contains(c.situacao),
+        )
+        .firstOrNull;
+    if (c == null) return;
+    _restaurou = true;
+    atendimentoProfissional.aceitar(c.chamado);
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da

@@ -41,6 +41,7 @@ import '../../../data/servico_profissional.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/conversas.dart' show conversas;
 import '../../../data/conversas_profissional.dart';
+import '../../../data/exemplos.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../cliente/ajuda/ajuda_page.dart';
@@ -181,13 +182,29 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   // Modo duas telas: recados da janela do cliente.
   StreamSubscription<Recado>? _recados;
 
-  /// (texto, minha): conversa de exemplo.
+  /// A conversa do servidor com este cliente, mesmo quando o chat abre
+  /// pela Atividade ou pelo Início (sem a conversa junto).
+  late final ConversaProfissional? _daLista =
+      widget.servidor ??
+      widget.conversa ??
+      conversasProfissional.conversas
+          .where(
+            (c) =>
+                c.idPedido != null &&
+                c.chamado.cliente == widget.chamado.cliente,
+          )
+          .firstOrNull;
+
+  /// (texto, minha). No app de verdade, só as mensagens do servidor;
+  /// as de exemplo ficam para os testes (nunca dado inventado).
   late final List<(String, bool)> _mensagens =
       widget.conversa?.aoVivo ??
-      widget.servidor?.historico ??
+      _daLista?.historico ??
       <(String, bool)>[
         if (widget.mensagens != null)
           ...widget.mensagens!
+        else if (!Exemplos.ligados)
+          ...const <(String, bool)>[]
         // RN-179: "Pedir de novo" aceito: a conversa é a mesma, o pedido é novo.
         else if (widget.chamado.pediuDeNovo) ...[
           (
@@ -396,16 +413,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   void _reabrirNoServidor() {
     // Aberto pela Atividade ou pelo Início (sem a conversa junto): a
     // conversa do servidor com este cliente.
-    final s =
-        widget.servidor ??
-        widget.conversa ??
-        conversasProfissional.conversas
-            .where(
-              (c) =>
-                  c.idPedido != null &&
-                  c.chamado.cliente == widget.chamado.cliente,
-            )
-            .firstOrNull;
+    final s = _daLista;
     final p = s?.idPedido;
     if (s == null || p == null) return;
     // Sem a situação ainda (a lista do servidor não chegou): pergunta ao
