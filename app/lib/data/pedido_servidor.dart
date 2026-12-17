@@ -57,6 +57,10 @@ import 'servico_profissional.dart';
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
+    reabrirConversaProfissional = (p, {desde}) {
+      if (pedidoEmConversa == p && _conversa != null) return;
+      _abrirConversa(p, cliente: false, desde: desde);
+    };
     if (ouvirProfissional) {
       profissional.addListener(_conferirOnline);
       _conferirOnline();
@@ -634,11 +638,11 @@ class PonteServidor implements Ponte {
   Timer? _conversa;
   bool _lendoConversa = false;
 
-  void _abrirConversa(String p, {required bool cliente}) {
+  void _abrirConversa(String p, {required bool cliente, String? desde}) {
     pedidoEmConversa = p;
     enderecoLiberado = null;
     _souCliente = cliente;
-    _desde = null;
+    _desde = desde;
     _mensagensVistas.clear();
     _propostasVistas.clear();
     _semAcordoAvisado = false;
@@ -820,6 +824,11 @@ class PonteServidor implements Ponte {
             }
           : switch (_etapas[k]) {
               'concluido' => 'conclusao_confirmada',
+              // Issue #118: já saiu (ao reabrir, não manda "a caminho" de novo).
+              'a_caminho' ||
+              'chegou' ||
+              'em_servico' ||
+              'aguardando_confirmacao' => 'ja_saiu',
               _ => null,
             };
       if (tipo != null) _emitir({'tipo': tipo});
@@ -870,7 +879,20 @@ class PonteServidor implements Ponte {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
         _emitir({'tipo': 'contraproposta', 'total': servico});
       } else if (minha && tipo == 'valor' && situacao == 'confirmada') {
-        _emitir({'tipo': 'confirmado', 'total': visita + servico});
+        _emitir({
+          'tipo': 'confirmado',
+          'total': visita + servico,
+          'visita': visita,
+        });
+      } else if (minha && situacao == 'pendente') {
+        // Issue #118: o valor que ele mandou e ainda espera resposta
+        // (ao reabrir o app, o chat volta a "aguardando").
+        _emitir({
+          'tipo': 'meu_valor',
+          'rodada': v['rodada'] as int? ?? 1,
+          'visita': visita,
+          'servico': servico,
+        });
       }
     }
   }
@@ -918,6 +940,12 @@ ProfissionalEncontrado? ladoClienteEncontrado;
 
 /// Fase 4: o pedido da conversa em andamento.
 String? pedidoEmConversa;
+
+/// Issue #118: o profissional reabriu o app no meio do atendimento: o chat
+/// volta a acompanhar o pedido. As propostas vêm todas de novo (o chat
+/// refaz a negociação); as mensagens, só as depois de [desde]. Nulo nos
+/// testes e no modo de duas telas.
+void Function(String pedido, {String? desde})? reabrirConversaProfissional;
 
 /// RN-21/RN-343: quanto falta para escolher, contado no servidor (a tela
 /// "Encontramos…" começa o relógio daqui; nulo = 3 minutos cheios).

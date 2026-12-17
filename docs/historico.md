@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 17/12/2026 · Chat do profissional ao reabrir o app (#118): volta a acompanhar o pedido; valor enviado, contraproposta, valor combinado e "já saiu" voltam; mensagens e valor novos voltam a chegar ao cliente.
 - 17/12/2026 · IA das profissões (#235, RN-256): o celular lê o catálogo inteiro; texto sem sentido nunca vai ao servidor; Claude Haiku só quando o celular não sabe (pronto, desligado até ter crédito).
 - 17/12/2026 · Remover profissão (#229, RN-359): até 3 mudanças a cada 30 dias, conferido no servidor; Termos 1.15.
 - 17/12/2026 · Sugestão de profissão no painel (#233): "Não achei a minha" chega à aba Profissões; aprovar abre a tarefa do catálogo, recusar exige motivo; o profissional é avisado e vê a situação.

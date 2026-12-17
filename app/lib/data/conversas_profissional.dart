@@ -63,6 +63,12 @@ class ConversaProfissional {
   /// estão aqui.
   String? idServidor;
   String? idPedido;
+
+  /// Situação do último pedido no servidor ('negociando', 'a_caminho'…).
+  String? situacao;
+
+  /// Quando chegou a última mensagem guardada (issue #118).
+  DateTime? ultimaEm;
   List<(String, bool)>? historico;
   int vistosServidor = 0;
 
@@ -243,7 +249,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       }
       c
         ..idServidor = s.id
-        ..idPedido = s.pedido;
+        ..idPedido = s.pedido
+        ..situacao = s.situacao
+        ..ultimaEm = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
       final h = c.historico;
       if (nova || h == null || s.pedido == pedidoAoVivo) {
         c.vistosServidor = s.totalMensagens;
@@ -309,6 +317,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       )
       ..idServidor = s.id
       ..idPedido = s.pedido
+      ..situacao = s.situacao
+      ..ultimaEm = ultima
       ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
       ..fotoServidor = s.foto
       ..vistosServidor = s.totalMensagens;

@@ -240,6 +240,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   double _proposta = 0; // proposta do cliente
   double _combinado = 0;
 
+  /// Issue #118: o servidor diz que ele já saiu até o cliente.
+  bool _jaSaiu = false;
+
   /// RN-222: o pagamento do cliente está garantido (reserva aprovada ou
   /// Pix pago). Antes disso, "Não saia ainda".
   bool _garantido = false;
@@ -364,6 +367,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       });
     }
     _mensagens.addAll(widget.depois);
+    _reabrirNoServidor();
     // RN-188: confere os prazos do retorno ao abrir.
     WidgetsBinding.instance.addPostFrameCallback((_) => conferirRetornos());
     // RN-155: abriu, leu; o contador da aba diminui na hora.
@@ -374,6 +378,33 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         }
       }
     });
+  }
+
+  /// Situações em que o atendimento ainda está acontecendo.
+  static const _emAndamento = {
+    'aguardando_cliente',
+    'negociando',
+    'valor_confirmado',
+    'a_caminho',
+    'chegou',
+    'em_servico',
+    'aguardando_confirmacao',
+  };
+
+  /// Issue #118: reabriu o app no meio do atendimento: volta a acompanhar
+  /// o pedido no servidor; o valor e as etapas chegam pelos recados.
+  void _reabrirNoServidor() {
+    final s = widget.servidor;
+    final p = s?.idPedido;
+    if (s == null || p == null || !_emAndamento.contains(s.situacao)) return;
+    final ultima = s.ultimaEm;
+    reabrirConversaProfissional?.call(
+      p,
+      desde: ultima
+          ?.add(const Duration(milliseconds: 1))
+          .toUtc()
+          .toIso8601String(),
+    );
   }
 
   /// RN-319: o ⋯ do topo (o menu abre logo abaixo dele).
@@ -700,9 +731,26 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           _proposta = (r['total'] as num).toDouble();
           _estado = EstadoValor.contraproposta;
         });
+      case 'meu_valor':
+        // Issue #118: o valor que já tinha mandado, ao reabrir o app.
+        final visita = (r['visita'] as num).toDouble();
+        final total = visita + (r['servico'] as num).toDouble();
+        setState(() {
+          _rodada = r['rodada'] as int;
+          _meuValor = total;
+          _minhaVisita = visita;
+          _meuDetalhe = visita > 0
+              ? 'Visita ${reais(visita)} · Serviço ${reais(total - visita)}'
+              : '';
+          _estado = EstadoValor.aguardando;
+        });
+      case 'ja_saiu':
+        // Issue #118: já tinha saído; "Estou a caminho" só volta à tela.
+        setState(() => _jaSaiu = true);
       case 'confirmado':
         setState(() {
           _combinado = (r['total'] as num).toDouble();
+          if (r['visita'] case final num v) _minhaVisita = v.toDouble();
           _estado = EstadoValor.combinado;
         });
         atendimentoProfissional.aceitar(widget.chamado);
@@ -834,8 +882,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       minutos: c.minutos,
     );
     atendimentoProfissional.irAteCliente(s);
-    // RN-76: o cliente vê que ele saiu.
-    ponte?.enviar({'tipo': 'a_caminho'});
+    // RN-76: o cliente vê que ele saiu (só da primeira vez, issue #118).
+    if (!_jaSaiu) ponte?.enviar({'tipo': 'a_caminho'});
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => ACaminhoPage(servico: s)),
     );
@@ -1471,7 +1519,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                             ? _comecarDistancia
                             : _irAteOCliente,
                         child: Text(
-                          c.distancia ? 'Ver em andamento' : 'Estou a caminho',
+                          c.distancia
+                              ? 'Ver em andamento'
+                              : _jaSaiu
+                              ? 'Ver atendimento'
+                              : 'Estou a caminho',
                         ),
                       ),
                       const SizedBox(height: TatuMedidas.entreItens),

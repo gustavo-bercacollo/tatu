@@ -651,13 +651,71 @@ void main() {
         },
       };
       await _passar();
-      expect(recebidos.last, {'tipo': 'confirmado', 'total': 190.0});
+      expect(recebidos.last, {
+        'tipo': 'confirmado',
+        'total': 190.0,
+        'visita': 50.0,
+      });
       final c = comEnderecoLiberado(
         const ChamadoNovo(rua: '', bairro: 'Centro'),
       );
       expect(c.rua, 'Rua A, 10');
       expect(c.complemento, 'apto 2');
       expect(c.bairro, 'Centro');
+    });
+
+    test('#118: profissional reabre o app no meio do atendimento', () async {
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'a_caminho',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'v1',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'confirmada',
+            visita: 4000,
+            servico: 16000,
+          ),
+        ],
+      };
+      reabrirConversaProfissional!('ped1', desde: 't9');
+      await _passar();
+      // Só as mensagens depois da última guardada; as propostas todas.
+      expect(servidor.dadosDe('conversa_do_pedido'), {
+        'p_pedido': 'ped1',
+        'p_desde': 't9',
+      });
+      expect(recebidos, [
+        {'tipo': 'confirmado', 'total': 200.0, 'visita': 40.0},
+        {'tipo': 'ja_saiu'},
+      ]);
+      // As ações do chat voltam a ir para o pedido.
+      p.enviar({'tipo': 'msg', 'texto': 'Já estou chegando'});
+      await _passar();
+      expect(servidor.dadosDe('enviar_mensagem')['p_pedido'], 'ped1');
+    });
+
+    test('#118: valor ainda sem resposta volta como "aguardando"', () async {
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'v1',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'pendente',
+            visita: 0,
+            servico: 12000,
+          ),
+        ],
+      };
+      reabrirConversaProfissional!('ped1');
+      await _passar();
+      expect(recebidos, [
+        {'tipo': 'meu_valor', 'rodada': 1, 'visita': 0.0, 'servico': 120.0},
+      ]);
     });
 
     test('profissional: o cliente recusou: "recusado" uma vez', () async {
