@@ -53,6 +53,8 @@ import 'data/a_distancia.dart';
 import 'data/regiao.dart';
 import 'data/retorno.dart';
 import 'data/seguranca.dart';
+import 'data/sugestoes_servidor.dart';
+import 'data/sugestoes_tatu.dart';
 import 'data/suporte_servidor.dart';
 import 'data/verificacao_selfie.dart';
 import 'features/cliente/chamar/procurando_page.dart';
@@ -171,6 +173,8 @@ void comecarSemExemplos() {
   perfil.aoMudarImagem = () => salvarPerfilNoServidor().ignore();
   // #225: "Falar com uma pessoa" chega ao Painel do time.
   canalSuporte = CanalSuporteSupabase(login);
+  // #231: sugestões chegam ao Painel do time.
+  sugestaoAoServidor = enviarSugestaoAoServidor;
 
   // RN-315: "Avisar quando chegar" fica guardado no aparelho.
   AvisosChegadaRepo.salvarNoAparelho = true;

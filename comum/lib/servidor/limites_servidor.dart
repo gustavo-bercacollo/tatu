@@ -33,6 +33,9 @@ const textosLimite = {
   'muitas_fotos_perfil': 'Você trocou a foto muitas vezes hoje. Tente amanhã.',
   'muitas_tentativas_cpf': 'Muitas tentativas. Tente em 15 minutos.',
   'consultas_cpf': 'Muitas consultas de CPF hoje. Tente amanhã.',
+  // #231 (RN-173).
+  'muitas_sugestoes':
+      'Você já enviou 5 sugestões hoje. Obrigado! Mande mais amanhã.',
   // #229 (RN-359).
   'muitas_mudancas_profissoes':
       'Você já mudou suas profissões 3 vezes nos últimos 30 dias. Pode mudar '

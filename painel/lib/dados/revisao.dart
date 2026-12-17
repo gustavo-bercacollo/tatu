@@ -1,9 +1,11 @@
 import 'package:tatu_comum/servidor/login.dart';
 
 import 'registros.dart';
+import 'sugestoes.dart';
 import 'suporte.dart';
 
 export 'registros.dart';
+export 'sugestoes.dart';
 export 'suporte.dart';
 
 /// Um caso na fila (P2).
@@ -275,6 +277,18 @@ abstract class ServidorPainel {
 
   /// [decisao]: liberar ou nao_encontrado (com motivo).
   Future<void> decidirRegistro(String id, String decisao, {String? motivo});
+
+  /// #231: sugestões. [aba]: novas, guardadas ou arquivadas.
+  Future<List<SugestaoPainel>> filaSugestoes(String aba);
+
+  /// [situacao]: lida, guardada ou arquivada (arquivar apaga o print).
+  Future<void> mudarSugestao(String id, String situacao);
+
+  /// Apaga de vez (spam), com o print.
+  Future<void> apagarSugestao(String id);
+
+  /// Link temporário (5 min) do print.
+  Future<String> linkPrint(String caminho);
 }
 
 /// O servidor de verdade: a mesma chave pública do app; cada função só
@@ -352,6 +366,44 @@ class ServidorSupabase implements ServidorPainel {
         LinhaSuporte.deJson(Map<String, dynamic>.from(j as Map)),
     ];
   }
+
+  @override
+  Future<List<SugestaoPainel>> filaSugestoes(String aba) async {
+    final r = await _login.chamarFuncao('painel_fila_sugestoes', {
+      'p_aba': aba,
+    });
+    return [
+      for (final j in (r as List? ?? []))
+        SugestaoPainel.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  /// O servidor devolve o print que saiu da linha; o painel apaga no
+  /// Storage (RLS: só o time). Falhou o Storage: a linha já não aponta
+  /// para ele.
+  Future<void> _apagarPrint(Object? caminho) async {
+    if (caminho is! String || caminho.isEmpty) return;
+    try {
+      await _login.apagarArquivo('sugestoes', caminho);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> mudarSugestao(String id, String situacao) async => _apagarPrint(
+    await _login.chamarFuncao('painel_mudar_sugestao', {
+      'p_id': id,
+      'p_situacao': situacao,
+    }),
+  );
+
+  @override
+  Future<void> apagarSugestao(String id) async => _apagarPrint(
+    await _login.chamarFuncao('painel_apagar_sugestao', {'p_id': id}),
+  );
+
+  @override
+  Future<String> linkPrint(String caminho) =>
+      _login.linkTemporario('sugestoes', caminho);
 
   @override
   Future<List<LinhaRegistro>> filaRegistros(String aba) async {

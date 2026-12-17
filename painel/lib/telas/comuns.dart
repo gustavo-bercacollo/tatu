@@ -102,6 +102,7 @@ class MolduraPainel extends StatelessWidget {
     this.irPara,
     this.suporte = 0,
     this.registros = 0,
+    this.sugestoes = 0,
   });
   final String nome;
   final VoidCallback sair;
@@ -117,6 +118,9 @@ class MolduraPainel extends StatelessWidget {
 
   /// #181: registros esperando conferência.
   final int registros;
+
+  /// #231: sugestões novas (não lidas).
+  final int sugestoes;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -154,6 +158,14 @@ class MolduraPainel extends StatelessWidget {
                 ativo: secao == 'registros',
                 numero: registros,
                 tocar: irPara == null ? null : () => irPara!('registros'),
+              ),
+              const SizedBox(height: 6),
+              _ItemMenu(
+                icone: TablerIcons.bulb,
+                texto: 'Sugestões',
+                ativo: secao == 'sugestoes',
+                numero: sugestoes,
+                tocar: irPara == null ? null : () => irPara!('sugestoes'),
               ),
               const Spacer(),
               Row(

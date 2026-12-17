@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/arquivos_seguros.dart';
+import 'package:tatu/data/login.dart';
 import 'package:tatu/data/perfil.dart';
 import 'package:tatu/data/sugestoes_tatu.dart';
 import 'package:tatu/features/cliente/perfil_page.dart';
@@ -19,8 +20,9 @@ Future<void> _abrir(WidgetTester t, Widget tela) async {
 
 const _pagina = EnviarSugestaoPage(conta: 'Ana', modo: ModoConta.cliente);
 
-FilledButton _botao(WidgetTester t) =>
-    t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Enviar sugestão'));
+FilledButton _botao(WidgetTester t) => t.widget<FilledButton>(
+  find.widgetWithText(FilledButton, 'Enviar sugestão'),
+);
 
 void main() {
   setUp(() {
@@ -29,6 +31,7 @@ void main() {
     perfil.restaurar();
     perfil.escolherImagem = (_) async => Uint8List.fromList([1, 2, 3]);
     EnviarSugestaoPage.arquivoDoPrint = const ArquivoEnviado('print.jpg');
+    sugestaoAoServidor = null;
   });
 
   test('sem tipo ou sem texto não envia; 501 caracteres bloqueia', () {
@@ -85,7 +88,10 @@ void main() {
     await t.tap(find.text('Ideia'));
     await t.pump();
     expect(_botao(t).onPressed, isNull);
-    await t.enterText(find.byType(TextField), 'Salvar um profissional favorito');
+    await t.enterText(
+      find.byType(TextField),
+      'Salvar um profissional favorito',
+    );
     await t.pump();
     expect(find.text('31/500'), findsOneWidget);
     expect(_botao(t).onPressed, isNotNull);
@@ -96,6 +102,34 @@ void main() {
     await t.tap(find.text('Voltar ao perfil'));
     await t.pumpAndSettle();
     expect(find.text('Enviar sugestão'), findsOneWidget);
+  });
+
+  testWidgets('#231: vai ao servidor; falhou, avisa e não diz enviada', (
+    t,
+  ) async {
+    final enviadas = <Sugestao>[];
+    var falhar = true;
+    sugestaoAoServidor = (s) async {
+      if (falhar) throw const ErroLogin('Você já enviou 5 sugestões hoje.');
+      enviadas.add(s);
+    };
+    await _abrir(t, _pagina);
+    await t.tap(find.text('Algo não funciona'));
+    await t.enterText(find.byType(TextField), 'O mapa não carrega');
+    await t.pump();
+    await t.tap(find.text('Enviar sugestão'));
+    await t.pumpAndSettle();
+    expect(find.text('Você já enviou 5 sugestões hoje.'), findsOneWidget);
+    expect(find.text('Obrigado!'), findsNothing);
+    falhar = false;
+    // O aviso some e libera o botão.
+    await t.pump(const Duration(seconds: 6));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Enviar sugestão'));
+    await t.pumpAndSettle();
+    expect(find.text('Obrigado!'), findsOneWidget);
+    expect(enviadas.single.tipo, TipoSugestao.algoNaoFunciona);
+    expect(enviadas.single.texto, 'O mapa não carrega');
   });
 
   testWidgets('mais de 500 caracteres não entra no campo', (t) async {

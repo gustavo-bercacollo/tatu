@@ -79,7 +79,7 @@ void main() {
     });
 
     test('Política: versão, essencial e seções', () {
-      expect(politica.versao, '1.8');
+      expect(politica.versao, '1.9');
       expect(politica.essencial, isNotEmpty);
       expect(politica.numeradas, 14);
     });
@@ -127,7 +127,7 @@ void main() {
       });
       final a = aceites.ultimo(_cpf, TipoAceite.cliente)!;
       expect(a.versaoTermos, '1.15');
-      expect(a.versaoPolitica, '1.8');
+      expect(a.versaoPolitica, '1.9');
       expect(a.em, DateTime(2026, 11, 20, 14, 32));
       expect(a.conta, _cpf);
     });
@@ -176,7 +176,7 @@ void main() {
         expect(find.text('Do que você precisa?'), findsOneWidget);
         final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
         expect(a.versaoTermos, '1.16');
-        expect(a.versaoPolitica, '1.8');
+        expect(a.versaoPolitica, '1.9');
         expect(a.em, DateTime(2026, 12, 5, 9));
       });
     });
