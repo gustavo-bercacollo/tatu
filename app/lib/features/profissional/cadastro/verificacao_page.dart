@@ -12,7 +12,6 @@ import '../../../data/login.dart';
 import '../../../data/modo_app.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/widgets/nota_icone.dart';
-import '../../../data/seguranca.dart';
 import '../../cliente/verificar_identidade_page.dart';
 import 'resultado_page.dart';
 import 'aceite_page.dart';
@@ -238,13 +237,12 @@ class _CameraVerificacaoPageState extends State<CameraVerificacaoPage> {
     final foto = _foto!;
     if (widget.cliente) {
       if (_selfie) {
-        seguranca.verificarIdentidade(
-          ligarPreferencia: widget.ligarPreferencia,
-        );
+        // #203 (RN-59): a selfie é comparada com a foto do governo.
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => IdentidadeVerificadaPage(
-              paraPreferencia: widget.ligarPreferencia,
+            builder: (_) => ConferindoClientePage(
+              selfie: foto,
+              ligarPreferencia: widget.ligarPreferencia,
             ),
           ),
         );

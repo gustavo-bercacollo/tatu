@@ -16,12 +16,12 @@ import 'resultado_page.dart';
 import 'verificacao_page.dart';
 
 /// Ícone grande das telas da selfie (rosto).
-Widget _iconeRosto() =>
+Widget iconeRostoSelfie() =>
     const Icon(TablerIcons.face_id, size: 40, color: TatuColors.textPrimary);
 
 /// Linha de dica com ícone (V2).
-class _Dica extends StatelessWidget {
-  const _Dica(this.icone, this.texto);
+class DicaLinhaSelfie extends StatelessWidget {
+  const DicaLinhaSelfie(this.icone, this.texto, {super.key});
 
   final IconData icone;
   final String texto;
@@ -49,7 +49,7 @@ class AntesDaSelfiePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TelaPermissao(
-    icone: _iconeRosto(),
+    icone: iconeRostoSelfie(),
     titulo: 'Agora uma selfie',
     texto:
         'Comparamos com a foto que o governo já tem de você, da CNH ou do '
@@ -61,9 +61,12 @@ class AntesDaSelfiePage extends StatelessWidget {
           fundo: TatuColors.surfaceGrouped,
           inicioDivisor: 48,
           linhas: const [
-            _Dica(TablerIcons.sun, 'Lugar com luz'),
-            _Dica(TablerIcons.sunglasses, 'Sem boné e sem óculos escuros'),
-            _Dica(TablerIcons.face_id, 'Rosto inteiro no círculo'),
+            DicaLinhaSelfie(TablerIcons.sun, 'Lugar com luz'),
+            DicaLinhaSelfie(
+              TablerIcons.sunglasses,
+              'Sem boné e sem óculos escuros',
+            ),
+            DicaLinhaSelfie(TablerIcons.face_id, 'Rosto inteiro no círculo'),
           ],
         ),
         const SizedBox(height: TatuMedidas.entreItens),
@@ -205,7 +208,7 @@ class _ConferindoSelfiePageState extends State<ConferindoSelfiePage> {
                             backgroundColor: TatuColors.trilho,
                           ),
                         ),
-                        _iconeRosto(),
+                        iconeRostoSelfie(),
                       ],
                     ),
                   ),

@@ -588,6 +588,10 @@ async function antecedentesOk(pessoa: string, cpf: string, nascimento: string): 
   const { data: ligado } = await servidor.from("configuracoes")
     .select("valor").eq("chave", "verif_antecedentes_ligado").maybeSingle();
   if ((ligado?.valor ?? 0) !== 1) return true;
+  // #203: a cliente verificada (só mulheres) não passa por antecedentes.
+  const { count: prof } = await servidor.from("profissionais")
+    .select("pessoa_id", { count: "exact", head: true }).eq("pessoa_id", pessoa);
+  if (!prof) return true;
   const chave = Deno.env.get("DIDIT_API_KEY") ?? "";
   const teste = chave.startsWith("sk_test_");
   const { data: eu } = await servidor.from("pessoas").select("nome").eq("id", pessoa).single();

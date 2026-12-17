@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 16/12/2026 · Cliente verificada (#203): selfie comparada com a foto do governo para usar a preferência por mulheres (tela C3); selo vem do servidor.
 - 16/12/2026 · Antecedentes criminais (#204): consulta na aprovação e renovação anual, desligadas até o advogado; casos vão para a Revisão do painel.
 - 16/12/2026 · Custos da verificação (#206): teto diário do Tatu inteiro, alerta de custo do mês por e-mail e consulta de custos por mês.
 - 16/12/2026 · Painel do time no navegador (#202): `painel/` e `comum/`, fila de revisão, decisões registradas, fotos por link temporário, aviso por e-mail ao time e GitHub Actions dos testes.

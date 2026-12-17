@@ -171,3 +171,15 @@ Future<ResultadoSelfie?> _documentoPelaFuncao(
   });
   return lerResultadoSelfie(status, corpo);
 }
+
+/// #203 (RN-59): a própria conta já tem a identidade conferida (selfie ou
+/// documento aprovados)? Nulo = sem servidor ou sem resposta.
+Future<bool?> identidadeVerificadaNoServidor() async {
+  final l = login;
+  if (!l.ativo) return null;
+  try {
+    return await l.chamarFuncao('minha_identidade_verificada') == true;
+  } catch (_) {
+    return null;
+  }
+}
