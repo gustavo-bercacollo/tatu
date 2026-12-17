@@ -1,4 +1,3 @@
-
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
@@ -133,5 +132,8 @@ class SugestoesTatuRepo extends ChangeNotifier {
   }
 }
 
-/// Instância única usada pelo app enquanto não há backend.
+/// Instância única (a fila local fica só para os testes).
 final sugestoesTatu = SugestoesTatuRepo();
+
+/// #231: envia ao servidor (ligado em `app_real.dart`; nulo nos testes).
+Future<void> Function(Sugestao s)? sugestaoAoServidor;

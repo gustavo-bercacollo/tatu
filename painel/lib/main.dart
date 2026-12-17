@@ -5,6 +5,7 @@ import 'dados/revisao.dart';
 import 'telas/entrar_page.dart';
 import 'telas/registros_page.dart';
 import 'telas/revisao_page.dart';
+import 'telas/sugestoes_page.dart';
 import 'telas/suporte_page.dart';
 
 /// Painel do time (#202): só no navegador, em painel.apptatu.com.br.
@@ -62,6 +63,13 @@ class _PainelAppState extends State<PainelApp> {
         ? EntrarPage(
             servidor: widget.servidor,
             entrou: (nome) => setState(() => _nome = nome),
+          )
+        : _secao == 'sugestoes'
+        ? SugestoesPage(
+            servidor: widget.servidor,
+            nome: _nome!,
+            sair: _sair,
+            irPara: (s) => setState(() => _secao = s),
           )
         : _secao == 'registros'
         ? RegistrosPage(

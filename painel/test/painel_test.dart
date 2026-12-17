@@ -137,6 +137,51 @@ class Falso implements ServidorPainel {
     ),
   ];
 
+  final sugestoes = <SugestaoPainel>[
+    SugestaoPainel(
+      id: 's1',
+      nome: 'Ana',
+      modo: 'cliente',
+      tipo: 'algo_nao_funciona',
+      texto: 'O mapa não carrega',
+      situacao: 'nova',
+      em: DateTime.utc(2026, 12, 17, 12),
+    ),
+  ];
+  final mudancas = <String>[];
+
+  @override
+  Future<List<SugestaoPainel>> filaSugestoes(String aba) async => [
+    for (final s in sugestoes)
+      if ((aba == 'novas' && (s.situacao == 'nova' || s.situacao == 'lida')) ||
+          (aba == 'guardadas' && s.situacao == 'guardada') ||
+          (aba == 'arquivadas' && s.situacao == 'arquivada'))
+        s,
+  ];
+
+  @override
+  Future<void> mudarSugestao(String id, String situacao) async {
+    mudancas.add(situacao);
+    final i = sugestoes.indexWhere((s) => s.id == id);
+    final s = sugestoes[i];
+    sugestoes[i] = SugestaoPainel(
+      id: s.id,
+      nome: s.nome,
+      modo: s.modo,
+      tipo: s.tipo,
+      texto: s.texto,
+      situacao: situacao,
+      em: s.em,
+    );
+  }
+
+  @override
+  Future<void> apagarSugestao(String id) async =>
+      sugestoes.removeWhere((s) => s.id == id);
+
+  @override
+  Future<String> linkPrint(String caminho) async => '';
+
   @override
   Future<List<LinhaRegistro>> filaRegistros(String aba) async => [
     for (final r in registros)
@@ -333,4 +378,35 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('#231: sugestões — lida, guardar, issue sem nome, apagar', (
+    t,
+  ) async {
+    final f = Falso();
+    final abertos = <Uri>[];
+    abrirConsulta = (u) async => abertos.add(u);
+    await entrar(t, f);
+    await t.tap(find.text('Sugestões'));
+    await t.pumpAndSettle();
+    expect(find.text('O mapa não carrega'), findsOneWidget);
+    await t.tap(find.text('Algo não funciona'));
+    await t.pumpAndSettle();
+    expect(f.mudancas, ['lida']);
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(find.text('Nenhuma sugestão aqui.'), findsOneWidget);
+    await t.tap(find.text('Guardadas'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Algo não funciona'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Criar issue'));
+    expect(abertos.single.toString(), contains('issues/new'));
+    expect(abertos.single.toString(), isNot(contains('Ana')));
+    await t.tap(find.text('Apagar agora'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Apagar'));
+    await t.pumpAndSettle();
+    expect(f.sugestoes, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
 }

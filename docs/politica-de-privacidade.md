@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.8 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.9 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -134,6 +134,7 @@ Alguns fornecedores podem guardar ou processar dados fora do Brasil. Quando isso
 | Denúncias e provas de casos graves (inclusive abuso infantil) | Pelo tempo exigido por lei ou por autoridade |
 | Localização ao vivo de alerta/acompanhamento | [prazo curto] depois do fim do atendimento, salvo se virar prova de denúncia |
 | Áudio do ditado | Não é guardado pelo Tatu; só o texto que você enviar |
+| Sugestões ao Tatu (texto, print opcional, versão do app e aparelho) | Enquanto forem úteis para melhorar o app. Se arquivadas, o print é apagado na hora e o texto em 90 dias; spam ou ofensa é apagado na hora. Quando viram tarefa da equipe, vão sem seu nome nem dados pessoais |
 | Registro de limites de uso (quem, qual ação, quando; IP e aparelho quando não há conta) | 90 dias, para proteger o serviço contra abuso e sobrecarga (legítimo interesse) |
 | Cópia no seu celular (perfil, endereços, conversas recentes, Atividade, fotos já vistas e rascunhos) | Até você sair da conta ou excluir a conta; cada item vence sozinho em até 30 dias se não for atualizado |
 | Contatos de confiança | Enquanto estiverem na sua lista. Apagados quando você remove o contato ou quando ele responde SAIR; nesse caso, guardamos por 30 dias só um código do número (não o número), para ele não ser adicionado de novo por você nesse prazo |
@@ -195,6 +196,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.9 | 17/12/2026 (rascunho) | Sugestões ao Tatu: o que guardamos e por quanto tempo (7; RN-173). |
 | 1.8 | 15/12/2026 (rascunho) | Verificação de identidade pelo Didit: selfie comparada com a foto oficial ligada ao CPF, documento só no plano B, revisão por uma pessoa antes de recusa definitiva e antecedentes criminais da Polícia Federal, ainda desligados (2, 2.4, 3.3, 5, 6, 7; RN-06, RN-357, RN-358). |
 | 1.7 | 11/12/2026 (rascunho) | Cópia no celular para o app abrir rápido: o que fica guardado, proteção e quando é apagada (7, 8; RN-355). |
 | 1.6 | 10/12/2026 (rascunho) | Limites de uso: registro de limites atingidos guardado por 90 dias (7), proteção contra robôs e sobrecarga (8) e fornecedor do e-mail do código de acesso (5) (RN-344 a RN-353). |

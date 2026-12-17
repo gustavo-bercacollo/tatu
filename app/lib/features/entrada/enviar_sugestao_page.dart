@@ -6,6 +6,7 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/arquivos_seguros.dart';
+import '../../data/login.dart';
 import '../../data/perfil.dart';
 import '../../data/sugestoes_tatu.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
@@ -120,7 +121,37 @@ class _EnviarSugestaoPageState extends State<EnviarSugestaoPage> {
     }
   }
 
-  void _enviar() {
+  bool _enviando = false;
+
+  Future<void> _enviar() async {
+    if (_enviando) return;
+    if (SugestoesTatuRepo.conferir(_tipo, _texto.text) != null) return;
+    // #231: vai ao servidor; só diz "enviada" se chegou.
+    final servidor = sugestaoAoServidor;
+    if (servidor != null) {
+      setState(() => _enviando = true);
+      try {
+        await servidor(
+          Sugestao(
+            conta: widget.conta,
+            modo: widget.modo,
+            tipo: _tipo!,
+            texto: _texto.text.trim(),
+            em: DateTime.now(),
+            versao: RegrasSugestaoTatu.versaoApp,
+            aparelho: aparelhoAtual(),
+            print: _print,
+          ),
+        );
+      } on ErroLogin catch (e) {
+        if (mounted) {
+          setState(() => _enviando = false);
+          _aviso(e.mensagem);
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
     final erro = sugestoesTatu.enviar(
       conta: widget.conta,
       modo: widget.modo,
@@ -142,8 +173,8 @@ class _EnviarSugestaoPageState extends State<EnviarSugestaoPage> {
       subtitulo:
           'Ideias, melhorias ou algo que não funciona.\n'
           'A gente lê todas.',
-      botao: 'Enviar sugestão',
-      onBotao: _pronto ? _enviar : null,
+      botao: _enviando ? 'Enviando…' : 'Enviar sugestão',
+      onBotao: _pronto && !_enviando ? _enviar : null,
       children: [
         const Text(
           'Sobre o quê?',

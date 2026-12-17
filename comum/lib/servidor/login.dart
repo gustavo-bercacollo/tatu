@@ -572,6 +572,18 @@ class LoginEmailSupabase implements Login {
     return '$_url/storage/v1$link';
   }
 
+  /// #231: apaga um arquivo do Storage. Quem pode é decidido no servidor
+  /// (RLS: no bucket de sugestões, só o time).
+  Future<void> apagarArquivo(String bucket, String caminho) async {
+    await _arquivo(
+      (cabecalho) => _cliente.delete(
+        Uri.parse('$_url/storage/v1/object/$bucket/$caminho'),
+        headers: cabecalho,
+      ),
+      erro: 'Não deu para apagar o arquivo.',
+    );
+  }
+
   /// Chamada ao Storage com a sessão; renova uma vez se venceu.
   Future<http.Response> _arquivo(
     Future<http.Response> Function(Map<String, String> cabecalho) fazer, {
