@@ -322,8 +322,21 @@ class _Foto extends StatelessWidget {
 
 /// P4: recusar com motivo (obrigatório; "Outro" pede o texto).
 class DialogoRecusar extends StatefulWidget {
-  const DialogoRecusar({super.key, required this.nome});
+  const DialogoRecusar({
+    super.key,
+    required this.nome,
+    this.titulo,
+    this.motivos = motivosRecusa,
+    this.oQueVe = 'O profissional vê:\n"Não conseguimos verificar" · pode falar com a equipe.',
+    this.botao = 'Recusar',
+  });
   final String nome;
+
+  /// #181: o mesmo diálogo para "Registro não encontrado".
+  final String? titulo;
+  final List<String> motivos;
+  final String oQueVe;
+  final String botao;
 
   @override
   State<DialogoRecusar> createState() => _DialogoRecusarState();
@@ -340,7 +353,10 @@ class _DialogoRecusarState extends State<DialogoRecusar> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: TatuColors.bg,
-    title: Text('Recusar ${widget.nome}?', style: TatuTexto.tituloFolha),
+    title: Text(
+      widget.titulo ?? 'Recusar ${widget.nome}?',
+      style: TatuTexto.tituloFolha,
+    ),
     content: SizedBox(
       width: MedidasPainel.larguraDialogo,
       child: Column(
@@ -357,7 +373,7 @@ class _DialogoRecusarState extends State<DialogoRecusar> {
             onChanged: (v) => setState(() => _escolha = v),
             child: Column(
               children: [
-                for (final m in motivosRecusa)
+                for (final m in widget.motivos)
                   RadioListTile<String>(
                     value: m,
                     title: Text(m, style: TatuTexto.corpo),
@@ -379,10 +395,7 @@ class _DialogoRecusarState extends State<DialogoRecusar> {
               color: TatuColors.surfaceGrouped,
               borderRadius: BorderRadius.circular(TatuMedidas.raioCaixa),
             ),
-            child: Text(
-              'O profissional vê:\n"Não conseguimos verificar" · pode falar com a equipe.',
-              style: TatuTexto.legenda,
-            ),
+            child: Text(widget.oQueVe, style: TatuTexto.legenda),
           ),
         ],
       ),
@@ -397,7 +410,7 @@ class _DialogoRecusarState extends State<DialogoRecusar> {
         onPressed: _motivo == null
             ? null
             : () => Navigator.pop(context, _motivo),
-        child: const Text('Recusar'),
+        child: Text(widget.botao),
       ),
     ],
   );

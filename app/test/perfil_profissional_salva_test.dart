@@ -299,6 +299,38 @@ void main() {
     expect(find.text('Suas profissões'), findsOneWidget);
   });
 
+  test('#181: situação do registro vem do Painel do time', () async {
+    for (final (nome, sit) in [
+      ('Psicólogo', 'nao_encontrada'),
+      ('Advogado', 'liberada'),
+      ('Nutricionista', 'em_analise'),
+    ]) {
+      (servidor.cadastro['profissoes']! as List).add({
+        'profissao': nome,
+        'especialidades': [],
+        'modo': 'distancia',
+        'ativa': true,
+        'registro_conselho': 'X',
+        'registro_uf': 'SP',
+        'registro_numero': '1',
+        'situacao': sit,
+      });
+    }
+    await reabrir();
+    expect(
+      profissional.registros['Psicólogo']!.status,
+      StatusRegistro.naoEncontrado,
+    );
+    expect(
+      profissional.registros['Advogado']!.status,
+      StatusRegistro.conferido,
+    );
+    expect(
+      profissional.registros['Nutricionista']!.status,
+      StatusRegistro.emAnalise,
+    );
+  });
+
   test('Registro corrigido: falhou, o número antigo volta', () async {
     (servidor.cadastro['profissoes']! as List).add({
       'profissao': 'Psicólogo',

@@ -1230,9 +1230,13 @@ class ProfissionalRepo extends ChangeNotifier {
               uf: (m['registro_uf'] as String?) ?? '',
               numero: (m['registro_numero'] as String?) ?? '',
             )
-            ..status = m['situacao'] == 'liberada'
-                ? StatusRegistro.conferido
-                : StatusRegistro.emAnalise;
+            // #181: o time decide pelo Painel do time.
+            ..status = switch (m['situacao']) {
+              'liberada' => StatusRegistro.conferido,
+              'nao_encontrada' => StatusRegistro.naoEncontrado,
+              'pausada' => StatusRegistro.suspenso,
+              _ => StatusRegistro.emAnalise,
+            };
     }
     // Uma troca de "Receber chamados de" ainda na fila vale mais que o que
     // o servidor tinha (issue #170).
