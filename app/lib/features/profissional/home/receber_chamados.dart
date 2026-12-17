@@ -25,6 +25,19 @@ String ondeAtende(ModoAtendimento m) => switch (m) {
   ModoAtendimento.ambos => 'No local e à distância',
 };
 
+/// #181 (RN-157/RN-160): por que uma profissão regulada não liga ainda.
+String? motivoTravada(String profissao) {
+  if (!profissional.exigeRegistro(profissao)) return null;
+  return switch (profissional.registros[profissao]?.status) {
+    StatusRegistro.conferido => null,
+    StatusRegistro.emAnalise => 'Em análise · conferindo seu registro',
+    StatusRegistro.naoEncontrado =>
+      'Registro não encontrado · corrija no Perfil',
+    StatusRegistro.suspenso => 'Registro pausado · confira no Perfil',
+    null => 'Falta o registro · informe no Perfil',
+  };
+}
+
 /// P20b/P21c · RN-11: linha cinza do painel do Início com as profissões
 /// em que recebe chamados (só com mais de uma). Abre a folha P21d.
 class LinhaProfissoes extends StatelessWidget {
@@ -161,8 +174,11 @@ Future<void> escolherChamados(BuildContext context) => mostrarFolha<void>(
                         fundo: TatuColors.bg,
                       ),
                       texto: pr.nome,
-                      detalhe: ondeAtende(pr.modo),
+                      detalhe: motivoTravada(pr.nome) ?? ondeAtende(pr.modo),
                       valor: p.chamadosDe.contains(pr.nome),
+                      // #181: regulada sem registro conferido fica apagada,
+                      // com o motivo embaixo.
+                      habilitado: motivoTravada(pr.nome) == null,
                       onMudar: (_) => p.alternarChamadosDe(pr.nome),
                     ),
                 ],

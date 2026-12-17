@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu_painel/dados/revisao.dart';
 import 'package:tatu_painel/main.dart';
+import 'package:tatu_painel/telas/registros_page.dart';
 import 'package:tatu_painel/telas/caso_page.dart';
 
 class Falso implements ServidorPainel {
@@ -118,6 +119,54 @@ class Falso implements ServidorPainel {
 
   @override
   Future<void> encerrarSuporte(String id) async => encerrado = true;
+
+  // #181: registros de profissão regulada.
+  final decisoesRegistro = <(String, String, String?)>[];
+  late final registros = <LinhaRegistro>[
+    LinhaRegistro(
+      id: 'r1',
+      nome: 'Bruno Alves',
+      cpf: '***.456.789-**',
+      profissao: 'Advogado',
+      conselho: 'OAB',
+      uf: 'SP',
+      numero: '123456',
+      situacao: 'em_analise',
+      desde: agora.subtract(const Duration(hours: 3)),
+      prazo: agora.add(const Duration(days: 2)),
+    ),
+  ];
+
+  @override
+  Future<List<LinhaRegistro>> filaRegistros(String aba) async => [
+    for (final r in registros)
+      if ((aba == 'esperando') == (r.situacao == 'em_analise')) r,
+  ];
+
+  @override
+  Future<void> decidirRegistro(
+    String id,
+    String decisao, {
+    String? motivo,
+  }) async {
+    decisoesRegistro.add((id, decisao, motivo));
+    final i = registros.indexWhere((r) => r.id == id);
+    final r = registros[i];
+    registros[i] = LinhaRegistro(
+      id: r.id,
+      nome: r.nome,
+      cpf: r.cpf,
+      profissao: r.profissao,
+      conselho: r.conselho,
+      uf: r.uf,
+      numero: r.numero,
+      situacao: decisao == 'liberar' ? 'liberada' : 'nao_encontrada',
+      desde: r.desde,
+      prazo: r.prazo,
+      decididoEm: agora,
+      motivo: motivo,
+    );
+  }
 }
 
 Future<void> entrar(WidgetTester t, Falso f) async {
@@ -249,4 +298,39 @@ void main() {
     expect(find.text('Ninguém esperando.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets(
+    '#181: registros — consulta, não encontrado com motivo e liberar',
+    (t) async {
+      final f = Falso();
+      final abertos = <Uri>[];
+      abrirConsulta = (u) async => abertos.add(u);
+      await entrar(t, f);
+      await t.tap(find.text('Registros'));
+      await t.pumpAndSettle();
+      expect(find.text('Bruno Alves'), findsOneWidget);
+      expect(find.text('OAB 123456/SP'), findsOneWidget);
+      await t.tap(find.text('Abrir consulta do OAB'));
+      expect(abertos.single.queryParameters['q'], contains('OAB SP'));
+      expect(abertos.single.toString(), isNot(contains('123456')));
+
+      // Não encontrado exige motivo.
+      await t.tap(find.text('Não encontrado'));
+      await t.pumpAndSettle();
+      final botao = find.widgetWithText(FilledButton, 'Não encontrado');
+      expect(t.widget<FilledButton>(botao).onPressed, isNull);
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
+      expect(f.decisoesRegistro, isEmpty);
+
+      await t.tap(find.text('Liberar'));
+      await t.pumpAndSettle();
+      expect(f.decisoesRegistro, [('r1', 'liberar', null)]);
+      expect(find.text('Nenhum registro esperando.'), findsOneWidget);
+      await t.tap(find.text('Decididos'));
+      await t.pumpAndSettle();
+      expect(find.text('Liberado'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    },
+  );
 }

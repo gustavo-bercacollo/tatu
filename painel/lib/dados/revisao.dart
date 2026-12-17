@@ -1,7 +1,9 @@
 import 'package:tatu_comum/servidor/login.dart';
 
+import 'registros.dart';
 import 'suporte.dart';
 
+export 'registros.dart';
 export 'suporte.dart';
 
 /// Um caso na fila (P2).
@@ -267,6 +269,12 @@ abstract class ServidorPainel {
   Future<CasoSuporte> casoSuporte(String id);
   Future<CasoSuporte> responderSuporte(String id, String texto);
   Future<void> encerrarSuporte(String id);
+
+  /// #181: registros de profissão regulada. [aba]: esperando ou decididos.
+  Future<List<LinhaRegistro>> filaRegistros(String aba);
+
+  /// [decisao]: liberar ou nao_encontrado (com motivo).
+  Future<void> decidirRegistro(String id, String decisao, {String? motivo});
 }
 
 /// O servidor de verdade: a mesma chave pública do app; cada função só
@@ -344,6 +352,25 @@ class ServidorSupabase implements ServidorPainel {
         LinhaSuporte.deJson(Map<String, dynamic>.from(j as Map)),
     ];
   }
+
+  @override
+  Future<List<LinhaRegistro>> filaRegistros(String aba) async {
+    final r = await _login.chamarFuncao('painel_fila_registros', {
+      'p_aba': aba,
+    });
+    return [
+      for (final j in (r as List? ?? []))
+        LinhaRegistro.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  @override
+  Future<void> decidirRegistro(String id, String decisao, {String? motivo}) =>
+      _login.chamarFuncao('painel_decidir_registro', {
+        'p_id': id,
+        'p_decisao': decisao,
+        'p_motivo': motivo,
+      });
 
   @override
   Future<CasoSuporte> casoSuporte(String id) async {

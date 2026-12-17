@@ -69,6 +69,10 @@ bool get temAvisoChamado => avisoChamado is! SemAvisoChamado;
 /// disponível".
 final chamadoIndisponivel = ValueNotifier<int>(0);
 
+/// #181: aviso que chegou com o app na frente (o Android chama). O app
+/// relê o cadastro quando é do registro ou do cadastro.
+void Function(Map<String, dynamic> dados)? avisoNaFrente;
+
 /// Pedido que abriu o app pelo aviso, à espera da 1ª leitura dos chamados.
 String? pedidoDoAviso;
 

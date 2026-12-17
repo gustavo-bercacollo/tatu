@@ -16,10 +16,6 @@ import '../../../shared/widgets/tela_permissao.dart';
 import '../../cliente/ajuda/chat_suporte_page.dart';
 import '../../../data/ajuda.dart';
 
-/// Protótipo: a "consulta pública" responde depois deste tempo (nulo nos
-/// testes, que conferem na mão).
-Duration? demoConferencia = const Duration(seconds: 4);
-
 /// P06 · RN-156: "Registro profissional": conselho já preenchido, estado
 /// e número. Sem foto. Na CNH com RG na verificação, só o número.
 class RegistroProfissionalPage extends StatefulWidget {
@@ -101,11 +97,8 @@ class _RegistroProfissionalPageState extends State<RegistroProfissionalPage> {
         numero: _numero.text,
       );
     }
-    // RN-157: protótipo: a consulta pública responde sozinha.
-    final espera = demoConferencia;
-    if (espera != null) {
-      Timer(espera, () => profissional.conferirRegistro(p));
-    }
+    // RN-157 (#181): fica "Em análise" até o time conferir no Painel do
+    // time; a situação volta do servidor. Nada é aprovado no celular.
     widget.onEnviar();
   }
 

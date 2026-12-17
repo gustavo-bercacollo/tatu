@@ -10,4 +10,7 @@ abstract final class MedidasPainel {
 
   /// #225: botões ao lado do campo e do título (Suporte).
   static const larguraBotaoLado = 200.0;
+
+  /// #181: botão Liberar na linha do registro.
+  static const larguraBotaoMenor = 130.0;
 }

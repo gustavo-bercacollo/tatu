@@ -48,6 +48,7 @@ class AvisoChamadoAndroid implements AvisoChamado {
       if (m.data['tela'] == 'chamado_fim') {
         _tirarChamado(_n, m.data['pedido'] as String?).ignore();
       }
+      avisoNaFrente?.call(m.data);
     });
   }();
 
