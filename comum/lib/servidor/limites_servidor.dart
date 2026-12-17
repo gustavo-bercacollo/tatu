@@ -34,6 +34,9 @@ const textosLimite = {
   'muitas_tentativas_cpf': 'Muitas tentativas. Tente em 15 minutos.',
   'consultas_cpf': 'Muitas consultas de CPF hoje. Tente amanhã.',
   // #231 (RN-173).
+  // #235 (RN-256).
+  'muitas_perguntas_ia':
+      'Muitas perguntas à IA hoje. Escolha o serviço na lista.',
   'muitas_sugestoes':
       'Você já enviou 5 sugestões hoje. Obrigado! Mande mais amanhã.',
   // #229 (RN-359).

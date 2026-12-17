@@ -24,3 +24,8 @@ verify_jwt = false
 # de antecedentes; segredo x-tatu-segredo, sem login.
 [functions.renovar-antecedentes]
 verify_jwt = false
+
+# #235: chamada pelo app (com login) quando a IA do celular não sabe a
+# profissão; a chave da Anthropic fica só no segredo ANTHROPIC_API_KEY.
+[functions.identificar-profissao]
+verify_jwt = true

@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 
+import 'catalogo_servicos.dart';
+import 'leitura_catalogo.dart';
+
 /// Serviços da Home, em ordem de prioridade (RN-318: entram nas 2 linhas
 /// os que couberem inteiros; a ordem segue os desenhos da Home).
 const servicosHome = [
@@ -215,6 +218,8 @@ class SugestaoServicoMock extends SugestaoServico {
       'guarda-roupa',
     ],
     'Chaveiro': ['fechadura', 'chave', 'trancad'],
+    // #235: portão de ferro ou com motor.
+    'Serralheiro': ['portão', 'portao', 'grade', 'solda'],
     'Diarista': ['faxina', 'limpeza', 'limpar'],
     'Instalador de gás': ['gás', 'fogão', 'aquecedor'],
   };
@@ -347,18 +352,35 @@ class SugestaoServicoMock extends SugestaoServico {
     if (!distancia && RegExp(r'umidade|infiltra|mancha').hasMatch(texto)) {
       return const Analise(_umidade);
     }
-    String? melhor;
-    var pontos = 0;
+    // #235: uma nota só, somando o catálogo inteiro (nome, sinônimos e
+    // especialidades) e as palavras-chave de cada profissão.
+    final notas = {
+      for (final (nome, nota) in notasDoCatalogo(
+        texto,
+        segmentos: catalogoServicos.segmentos,
+        distancia: distancia,
+      ))
+        nome: nota,
+    };
     (distancia ? _palavrasDistancia : _palavras).forEach((servico, palavras) {
       final p = palavras.where(texto.contains).length;
-      if (p > pontos) {
-        pontos = p;
-        melhor = servico;
-      }
+      if (p == 0) return;
+      // O nome curto do app ("Montador") junta a nota do nome do catálogo
+      // ("Montador de móveis").
+      final doCatalogo = catalogoServicos.encontrar(servico)?.nome;
+      final junto = doCatalogo == null || doCatalogo == servico
+          ? 0.0
+          : notas.remove(doCatalogo) ?? 0.0;
+      notas[servico] = (notas[servico] ?? 0) + junto + 2.0 * p;
     });
-    if (melhor != null) return Analise([Palpite(melhor!)]);
-    return !distancia && RegExp(r'\bporta\b|portão').hasMatch(texto)
-        ? const Analise(_porta)
-        : const Analise();
+    final ordem = notas.entries.map((e) => (e.key, e.value)).toList()
+      ..sort((a, b) => b.$2.compareTo(a.$2));
+    final escolhidas = decidir(ordem);
+    if (escolhidas.isEmpty &&
+        !distancia &&
+        RegExp(r'\bporta\b|portão').hasMatch(texto)) {
+      return const Analise(_porta);
+    }
+    return Analise([for (final s in escolhidas) Palpite(s)]);
   }
 }

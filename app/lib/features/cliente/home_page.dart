@@ -41,6 +41,8 @@ import '../../data/perfil.dart';
 import '../../data/servicos.dart';
 import '../../data/catalogo_servicos.dart';
 import '../../data/sugestao_servico.dart';
+import '../../data/ia_servidor.dart';
+import '../../data/leitura_catalogo.dart';
 import '../../shared/widgets/abas_cliente.dart';
 import '../../shared/widgets/chips_duas_linhas.dart';
 import '../../shared/widgets/conta_pausada.dart';
@@ -181,6 +183,43 @@ class _HomeClientePageState extends State<HomeClientePage> {
       _escolhido = null;
       _nenhum = false;
     }
+    _perguntarServidor();
+  }
+
+  /// #235: a IA do celular não sabe e o texto faz sentido: pergunta ao
+  /// servidor (Haiku). Texto vazio ou sem sentido nunca vai (custa).
+  Future<void> _perguntarServidor() async {
+    final perguntar = perguntarIaServidor;
+    final texto = _descricao.text.trim();
+    if (perguntar == null ||
+        _analise?.certeza != Certeza.semPalpite ||
+        _resposta != null ||
+        semSentido(texto)) {
+      return;
+    }
+    final distancia = _distancia;
+    final achou = await perguntar(
+      texto,
+      distancia: distancia,
+      opcoes: [
+        for (final p in catalogoServicos.todas)
+          if (distancia ? p.remoto : p.local) p.nome,
+      ],
+    );
+    // Só vale se nada mudou enquanto esperava (texto, modo, escolha).
+    if (!mounted ||
+        achou.isEmpty ||
+        _descricao.text.trim() != texto ||
+        _distancia != distancia ||
+        _analise?.certeza != Certeza.semPalpite ||
+        _escolhido != null) {
+      return;
+    }
+    setState(() {
+      _analise = Analise([
+        for (final s in achou.take(3)) Palpite(s),
+      ], _analise?.risco);
+    });
   }
 
   /// Apagou a descrição: é outro pedido.
