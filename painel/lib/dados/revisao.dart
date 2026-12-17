@@ -162,7 +162,13 @@ String motivoDoCaso(Object? m) {
   final tipo = m['tipo'];
   final situacao = m['situacao'];
   final motivo = m['motivo'];
-  if (tipo == 'antecedentes') return 'Antecedentes: consta';
+  if (tipo == 'antecedentes') {
+    return switch (motivo) {
+      'antecedentes_consta' => 'Antecedentes: consta',
+      'antecedentes_falha' => 'Antecedentes: falha',
+      _ => 'Antecedentes: inconclusivo',
+    };
+  }
   if (situacao == 'erro') return 'Falha do fornecedor';
   if (motivo == 'plano_b') return 'Sem foto na base oficial';
   if (tipo == 'documento_selfie') return 'Documento: conferir';
@@ -212,6 +218,22 @@ List<Conferencia> _conferencias(List<Map<String, dynamic>> confs) {
             : (ultimaFoto['situacao'] == 'erro'
                   ? 'Falha do fornecedor'
                   : 'Inconclusivo'),
+        bom ? true : null,
+      ),
+    );
+  }
+  final ant = ultimo('antecedentes');
+  if (ant != null) {
+    final res = (ant['resultado'] as Map?) ?? {};
+    final bom = ant['situacao'] == 'aprovado';
+    r.add(
+      Conferencia(
+        'Antecedentes (Polícia Federal)',
+        bom
+            ? 'Nada consta'
+            : res['motivo'] == 'antecedentes_consta'
+            ? 'Consta'
+            : 'Inconclusivo',
         bom ? true : null,
       ),
     );
