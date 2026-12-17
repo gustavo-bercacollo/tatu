@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/conta.dart';
+import '../../../data/login.dart';
 import '../../../shared/widgets/campo_celular.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../entrada/codigo_page.dart';
@@ -44,6 +45,18 @@ class _FolhaCelularState extends State<_FolhaCelular> {
     );
     if (ok != true) return;
     conta.definirCelular(_controller.text);
+    // Fica na conta: senão a folha volta toda vez que o app reabre.
+    if (login.ativo) {
+      try {
+        await login.chamarFuncao('salvar_meu_celular', {
+          'p_celular': _controller.text,
+        });
+      } on Object {
+        // Sem conexão agora: o celular segue neste aparelho e a folha
+        // pede de novo da próxima vez.
+      }
+    }
+    if (!mounted) return;
     nav.pop(true);
   }
 

@@ -17,6 +17,7 @@ class ConversaServidor {
     this.distancia = false,
     this.concluidoEm,
     this.valor,
+    this.visita = 0,
     this.naoLidas = 0,
     this.foto,
     this.pulou = 0,
@@ -52,6 +53,9 @@ class ConversaServidor {
 
   /// Visita + serviço do valor confirmado do último pedido.
   final double? valor;
+
+  /// A visita dentro de [valor].
+  final double visita;
 
   /// (texto, minha, quando), da mais antiga para a mais nova.
   final List<(String, bool, DateTime)> mensagens;

@@ -186,48 +186,6 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                           ),
                         ),
                       const SizedBox(height: TatuMedidas.entreItens + 4),
-                      if (p.verificado)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: TatuColors.fill,
-                            borderRadius: BorderRadius.circular(
-                              TatuMedidas.raioCartao,
-                            ),
-                          ),
-                          child: const Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 14,
-                                backgroundColor: TatuColors.verified,
-                                child: Icon(
-                                  TablerIcons.check,
-                                  size: 16,
-                                  color: TatuColors.onAction,
-                                ),
-                              ),
-                              SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Identidade verificada',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Confirmada com documento',
-                                      style: TatuTexto.nota,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       const SizedBox(height: TatuMedidas.entreSecoes + 4),
                       if (fotos.isNotEmpty) ...[
                         _Titulo(

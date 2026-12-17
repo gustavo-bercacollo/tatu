@@ -34,6 +34,7 @@ import '../../../data/retorno.dart';
 import '../../../shared/widgets/retorno.dart' show PedirRevisao;
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/abas_cliente.dart';
+import '../../../data/atendimento_profissional.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
 import '../../../shared/widgets/avatar_usuario.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -234,6 +235,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
         filaAcoes,
         conexao,
         guardados,
+        atendimentoProfissional,
       ]),
       builder: (context, _) {
         final p = profissional;
@@ -519,6 +521,26 @@ class _Painel extends StatelessWidget {
                 // ainda não disse se está online: esqueleto com brilho.
                 if (!guardados.pronto('profissional'))
                   const _EsqueletoOnline()
+                // Atendimento em curso: o Início mostra o cliente e a
+                // etapa (antes dizia "Buscando chamados" no meio dele).
+                else if (atendimentoProfissional.ativo) ...[
+                  const Text(
+                    'Atendimento em andamento',
+                    style: TatuTexto.tituloFolha,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${atendimentoProfissional.servico?.cliente ?? atendimentoProfissional.chamado?.cliente ?? ''}'
+                    ' · ${atendimentoProfissional.etapa.selo}',
+                    style: TatuTexto.detalhe,
+                  ),
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                  FilledButton(
+                    onPressed: () =>
+                        irParaAbaProfissional(context, AbaCliente.atividade),
+                    child: const Text('Ver atendimento'),
+                  ),
+                ]
                 // #217 (H1/H2): a situação do cadastro, no próprio Início.
                 else if (cadastroEsperando(p.verificacao)) ...[
                   Text(

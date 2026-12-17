@@ -116,6 +116,7 @@ ConversaServidor? conversaDoServidor(Map m) {
     situacao: p['situacao'] as String? ?? '',
     concluidoEm: _quando(p['concluido_em']),
     valor: servico == null ? null : (visita + servico) / 100,
+    visita: visita / 100,
     naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
     pulou: (m['pulou'] as num?)?.toInt() ?? 0,
     foto: FotoPerfil.de(m['foto']),

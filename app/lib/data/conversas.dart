@@ -21,6 +21,9 @@ import 'suspensao.dart';
 import 'ligacao.dart';
 import 'pagamento.dart';
 import 'pagamentos.dart';
+import 'pedidos.dart' show PedidoAndamento, pedidos;
+import 'pedido_servidor.dart' show pedidoEmConversa, reabrirConversaCliente;
+import 'duas_telas/lado_cliente.dart';
 
 /// Situação de uma mensagem enviada pela pessoa.
 /// [falhou]: sem internet. [recusada]: o servidor não aceitou (ex.: limite
@@ -1147,7 +1150,9 @@ class ConversasRepo extends ChangeNotifier {
               .where((c) => c.idServidor == null && c.nome == s.nome)
               .firstOrNull;
       if (c == null) {
-        conversas = [...conversas, _daConversa(s)];
+        final nova = _daConversa(s);
+        conversas = [...conversas, nova];
+        _restaurarPedido(nova, s);
         mudou = true;
         continue;
       }
@@ -1162,6 +1167,7 @@ class ConversasRepo extends ChangeNotifier {
         ..idPedido = s.pedido
         ..situacaoServidor = s.situacao
         ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+      if (_restaurarPedido(c, s)) mudou = true;
       // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
       // agora: as mensagens chegam pelo chat do pedido.
       if (nova || s.pedido == pedidoAoVivo) {
@@ -1198,6 +1204,66 @@ class ConversasRepo extends ChangeNotifier {
       }
     }
     if (mudou) notifyListeners();
+  }
+
+  /// Etapa do acompanhamento (RN-165) de cada situação do servidor.
+  static const _etapaDe = {
+    'valor_confirmado': 2,
+    'a_caminho': 3,
+    'chegou': 3,
+    'em_servico': 4,
+    'aguardando_confirmacao': 4,
+  };
+
+  /// O cliente reabriu o app (ou abriu em outro aparelho) com o valor já
+  /// pago: o card do valor continua confirmado no chat e o pedido volta
+  /// para "Em andamento" na etapa em que está no servidor. Antes o chat
+  /// mostrava "Confirmar" de novo e o pedido sumia do andamento.
+  bool _restaurarPedido(Conversa c, ConversaServidor s) {
+    if (!s.souCliente || s.distancia) return false;
+    final etapa = _etapaDe[s.situacao];
+    final total = s.valor;
+    if (etapa == null || total == null) return false;
+    var mudou = false;
+    final v = c.valor;
+    if (v == null || v.situacao != SituacaoValor.confirmado) {
+      c.valor = ValorProposta(
+        visita: s.visita,
+        servico: total - s.visita,
+        situacao: SituacaoValor.confirmado,
+      )..pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
+      mudou = true;
+    }
+    if (pedidos.doProfissional(c.nome) == null) {
+      final agora = clock.now();
+      pedidos.aceitar(
+        PedidoAndamento(
+          servico: s.profissao,
+          profissao: s.profissao,
+          profissional: c.nome,
+          nota: '',
+          endereco: s.bairro,
+          descricao: s.descricao,
+          valor: reais(total),
+          pagamento: '',
+          visita: s.visita,
+          etapasFeitas: etapa,
+          confirmadoEm: agora,
+          saiuEm: etapa >= 3 ? agora : null,
+          chegouEm: s.situacao == 'chegou' || etapa == 4 ? agora : null,
+          iniciadoEm: etapa == 4 ? agora : null,
+          concluidoEm: s.situacao == 'aguardando_confirmacao' ? agora : null,
+        ),
+      );
+      // Volta a acompanhar o pedido no servidor, mesmo sem abrir o chat:
+      // "a caminho", "cheguei" e o código chegam sozinhos.
+      if (pedidoEmConversa != s.pedido) {
+        ladoCliente.comecou(c);
+        reabrirConversaCliente?.call(s.pedido);
+      }
+      mudou = true;
+    }
+    return mudou;
   }
 
   Conversa _daConversa(ConversaServidor s) {
