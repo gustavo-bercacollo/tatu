@@ -394,9 +394,23 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   /// Issue #118: reabriu o app no meio do atendimento: volta a acompanhar
   /// o pedido no servidor; o valor e as etapas chegam pelos recados.
   void _reabrirNoServidor() {
-    final s = widget.servidor;
+    // Aberto pela Atividade ou pelo Início (sem a conversa junto): a
+    // conversa do servidor com este cliente.
+    final s =
+        widget.servidor ??
+        widget.conversa ??
+        conversasProfissional.conversas
+            .where(
+              (c) =>
+                  c.idPedido != null &&
+                  c.chamado.cliente == widget.chamado.cliente,
+            )
+            .firstOrNull;
     final p = s?.idPedido;
-    if (s == null || p == null || !_emAndamento.contains(s.situacao)) return;
+    if (s == null || p == null) return;
+    // Sem a situação ainda (a lista do servidor não chegou): pergunta ao
+    // servidor do mesmo jeito; se o pedido já acabou, nada muda.
+    if (s.situacao != null && !_emAndamento.contains(s.situacao)) return;
     final ultima = s.ultimaEm;
     reabrirConversaProfissional?.call(
       p,
