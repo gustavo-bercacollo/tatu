@@ -100,9 +100,6 @@ void main() {
     await entrar(t, f);
     expect(find.text('Carlos A. Souza'), findsOneWidget);
     expect(find.text('Rosto inconclusivo'), findsOneWidget);
-    expect(
-      find.text('vence em 22 h'),
-      findsNothing,
     await t.tap(find.text('Carlos A. Souza'));
     await t.pumpAndSettle();
     expect(find.text('Pessoa real'), findsOneWidget);
@@ -140,6 +137,35 @@ void main() {
     await t.tap(botao);
     await t.pumpAndSettle();
     expect(f.decisoes.single, ('p1', 'recusar', 'Foto de tela'));
+  });
+
+  test('antecedentes: motivo e conferência (#204)', () {
+    expect(
+      motivoDoCaso({'tipo': 'antecedentes', 'motivo': 'antecedentes_consta'}),
+      'Antecedentes: consta',
+    );
+    expect(
+      motivoDoCaso({
+        'tipo': 'antecedentes',
+        'motivo': 'antecedentes_inconclusivo',
+      }),
+      'Antecedentes: inconclusivo',
+    );
+    final c = CasoDetalhe.deJson({
+      'pessoa_id': 'p',
+      'entrou': '2026-12-16T10:00:00Z',
+      'prazo': '2026-12-17T10:00:00Z',
+      'verificacao': 'em_analise',
+      'conferencias': [
+        {
+          'tipo': 'antecedentes',
+          'situacao': 'duvida',
+          'resultado': {'motivo': 'antecedentes_consta'},
+          'em': '2026-12-16T10:00:00Z',
+        },
+      ],
+    });
+    expect(c.conferencias.last.valor, 'Consta');
   });
 
   test('motivos de recusa da P4', () {

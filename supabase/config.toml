@@ -19,3 +19,8 @@ verify_jwt = true
 # dúvida; segredo x-tatu-segredo, sem login.
 [functions.avisar-time]
 verify_jwt = false
+
+# #204: chamada pelo banco (pg_cron, 1 vez por dia) para renovar a certidão
+# de antecedentes; segredo x-tatu-segredo, sem login.
+[functions.renovar-antecedentes]
+verify_jwt = false
