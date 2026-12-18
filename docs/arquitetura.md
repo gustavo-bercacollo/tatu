@@ -98,9 +98,14 @@ supabase/ banco, funções e testes do servidor
 
 ## 8. Custos e datas a vigiar
 
-- Supabase grátis: limites de banco, arquivos e funções. Ligar o limite de gasto se passar para o Pro.
-- Google Cloud: teste grátis acaba por volta de 08/03/2027. Ativar faturamento com alerta de orçamento antes.
-- E-mail e SMS: custo por envio; limites nas RN-345 e RN-349.
+Preços conferidos em 18/12/2026 (o Gustavo tem a planilha completa, com simulador).
+
+- Supabase grátis: 500 MB de banco, 1 GB de arquivos, 5 GB baixados por mês, 50 mil pessoas ativas, 200 conexões ao vivo. **Sem cópia de segurança** e pausa com 1 semana sem uso: passar para o Pro (US$ 25/mês, com limite de gasto ligado) antes do lançamento.
+- Google Cloud: teste grátis acaba por volta de 08/03/2027 e tudo para. Ativar faturamento com alerta de orçamento antes. Cota grátis por mês: 10 mil mapas no site, 10 mil buscas, 10 mil rotas; mapa no Android sem limite.
+- GitHub Pages não permite uso comercial: trocar a hospedagem do site antes do lançamento.
+- Resend: 3 mil e-mails por mês e 100 por dia grátis. SMS: sem cota grátis, cerca de US$ 0,06 cada (limites nas RN-345 e RN-349).
+- Didit: US$ 10 de crédito por mês; cerca de US$ 0,55 por profissional.
+- Pagamento: provedor a escolher; é o maior custo por pedido.
 
 ## 9. Como testar no computador (modo de duas telas)
 
