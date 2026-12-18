@@ -29,7 +29,8 @@ Versão 1.0 · 11/12/2026 · decidido pelo Gustavo
 - plano fixo;
 - retorno e "Algo errado" completo (na 1ª versão, problema depois do serviço vai pelo suporte);
 - iPhone;
-- gorjeta e anúncios;
+- gorjeta;
+- anúncio na Home (saiu do app em 18/12/2026; guardado na #289, marco M5);
 - entrar com Google ou Apple;
 - contas com CNPJ;
 - antecedentes criminais;

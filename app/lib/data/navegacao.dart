@@ -5,6 +5,10 @@ import 'exemplos.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
+/// No celular, direto no app do Waze (o link do site podia abrir o
+/// navegador antes, #264); no navegador, pelo site.
+String get _waze => kIsWeb ? 'https://waze.com/ul' : 'waze://';
+
 /// App usado em "Abrir rota".
 enum AppNavegacao { perguntar, google, waze, apple }
 
@@ -22,7 +26,7 @@ extension AppNavegacaoTexto on AppNavegacao {
     if (lugar != null) {
       final p = '${lugar.lat},${lugar.lng}';
       return Uri.parse(switch (this) {
-        AppNavegacao.waze => 'https://waze.com/ul?ll=$p&navigate=yes',
+        AppNavegacao.waze => '$_waze?ll=$p&navigate=yes',
         AppNavegacao.apple => 'https://maps.apple.com/?daddr=$p',
         _ =>
           'https://www.google.com/maps/dir/?api=1&destination=$p'
@@ -31,7 +35,7 @@ extension AppNavegacaoTexto on AppNavegacao {
     }
     final e = Uri.encodeComponent(endereco);
     return switch (this) {
-      AppNavegacao.waze => Uri.parse('https://waze.com/ul?q=$e&navigate=yes'),
+      AppNavegacao.waze => Uri.parse('$_waze?q=$e&navigate=yes'),
       AppNavegacao.apple => Uri.parse('https://maps.apple.com/?daddr=$e'),
       _ => Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$e'),
     };

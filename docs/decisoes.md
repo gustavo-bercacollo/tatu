@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 18/12/2026 | **Gorjeta entra junto com o pagamento de verdade**, com cartão e Pix | Não mostrar ao cliente uma gorjeta que ainda não chega ao profissional | #279, RN-141 |
 | 17/12/2026 | **IA das profissões em 3 camadas:** celular lê o catálogo inteiro; texto sem sentido nunca sai do celular; Claude Haiku 5.5 no servidor só quando o celular não sabe | Acerta mais sem custo na maioria dos pedidos; paga só os casos difíceis (cerca de R$ 0,003 cada), com limites e memória | #235, RN-256 |
 | 16/12/2026 | **Painel em projeto próprio (`painel/`) no mesmo repositório, com código comum em `comum/`** | Vai crescer (suporte, denúncias, reembolsos, relatórios) e poderá ir para um repositório próprio depois sem retrabalho | #202, `arquitetura.md` |
 | 15/12/2026 | **Painel do time no navegador (`painel.apptatu.com.br`)**, mesmo código do app, só para contas do time | Revisão da verificação agora e, no futuro, suporte, denúncias e reembolsos | #202, `design/painel/` |

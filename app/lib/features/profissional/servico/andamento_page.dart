@@ -1,3 +1,5 @@
+import '../../../data/aviso_mensagem.dart';
+
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../../shared/widgets/mapa_ruas.dart';
@@ -92,6 +94,9 @@ class ACaminhoPage extends StatefulWidget {
 }
 
 class _ACaminhoPageState extends State<ACaminhoPage> {
+  /// #285: o aviso do topo não repete o que esta tela já mostra.
+  bool _naFrente() => mounted && ModalRoute.of(context)?.isCurrent == true;
+
   late bool _perto = widget.perto || widget.chegou;
   late bool _chegou = widget.chegou;
   Timer? _timer;
@@ -119,6 +124,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
   @override
   void initState() {
     super.initState();
+    telasDoAtendimento.add(_naFrente);
     // 23d · RN-321: o cliente cancelou com ele a caminho.
     atendimentoProfissional
       ..addListener(_clienteCancelou)
@@ -147,6 +153,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
 
   @override
   void dispose() {
+    telasDoAtendimento.remove(_naFrente);
     atendimentoProfissional
       ..removeListener(_clienteCancelou)
       ..removeListener(_andou);

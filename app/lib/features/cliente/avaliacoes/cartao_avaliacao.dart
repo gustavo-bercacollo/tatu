@@ -37,7 +37,7 @@ class CartaoAvaliacao extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AvatarIniciais(nome: a.nome),
+              AvatarIniciais(nome: a.nome, foto: a.foto),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

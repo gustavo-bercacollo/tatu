@@ -114,7 +114,7 @@ ThemeData tatuTheme() => ThemeData(
 A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) está no `CLAUDE.md`, seção "Padronização visual". Tela nova reaproveita esses; o que se repete vira componente.
 
 - **Botões** (pílula, 56): principal preto; secundário (`tatuBotaoSecundario`), contorno, perigo e vermelho cheio. Texto muda com o contexto ("Chamar encanador", "Aceitar Luiza").
-- **Chip** (`TatuChip`, pílula, 38): cinza; selecionado preto com ✓ ou ✦ (sugerido pela IA); com ícone da profissão.
+- **Chip** (`TatuChip`, pílula, 38): cinza; selecionado preto com ✓ ou ✦ (sugerido pela IA; ao ser escolhido, um brilho como o do esqueleto passa uma vez); com ícone da profissão.
 - **Folha** (`mostrarFolha`, `confirmar`, `perguntar`): raio 30 no topo, alça de 36×5.
 - **Campo de texto** (`TatuField`, `CampoTexto`): fundo `fill`, rótulo cinza dentro; texto livre com sublinhado de correção, dados sem correção (RN-354).
 - **Lista agrupada** (`GrupoLista`/`ItemLista`, `GrupoCartao`): estilo Ajustes do iPhone.

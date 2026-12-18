@@ -178,7 +178,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Arquivo (PDF, documento)'));
       await t.pumpAndSettle();
-      expect(find.text('Vão só fotos, vídeos curtos e PDF.'), findsOneWidget);
+      expect(find.text('Vão só fotos e PDF.'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Arquivo ')), findsNothing);
     });
 

@@ -93,36 +93,39 @@ class _AvaliacoesProfissionalPageState
               if (_filtro == 0) ...[
                 const _Resumo(),
                 const SizedBox(height: TatuMedidas.entreSecoes),
-                const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: Text('MAIS ELOGIADO', style: TatuTexto.secao),
-                ),
-                const SizedBox(height: TatuMedidas.tituloSecao + 4),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (texto, n) in r.elogios)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 9,
-                        ),
-                        decoration: const ShapeDecoration(
-                          color: TatuColors.fill,
-                          shape: StadiumBorder(),
-                        ),
-                        child: Text(
-                          '$texto · $n',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                // Sem elogios ainda: o bloco não aparece vazio.
+                if (r.elogios.isNotEmpty) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(left: 16),
+                    child: Text('MAIS ELOGIADO', style: TatuTexto.secao),
+                  ),
+                  const SizedBox(height: TatuMedidas.tituloSecao + 4),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (texto, n) in r.elogios)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 9,
+                          ),
+                          decoration: const ShapeDecoration(
+                            color: TatuColors.fill,
+                            shape: StadiumBorder(),
+                          ),
+                          child: Text(
+                            '$texto · $n',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: TatuMedidas.entreSecoes),
+                    ],
+                  ),
+                  const SizedBox(height: TatuMedidas.entreSecoes),
+                ],
               ],
               Segmento(
                 opcoes: const ['Todas', 'Com comentário', 'Até 3'],
@@ -196,34 +199,42 @@ class _Resumo extends StatelessWidget {
                 const SizedBox(height: 6),
                 Estrelas(nota: r.media.round(), tamanho: 16),
                 const SizedBox(height: 12),
-                Text('${r.total} avaliações', style: TatuTexto.detalhe),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      subiu
-                          ? TablerIcons.trending_up
-                          : TablerIcons.trending_down,
-                      size: 16,
-                      color: subiu ? TatuColors.onlineTexto : TatuColors.danger,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        '${subiu ? 'Subiu' : 'Caiu'} $variacao este mês',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: subiu
-                              ? TatuColors.onlineTexto
-                              : TatuColors.danger,
+                Text(
+                  r.total == 1 ? '1 avaliação' : '${r.total} avaliações',
+                  style: TatuTexto.detalhe,
+                ),
+                // Sem mudança na nota: nada de "Subiu 0,0".
+                if (variacao != '0,0') ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(
+                        subiu
+                            ? TablerIcons.trending_up
+                            : TablerIcons.trending_down,
+                        size: 16,
+                        color: subiu
+                            ? TatuColors.onlineTexto
+                            : TatuColors.danger,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          '${subiu ? 'Subiu' : 'Caiu'} $variacao este mês',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: subiu
+                                ? TatuColors.onlineTexto
+                                : TatuColors.danger,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -330,7 +341,7 @@ class _CartaoAvaliacao extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AvatarIniciais(nome: a.cliente),
+          AvatarIniciais(nome: a.cliente, foto: a.foto),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

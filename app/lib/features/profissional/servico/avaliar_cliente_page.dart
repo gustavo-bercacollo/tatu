@@ -6,9 +6,12 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/avaliacoes_de_clientes.dart';
 import '../../../data/avaliacoes_servidor.dart';
+import '../../../data/conversas_profissional.dart';
+import '../../../data/foto_perfil.dart';
 import '../../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../../data/servico_profissional.dart';
 import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/estrelas.dart';
 import '../../../shared/widgets/tatu_chip.dart';
@@ -24,7 +27,11 @@ class AvaliarClientePage extends StatefulWidget {
     required this.servico,
     required this.liquido,
     this.idPedido,
+    this.foto,
   });
+
+  /// Foto do cliente (nulo = a da conversa com ele).
+  final FotoPerfil? foto;
 
   /// O pedido no servidor; nulo = o do atendimento de agora.
   final String? idPedido;
@@ -144,6 +151,16 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
                         const SizedBox(height: TatuMedidas.entreSecoes),
                         const Divider(height: 1, color: TatuColors.hairline),
                         const SizedBox(height: TatuMedidas.entreSecoes),
+                        Center(
+                          child: AvatarIniciais(
+                            nome: s.cliente,
+                            tamanho: 64,
+                            foto:
+                                widget.foto ??
+                                conversasProfissional.fotoDe(s.cliente),
+                          ),
+                        ),
+                        const SizedBox(height: TatuMedidas.entreItens),
                         Text(
                           'Como foi com ${s.feminino ? 'a' : 'o'} '
                           '${s.primeiroNome}?',

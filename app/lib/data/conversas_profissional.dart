@@ -1,8 +1,18 @@
-import 'pedido_servidor.dart' show pedidoEmConversa, retomarPosicaoACaminho;
+import 'pedido_servidor.dart'
+    show
+        pedidoAcompanhado,
+        pedidoEmConversa,
+        reabrirConversaProfissional,
+        retomarPosicaoACaminho;
+import '../shared/formatadores.dart';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/som/som_mensagem.dart';
 import 'atendimento_profissional.dart';
+import 'anexo_chat.dart';
+import 'aviso_mensagem.dart';
 import 'conversa_servidor.dart';
 import 'guardado/fila_mensagens.dart';
 import 'foto_perfil.dart';
@@ -43,6 +53,14 @@ class ConversaProfissional {
   /// recupera; os dados são dele).
   Map<String, Object>? estadoChat;
 
+  /// #276: quantas mensagens são de antes do pedido de agora (o divisor
+  /// "Novo pedido" fica depois delas).
+  int antesDoPedido = 0;
+
+  /// #277: quantas mensagens vieram antes de o serviço terminar (a marca
+  /// "Serviço concluído" fica depois delas); nulo = não se sabe.
+  int? antesDaConclusao;
+
   /// Dia em que o serviço foi concluído ("04 nov").
   String? concluidaEm;
 
@@ -52,7 +70,12 @@ class ConversaProfissional {
   /// Dia dessas mensagens ("12 nov").
   final String? diaDepois;
 
-  final ChamadoNovo chamado;
+  /// RN-181: muda quando um novo valor confirmado vira outro serviço.
+  ChamadoNovo chamado;
+
+  /// Como o servidor mostrou esta conversa pela última vez (o novo valor
+  /// pendente, quem cancelou…).
+  ConversaServidor? servidor;
 
   /// RN-05: foto ou avatar da cliente (do servidor); nulo = a do
   /// chamado ou a inicial.
@@ -77,6 +100,13 @@ class ConversaProfissional {
   /// Quando chegou a última mensagem guardada (issue #118).
   DateTime? ultimaEm;
   List<(String, bool)>? historico;
+
+  /// Chegou pelo chat do pedido: daqui em diante, só as mais novas.
+  void recebeuEm(Object? em) {
+    final d = em is String ? DateTime.tryParse(em)?.toLocal() : null;
+    if (d != null) ultimaEm = d;
+  }
+
   int vistosServidor = 0;
 
   /// Última mensagem de texto (as marcações internas do chat começam
@@ -84,6 +114,7 @@ class ConversaProfissional {
   String get ultima {
     for (final m
         in (aoVivo ?? historico ?? const <(String, bool)>[]).reversed) {
+      if (AnexoChat.de(m.$1) != null) return resumoDaMensagem(m.$1);
       if (!m.$1.startsWith('')) return m.$1;
     }
     return _ultima;
@@ -200,8 +231,16 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     ChamadoNovo chamado, {
     List<(String, bool)> mensagens = const [],
   }) {
+    // #276: novo pedido do mesmo cliente: a conversa continua, com tudo o
+    // que já foi dito (RN-179).
+    final antiga = conversas
+        .where((c) => c.idServidor != null && c.nome == chamado.cliente)
+        .firstOrNull;
+    final antes =
+        antiga?.aoVivo ?? antiga?.historico ?? const <(String, bool)>[];
     conversas.removeWhere(
       (c) =>
+          identical(c, antiga) ||
           (c.aoVivo != null && !c.concluida) ||
           // Issue #95: a conversa guardada com o mesmo cliente vira esta.
           (c.historico != null && c.nome == chamado.cliente),
@@ -210,8 +249,15 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       chamado: chamado,
       ultima: '',
       quando: 'agora',
-      aoVivo: [...mensagens],
-    );
+      aoVivo: [...antes, ...mensagens],
+    )..antesDoPedido = antes.length;
+    if (antiga != null) {
+      c
+        ..idServidor = antiga.idServidor
+        ..fotoServidor = antiga.fotoServidor
+        ..vistosServidor = antiga.vistosServidor
+        ..ultimaEm = antiga.ultimaEm;
+    }
     conversas.insert(0, c);
     notifyListeners();
     return c;
@@ -228,15 +274,28 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   /// Recado do cliente com o chat fechado: a mensagem fica guardada e
   /// conta como não lida (RN-155); a negociação espera o chat abrir.
   void receberComChatFechado(Map<String, dynamic> r) {
-    final c = aoVivo;
-    if (c == null) return;
+    final pedido = r['pedido'];
+    final c =
+        conversas
+            .where((c) => pedido != null && c.idPedido == pedido)
+            .firstOrNull ??
+        aoVivo;
+    final lista = c?.aoVivo ?? c?.historico;
+    if (c == null || lista == null) return;
     switch (r['tipo']) {
+      case 'valor_nao_foi':
+        c.pendentes.add(r);
+        return;
       case 'msg':
-        c.aoVivo!.add((r['texto'] as String, false));
+        lista.add((r['texto'] as String, false));
+        c.recebeuEm(r['em']);
         c.naoLidas++;
         c.quando = 'agora';
       case 'contraproposta' || 'confirmado' || 'recusado':
-        c.pendentes.add(r);
+        // Reaberta do servidor: o chat busca a negociação ao abrir.
+        if (c.aoVivo != null) c.pendentes.add(r);
+        // O que já tinha acontecido antes de reabrir o app não conta.
+        if (r['antigo'] == true) return;
         c.naoLidas++;
       default:
         return;
@@ -247,6 +306,24 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   /// App de verdade (issue #95): abriu a conversa, avisa o servidor que
   /// leu. Nulo nos testes e no modo com exemplos.
   static void Function(String conversa)? aoLer;
+
+  /// A conversa que está na tela agora (nula = nenhuma).
+  ConversaProfissional? Function()? conversaNaTela;
+
+  /// #278: som e aviso no topo, fora da conversa.
+  void avisarMensagem(ConversaProfissional? c, String texto, {String? pedido}) {
+    SomMensagem.tocar();
+    if (c == null) return;
+    avisoMensagem.chegou(
+      MensagemChegou(
+        nome: c.nome,
+        texto: resumoDaMensagem(texto),
+        foto: c.foto,
+        pedido: c.idPedido ?? pedido,
+        doProfissional: true,
+      ),
+    );
+  }
 
   /// Um serviço mudou de situação no servidor: o histórico e os Ganhos
   /// são lidos de novo.
@@ -270,6 +347,26 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         continue;
       }
       final nova = c.idServidor == null;
+      // Lista de um instante antes do pedido novo: espera a próxima.
+      if (c.idPedido == null &&
+          c.aoVivo != null &&
+          pedidoAoVivo != null &&
+          s.pedido != pedidoAoVivo) {
+        continue;
+      }
+      final h = c.aoVivo ?? c.historico;
+      // RN-181: o cliente confirmou o novo valor: começou outro serviço.
+      final novoServico =
+          s.peloChat &&
+          c.situacao == 'concluido' &&
+          c.idPedido != s.pedido &&
+          situacoesEmAndamento.contains(s.situacao);
+      // #277: terminou agora: a marca fica depois do que já foi dito.
+      if (s.concluido && c.situacao != s.situacao) {
+        c
+          ..antesDaConclusao = h?.length
+          ..estadoChat = null;
+      }
       // Cancelou, concluiu…: muda de grupo na lista.
       if (c.situacao != s.situacao) mudou = mudouSituacao = true;
       c
@@ -284,9 +381,15 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         ..idPedido = s.pedido
         ..situacao = s.situacao
         ..chegouEm = s.chegouEm
-        ..iniciadoEm = s.iniciadoEm
-        ..ultimaEm = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
-      final h = c.historico;
+        ..iniciadoEm = s.iniciadoEm;
+      if (c.servidor?.novoValor?.id != s.novoValor?.id) mudou = true;
+      c.servidor = s;
+      if (novoServico) _comecouPeloChat(c, s);
+      // #276: até onde já chegou (pelo chat do pedido ou pela lista).
+      final ate = c.ultimaEm;
+      if (s.pedido != pedidoAoVivo) {
+        c.ultimaEm = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+      }
       if (nova || h == null || s.pedido == pedidoAoVivo) {
         c.vistosServidor = s.totalMensagens;
         continue;
@@ -294,11 +397,17 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       for (final m in s.mensagens.skip(
         (c.vistosServidor - s.pulou).clamp(0, s.mensagens.length),
       )) {
-        if (m.$2) continue;
+        if (m.$2 || (ate != null && !m.$3.isAfter(ate))) continue;
         h.add((m.$1, false));
-        c
-          ..naoLidas += 1
-          ..quando = 'agora';
+        c.quando = 'agora';
+        if (conversaNaTela?.call() == c) {
+          aoLer?.call(s.id);
+        } else {
+          c.naoLidas++;
+          if (clock.now().difference(m.$3) < avisoMensagemRecente) {
+            avisarMensagem(c, m.$1);
+          }
+        }
         mudou = true;
       }
       c.vistosServidor = s.totalMensagens;
@@ -307,6 +416,36 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     if (mudou) notifyListeners();
     _restaurarAtendimento();
     mostrarFila();
+  }
+
+  /// RN-181: "Novo serviço iniciado pelo chat": entra na Atividade e no
+  /// Início, e o app passa a acompanhar o pedido novo.
+  void _comecouPeloChat(ConversaProfissional c, ConversaServidor s) {
+    c.chamado = _daConversa(s).chamado;
+    if (!atendimentoProfissional.ativo) {
+      atendimentoProfissional
+        ..aceitar(c.chamado)
+        ..etapaDoServidor(s.situacao);
+    }
+    _acompanhar(c);
+    if (conversaNaTela?.call() != c) {
+      c.naoLidas++;
+      avisarMensagem(c, 'Confirmou o valor de ${reais(s.valor ?? 0)}');
+    }
+  }
+
+  /// Volta a ouvir o pedido no servidor sem precisar abrir o chat: outro
+  /// valor, a confirmação e o cancelamento do cliente chegam (#285).
+  void _acompanhar(ConversaProfissional c) {
+    final p = c.idPedido;
+    if (p == null || pedidoAcompanhado != null) return;
+    reabrirConversaProfissional?.call(
+      p,
+      desde: c.ultimaEm
+          ?.add(const Duration(milliseconds: 1))
+          .toUtc()
+          .toIso8601String(),
+    );
   }
 
   /// Situações de um pedido aceito que ainda não acabou.
@@ -352,6 +491,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         chegouEm: c.chegouEm,
         iniciadoEm: c.iniciadoEm,
       );
+    _acompanhar(c);
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
@@ -397,11 +537,15 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         concluidaEm: concluido == null ? null : diaMes(concluido),
       )
       ..idServidor = s.id
+      ..servidor = s
       ..idPedido = s.pedido
       ..situacao = s.situacao
       ..chegouEm = s.chegouEm
       ..iniciadoEm = s.iniciadoEm
       ..ultimaEm = ultima
+      ..antesDaConclusao = concluido == null
+          ? null
+          : s.mensagens.where((m) => !m.$3.isAfter(concluido)).length
       ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
       ..fotoServidor = s.foto
       ..vistosServidor = s.totalMensagens;

@@ -1,5 +1,7 @@
 // MODO DE TESTE "duas telas": o que o cliente faz com os recados do
 // profissional. Guarda o que chegar antes de a conversa existir.
+import '../../shared/formatadores.dart';
+import '../aviso_mensagem.dart';
 import '../conversas.dart';
 import '../pedidos.dart';
 import 'ponte.dart';
@@ -53,6 +55,29 @@ class LadoCliente {
     _fila.clear();
   }
 
+  /// #285: o que o profissional fez aparece no topo do app para quem está
+  /// em outra tela (o valor, em [ConversasRepo.receberValor]).
+  void _avisarNoTopo(Recado r) {
+    final c = _conversa;
+    if (c == null || r['antigo'] == true || atendimentoNaTela) return;
+    final (texto, etapa) = switch (r['tipo']) {
+      'a_caminho' => ('Está a caminho', true),
+      'cheguei' => ('Chegou. Passe o código para começar', true),
+      'concluiu' => ('Concluiu o serviço. Toque para confirmar', true),
+      'profissional_cancelou' => (
+        'Cancelou o atendimento. Nada foi cobrado',
+        false,
+      ),
+      'aceitou_proposta' => (
+        'Aceitou o valor de ${reais((r['total'] as num).toDouble())}',
+        false,
+      ),
+      _ => (null, false),
+    };
+    if (texto == null || (!etapa && conversas.vendo == c)) return;
+    conversas.avisarNoTopo(c, texto, abreAtendimento: etapa);
+  }
+
   void _receber(Recado r) {
     final tipo = r['tipo'];
     // Chamado novo aceito: o que veio antes era da conversa anterior.
@@ -61,6 +86,7 @@ class LadoCliente {
       _fila.clear();
       return;
     }
+    _avisarNoTopo(r);
     // Andamento no local, no pedido aberto.
     switch (tipo) {
       case 'codigo_porta':
@@ -91,12 +117,17 @@ class LadoCliente {
       case 'encerrada_sem_resposta':
         conversas.encerrarSemResposta(c); // RN-325
       case 'msg':
-        conversas.receberMensagem(c, r['texto'] as String);
+        conversas.receberMensagem(
+          c,
+          r['texto'] as String,
+          em: DateTime.tryParse(r['em'] as String? ?? '')?.toLocal(),
+        );
       case 'valor':
         conversas.receberValor(
           c,
           visita: (r['visita'] as num).toDouble(),
           servico: (r['servico'] as num).toDouble(),
+          antigo: r['antigo'] == true,
         );
       case 'aceitou_proposta':
         final visita = c.valor?.visita ?? 0;
@@ -105,6 +136,7 @@ class LadoCliente {
           c,
           visita: visita <= total ? visita : 0,
           servico: total - (visita <= total ? visita : 0),
+          antigo: true,
         );
         conversas.confirmarValor(c);
     }

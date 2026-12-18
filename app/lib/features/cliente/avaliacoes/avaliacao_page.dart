@@ -41,7 +41,7 @@ class AvaliacaoPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    AvatarIniciais(nome: a.nome, tamanho: 40),
+                    AvatarIniciais(nome: a.nome, tamanho: 40, foto: a.foto),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

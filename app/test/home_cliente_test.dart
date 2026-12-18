@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/shared/widgets/tatu_chip.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/features/cliente/home_page.dart';
@@ -70,6 +71,23 @@ void main() {
     await t.enterText(find.byType(TextField), 'tem um vazamento no cano');
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Chamar eletricista'), findsOneWidget);
+  });
+
+  testWidgets('#283: com o teclado aberto, a tela sobe até a tag da IA', (
+    t,
+  ) async {
+    await _abrir(t);
+    t.view.viewInsets = FakeViewPadding(bottom: 330 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetViewInsets);
+    await t.enterText(find.byType(TextField), 'o cano da pia está vazando');
+    await t.pump(const Duration(milliseconds: 600));
+    await t.pumpAndSettle();
+    final tag = find.widgetWithText(TatuChip, 'Encanador');
+    expect(tag.hitTestable(), findsOneWidget);
+    final rolagem = find
+        .ancestor(of: tag, matching: find.byType(SingleChildScrollView))
+        .first;
+    expect(t.getRect(tag).bottom, lessThanOrEqualTo(t.getRect(rolagem).bottom));
   });
 
   Future<void> escolherNaoSei(WidgetTester t) async {

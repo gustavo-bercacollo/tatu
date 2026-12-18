@@ -155,6 +155,8 @@ void main() {
   test('abrir em outro app vai no ponto certo', () {
     final u = AppNavegacao.waze.link('Rua A, 1', lugar: canto);
     expect(u.queryParameters['ll'], '-22.93,-43.7');
+    // #264: direto no app, sem passar pelo navegador.
+    expect(u.scheme, 'waze');
     expect(
       AppNavegacao.google
           .link('Rua A, 1', lugar: canto)

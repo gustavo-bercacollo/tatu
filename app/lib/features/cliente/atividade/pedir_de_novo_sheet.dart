@@ -177,7 +177,13 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
               ),
             ),
             const SizedBox(height: 4),
-            Text('${p.servico} · ${p.descricao}', style: TatuTexto.detalhe),
+            Text(
+              [
+                p.servico,
+                if (p.descricao.trim().isNotEmpty) p.descricao,
+              ].join(' · '),
+              style: TatuTexto.detalhe,
+            ),
             const SizedBox(height: TatuMedidas.entreSecoes),
             Opacity(
               opacity: _da ? 1 : 0.5,

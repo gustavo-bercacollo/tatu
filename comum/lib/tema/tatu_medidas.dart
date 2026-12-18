@@ -131,4 +131,7 @@ class TatuMedidas {
   static const linhaCarregando = 2.0; // linha fina do topo
   static const cartaoEsqueleto = 112.0; // card "Agora perto de você"
   static const avatarTopo = 36.0; // foto do topo da Home (AvatarUsuario)
+
+  /// #287: ida (ou volta) do pulso dos anéis do mapa do profissional.
+  static const duracaoPulsoMapa = Duration(milliseconds: 1800);
 }

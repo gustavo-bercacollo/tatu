@@ -2,13 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../data/aviso_mensagem.dart';
 import '../../data/avisos_push.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/conversas_servidor.dart';
 import '../../data/modo_app.dart';
+import '../../data/pedidos.dart';
 import '../../data/profissional.dart';
 import '../../data/sugestoes_profissao.dart';
+import '../cliente/atividade/pedido_andamento_page.dart';
 import '../cliente/chamar/retomar_pedido.dart';
 import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
@@ -62,14 +65,34 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   }
 }
 
+/// #278: tocou no aviso do topo: abre a conversa de quem escreveu, mesmo
+/// com outro chat na frente.
+Future<void> abrirMensagem(MensagemChegou m) async {
+  final nav = chaveNavegacao.currentState;
+  final pedido = m.pedido;
+  if (nav == null || pedido == null) return;
+  // #285: "Está a caminho", "Chegou"…: o acompanhamento do pedido.
+  final p = m.abreAtendimento ? pedidos.doProfissional(m.nome) : null;
+  if (p != null) {
+    await _noModo(nav, ModoApp.cliente);
+    pedidos.abrir(p);
+    await chaveNavegacao.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const PedidoAndamentoPage()),
+    );
+    return;
+  }
+  await _abrir(nav, pedido, m.doProfissional, porCima: true);
+}
+
 Future<bool> _abrir(
   NavigatorState nav,
   String pedido,
-  bool doProfissional,
-) async {
+  bool doProfissional, {
+  bool porCima = false,
+}) async {
   // O app (em segundo plano) já abriu o chat sozinho (ex.: RN-304): não
   // abre outro por cima.
-  if (_chatNaFrente(nav.context)) return true;
+  if (!porCima && _chatNaFrente(nav.context)) return true;
   if (doProfissional) {
     final c = conversasProfissional.conversas
         .where((c) => c.idPedido == pedido)

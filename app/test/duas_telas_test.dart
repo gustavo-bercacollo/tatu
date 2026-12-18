@@ -251,7 +251,8 @@ void main() {
     final c = conversasProfissional.conversas.single;
     expect(c.ultima, 'Pode vir às 15h?');
     expect(c.naoLidas, 2);
-    expect(sons, 1);
+    // A contraproposta também avisa (RN-360).
+    expect(sons, 2);
 
     // Mensagens mostra a conversa; abrir mostra a mensagem e a proposta.
     await t.tap(find.text('Mensagens'));

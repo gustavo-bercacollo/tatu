@@ -58,6 +58,7 @@ import '../../../data/aceites.dart';
 import '../../entrada/documentos_legais_page.dart';
 import '../../../core/localizacao.dart';
 import '../../../shared/widgets/mapa_ruas.dart';
+import '../../../shared/widgets/ponto_buscando.dart';
 import '../atividade/atividade_profissional_page.dart';
 
 import 'package:pointer_interceptor/pointer_interceptor.dart';
@@ -77,7 +78,33 @@ class HomeProfissionalPage extends StatefulWidget {
   State<HomeProfissionalPage> createState() => _HomeProfissionalPageState();
 }
 
-class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
+class _HomeProfissionalPageState extends State<HomeProfissionalPage>
+    with SingleTickerProviderStateMixin {
+  /// #287: online, os anéis do mapa respiram bem de leve.
+  late final AnimationController _pulso = AnimationController(
+    vsync: this,
+    duration: TatuMedidas.duracaoPulsoMapa,
+  );
+  late final Animation<double> _respira = CurvedAnimation(
+    parent: _pulso,
+    curve: Curves.easeInOut,
+  ).drive(Tween(begin: 0, end: .6));
+
+  void _pulsar() {
+    final mexer =
+        profissional.online &&
+        PontoBuscando.pulsar &&
+        !MediaQuery.disableAnimationsOf(context);
+    if (mexer == _pulso.isAnimating) return;
+    mexer ? _pulso.repeat(reverse: true) : _pulso.reset();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _pulsar();
+  }
+
   /// Chamados de demonstração que já chegaram nesta tela.
   int _chamadosNaDemo = 0;
 
@@ -117,6 +144,7 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
   @override
   void dispose() {
     _aoVoltar.dispose();
+    _pulso.dispose();
     profissional.removeListener(_mudou);
     esperaCliente.removeListener(_escolheu);
     chamadoIndisponivel.removeListener(_indisponivel);
@@ -218,6 +246,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     }
     if (profissional.online == _online) return;
     _online = profissional.online;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pulsar();
+    });
     _chamado?.cancel();
     // Fase real: nenhum chamado inventado (só da outra janela ou, na
     // fase 3, do servidor).
@@ -273,6 +304,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
                   builder: (_, eu, _) => MapaRuas(
                     base: _folha,
                     area: p.online && !esperando,
+                    pulso: _respira,
+                    zoomMaximo: 17.2,
+                    voltar: true,
                     cliente: eu,
                     fotoCliente: AvatarUsuario(
                       nome: p.nome,

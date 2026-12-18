@@ -47,7 +47,6 @@ import '../../shared/widgets/abas_cliente.dart';
 import '../../shared/widgets/chips_duas_linhas.dart';
 import '../../shared/widgets/conta_pausada.dart';
 import '../../shared/widgets/segmento.dart';
-import '../../shared/widgets/espaco_anuncio.dart';
 import '../../shared/widgets/avatar_usuario.dart';
 import '../../shared/widgets/folha.dart';
 import '../../shared/widgets/tatu_chip.dart';
@@ -178,7 +177,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (_descricao.text.trim().isEmpty) return _novoPedido();
     String lista() => [...?_analise?.palpites.map((p) => p.servico)].join();
     final antes = lista();
+    final tagAntes = _servico;
     _analise = _analisar();
+    _mostrarTag(tagAntes);
     if (lista() != antes) {
       _escolhido = null;
       _nenhum = false;
@@ -215,10 +216,29 @@ class _HomeClientePageState extends State<HomeClientePage> {
         _escolhido != null) {
       return;
     }
+    final tagAntes = _servico;
     setState(() {
       _analise = Analise([
         for (final s in achou.take(3)) Palpite(s),
       ], _analise?.risco);
+    });
+    _mostrarTag(tagAntes);
+  }
+
+  final _chaveTag = GlobalKey();
+
+  /// #283: a IA escolheu outra tag: a tela sobe até ela, que com o teclado
+  /// aberto ficava escondida atrás do anúncio.
+  void _mostrarTag(String? antes) {
+    if (!_pelaIa || _servico == antes) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tag = _chaveTag.currentContext?.findRenderObject();
+      if (tag is! RenderBox || !tag.hasSize) return;
+      tag.showOnScreen(
+        rect: (Offset.zero & tag.size).inflate(TatuMedidas.entreItens),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -267,15 +287,42 @@ class _HomeClientePageState extends State<HomeClientePage> {
     return _outros(provaveis: _analise?.palpites ?? const []);
   }
 
+  /// #286: 2 segundos depois de dar para chamar, o botão brilha uma vez: é
+  /// ali que chama.
+  Widget _brilhaQuandoDer(String? servico, Widget botao) =>
+      servico == null || conta.pausadaPorAusencias
+      ? botao
+      : Brilho(
+          key: ValueKey('chamar-$servico'),
+          vezes: 1,
+          forca: 0.4,
+          espera: const Duration(seconds: 2),
+          child: botao,
+        );
+
   /// Chip de uma profissão; RN-227: com o ícone dela (✦ quando a IA
   /// marcou).
-  Widget _chipServico(String s) => TatuChip(
-    label: s,
-    selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
-    icone: _pelaIa ? TablerIcons.sparkles : null,
-    profissao: s,
-    onTap: () => _tocouServico(s),
-  );
+  Widget _chipServico(String s) {
+    final chip = TatuChip(
+      label: s,
+      selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
+      icone: _pelaIa ? TablerIcons.sparkles : null,
+      profissao: s,
+      onTap: () => _tocouServico(s),
+    );
+    // #283/#286: um brilho passa uma vez na tag que a IA acabou de escolher.
+    return _pelaIa && s == _servico
+        ? KeyedSubtree(
+            key: _chaveTag,
+            child: Brilho(
+              key: ValueKey('ia-$s'),
+              vezes: 1,
+              forca: 0.4,
+              child: chip,
+            ),
+          )
+        : chip;
+  }
 
   @override
   void initState() {
@@ -285,6 +332,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _focoDescricao.addListener(() => setState(() {}));
     // RN-355: a descrição do pedido não enviado volta como estava.
     _descricao.text = guardados.rascunho('pedido');
+    // #283: e a tag da IA volta junto.
+    if (_descricao.text.trim().isNotEmpty) _analise = _analisar();
     _descricao.addListener(
       () => guardados.definirRascunho('pedido', _descricao.text),
     );
@@ -477,9 +526,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
       ResultadoAnexo.anexado => null,
       ResultadoAnexo.limite =>
         'Até ${RegrasAnexo.maxPorPedido} anexos por pedido.',
-      ResultadoAnexo.tipoNaoPermitido => 'Vão só fotos, vídeos curtos e PDF.',
+      ResultadoAnexo.tipoNaoPermitido => 'Vão só fotos e PDF.',
       ResultadoAnexo.grandeDemais =>
-        'Arquivo grande demais (até ${RegrasArquivo.limiteChatMb} MB).',
+        'Arquivo grande demais (até ${RegrasAnexo.limiteMb} MB).',
       ResultadoAnexo.barrado => 'Este arquivo foi bloqueado.',
       ResultadoAnexo.contaSuspensa => null,
     };
@@ -612,9 +661,6 @@ class _HomeClientePageState extends State<HomeClientePage> {
     // RN-260: só o risco com profissão própria trava o serviço; os outros
     // (192, 190…) mostram o aviso e o pedido segue normal.
     final risco = aviso?.servico != null ? aviso : null;
-    // Com dúvida ou perigo, a tela fica só com o que ajuda a escolher.
-    final limpa =
-        etapa == _Etapa.duvida || etapa == _Etapa.pergunta || risco != null;
     return Scaffold(
       bottomNavigationBar: const AbasDoCliente(ativa: AbaCliente.inicio),
       body: SafeArea(
@@ -947,38 +993,36 @@ class _HomeClientePageState extends State<HomeClientePage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     TatuMedidas.margem,
-                    0,
+                    TatuMedidas.entreItens,
                     TatuMedidas.margem,
                     17,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Sem conta, o card da região no lugar do anúncio.
-                      if (!limpa && conta.logada) ...[
-                        const EspacoAnuncio(),
-                        const SizedBox(height: 8),
-                      ],
                       if (servico != null && _semCobertura(servico))
                         _BotaoAvisar(servico: servico, distancia: _distancia)
                       else
-                        FilledButton(
-                          // RN-82: conta pausada não chama ninguém.
-                          onPressed: conta.pausadaPorAusencias
-                              ? null
-                              : servico != null
-                              ? () => _chamar(servico)
-                              : etapa == _Etapa.incerto
-                              ? () => _escolherNaLista()
-                              : null,
-                          child: Text(
-                            // RN-16: o botão nunca diz "Chamar profissional".
-                            // RN-273/RN-314: sempre "Chamar [profissão]".
-                            servico != null
-                                ? 'Chamar ${servico.toLowerCase()}'
-                                : _naoSei && _descricao.text.trim().isEmpty
-                                ? 'Descreva o problema'
-                                : 'Escolha um serviço',
+                        _brilhaQuandoDer(
+                          servico,
+                          FilledButton(
+                            // RN-82: conta pausada não chama ninguém.
+                            onPressed: conta.pausadaPorAusencias
+                                ? null
+                                : servico != null
+                                ? () => _chamar(servico)
+                                : etapa == _Etapa.incerto
+                                ? () => _escolherNaLista()
+                                : null,
+                            child: Text(
+                              // RN-16: o botão nunca diz "Chamar profissional".
+                              // RN-273/RN-314: sempre "Chamar [profissão]".
+                              servico != null
+                                  ? 'Chamar ${servico.toLowerCase()}'
+                                  : _naoSei && _descricao.text.trim().isEmpty
+                                  ? 'Descreva o problema'
+                                  : 'Escolha um serviço',
+                            ),
                           ),
                         ),
                     ],

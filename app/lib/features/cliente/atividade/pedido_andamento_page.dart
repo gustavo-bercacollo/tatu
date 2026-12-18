@@ -1,3 +1,4 @@
+import '../../../data/aviso_mensagem.dart';
 import '../retorno/retorno_cliente.dart' show casoDoAndamento;
 import '../retorno/caso_page.dart';
 import '../../../data/retorno.dart';
@@ -48,11 +49,15 @@ class PedidoAndamentoPage extends StatefulWidget {
 }
 
 class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
+  /// #285: o aviso do topo não repete o que esta tela já mostra.
+  bool _naFrente() => mounted && ModalRoute.of(context)?.isCurrent == true;
+
   Timer? _relogio;
 
   @override
   void initState() {
     super.initState();
+    telasDoAtendimento.add(_naFrente);
     pedidos.addListener(_mudou);
     // RN-165/RN-78: o mapa, a previsão e o atraso andam com o relógio.
     _relogio = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -64,6 +69,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
 
   @override
   void dispose() {
+    telasDoAtendimento.remove(_naFrente);
     pedidos.removeListener(_mudou);
     _relogio?.cancel();
     super.dispose();

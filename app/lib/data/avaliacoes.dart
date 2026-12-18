@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'foto_perfil.dart';
+
 @immutable
 class Avaliacao {
   const Avaliacao({
@@ -15,6 +17,7 @@ class Avaliacao {
     this.tags = const [],
     this.servico,
     this.valor,
+    this.foto,
   });
 
   final String id;
@@ -37,6 +40,9 @@ class Avaliacao {
   /// Ex.: "vazamento na pia" / "R$ 150,00 · pago pelo app".
   final String? servico;
   final String? valor;
+
+  /// RN-05: foto ou avatar da outra pessoa (nulo = iniciais).
+  final FotoPerfil? foto;
 
   /// Nome com o sobrenome abreviado (ex.: "Marcos D."), usado nas recebidas.
   String get nomeCurto {

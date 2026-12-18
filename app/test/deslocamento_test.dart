@@ -141,7 +141,7 @@ void main() {
     expect(find.text('Você saiu do endereço'), findsOneWidget);
     await t.pump(const Duration(minutes: 1));
     // Parado: continua 8:00 (o segundo de antes de sair já contou).
-    expect(find.textContaining('7:5'), findsOneWidget);
+    expect(find.text('7:59'), findsOneWidget);
     expect(find.text('Volte em 3:59'), findsOneWidget);
     // Voltou: continua de onde parou.
     atendimentoProfissional.moverPara(50);

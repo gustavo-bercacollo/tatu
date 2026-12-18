@@ -1,4 +1,27 @@
+import 'anexo_chat.dart';
 import 'foto_perfil.dart';
+
+/// RN-87/RN-181: o valor novo que o profissional mandou na conversa de um
+/// serviço concluído e o cliente ainda não confirmou.
+class NovoValorServidor {
+  const NovoValorServidor({
+    required this.id,
+    required this.descricao,
+    required this.visita,
+    required this.servico,
+    required this.em,
+    required this.valeAte,
+  });
+
+  final String id;
+  final String descricao;
+  final double visita;
+  final double servico;
+  final DateTime em;
+  final DateTime valeAte;
+
+  double get total => visita + servico;
+}
 
 /// Uma conversa como veio do servidor (`minhas_conversas`, issue #95): um
 /// cliente com um profissional, o último pedido e as mensagens.
@@ -24,7 +47,25 @@ class ConversaServidor {
     this.saiuEm,
     this.chegouEm,
     this.iniciadoEm,
+    this.novoValor,
+    this.peloChat = false,
+    this.canceladoEm,
+    this.canceladoPor,
+    this.deslocamento = 0,
+    this.deslocamentoKm,
   });
+
+  final NovoValorServidor? novoValor;
+
+  /// RN-181: o pedido nasceu de um novo valor confirmado no chat.
+  final bool peloChat;
+
+  /// RN-321: quem cancelou ('cliente', 'profissional' ou 'tatu'), quando e
+  /// o deslocamento cobrado.
+  final DateTime? canceladoEm;
+  final String? canceladoPor;
+  final double deslocamento;
+  final double? deslocamentoKm;
 
   /// #243: as horas das etapas do último pedido.
   final DateTime? saiuEm;
@@ -78,7 +119,8 @@ class ConversaServidor {
   bool get concluido => situacao == 'concluido';
 
   /// Última mensagem (para a lista).
-  String get ultima => mensagens.isEmpty ? '' : mensagens.last.$1;
+  String get ultima =>
+      mensagens.isEmpty ? '' : resumoDaMensagem(mensagens.last.$1);
 }
 
 /// "14:32".

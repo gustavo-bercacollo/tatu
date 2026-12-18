@@ -142,6 +142,20 @@ void main() {
     pedidos.restaurar();
   });
 
+  testWidgets('sem elogios nem mudança na nota, nada aparece vazio', (t) async {
+    lerAvaliacoes({
+      'recebidas': [_avaliacao(id: 'x', papel: 'profissional', nota: 5)],
+      'enviadas': [],
+    }, agora: _agora);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const AvaliacoesProfissionalPage()),
+    );
+    await t.pump();
+    expect(find.text('1 avaliação'), findsOneWidget);
+    expect(find.text('MAIS ELOGIADO'), findsNothing);
+    expect(find.textContaining('este mês'), findsNothing);
+  });
+
   group('ler do servidor', () {
     test('separa o que é do cliente e o que é do profissional', () {
       lerAvaliacoes({
@@ -207,6 +221,20 @@ void main() {
       expect(avaliacoes.vazio, isTrue);
       expect(avaliacoesProfissional.vazio, isTrue);
       expect(avaliacoesProfissional.total, 0);
+    });
+
+    test('#282: a foto vem junto, recebidas e enviadas', () {
+      Map<String, Object?> com(String papel, String foto) => {
+        ..._avaliacao(id: foto, papel: papel, nota: 5),
+        'foto': {'caminho': foto, 'avatar': null},
+      };
+      lerAvaliacoes({
+        'recebidas': [com('cliente', 'a'), com('profissional', 'b')],
+        'enviadas': [com('cliente', 'c')],
+      }, agora: _agora);
+      expect(avaliacoes.recebidas.single.foto?.caminho, 'a');
+      expect(avaliacoesProfissional.recentes.single.foto?.caminho, 'b');
+      expect(avaliacoes.enviadas.single.foto?.caminho, 'c');
     });
 
     test('histórico do cliente vira Concluídos', () async {
