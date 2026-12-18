@@ -354,6 +354,20 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// #239: reabriu o app no meio do atendimento: o selo mostra a etapa
+  /// do servidor (antes voltava "Combinando").
+  void etapaDoServidor(String situacao) {
+    final e = switch (situacao) {
+      'a_caminho' => EtapaAtendimento.aCaminho,
+      'chegou' => EtapaAtendimento.noLocal,
+      'em_servico' || 'aguardando_confirmacao' => EtapaAtendimento.emServico,
+      _ => null,
+    };
+    if (e == null || e == etapa) return;
+    etapa = e;
+    notifyListeners();
+  }
+
   /// Valor combinado: indo até o cliente.
   void irAteCliente(ServicoAceito s) {
     servico = s;

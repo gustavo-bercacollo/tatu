@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../core/localizacao.dart';
+import 'pedidos.dart' show pedidos;
+
 import 'aviso_chamado.dart';
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
@@ -127,7 +130,9 @@ class PonteServidor implements Ponte {
         _noChat('recusar_valor', {});
       case 'a_caminho':
         _noChat('estou_a_caminho', {});
+        _mandarPosicaoACaminho();
       case 'cheguei':
+        _pararPosicao();
         _noChat('cheguei', {});
       case 'concluiu':
         _noChat('concluir_servico', {});
@@ -661,6 +666,65 @@ class PonteServidor implements Ponte {
   void _fecharConversa() {
     _conversa?.cancel();
     _conversa = null;
+    _pararPosicao();
+  }
+
+  // ---------- #238: posição de verdade a caminho ----------
+
+  Timer? _posicao;
+  static const intervaloPosicao = Duration(seconds: 15);
+
+  void _pararPosicao() {
+    _posicao?.cancel();
+    _posicao = null;
+  }
+
+  /// Profissional a caminho: manda onde está a cada 15 s até chegar.
+  void _mandarPosicaoACaminho() {
+    _pararPosicao();
+    Future<void> mandar() async {
+      final p = pedidoEmConversa;
+      final g = await pegarPosicao();
+      if (p == null || g == null) return;
+      try {
+        await login.chamarFuncao('enviar_posicao_atendimento', {
+          'p_pedido': p,
+          'p_lat': g.lat,
+          'p_lng': g.lng,
+        });
+      } on ErroLogin {
+        // Sem internet agora: vai na próxima.
+      }
+    }
+
+    mandar().ignore();
+    _posicao = Timer.periodic(intervaloPosicao, (_) => mandar().ignore());
+  }
+
+  /// Cliente: enquanto o profissional vem, lê onde ele está e em quantos
+  /// minutos chega (o servidor calcula pela distância).
+  void _seguirPosicao() {
+    _pararPosicao();
+    Future<void> ler() async {
+      final p = pedidoEmConversa;
+      if (p == null) return;
+      try {
+        final r = await login.chamarFuncao('onde_esta_profissional', {
+          'p_pedido': p,
+        });
+        if (r is Map) {
+          pedidos.posicaoDoProfissional(
+            minutos: (r['minutos'] as num).toInt(),
+            km: (r['km'] as num).toDouble(),
+          );
+        }
+      } on ErroLogin {
+        // Tenta de novo no próximo.
+      }
+    }
+
+    ler().ignore();
+    _posicao = Timer.periodic(intervaloPosicao, (_) => ler().ignore());
   }
 
   Future<void> _noChat(
@@ -838,6 +902,13 @@ class PonteServidor implements Ponte {
       if (tipo != null) _emitir({'tipo': tipo});
     }
     _etapa = i;
+    // #238: a caminho, a posição de verdade (cliente lê; profissional
+    // que reabriu o app volta a mandar).
+    if (situacao == 'a_caminho' && _posicao == null) {
+      _souCliente ? _seguirPosicao() : _mandarPosicaoACaminho();
+    } else if (situacao != 'a_caminho' && situacao != 'valor_confirmado') {
+      _pararPosicao();
+    }
   }
 
   /// RN-39/RN-167: o código digitado pelo profissional, conferido no

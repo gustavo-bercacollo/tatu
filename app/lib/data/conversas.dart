@@ -1206,6 +1206,22 @@ class ConversasRepo extends ChangeNotifier {
     if (mudou) notifyListeners();
   }
 
+  /// Foto de quem está do outro lado (para os cartões da Atividade, que
+  /// mostravam só as iniciais).
+  FotoPerfil? fotoDe(String nome) => conversas
+      .where((c) => c.nome == nome && c.foto != null)
+      .firstOrNull
+      ?.foto;
+
+  /// Selo do cartão (no lugar do "12 min" inventado) por situação.
+  static const _seloDe = {
+    'valor_confirmado': 'Combinado',
+    'a_caminho': 'A caminho',
+    'chegou': 'Chegou',
+    'em_servico': 'Em serviço',
+    'aguardando_confirmacao': 'Concluído',
+  };
+
   /// Etapa do acompanhamento (RN-165) de cada situação do servidor.
   static const _etapaDe = {
     'valor_confirmado': 2,
@@ -1248,6 +1264,7 @@ class ConversasRepo extends ChangeNotifier {
           pagamento: '',
           visita: s.visita,
           etapasFeitas: etapa,
+          chegaEm: _seloDe[s.situacao] ?? '',
           confirmadoEm: agora,
           saiuEm: etapa >= 3 ? agora : null,
           chegouEm: s.situacao == 'chegou' || etapa == 4 ? agora : null,

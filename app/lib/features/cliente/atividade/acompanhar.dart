@@ -1,3 +1,5 @@
+import '../../../data/conversas.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -341,6 +343,7 @@ class _CartaoProfissional extends StatelessWidget {
       AvatarIniciais(
         nome: pedido.profissional,
         tamanho: TatuMedidas.avatarAcompanhar,
+        foto: conversas.fotoDe(pedido.profissional),
       ),
       const SizedBox(width: TatuMedidas.entreItens),
       Expanded(
@@ -790,7 +793,11 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
                     ),
                   )
                 else
-                  AvatarIniciais(nome: ps.single.profissional, tamanho: lado),
+                  AvatarIniciais(
+                    nome: ps.single.profissional,
+                    tamanho: lado,
+                    foto: conversas.fotoDe(ps.single.profissional),
+                  ),
                 const SizedBox(width: TatuMedidas.entreItens),
                 Expanded(
                   child: Column(

@@ -1,3 +1,4 @@
+import '../../../data/conversas_profissional.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../shared/widgets/esqueleto.dart';
 import '../plano_fixo/plano_fixo_profissional.dart'
@@ -216,16 +217,16 @@ class _CartaoAtendimento extends StatelessWidget {
     final a = atendimentoProfissional;
     final s = a.servico;
     final Widget tela = switch (a.etapa) {
+      _ when s == null => ChatProfissionalPage(
+        chamado: a.chamado ?? chamadoExemplo,
+      ),
       EtapaAtendimento.combinando => ChatProfissionalPage(
         chamado: a.chamado ?? chamadoExemplo,
       ),
-      EtapaAtendimento.aCaminho => ACaminhoPage(servico: s ?? servicoExemplo),
-      EtapaAtendimento.noLocal => ACaminhoPage(
-        servico: s ?? servicoExemplo,
-        chegou: true,
-      ),
+      EtapaAtendimento.aCaminho => ACaminhoPage(servico: s),
+      EtapaAtendimento.noLocal => ACaminhoPage(servico: s, chegou: true),
       EtapaAtendimento.emServico => EmAndamentoPage(
-        servico: s ?? servicoExemplo,
+        servico: s,
         inicio: a.inicio ?? DateTime.now(),
       ),
     };
@@ -250,7 +251,11 @@ class _CartaoAtendimento extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AvatarIniciais(nome: cliente, tamanho: 44),
+                  AvatarIniciais(
+                    nome: cliente,
+                    tamanho: 44,
+                    foto: conversasProfissional.fotoDe(cliente),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -403,7 +408,11 @@ class _Linha extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
         child: Row(
           children: [
-            AvatarIniciais(nome: s.cliente, tamanho: 44),
+            AvatarIniciais(
+              nome: s.cliente,
+              tamanho: 44,
+              foto: conversasProfissional.fotoDe(s.cliente),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

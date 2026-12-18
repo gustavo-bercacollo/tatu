@@ -1,6 +1,7 @@
 import '../retorno/retorno_cliente.dart' show casoDoAndamento;
 import '../retorno/caso_page.dart';
 import '../../../data/retorno.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -298,9 +299,8 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
     final c = conversas.emAndamento.firstOrNull;
     if (c == null) return;
     conversas.marcarLida(c);
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ChatPage(conversa: c)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
   }
 
   /// RN-165: acompanhamento no mapa até o código ser digitado.
@@ -357,7 +357,11 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                     children: [
                       Row(
                         children: [
-                          AvatarIniciais(nome: p.profissional, tamanho: 44),
+                          AvatarIniciais(
+                            nome: p.profissional,
+                            tamanho: 44,
+                            foto: conversas.fotoDe(p.profissional),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -440,10 +444,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 _CartaoBranco(
-                  child: LinhaDoTempo(
-                    etapas: p.etapas,
-                    feitas: p.etapasFeitas,
-                  ),
+                  child: LinhaDoTempo(etapas: p.etapas, feitas: p.etapasFeitas),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 GrupoCartao(
@@ -464,10 +465,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                         valor: reais(p.sinal),
                       )
                     else
-                      LinhaRotuloValor(
-                        rotulo: 'Pagamento',
-                        valor: p.pagamento,
-                      ),
+                      LinhaRotuloValor(rotulo: 'Pagamento', valor: p.pagamento),
                   ],
                 ),
                 const SizedBox(height: TatuMedidas.entreSecoes),

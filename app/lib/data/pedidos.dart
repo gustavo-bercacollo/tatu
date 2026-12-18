@@ -879,6 +879,38 @@ class PedidosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// #238: posição de verdade do profissional a caminho: o tempo e a
+  /// distância vêm do servidor (no lugar do previsto ao aceitar).
+  void posicaoDoProfissional({required int minutos, required double km}) {
+    final p = andamento;
+    if (p == null || p.etapasFeitas != 3 || p.chegouEm != null) return;
+    andamento = PedidoAndamento(
+      servico: p.servico,
+      profissao: p.profissao,
+      profissional: p.profissional,
+      nota: p.nota,
+      endereco: p.endereco,
+      valor: p.valor,
+      pagamento: p.pagamento,
+      etapasFeitas: p.etapasFeitas,
+      chegaEm: '$minutos min',
+      descricao: p.descricao,
+      aindaNaoSaiu: p.aindaNaoSaiu,
+      // Os minutos contam a partir de agora.
+      saiuEm: clock.now(),
+      esperandoAtraso: p.esperandoAtraso,
+      visita: p.visita,
+      codigo: p.codigo,
+      distancia: p.distancia,
+      sinal: p.sinal,
+      confirmadoEm: p.confirmadoEm,
+      km: km,
+      id: p.id,
+      anexos: p.anexos,
+    );
+    notifyListeners();
+  }
+
   /// O profissional tocou em "Estou a caminho" (ou "Sim, estou saindo").
   void saiu() {
     final p = andamento;

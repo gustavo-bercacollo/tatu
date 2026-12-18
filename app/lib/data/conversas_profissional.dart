@@ -103,6 +103,12 @@ class ConversasProfissionalRepo extends ChangeNotifier {
 
   final conversas = <ConversaProfissional>[];
 
+  /// Foto do cliente (os cartões da Atividade mostravam só as iniciais).
+  FotoPerfil? fotoDe(String cliente) => conversas
+      .where((c) => c.chamado.cliente == cliente && c.fotoServidor != null)
+      .firstOrNull
+      ?.fotoServidor;
+
   List<ConversaProfissional> get emAndamento => [
     for (final c in conversas)
       if (!c.concluida) c,
@@ -302,7 +308,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         .firstOrNull;
     if (c == null) return;
     _restaurou = true;
-    atendimentoProfissional.aceitar(c.chamado);
+    atendimentoProfissional
+      ..aceitar(c.chamado)
+      ..etapaDoServidor(c.situacao ?? '');
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da

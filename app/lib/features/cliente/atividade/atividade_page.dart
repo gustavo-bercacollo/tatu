@@ -457,7 +457,11 @@ class _CartaoAndamento extends StatelessWidget {
         children: [
           Row(
             children: [
-              AvatarIniciais(nome: pedido.profissional, tamanho: 44),
+              AvatarIniciais(
+                nome: pedido.profissional,
+                tamanho: 44,
+                foto: conversas.fotoDe(pedido.profissional),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
