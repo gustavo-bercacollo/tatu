@@ -7,6 +7,7 @@ import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import 'chat_suporte_page.dart';
 import 'escolher_pedido_page.dart';
+import '../../../data/ajuda_recentes.dart';
 
 /// Falar com o suporte · "Sobre o que é?": escolhe o assunto.
 class SuporteAssuntoPage extends StatefulWidget {
@@ -25,7 +26,9 @@ class _SuporteAssuntoPageState extends State<SuporteAssuntoPage> {
     final nav = Navigator.of(context);
     nav.push(
       MaterialPageRoute(
-        builder: (_) => _escolhida == 0
+        // #246: sem nenhum pedido ainda, não há o que escolher.
+        builder: (_) =>
+            _escolhida == 0 && recentesDaAjuda(widget.conteudo).isNotEmpty
             ? EscolherPedidoPage(conteudo: widget.conteudo)
             : ChatSuportePage(
                 conteudo: widget.conteudo,

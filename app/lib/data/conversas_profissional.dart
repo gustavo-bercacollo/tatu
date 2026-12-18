@@ -44,7 +44,7 @@ class ConversaProfissional {
   Map<String, Object>? estadoChat;
 
   /// Dia em que o serviço foi concluído ("04 nov").
-  final String? concluidaEm;
+  String? concluidaEm;
 
   /// RN-42: mensagens trocadas depois do serviço (texto, minha).
   final List<(String, bool)> depois;
@@ -70,6 +70,10 @@ class ConversaProfissional {
   /// Situação do último pedido no servidor ('negociando', 'a_caminho'…).
   String? situacao;
 
+  /// Horas das etapas do pedido (do servidor, #243).
+  DateTime? chegouEm;
+  DateTime? iniciadoEm;
+
   /// Quando chegou a última mensagem guardada (issue #118).
   DateTime? ultimaEm;
   List<(String, bool)>? historico;
@@ -91,9 +95,12 @@ class ConversaProfissional {
 
   /// Valor do último serviço concluído; null = em andamento. RN-42: a
   /// conversa continua aberta, só vai para "Anteriores".
-  final double? concluidaPor;
+  double? concluidaPor;
 
   bool get concluida => concluidaPor != null;
+
+  /// O pedido acabou sem serviço: a conversa fica, em "Anteriores".
+  bool get semServico => situacao == 'cancelado' || situacao == 'sem_acordo';
   String get nome => chamado.cliente;
 }
 
@@ -111,14 +118,19 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       .firstOrNull
       ?.fotoServidor;
 
+  /// A conversa do servidor com [cliente].
+  ConversaProfissional? doCliente(String? cliente) => conversas
+      .where((c) => c.idPedido != null && c.chamado.cliente == cliente)
+      .firstOrNull;
+
   List<ConversaProfissional> get emAndamento => [
     for (final c in conversas)
-      if (!c.concluida) c,
+      if (!c.concluida && !c.semServico) c,
   ];
 
   List<ConversaProfissional> get anteriores => [
     for (final c in conversas)
-      if (c.concluida) c,
+      if (c.concluida || c.semServico) c,
   ];
 
   void restaurar() {
@@ -236,11 +248,16 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   /// leu. Nulo nos testes e no modo com exemplos.
   static void Function(String conversa)? aoLer;
 
+  /// Um serviço mudou de situação no servidor: o histórico e os Ganhos
+  /// são lidos de novo.
+  static void Function()? aoMudarSituacao;
+
   /// Issue #95: as conversas guardadas no servidor. A do pedido
   /// acontecendo agora ([pedidoAoVivo]) segue pelo chat do pedido; as
   /// outras recebem aqui as mensagens novas.
   void doServidor(List<ConversaServidor> lista, {String? pedidoAoVivo}) {
     var mudou = false;
+    var mudouSituacao = false;
     for (final s in lista) {
       final c =
           conversas.where((c) => c.idServidor == s.id).firstOrNull ??
@@ -253,6 +270,11 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         continue;
       }
       final nova = c.idServidor == null;
+      // Cancelou, concluiu…: muda de grupo na lista.
+      if (c.situacao != s.situacao) mudou = mudouSituacao = true;
+      c
+        ..concluidaPor = s.concluido ? (s.valor ?? 0) : null
+        ..concluidaEm = s.concluidoEm == null ? null : diaMes(s.concluidoEm!);
       if (c.fotoServidor != s.foto) {
         c.fotoServidor = s.foto;
         mudou = true;
@@ -261,6 +283,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         ..idServidor = s.id
         ..idPedido = s.pedido
         ..situacao = s.situacao
+        ..chegouEm = s.chegouEm
+        ..iniciadoEm = s.iniciadoEm
         ..ultimaEm = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
       final h = c.historico;
       if (nova || h == null || s.pedido == pedidoAoVivo) {
@@ -279,6 +303,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       }
       c.vistosServidor = s.totalMensagens;
     }
+    if (mudouSituacao) aoMudarSituacao?.call();
     if (mudou) notifyListeners();
     _restaurarAtendimento();
     mostrarFila();
@@ -291,8 +316,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     'valor_confirmado',
     'a_caminho',
     'chegou',
+    // Concluiu: só falta o cliente confirmar, ele já pode receber outro.
     'em_servico',
-    'aguardando_confirmacao',
   };
   bool _restaurou = false;
   String? _posicaoRetomada;
@@ -322,7 +347,11 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     _restaurou = true;
     atendimentoProfissional
       ..aceitar(c.chamado)
-      ..etapaDoServidor(c.situacao ?? '');
+      ..etapaDoServidor(
+        c.situacao ?? '',
+        chegouEm: c.chegouEm,
+        iniciadoEm: c.iniciadoEm,
+      );
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
@@ -370,6 +399,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       ..idServidor = s.id
       ..idPedido = s.pedido
       ..situacao = s.situacao
+      ..chegouEm = s.chegouEm
+      ..iniciadoEm = s.iniciadoEm
       ..ultimaEm = ultima
       ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
       ..fotoServidor = s.foto
@@ -390,9 +421,15 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Cancelou o atendimento: a conversa sai da lista.
+  /// Cancelou o atendimento: a conversa vai para "Anteriores" (nada sai
+  /// do chat, #244). Sem servidor (exemplos), sai da lista.
   void cancelar(ChamadoNovo chamado) {
-    conversas.removeWhere((c) => c.chamado.cliente == chamado.cliente);
+    conversas.removeWhere(
+      (c) => c.chamado.cliente == chamado.cliente && c.idServidor == null,
+    );
+    for (final c in conversas) {
+      if (c.chamado.cliente == chamado.cliente) c.situacao = 'cancelado';
+    }
     notifyListeners();
   }
 }

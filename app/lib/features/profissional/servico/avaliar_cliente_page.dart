@@ -13,8 +13,9 @@ import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/estrelas.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/campo_texto.dart';
+import '../../../data/prazos.dart';
 
-/// P28 · RN-41: "Pagamento recebido" e "Como foi com a Ana?": nota,
+/// P28 · RN-41: "Pagamento confirmado" e "Como foi com a Ana?": nota,
 /// elogios e comentário opcional. Depois da confirmação do cliente
 /// (RN-171), o profissional também avalia.
 class AvaliarClientePage extends StatefulWidget {
@@ -22,7 +23,11 @@ class AvaliarClientePage extends StatefulWidget {
     super.key,
     required this.servico,
     required this.liquido,
+    this.idPedido,
   });
+
+  /// O pedido no servidor; nulo = o do atendimento de agora.
+  final String? idPedido;
 
   final ServicoAceito servico;
 
@@ -50,7 +55,7 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
   Future<void> _enviar() async {
     final s = widget.servico;
     // Fase 6/RN-41: no app de verdade a avaliação vai para o servidor.
-    if (pedidoEmConversa case final id?) {
+    if (widget.idPedido ?? pedidoEmConversa case final id?) {
       if (_enviando) return;
       setState(() => _enviando = true);
       final erro = await avaliarNoServidor(
@@ -65,6 +70,8 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
         mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
         return;
       }
+      // "Avaliar cliente" some em Detalhes do chamado.
+      carregarServicos().catchError((Object _) {}).ignore();
     }
     avaliacoesDeClientes.avaliar(
       AvaliacaoDoCliente(
@@ -122,13 +129,15 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
                         ),
                         const SizedBox(height: 14),
                         const Text(
-                          'Pagamento recebido',
+                          'Pagamento confirmado',
                           textAlign: TextAlign.center,
                           style: TatuTexto.tituloFolha,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${reais(widget.liquido)} na sua chave Pix',
+                          // RN-35: o dinheiro cai depois das 24 horas.
+                          '${reais(widget.liquido)} no seu Pix em '
+                          '${Prazos.repasse.inHours} horas',
                           textAlign: TextAlign.center,
                           style: TatuTexto.detalhe,
                         ),

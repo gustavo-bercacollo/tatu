@@ -315,7 +315,7 @@ class _AvatarStatus extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          AvatarIniciais(nome: nome, tamanho: 44),
+          AvatarIniciais(nome: nome, tamanho: 44, foto: conversas.fotoDe(nome)),
           Positioned(
             right: -1,
             bottom: 0,

@@ -63,6 +63,7 @@ import 'package:clock/clock.dart';
 
 import '../../../data/retorno.dart';
 import '../retorno/retorno_profissional.dart';
+import '../servico/conclusao_page.dart';
 
 import '../../../data/plano_fixo.dart';
 import '../../../data/pagamento.dart';
@@ -135,7 +136,12 @@ class ChatProfissionalPage extends StatefulWidget {
     this.escolheuVoce = false,
     this.conversa,
     this.servidor,
+    this.abrirAtendimento = false,
   });
+
+  /// #245: "Ver atendimento" depois de reabrir o app: assim que o valor e
+  /// o endereço chegam do servidor, vai direto para a etapa.
+  final bool abrirAtendimento;
 
   /// Issue #95: conversa guardada no servidor (reabriu o app). O chat usa
   /// as mensagens dela, recebe as novas e envia pelo pedido dela.
@@ -259,6 +265,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   /// Issue #118: o servidor diz que ele já saiu até o cliente.
   bool _jaSaiu = false;
+  bool _abriu = false;
+
+  /// Já concluiu: falta só o cliente confirmar.
+  bool get _esperaConfirmar =>
+      _daLista?.situacao == 'aguardando_confirmacao' &&
+      !atendimentoProfissional.ativo;
 
   /// RN-222: o pagamento do cliente está garantido (reserva aprovada ou
   /// Pix pago). Antes disso, "Não saia ainda".
@@ -646,7 +658,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       context,
       titulo: 'Cancelar atendimento?',
       texto:
-          'A $_nome será avisada e vamos buscar\n'
+          '${c.feminino ? 'A' : 'O'} $_nome será '
+          '${c.feminino ? 'avisada' : 'avisado'} e vamos buscar\n'
           'outro profissional para ${c.feminino ? 'ela' : 'ele'}.',
       aviso: 'Cancelar muito baixa sua posição.',
       confirmar: 'Cancelar atendimento',
@@ -719,6 +732,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       distancia: widget.chamado.distancia,
       // RN-181: no chat de um serviço concluído, é um novo serviço.
       novo: _concluida,
+      feminino: widget.chamado.feminino,
     );
     if (v == null || !mounted) return;
     setState(() {
@@ -769,13 +783,23 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       case 'ja_saiu':
         // Issue #118: já tinha saído; "Estou a caminho" só volta à tela.
         setState(() => _jaSaiu = true);
+        if (widget.abrirAtendimento &&
+            !_abriu &&
+            _estado == EstadoValor.combinado) {
+          _abriu = true;
+          _irAteOCliente();
+        }
       case 'confirmado':
         setState(() {
           _combinado = (r['total'] as num).toDouble();
           if (r['visita'] case final num v) _minhaVisita = v.toDouble();
           _estado = EstadoValor.combinado;
         });
-        atendimentoProfissional.aceitar(widget.chamado);
+        // Reabriu já a caminho (ou depois): a etapa continua (#243).
+        if (atendimentoProfissional.etapa == EtapaAtendimento.combinando &&
+            !_esperaConfirmar) {
+          atendimentoProfissional.aceitar(widget.chamado);
+        }
         _aguardarPagamento();
       case 'recusado':
         _semAcordo();
@@ -901,13 +925,37 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       valor: _combinado,
       visita: _minhaVisita < _combinado ? _minhaVisita : 0,
       distanciaKm: c.distanciaKm,
-      minutos: c.minutos,
+      // Ao reabrir, a distância do chamado não vem: sem minutos inventados.
+      minutos: _jaSaiu && !Exemplos.ligados ? 0 : c.minutos,
+      feminino: c.feminino,
+      bairro: [c.bairro, c.cidade].where((t) => t.isNotEmpty).join(', '),
+      celularCliente: Exemplos.ligados ? '(11) 9••••-7777' : '',
+      pedido: Exemplos.ligados ? 'TT-48213' : '',
     );
-    atendimentoProfissional.irAteCliente(s);
+    if (_esperaConfirmar) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => ConclusaoServicoPage(servico: s)),
+      );
+      return;
+    }
+    final a = atendimentoProfissional..irAteCliente(s, continuando: _jaSaiu);
     // RN-76: o cliente vê que ele saiu (só da primeira vez, issue #118).
     if (!_jaSaiu) ponte?.enviar({'tipo': 'a_caminho'});
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => ACaminhoPage(servico: s)),
+      MaterialPageRoute(
+        builder: (_) => switch (a.etapa) {
+          EtapaAtendimento.noLocal => ACaminhoPage(
+            servico: s,
+            chegou: true,
+            esperou: a.jaEsperou,
+          ),
+          EtapaAtendimento.emServico => EmAndamentoPage(
+            servico: s,
+            inicio: a.inicio ?? DateTime.now(),
+          ),
+          _ => ACaminhoPage(servico: s),
+        },
+      ),
     );
   }
 
@@ -926,6 +974,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       distanciaKm: 0,
       minutos: 0,
       feminino: c.feminino,
+      bairro: '',
+      celularCliente: Exemplos.ligados ? '(11) 9••••-7777' : '',
+      pedido: Exemplos.ligados ? 'TT-48213' : '',
       distancia: true,
       sinal: _meuSinal,
     );
@@ -1230,7 +1281,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                 valor: _meuValor,
                 detalhe: _meuDetalhe,
                 icone: TablerIcons.clock,
-                situacao: 'Aguardando a $_nome',
+                situacao: 'Aguardando ${c.feminino ? 'a' : 'o'} $_nome',
               ),
             ],
             EstadoValor.contraproposta => [
@@ -1244,6 +1295,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
               const SizedBox(height: TatuMedidas.entreItens + 4),
               _Proposta(
                 nome: _nome,
+                feminino: c.feminino,
                 rodada: _rodada,
                 valor: _proposta,
                 onAceitar: _aceitarProposta,
@@ -1316,9 +1368,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                           children: [
                             AvatarIniciais(
                               nome: c.cliente,
-                              foto:
-                                  (widget.servidor ?? widget.conversa)?.foto ??
-                                  c.fotoCliente,
+                              foto: _daLista?.foto ?? c.fotoCliente,
                             ),
                             const SizedBox(width: 10),
                             Flexible(
@@ -1669,6 +1719,7 @@ class _MeuValor extends StatelessWidget {
 class _Proposta extends StatelessWidget {
   const _Proposta({
     required this.nome,
+    required this.feminino,
     required this.rodada,
     required this.valor,
     required this.onAceitar,
@@ -1676,6 +1727,7 @@ class _Proposta extends StatelessWidget {
   });
 
   final String nome;
+  final bool feminino;
   final int rodada;
   final double valor;
   final VoidCallback onAceitar;
@@ -1697,7 +1749,7 @@ class _Proposta extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Proposta da $nome · $rodada de $maxRodadas',
+                'Proposta ${feminino ? 'da' : 'do'} $nome · $rodada de $maxRodadas',
                 style: TatuTexto.nota,
               ),
               const SizedBox(height: 2),
@@ -1904,14 +1956,16 @@ class _EnderecoLiberado extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    chamado.bairro,
-                    chamado.cidade,
-                  ].where((s) => s.isNotEmpty).join(', '),
-                  style: TatuTexto.nota,
-                ),
+                if ('${chamado.bairro}${chamado.cidade}'.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      chamado.bairro,
+                      chamado.cidade,
+                    ].where((s) => s.isNotEmpty).join(', '),
+                    style: TatuTexto.nota,
+                  ),
+                ],
               ],
             ),
           ),

@@ -184,7 +184,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       context,
       profissional: p.profissional,
       servico: p.servico,
-      feminino: p.profissao.endsWith('a'),
+      feminino: p.feminino,
       pedido: p,
       reserva: reserva > 0 ? reserva : null,
     );
@@ -204,6 +204,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       MaterialPageRoute(
         builder: (_) => PedidoCanceladoPage(
           profissional: p.primeiroNome,
+          feminino: p.feminino,
           cobrado: escolha.custo,
         ),
       ),
@@ -282,7 +283,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                       ),
                       titulo: '${p.artigoNome} ainda não saiu',
                       texto:
-                          'Perguntamos se ${p.profissao.endsWith('a') ? 'ela' : 'ele'} '
+                          'Perguntamos se ${p.feminino ? 'ela' : 'ele'} '
                           'ainda vem.',
                     ),
                   ),
@@ -379,17 +380,22 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        '${p.profissao} · ${p.nota}',
+                                        [
+                                          p.profissao,
+                                          if (p.nota.isNotEmpty) p.nota,
+                                        ].join(' · '),
                                         overflow: TextOverflow.ellipsis,
                                         style: TatuTexto.nota,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      TablerIcons.star_filled,
-                                      size: 13,
-                                      color: TatuColors.warning,
-                                    ),
+                                    if (p.nota.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        TablerIcons.star_filled,
+                                        size: 13,
+                                        color: TatuColors.warning,
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],

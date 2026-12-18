@@ -53,6 +53,7 @@ Future<ValorProposto?> pedirValor(
   required int rodada,
   bool distancia = false,
   bool novo = false,
+  bool feminino = true,
 }) => mostrarFolha<ValorProposto>(
   context,
   builder: (_) => _FolhaValor(
@@ -60,6 +61,7 @@ Future<ValorProposto?> pedirValor(
     rodada: rodada,
     distancia: distancia,
     novo: novo,
+    feminino: feminino,
   ),
 );
 
@@ -69,8 +71,11 @@ class _FolhaValor extends StatefulWidget {
     required this.rodada,
     this.distancia = false,
     this.novo = false,
+    this.feminino = true,
   });
 
+  final bool feminino;
+  String get ela => '${feminino ? 'a' : 'o'} $cliente';
   final String cliente;
   final int rodada;
   final bool distancia;
@@ -151,10 +156,10 @@ class _FolhaValorState extends State<_FolhaValor> {
                 const SizedBox(height: 6),
                 Text(
                   widget.novo
-                      ? 'Só vira serviço quando a ${widget.cliente} confirmar.'
+                      ? 'Só vira serviço quando ${widget.ela} confirmar.'
                       : d
                       ? 'À distância não tem visita.'
-                      : 'A ${widget.cliente} pode aceitar ou propor outro valor.',
+                      : '${widget.feminino ? 'A' : 'O'} ${widget.cliente} pode aceitar ou propor outro valor.',
                   style: TatuTexto.corpo,
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -227,7 +232,7 @@ class _FolhaValorState extends State<_FolhaValor> {
                   Text(
                     'Até ${(RegrasDistancia.sinalMaximo * 100).round()}% do '
                     'valor. Você recebe o sinal ao mandar a 1ª entrega, '
-                    'mesmo se a ${widget.cliente} não aprovar.',
+                    'mesmo se ${widget.ela} não aprovar.',
                     style: TatuTexto.nota,
                   ),
                 ] else ...[
@@ -262,7 +267,7 @@ class _FolhaValorState extends State<_FolhaValor> {
                   ],
                   // RN-250: ausente, ele recebe o deslocamento.
                   Text(
-                    'Se a ${widget.cliente} não estiver, você recebe o '
+                    'Se ${widget.ela} não estiver, você recebe o '
                     'deslocamento.',
                     style: TatuTexto.nota,
                   ),

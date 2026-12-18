@@ -332,7 +332,11 @@ class _CartaoRetornoCliente extends StatelessWidget {
         children: [
           Row(
             children: [
-              AvatarIniciais(nome: r.profissional, tamanho: 44),
+              AvatarIniciais(
+                nome: r.profissional,
+                tamanho: 44,
+                foto: conversas.fotoDe(r.profissional),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -489,13 +493,7 @@ class _CartaoAndamento extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              SeloPreto(
-                pedido.distancia
-                    ? 'À distância'
-                    : pedido.aCaminho && pedido.minutosReais != null
-                    ? '${pedido.minutosFaltando()} min'
-                    : pedido.chegaEm,
-              ),
+              SeloPreto(pedido.selo),
             ],
           ),
           const SizedBox(height: TatuMedidas.entreSecoes),

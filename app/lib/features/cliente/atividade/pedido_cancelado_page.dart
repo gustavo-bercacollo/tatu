@@ -13,7 +13,10 @@ class PedidoCanceladoPage extends StatelessWidget {
     super.key,
     required this.profissional,
     this.cobrado = 0,
+    this.feminino = true,
   });
+
+  final bool feminino;
 
   /// Primeiro nome de quem foi avisado.
   final String profissional;
@@ -28,9 +31,9 @@ class PedidoCanceladoPage extends StatelessWidget {
       icone: const IconePermissao(TablerIcons.x, cor: TatuColors.textPrimary),
       titulo: 'Pedido cancelado',
       texto: cobrado > 0
-          ? 'A $profissional foi avisada.\nCobramos ${reais(cobrado)} de '
+          ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nCobramos ${reais(cobrado)} de '
                 'deslocamento; o resto foi liberado no seu cartão.'
-          : 'A $profissional foi avisada.\nNada foi cobrado.',
+          : '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nNada foi cobrado.',
       principal: 'Pedir outro serviço',
       onPrincipal: () => irParaAba(context, AbaCliente.inicio),
       alternativa: 'Voltar para Atividade',

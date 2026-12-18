@@ -4,7 +4,6 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
-import '../../../data/ajuda.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/codigo_porta.dart';
 import '../../../data/servico_profissional.dart';
@@ -12,6 +11,11 @@ import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
+import '../../../shared/widgets/mapa_ruas.dart';
+import '../../../shared/widgets/avatar_iniciais.dart';
+import '../../../data/conversas_profissional.dart';
+
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// P50–P51 · RN-39/RN-167: depois do "Cheguei", o profissional pede o
 /// código ao cliente e digita. Certo: o serviço começa sozinho
@@ -56,6 +60,9 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
     });
     if (_digitos.length == RegrasCodigo.digitos) _conferir();
   }
+
+  /// Quanto do mapa a folha cobre.
+  double _folha = 0;
 
   void _apagar() {
     if (_bloqueado || _conferindo || _digitos.isEmpty) return;
@@ -126,10 +133,19 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
           Expanded(
             child: Stack(
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(
-                    painter: MapaFalso(),
-                    foregroundPainter: _NaPorta(),
+                Positioned.fill(
+                  child: MapaRuas(
+                    base: _folha,
+                    cliente: atendimentoProfissional.lugar,
+                    fotoCliente: AvatarIniciais(
+                      nome: s.cliente,
+                      tamanho: TatuMedidas.marcadorMapa,
+                      foto: conversasProfissional.fotoDe(s.cliente),
+                    ),
+                    desenho: const CustomPaint(
+                      painter: MapaFalso(),
+                      foregroundPainter: _NaPorta(),
+                    ),
                   ),
                 ),
                 SafeArea(
@@ -142,19 +158,21 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
                     ),
                     child: Align(
                       alignment: Alignment.topLeft,
-                      child: Semantics(
-                        button: true,
-                        label: 'Voltar',
-                        child: Material(
-                          color: TatuColors.bg,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => Navigator.of(context).maybePop(),
-                            child: const SizedBox(
-                              width: 36,
-                              height: 36,
-                              child: Icon(TablerIcons.chevron_left, size: 20),
+                      child: PointerInterceptor(
+                        child: Semantics(
+                          button: true,
+                          label: 'Voltar',
+                          child: Material(
+                            color: TatuColors.bg,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: const SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: Icon(TablerIcons.chevron_left, size: 20),
+                              ),
                             ),
                           ),
                         ),
@@ -164,87 +182,100 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
                 ),
                 Align(
                   alignment: Alignment.bottomCenter,
-                  child: Container(
-                    constraints: const BoxConstraints(
-                      maxWidth: TatuMedidas.larguraMax,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: TatuColors.bg,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(TatuMedidas.raioFolha),
-                      ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(
-                      TatuMedidas.margem,
-                      10,
-                      TatuMedidas.margem,
-                      TatuMedidas.entreItens,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const AlcaFolha(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Peça o código para $a $nome',
-                          style: TatuTexto.tituloFolha,
+                  child: PointerInterceptor(
+                    child: MedirAltura(
+                      aoMudar: (h) => setState(() => _folha = h),
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          maxWidth: TatuMedidas.larguraMax,
                         ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Digitou, o serviço começa sozinho.',
-                          style: TatuTexto.nota,
+                        decoration: const BoxDecoration(
+                          color: TatuColors.bg,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(TatuMedidas.raioFolha),
+                          ),
                         ),
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        Row(
+                        padding: const EdgeInsets.fromLTRB(
+                          TatuMedidas.margem,
+                          10,
+                          TatuMedidas.margem,
+                          TatuMedidas.entreItens,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (var i = 0; i < RegrasCodigo.digitos; i++) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              Expanded(
-                                child: _Caixa(
-                                  digito: i < _digitos.length
-                                      ? _digitos[i]
-                                      : '',
-                                  atual: !vermelho && i == _digitos.length,
-                                  erro: vermelho,
-                                ),
+                            const AlcaFolha(),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Peça o código para $a $nome',
+                              style: TatuTexto.tituloFolha,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Digitou, o serviço começa sozinho.',
+                              style: TatuTexto.nota,
+                            ),
+                            const SizedBox(height: TatuMedidas.entreItens + 4),
+                            Row(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < RegrasCodigo.digitos;
+                                  i++
+                                ) ...[
+                                  if (i > 0) const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _Caixa(
+                                      digito: i < _digitos.length
+                                          ? _digitos[i]
+                                          : '',
+                                      atual: !vermelho && i == _digitos.length,
+                                      erro: vermelho,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: TatuMedidas.entreItens + 4),
+                            Text(
+                              _bloqueado
+                                  ? 'Código incorreto ${RegrasCodigo.tentativas} '
+                                        'vezes. Por segurança, novas tentativas '
+                                        'estão bloqueadas.'
+                                  : _errou
+                                  ? 'Código incorreto. Confira com $a $nome · '
+                                        '${restam == 1 ? 'resta 1 tentativa' : 'restam $restam tentativas'}.'
+                                  : 'O código está no app ${s.feminino ? 'da' : 'do'} '
+                                        '$nome.',
+                              style:
+                                  (vermelho
+                                          ? TatuTexto.legenda
+                                          : TatuTexto.nota)
+                                      .copyWith(
+                                        color: vermelho
+                                            ? TatuColors.danger
+                                            : null,
+                                      ),
+                            ),
+                            const SizedBox(height: TatuMedidas.entreItens + 4),
+                            // RN-167: bloqueado, oferece o suporte.
+                            if (_bloqueado) ...[
+                              FilledButton(
+                                onPressed: () => abrirSuporteDoChamado(context),
+                                child: const Text('Falar com o suporte'),
                               ),
+                              const SizedBox(height: TatuMedidas.entreItens),
                             ],
+                            // RN-80: a espera do cliente continua contando.
+                            _Link(
+                              '${s.feminino ? 'A' : 'O'} $nome não está? '
+                              'Ver tempo de espera',
+                              onTap: widget.onVerEspera,
+                            ),
                           ],
                         ),
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        Text(
-                          _bloqueado
-                              ? 'Código incorreto ${RegrasCodigo.tentativas} '
-                                    'vezes. Por segurança, novas tentativas '
-                                    'estão bloqueadas.'
-                              : _errou
-                              ? 'Código incorreto. Confira com $a $nome · '
-                                    '${restam == 1 ? 'resta 1 tentativa' : 'restam $restam tentativas'}.'
-                              : 'O código está no app ${s.feminino ? 'da' : 'do'} '
-                                    '$nome.',
-                          style: (vermelho ? TatuTexto.legenda : TatuTexto.nota)
-                              .copyWith(
-                                color: vermelho ? TatuColors.danger : null,
-                              ),
-                        ),
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        // RN-167: bloqueado, oferece o suporte.
-                        if (_bloqueado) ...[
-                          FilledButton(
-                            onPressed: () =>
-                                abrirSuporte(context, conteudoProfissional),
-                            child: const Text('Falar com o suporte'),
-                          ),
-                          const SizedBox(height: TatuMedidas.entreItens),
-                        ],
-                        // RN-80: a espera do cliente continua contando.
-                        _Link(
-                          '${s.feminino ? 'A' : 'O'} $nome não está? '
-                          'Ver tempo de espera',
-                          onTap: widget.onVerEspera,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

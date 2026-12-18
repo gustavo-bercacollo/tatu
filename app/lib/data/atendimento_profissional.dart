@@ -7,6 +7,7 @@ import 'package:clock/clock.dart';
 import 'codigo_porta.dart';
 import 'base_tecnica.dart';
 import 'limites.dart';
+import 'prazos.dart';
 import 'regras_distancia.dart';
 import 'servico_profissional.dart';
 import 'suspensao.dart';
@@ -80,6 +81,14 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   ServicoAceito? servico;
   EtapaAtendimento etapa = EtapaAtendimento.combinando;
   DateTime? inicio;
+
+  /// Quando chegou ao endereço (a espera conta daqui).
+  DateTime? chegouEm;
+
+  /// RN-80: espera que já passou (no relógio da tela).
+  Duration get jaEsperou => chegouEm == null
+      ? Duration.zero
+      : clock.now().difference(chegouEm!) * Prazos.aceleracao;
 
   /// RN-101: entregas enviadas neste valor (à distância).
   int entregas = 0;
@@ -321,6 +330,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     servico = null;
     etapa = EtapaAtendimento.combinando;
     inicio = null;
+    chegouEm = null;
     entregas = 0;
     previas = 0;
     novoValorPendente = false;
@@ -354,6 +364,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     servico = null;
     etapa = EtapaAtendimento.combinando;
     inicio = null;
+    chegouEm = null;
     entregas = 0;
     previas = 0;
     notifyListeners();
@@ -361,7 +372,13 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   /// #239: reabriu o app no meio do atendimento: o selo mostra a etapa
   /// do servidor (antes voltava "Combinando").
-  void etapaDoServidor(String situacao) {
+  void etapaDoServidor(
+    String situacao, {
+    DateTime? chegouEm,
+    DateTime? iniciadoEm,
+  }) {
+    this.chegouEm = chegouEm;
+    inicio = iniciadoEm;
     final e = switch (situacao) {
       'a_caminho' => EtapaAtendimento.aCaminho,
       'chegou' => EtapaAtendimento.noLocal,
@@ -373,11 +390,14 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Valor combinado: indo até o cliente.
-  void irAteCliente(ServicoAceito s) {
+  /// Valor combinado: indo até o cliente. [continuando]: reabriu o app e
+  /// já tinha saído; fica na etapa em que estava (#243).
+  void irAteCliente(ServicoAceito s, {bool continuando = false}) {
     metrosAteCliente = null;
     servico = s;
-    etapa = EtapaAtendimento.aCaminho;
+    if (!continuando || etapa == EtapaAtendimento.combinando) {
+      etapa = EtapaAtendimento.aCaminho;
+    }
     // RN-95: à distância não tem código.
     codigo = s.distancia ? null : ConferenciaCodigo(s.codigo);
     notifyListeners();
@@ -385,6 +405,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   void chegou() {
     etapa = EtapaAtendimento.noLocal;
+    chegouEm = clock.now();
     metrosDoEndereco = 0;
     notifyListeners();
   }

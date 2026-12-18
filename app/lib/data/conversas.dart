@@ -23,6 +23,7 @@ import 'pagamento.dart';
 import 'pagamentos.dart';
 import 'pedidos.dart' show PedidoAndamento, pedidos;
 import 'pedido_servidor.dart' show pedidoEmConversa, reabrirConversaCliente;
+import 'exemplos.dart';
 import 'duas_telas/lado_cliente.dart';
 
 /// Situação de uma mensagem enviada pela pessoa.
@@ -563,6 +564,11 @@ class ConversasRepo extends ChangeNotifier {
         // Issue #95: as mensagens passam a sair pelo pedido novo.
         ..idPedido = null
         ..servicoConcluido = false
+        // #240: o cancelamento (ou a falta de acordo) era do pedido de
+        // antes; senão o chat continuava "Conversa encerrada".
+        ..cancelamento = null
+        ..semAcordo = false
+        ..situacaoServidor = null
         ..dicaLigarVista = false
         ..entrega = null
         ..mensagens.addAll([
@@ -571,13 +577,19 @@ class ConversasRepo extends ChangeNotifier {
             '${descricao ?? servico}',
           ),
           MensagemChat(
-            texto: 'Oi ${conta.nome}! Aceitei, já te mando o valor.',
+            texto: Exemplos.ligados
+                ? 'Oi ${conta.nome}! Aceitei, já te mando o valor.'
+                : distancia
+                ? 'Oi! Aceitei seu pedido. Me conta o que você imagina?'
+                : 'Oi! Aceitei seu pedido. Posso ir agora.',
             hora: horaAgora(),
           ),
         ])
         // RN-179: segue o fluxo normal (valor, confirmação, código…).
         // Protótipo: o valor já chega enviado.
-        ..valor = ValorProposta(visita: 40, servico: 110);
+        ..valor = Exemplos.ligados
+            ? ValorProposta(visita: 40, servico: 110)
+            : null;
       conversas = [
         anterior,
         for (final c in conversas)
@@ -628,7 +640,9 @@ class ConversasRepo extends ChangeNotifier {
       // RN-26: o profissional manda o valor (visita + serviço) pelo chat;
       // o cliente confirma o total uma vez. Protótipo: já chega enviado.
       // RN-95: à distância, só o serviço.
-      valor: distancia
+      valor: !Exemplos.ligados
+          ? null
+          : distancia
           ? ValorProposta(visita: 0, servico: 250, distancia: true, sinal: 75)
           : ValorProposta(visita: 40, servico: 150),
     )..foto = foto;
@@ -1252,12 +1266,14 @@ class ConversasRepo extends ChangeNotifier {
       mudou = true;
     }
     if (pedidos.doProfissional(c.nome) == null) {
+      // #243: as horas de verdade (o tempo de espera não recomeça).
       final agora = clock.now();
       pedidos.aceitar(
         PedidoAndamento(
           servico: s.profissao,
           profissao: s.profissao,
           profissional: c.nome,
+          mulher: s.feminino,
           nota: '',
           endereco: s.bairro,
           descricao: s.descricao,
@@ -1267,9 +1283,11 @@ class ConversasRepo extends ChangeNotifier {
           etapasFeitas: etapa,
           chegaEm: _seloDe[s.situacao] ?? '',
           confirmadoEm: agora,
-          saiuEm: etapa >= 3 ? agora : null,
-          chegouEm: s.situacao == 'chegou' || etapa == 4 ? agora : null,
-          iniciadoEm: etapa == 4 ? agora : null,
+          saiuEm: etapa >= 3 ? s.saiuEm ?? agora : null,
+          chegouEm: s.situacao == 'chegou' || etapa == 4
+              ? s.chegouEm ?? agora
+              : null,
+          iniciadoEm: etapa == 4 ? s.iniciadoEm ?? agora : null,
           concluidoEm: s.situacao == 'aguardando_confirmacao' ? agora : null,
         ),
       );

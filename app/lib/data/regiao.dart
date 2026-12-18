@@ -71,6 +71,9 @@ class DemandaProfissao {
 }
 
 class RegiaoRepo extends ChangeNotifier {
+  /// #249: lê de novo quem está perto (ligado em `app_real.dart`).
+  void Function()? reler;
+
   // Fase real: sem servidor ainda, nenhum número nem nome inventado.
   String get bairro => Exemplos.ligados ? 'Botafogo' : '';
   int get totalAtivos =>

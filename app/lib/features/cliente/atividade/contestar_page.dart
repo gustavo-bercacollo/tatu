@@ -63,9 +63,7 @@ class _ContestarServicoPageState extends State<ContestarServicoPage> {
       'Luiza';
 
   bool get _feminino =>
-      widget.pedido?.feminino ??
-      widget.andamento?.profissao.endsWith('a') ??
-      true;
+      widget.pedido?.feminino ?? widget.andamento?.feminino ?? true;
 
   String get _aNome => '${_feminino ? 'a' : 'o'} $_nome';
 
@@ -113,8 +111,7 @@ class _ContestarServicoPageState extends State<ContestarServicoPage> {
   Widget build(BuildContext context) {
     return CadastroScaffold(
       titulo: 'O que deu errado?',
-      subtitulo:
-          'Vai primeiro para $_aNome. O valor fica retido até resolver.',
+      subtitulo: 'Vai primeiro para $_aNome. O valor fica retido até resolver.',
       botao: 'Enviar para $_aNome',
       onBotao: _enviar,
       children: [

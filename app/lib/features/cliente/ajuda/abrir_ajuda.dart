@@ -5,6 +5,9 @@ import '../../profissional/atividade/ganhos_page.dart';
 import 'artigo_page.dart';
 import 'assunto_page.dart';
 import 'suporte_assunto_page.dart';
+import '../../../data/ajuda_recentes.dart';
+import '../../../data/exemplos.dart';
+import 'chat_suporte_page.dart';
 
 void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -44,6 +47,18 @@ void abrirAssunto(
 }
 
 /// "Falar com o suporte": começa pela escolha do assunto.
+/// #246: o suporte já sabe de qual chamado se trata.
+void abrirSuporteDoChamado(BuildContext context) {
+  final chamado = Exemplos.ligados ? null : chamadoDeAgora();
+  if (chamado == null) return abrirSuporte(context, conteudoProfissional);
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) =>
+          ChatSuportePage(conteudo: conteudoProfissional, pedido: chamado),
+    ),
+  );
+}
+
 void abrirSuporte(
   BuildContext context, [
   ConteudoAjuda conteudo = conteudoCliente,

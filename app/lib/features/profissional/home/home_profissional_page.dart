@@ -56,6 +56,11 @@ import '../../../data/aviso_chamado.dart';
 import 'espera_cliente_painel.dart';
 import '../../../data/aceites.dart';
 import '../../entrada/documentos_legais_page.dart';
+import '../../../core/localizacao.dart';
+import '../../../shared/widgets/mapa_ruas.dart';
+import '../atividade/atividade_profissional_page.dart';
+
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// P19–P21 · Home do profissional: mapa e painel offline/online.
 /// O app sempre abre offline. Na primeira vez, mostra a dica do botão.
@@ -93,6 +98,8 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     _recados = ponte?.recados.listen(_chegou);
     chamadoIndisponivel.addListener(_indisponivel);
     _mudou();
+    // #247: o mapa do Início mostra onde ele está (sem pedir nada).
+    if (!Exemplos.ligados) conhecerPosicao().ignore();
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) verificarDocumentos(context, tipo: TipoAceite.profissional);
@@ -180,6 +187,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     );
   }
 
+  /// Quanto do mapa o painel cobre.
+  double _folha = 0;
+
   /// Ao ficar online, um chamado chega depois de alguns segundos
   /// (uma vez por período online).
   void _mudou() {
@@ -249,12 +259,31 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
             children: [
               // RN-302: na espera, a rota até o bairro do cliente.
               Positioned.fill(
-                child: CustomPaint(
-                  painter: const MapaFalso(),
-                  foregroundPainter: esperando ? const RotaAteBairro() : null,
+                child: ValueListenableBuilder(
+                  valueListenable: ultimaPosicao,
+                  builder: (_, eu, _) => MapaRuas(
+                    base: _folha,
+                    area: p.online && !esperando,
+                    cliente: eu,
+                    fotoCliente: AvatarUsuario(
+                      nome: p.nome,
+                      tamanho: TatuMedidas.marcadorMapa,
+                    ),
+                    desenho: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CustomPaint(
+                          painter: const MapaFalso(),
+                          foregroundPainter: esperando
+                              ? const RotaAteBairro()
+                              : null,
+                        ),
+                        if (!esperando) Center(child: _Ponto(online: p.online)),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              if (!esperando) Center(child: _Ponto(online: p.online)),
               if (p.online)
                 SafeArea(
                   child: Padding(
@@ -280,53 +309,62 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
                     TatuMedidas.margem,
                     0,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          // Issue #153: foto à direita, como no cliente.
-                          _Situacao(
-                            online: p.online,
-                            verificacao: p.verificacao,
-                          ),
-                          const Spacer(),
-                          _Avatar(
-                            nome: p.nome,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const PerfilProfissionalPage(),
+                  child: PointerInterceptor(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            // Issue #153: foto à direita, como no cliente.
+                            _Situacao(
+                              online: p.online,
+                              verificacao: p.verificacao,
+                            ),
+                            const Spacer(),
+                            _Avatar(
+                              nome: p.nome,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const PerfilProfissionalPage(),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
+                        ),
+                        if (p.pausada) ...[
+                          const SizedBox(height: TatuMedidas.entreItens + 4),
+                          // RN-244: não const: o "Entendi" redesenha.
+                          // ignore: prefer_const_constructors
+                          _ContaPausada(),
+                          // RN-198: a pausa por faltas é automática.
+                          if (p.pausadaPorFaltas && !p.comDivida)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Center(
+                                child: PedirRevisao(
+                                  decisao: DecisaoAutomatica.pausaPorFaltas,
+                                  quem: p.nome,
+                                  decididoEm: p.faltasRetorno.last,
+                                  texto: 'Não foi isso? Pedir revisão',
+                                ),
+                              ),
+                            ),
                         ],
-                      ),
-                      if (p.pausada) ...[
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        // RN-244: não const: o "Entendi" redesenha.
-                        // ignore: prefer_const_constructors
-                        _ContaPausada(),
-                        // RN-198: a pausa por faltas é automática.
-                        if (p.pausadaPorFaltas && !p.comDivida)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: Center(
-                              child: PedirRevisao(
-                                decisao: DecisaoAutomatica.pausaPorFaltas,
-                                quem: p.nome,
-                                decididoEm: p.faltasRetorno.last,
-                                texto: 'Não foi isso? Pedir revisão',
-                              ),
-                            ),
-                          ),
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
               Align(
                 alignment: Alignment.bottomCenter,
-                child: _Painel(dica: dica),
+                child: PointerInterceptor(
+                  child: MedirAltura(
+                    aoMudar: (h) => setState(() => _folha = h),
+                    child: _Painel(dica: dica),
+                  ),
+                ),
               ),
               if (dica) ...[
                 Positioned.fill(
@@ -536,8 +574,7 @@ class _Painel extends StatelessWidget {
                   ),
                   const SizedBox(height: TatuMedidas.entreItens + 4),
                   FilledButton(
-                    onPressed: () =>
-                        irParaAbaProfissional(context, AbaCliente.atividade),
+                    onPressed: () => abrirAtendimento(context),
                     child: const Text('Ver atendimento'),
                   ),
                 ]

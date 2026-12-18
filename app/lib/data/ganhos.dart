@@ -1,8 +1,10 @@
-import 'exemplos.dart';
-
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
+import 'exemplos.dart';
+import 'foto_perfil.dart';
 import 'pedidos.dart' show EtapaFeita;
+import 'prazos.dart';
 import 'profissional.dart' show taxaTatu;
 
 /// Como o serviço foi (ou vai ser) pago. RN-324: [deslocamento] = o
@@ -27,7 +29,22 @@ class ServicoFeito {
     this.pix,
     this.avaliado = true,
     this.feminino = true,
+    this.id,
+    this.em,
+    this.foto,
+    this.canceladoPorMim = false,
   });
+
+  /// O pedido no servidor (nulo nos exemplos).
+  final String? id;
+
+  /// Quando acabou (concluído ou cancelado).
+  final DateTime? em;
+
+  final FotoPerfil? foto;
+
+  /// O profissional cancelou (aí conta contra ele, RN-321).
+  final bool canceladoPorMim;
 
   /// RN-324: mês do grupo em Concluídos ("Dezembro"; vazio = sem grupo).
   final String mes;
@@ -93,6 +110,7 @@ class ResumoGanhos {
     required this.anterior,
     required this.comparacao,
     this.gorjetas = 0,
+    this.deslocamentos = 0,
     this.esperandoCliente = 0,
     this.barras = const [],
     this.rotulos = const [],
@@ -108,6 +126,9 @@ class ResumoGanhos {
 
   /// RN-141/RN-143: gorjetas do período (sem taxa).
   final double gorjetas;
+
+  /// RN-250: deslocamentos de pedidos cancelados (sem taxa).
+  final double deslocamentos;
 
   /// Ainda não caiu (serviço esperando o cliente confirmar, RN-171, ou
   /// dentro das 24 horas do repasse, RN-35). Não entra no total.
@@ -139,7 +160,7 @@ class ResumoGanhos {
   double get taxa => bruto * taxaTatu;
 
   /// Recebido: serviços menos a taxa, mais as gorjetas.
-  double get total => bruto - taxa + gorjetas;
+  double get total => bruto - taxa + gorjetas + deslocamentos;
 
   /// Diferença para o período anterior (positiva = ganhou mais).
   double get diferenca => total - anterior;
@@ -159,9 +180,68 @@ class ProximoPix {
   final String quando;
 }
 
-/// Ganhos e serviços do profissional. Versão simulada (sem backend).
-class GanhosRepo {
-  const GanhosRepo();
+/// Ganhos e serviços do profissional: do servidor (`meus_servicos`) ou,
+/// nos testes, os exemplos.
+class GanhosRepo extends ChangeNotifier {
+  List<ServicoFeito> _doServidor = const [];
+
+  void doServidor(List<ServicoFeito> lista) {
+    _doServidor = lista;
+    notifyListeners();
+  }
+
+  /// Saiu da conta.
+  void limpar() => doServidor(const []);
+
+  /// Soma o que acabou entre [de] e [ate] (RN-35/RN-171).
+  ResumoGanhos _resumo(
+    String nome,
+    String comparacao,
+    DateTime de,
+    DateTime ate,
+    DateTime antes, {
+    bool porDia = false,
+  }) {
+    Iterable<ServicoFeito> entre(DateTime a, DateTime b) => recebimentos.where(
+      (s) => s.em != null && !s.em!.isBefore(a) && s.em!.isBefore(b),
+    );
+    double soma(Iterable<ServicoFeito> l, double Function(ServicoFeito) f) =>
+        l.fold(0, (t, s) => t + f(s));
+    final lista = entre(de, ate).toList();
+    final pagos = lista.where((s) => s.situacao == SituacaoGanho.pago);
+    return ResumoGanhos(
+      nome: nome,
+      comparacao: comparacao,
+      bruto: soma(pagos, (s) => s.servicos),
+      gorjetas: soma(lista, (s) => s.gorjeta),
+      deslocamentos: soma(lista.where((s) => s.cancelado), (s) => s.valor),
+      quantidade: pagos.length,
+      aReceber: soma(aguardando, (s) => s.servicos),
+      esperandoCliente: aguardando.length,
+      anterior: soma(entre(antes, de), (s) => s.recebido),
+      barras: [
+        if (porDia)
+          for (var i = 0; i < 7; i++)
+            soma(entre(_dia(de, i), _dia(de, i + 1)), (s) => s.recebido),
+      ],
+      rotulos: porDia ? const ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] : const [],
+      dias: porDia
+          ? const [
+              'Segunda',
+              'Terça',
+              'Quarta',
+              'Quinta',
+              'Sexta',
+              'Sábado',
+              'Domingo',
+            ]
+          : const [],
+      atual: porDia ? clock.now().weekday - 1 : -1,
+    );
+  }
+
+  static DateTime _dia(DateTime d, int mais) =>
+      DateTime(d.year, d.month, d.day + mais);
 
   /// RN-326: ainda não fez nenhum serviço (cancelado e deslocamento não
   /// contam). Enquanto for verdade, o Início offline mostra a dica
@@ -172,9 +252,8 @@ class GanhosRepo {
         s.situacao == SituacaoGanho.aguardando,
   );
 
-  // Fase real: sem servidor ainda, tudo zerado (nada inventado).
   List<ServicoFeito> get servicos => !Exemplos.ligados
-      ? const []
+      ? _doServidor
       : [
           const ServicoFeito(
             'Rafael Gomes',
@@ -292,17 +371,35 @@ class GanhosRepo {
 
   /// RN-35: o próximo Pix (o pagamento mais recente ainda nas 24 horas).
   ProximoPix? get proximoPix => !Exemplos.ligados
-      ? null
+      ? _proximoPix
       : const ProximoPix(valor: 145, quando: 'amanhã às 14:58');
 
+  ProximoPix? get _proximoPix {
+    final agora = clock.now();
+    final esperando = [
+      for (final s in recebimentos)
+        if (s.pix == null &&
+            s.em != null &&
+            s.em!.add(Prazos.repasse).isAfter(agora))
+          s,
+    ]..sort((a, b) => a.em!.compareTo(b.em!));
+    if (esperando.isEmpty) return null;
+    final cai = esperando.first.em!.add(Prazos.repasse);
+    final dia = _dia(cai, 0) == _dia(agora, 0) ? 'hoje' : 'amanhã';
+    String dois(int n) => n.toString().padLeft(2, '0');
+    return ProximoPix(
+      valor: esperando.first.recebido,
+      quando: '$dia às ${dois(cai.hour)}:${dois(cai.minute)}',
+    );
+  }
+
   ResumoGanhos get hoje => !Exemplos.ligados
-      ? const ResumoGanhos(
-          nome: 'de hoje',
-          bruto: 0,
-          aReceber: 0,
-          quantidade: 0,
-          anterior: 0,
-          comparacao: 'que ontem',
+      ? _resumo(
+          'de hoje',
+          'que ontem',
+          _dia(clock.now(), 0),
+          _dia(clock.now(), 1),
+          _dia(clock.now(), -1),
         )
       : const ResumoGanhos(
           nome: 'de hoje',
@@ -316,25 +413,7 @@ class GanhosRepo {
         );
 
   ResumoGanhos get semana => !Exemplos.ligados
-      ? const ResumoGanhos(
-          nome: 'da semana',
-          bruto: 0,
-          aReceber: 0,
-          quantidade: 0,
-          anterior: 0,
-          comparacao: 'que na semana passada',
-          barras: [0, 0, 0, 0, 0, 0, 0],
-          rotulos: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'],
-          dias: [
-            'Segunda',
-            'Terça',
-            'Quarta',
-            'Quinta',
-            'Sexta',
-            'Sábado',
-            'Domingo',
-          ],
-        )
+      ? _semana(clock.now())
       : const ResumoGanhos(
           nome: 'da semana',
           bruto: 480,
@@ -359,14 +438,7 @@ class GanhosRepo {
         );
 
   ResumoGanhos get mes => !Exemplos.ligados
-      ? const ResumoGanhos(
-          nome: 'do mês',
-          bruto: 0,
-          aReceber: 0,
-          quantidade: 0,
-          anterior: 0,
-          comparacao: 'que no mês passado',
-        )
+      ? _mes(clock.now())
       : const ResumoGanhos(
           nome: 'do mês',
           bruto: 1820,
@@ -377,7 +449,25 @@ class GanhosRepo {
           anterior: 1540,
           comparacao: 'que no mês passado',
         );
+
+  /// De segunda a domingo.
+  ResumoGanhos _semana(DateTime a) => _resumo(
+    'da semana',
+    'que na semana passada',
+    _dia(a, 1 - a.weekday),
+    _dia(a, 8 - a.weekday),
+    _dia(a, -6 - a.weekday),
+    porDia: true,
+  );
+
+  ResumoGanhos _mes(DateTime a) => _resumo(
+    'do mês',
+    'que no mês passado',
+    DateTime(a.year, a.month),
+    DateTime(a.year, a.month + 1),
+    DateTime(a.year, a.month - 1),
+  );
 }
 
-/// Instância única usada pelo app enquanto não há backend.
-const ganhos = GanhosRepo();
+/// Instância única usada pelo app.
+final ganhos = GanhosRepo();

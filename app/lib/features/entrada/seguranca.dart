@@ -694,19 +694,25 @@ class _Ligar190PageState extends State<Ligar190Page> {
                 _Dado(
                   rotulo: s.doCliente ? 'Profissional' : 'Cliente',
                   valor: s.outro,
-                  detalhe: 'Celular ${s.celularOutro}',
+                  detalhe: s.celularOutro.isEmpty
+                      ? ''
+                      : 'Celular ${s.celularOutro}',
                 ),
                 const Divider(height: 1, color: TatuColors.hairline),
                 s.chegouAs.isEmpty
                     ? _Dado(
                         rotulo: 'Pedido',
-                        valor: 'nº ${s.pedido}',
-                        detalhe: s.descricao,
+                        valor: s.pedido.isEmpty
+                            ? s.descricao
+                            : 'nº ${s.pedido}',
+                        detalhe: s.pedido.isEmpty ? '' : s.descricao,
                       )
                     : _Dado(
                         rotulo: 'Chegou às',
                         valor: s.chegouAs,
-                        detalhe: 'Pedido nº ${s.pedido}',
+                        detalhe: s.pedido.isEmpty
+                            ? s.descricao
+                            : 'Pedido nº ${s.pedido}',
                       ),
               ],
             ),
@@ -758,8 +764,10 @@ class _Dado extends StatelessWidget {
             valor,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
           ),
-          const SizedBox(height: 4),
-          Text(detalhe, style: TatuTexto.detalhe),
+          if (detalhe.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(detalhe, style: TatuTexto.detalhe),
+          ],
         ],
       ),
     ),

@@ -139,9 +139,10 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => seguranca.encerrarAlerta(cliente: false),
     );
-    if (!navegacao.localizacaoAtiva) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _pedirLocalizacao());
-    }
+    // #242: pede só se a localização do aparelho está mesmo desligada.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!await navegacao.conferirLocalizacao()) await _pedirLocalizacao();
+    });
   }
 
   @override
@@ -510,6 +511,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                                   ? '${metros?.round() ?? 200} m $daCliente'
                                   : metros != null
                                   ? 'Faltam ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
+                                  : s.minutos == 0
+                                  ? 'Calculando a distância…'
                                   : 'Chegada em ${s.minutos} min · $km km',
                               style: TatuTexto.detalhe,
                             ),
@@ -887,7 +890,13 @@ class EmAndamentoPage extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  AvatarIniciais(nome: s.cliente, tamanho: 44),
+                                  AvatarIniciais(
+                                    nome: s.cliente,
+                                    tamanho: 44,
+                                    foto: conversasProfissional.fotoDe(
+                                      s.cliente,
+                                    ),
+                                  ),
                                   const SizedBox(width: 14),
                                   Expanded(
                                     child: Column(
@@ -1129,7 +1138,7 @@ class CartaoEndereco extends StatelessWidget {
   Widget build(BuildContext context) => _CartaoCinza(
     icone: TablerIcons.map_pin,
     titulo: servico.rua,
-    detalhe: servico.referencia,
+    detalhe: servico.referencia.isEmpty ? null : servico.referencia,
   );
 }
 

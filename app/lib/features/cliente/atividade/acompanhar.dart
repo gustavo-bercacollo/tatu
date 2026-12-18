@@ -175,7 +175,7 @@ class _AcompanharPedidoState extends State<AcompanharPedido> {
 
   List<Widget> _folha(BuildContext context) {
     final p = pedido;
-    final ela = p.profissao.endsWith('a');
+    final ela = p.feminino;
     final codigo =
         etapa == EtapaAcompanhar.chegando || etapa == EtapaAcompanhar.chegou;
     final (titulo, detalhe) = switch (etapa) {
@@ -395,15 +395,20 @@ class _CartaoProfissional extends StatelessWidget {
             const SizedBox(height: 2),
             Row(
               children: [
-                const Icon(
-                  TablerIcons.star_filled,
-                  size: 12,
-                  color: TatuColors.warning,
-                ),
-                const SizedBox(width: 4),
+                if (pedido.nota.isNotEmpty) ...[
+                  const Icon(
+                    TablerIcons.star_filled,
+                    size: 12,
+                    color: TatuColors.warning,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(
                   child: Text(
-                    '${pedido.nota} · ${pedido.profissao}',
+                    [
+                      if (pedido.nota.isNotEmpty) pedido.nota,
+                      pedido.profissao,
+                    ].join(' · '),
                     overflow: TextOverflow.ellipsis,
                     style: TatuTexto.nota,
                   ),
@@ -504,7 +509,7 @@ class _CartaoAtraso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = pedido;
-    final ela = p.profissao.endsWith('a');
+    final ela = p.feminino;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -762,7 +767,7 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
     final ps = widget.pedidos;
     if (FaixaACaminho.pendente(ps) case final p?) {
       return (
-        'Confirme o serviço ${p.profissao.endsWith('a') ? 'da' : 'do'} '
+        'Confirme o serviço ${p.feminino ? 'da' : 'do'} '
             '${p.primeiroNome}',
         'Concluído · confirmamos sozinho em ${tempoConfirmar(p)}',
       );
@@ -815,7 +820,11 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
                     height: lado,
                     child: Stack(
                       children: [
-                        AvatarIniciais(nome: ps[0].profissional, tamanho: lado),
+                        AvatarIniciais(
+                          nome: ps[0].profissional,
+                          tamanho: lado,
+                          foto: conversas.fotoDe(ps[0].profissional),
+                        ),
                         Positioned(
                           left: 20,
                           child: Container(

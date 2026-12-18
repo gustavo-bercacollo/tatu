@@ -16,7 +16,7 @@ class ImprevistoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ela = pedido.profissao.endsWith('a');
+    final ela = pedido.feminino;
     return TelaPermissao(
       aviso: true,
       icone: const IconePermissao(

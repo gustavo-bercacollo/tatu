@@ -4,6 +4,7 @@ import '../shared/formatadores.dart';
 import 'conta.dart';
 import 'pedidos.dart';
 import 'servico_profissional.dart';
+import 'exemplos.dart';
 
 /// O atendimento em curso, do ponto de vista de quem usa o app
 /// (cliente ou profissional): quem é a outra pessoa e onde é.
@@ -71,9 +72,11 @@ class Atendimento {
   factory Atendimento.doPedido(PedidoAndamento p) => Atendimento(
     doCliente: true,
     outro: p.profissional,
-    outroFeminino: p.profissao.endsWith('a'),
+    outroFeminino: p.feminino,
     rua: p.endereco,
-    celularOutro: '(11) 9••••-4321',
+    bairro: Exemplos.ligados ? 'Jardim Primavera, São Paulo' : '',
+    celularOutro: Exemplos.ligados ? '(11) 9••••-4321' : '',
+    pedido: Exemplos.ligados ? 'TT-48213' : '',
     descricao: p.descricao,
   );
 }

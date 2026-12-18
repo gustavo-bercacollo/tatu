@@ -112,7 +112,13 @@ class PedidoAndamento {
     this.kmReal,
     this.lugar,
     this.onde,
+    this.mulher,
   });
+
+  /// Gênero do cadastro (nulo = pela profissão, "Encanadora"). Antes o
+  /// artigo vinha sempre da profissão: "Eletricista" virava "A koko".
+  final bool? mulher;
+  bool get feminino => mulher ?? profissao.endsWith('a');
 
   /// #238: quanto falta de verdade, pela posição do profissional (o
   /// servidor calcula). Nulos até a primeira posição chegar.
@@ -329,6 +335,7 @@ class PedidoAndamento {
   }) => PedidoAndamento(
     minutosReais: minutosReais ?? this.minutosReais,
     kmReal: kmReal ?? this.kmReal,
+    mulher: mulher,
     lugar: lugar ?? this.lugar,
     onde: onde ?? this.onde,
     servico: servico,
@@ -359,8 +366,7 @@ class PedidoAndamento {
   );
 
   /// "A Luiza", "O Carlos".
-  String get artigoNome =>
-      '${profissao.endsWith('a') ? 'A' : 'O'} $primeiroNome';
+  String get artigoNome => '${feminino ? 'A' : 'O'} $primeiroNome';
 
   /// O que a pessoa pediu (ex.: "Vazamento na pia").
   final String descricao;
@@ -383,6 +389,18 @@ class PedidoAndamento {
   final int etapasFeitas;
 
   String get primeiroNome => profissional.split(' ').first;
+
+  /// Selo do cartão na Atividade: a etapa de agora.
+  String get selo {
+    if (distancia) return 'À distância';
+    if (aCaminho && minutosReais != null) return '${minutosFaltando()} min';
+    if (Exemplos.ligados) return chegaEm;
+    if (concluidoEm != null) return 'Concluído';
+    if (etapasFeitas >= 4) return 'Em serviço';
+    if (chegouEm != null) return 'Chegou';
+    if (saiuEm != null) return 'A caminho';
+    return etapasFeitas >= 2 ? 'Combinado' : 'Combinando';
+  }
 
   /// Situação mostrada no selo verde (última etapa feita).
   String get situacao => naPorta ? 'Chegou' : etapas[etapasFeitas - 1];
@@ -478,6 +496,7 @@ class PedidoConcluido {
     this.kmDeslocamento,
     this.etapas = const [],
     this.foto,
+    this.mulher,
   });
 
   /// RN-05: foto ou avatar do profissional; nulo = as iniciais.
@@ -572,7 +591,8 @@ class PedidoConcluido {
   String get primeiroNome => profissional.split(' ').first;
 
   /// Profissional mulher (para "a Luiza", "Educada"…).
-  bool get feminino => profissao.endsWith('a');
+  final bool? mulher;
+  bool get feminino => mulher ?? profissao.endsWith('a');
 
   PedidoConcluido avaliado(AvaliacaoEnviada a) => PedidoConcluido(
     servico: servico,
@@ -601,6 +621,7 @@ class PedidoConcluido {
     kmDeslocamento: kmDeslocamento,
     etapas: etapas,
     foto: foto,
+    mulher: mulher,
   );
 }
 
@@ -1075,6 +1096,7 @@ class PedidosRepo extends ChangeNotifier {
       servico: p.servico,
       profissao: p.profissao,
       profissional: p.profissional,
+      mulher: p.mulher,
       descricao: p.descricao,
       endereco: p.distancia ? 'À distância' : p.endereco,
       pagamento: pagamento.isEmpty ? p.pagamento : pagamento,

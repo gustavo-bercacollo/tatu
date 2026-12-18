@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -18,10 +19,10 @@ final estiloMapaTatu =
     '['
     '{"elementType":"geometry","stylers":[{"color":"${_cor(TatuColors.mapaFundo)}"}]},'
     '{"elementType":"labels","stylers":[{"visibility":"off"}]},'
-    // No Android, terreno sem cor própria sai mais escuro: um por um.
-    '${[
-      for (final t in const ['landscape', 'landscape.man_made', 'landscape.natural', 'landscape.natural.landcover', 'landscape.natural.terrain']) '{"featureType":"$t","elementType":"geometry","stylers":[{"color":"${_cor(TatuColors.mapaFundo)}"}]},',
-    ].join()}'
+    '{"featureType":"landscape","elementType":"geometry","stylers":[{"color":"${_cor(TatuColors.mapaFundo)}"}]},'
+    // No Android, de perto (zoom 16 para cima), a área construída sai
+    // cinza-escura mesmo com cor: escondida, fica a cor do terreno.
+    '{"featureType":"landscape.man_made","elementType":"geometry","stylers":[{"visibility":"off"}]},'
     '{"featureType":"administrative","elementType":"geometry","stylers":[{"visibility":"off"}]},'
     '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
     '{"featureType":"poi.park","elementType":"geometry","stylers":[{"visibility":"on"},{"color":"${_cor(TatuColors.mapaVerde)}"}]},'
@@ -61,8 +62,9 @@ abstract final class ContaMapa {
   static (Posicao, double) enquadrar(
     List<Posicao> pontos,
     Size tela,
-    EdgeInsets margens,
-  ) {
+    EdgeInsets margens, {
+    double maximo = 16.5,
+  }) {
     final ms = pontos.map(mundo).toList();
     final xs = ms.map((m) => m.dx), ys = ms.map((m) => m.dy);
     final area = Rect.fromLTRB(
@@ -76,7 +78,7 @@ abstract final class ContaMapa {
     final zoom = min(
       cabe(tela.width - margens.horizontal, area.width),
       cabe(tela.height - margens.vertical, area.height),
-    ).clamp(3.0, 16.5);
+    ).clamp(3.0, maximo);
     final desvio = Offset(
       (margens.right - margens.left) / 2,
       (margens.bottom - margens.top) / 2,
@@ -103,7 +105,11 @@ class MapaRuas extends StatefulWidget {
     this.etiqueta,
     this.area = false,
     this.base = 0,
+    this.pulso,
   });
+
+  /// Faz os círculos da [area] pulsarem (a busca).
+  final Animation<double>? pulso;
 
   final Widget desenho;
   final Posicao? cliente;
@@ -149,13 +155,25 @@ class _MapaRuasState extends State<MapaRuas> {
     }
   }
 
+  /// No navegador o Google só usa zoom inteiro e arredonda para cima: um
+  /// dos dois saía da tela. Para baixo, os dois sempre cabem.
+  (Posicao, double) _camera(Size tela) {
+    final (_, z) = ContaMapa.enquadrar(_pontos, tela, _margens);
+    return ContaMapa.enquadrar(
+      _pontos,
+      tela,
+      _margens,
+      maximo: kIsWeb ? z.floorToDouble() : z,
+    );
+  }
+
   void _enquadrar() {
     final m = _mexeu;
     if (_tela.isEmpty ||
         (m != null && DateTime.now().difference(m) < MapaRuas.descanso)) {
       return;
     }
-    final (c, z) = ContaMapa.enquadrar(_pontos, _tela, _margens);
+    final (c, z) = _camera(_tela);
     _controle?.animateCamera(
       CameraUpdate.newLatLngZoom(LatLng(c.lat, c.lng), z),
     );
@@ -196,7 +214,7 @@ class _MapaRuasState extends State<MapaRuas> {
       final primeira = _tela.isEmpty;
       _tela = tela;
       if (primeira || _controle == null) {
-        final (p, z) = ContaMapa.enquadrar(_pontos, tela, _margens);
+        final (p, z) = _camera(tela);
         _centro = p;
         _zoom = z;
       } else {
@@ -267,19 +285,9 @@ class _MapaRuasState extends State<MapaRuas> {
     return Stack(
       children: [
         if (widget.area)
-          for (final (r, a) in [(170.0, .10), (115.0, .14), (60.0, .22)])
-            Positioned(
-              left: casa.dx - r,
-              top: casa.dy - r,
-              width: r * 2,
-              height: r * 2,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: TatuColors.online.withValues(alpha: a),
-                ),
-              ),
-            ),
+          Positioned.fill(
+            child: CustomPaint(painter: _Circulos(casa, widget.pulso)),
+          ),
         MarcadorMapa(centro: casa, avatar: widget.fotoCliente),
         if (foto != null && widget.profissional != null) ...[
           if (widget.etiqueta case final t?) EtiquetaMapa(centro: eu, texto: t),
@@ -288,6 +296,28 @@ class _MapaRuasState extends State<MapaRuas> {
       ],
     );
   }
+}
+
+class _Circulos extends CustomPainter {
+  _Circulos(this.centro, this.pulso) : super(repaint: pulso);
+
+  final Offset centro;
+  final Animation<double>? pulso;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mais = 12 * (pulso?.value ?? 0);
+    for (final (r, a) in [(170.0, .10), (115.0, .14), (60.0, .22)]) {
+      canvas.drawCircle(
+        centro,
+        r + mais,
+        Paint()..color = TatuColors.online.withValues(alpha: a),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Circulos old) => old.centro != centro;
 }
 
 /// Avisa a altura do filho (a folha que cobre a base do mapa).

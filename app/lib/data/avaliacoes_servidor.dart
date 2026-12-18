@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../shared/formatadores.dart';
+import '../features/cliente/mensagens/cartao_valor.dart' show horaMinuto;
 import 'avaliacoes.dart';
 import 'avaliacoes_de_clientes.dart';
 import 'avaliacoes_profissional.dart';
@@ -8,6 +9,8 @@ import 'conta.dart';
 import 'login.dart';
 import 'pedidos.dart';
 import 'foto_perfil.dart';
+import 'ganhos.dart';
+import 'profissional.dart';
 import 'guardado/guardados.dart';
 
 /// Fase 6: avaliações e histórico do cliente pelo servidor (Supabase).
@@ -76,7 +79,11 @@ Future<String?> contestarNoServidor(
 Future<void> carregarFase6() async {
   if (!_noServidor) return;
   try {
-    await Future.wait([carregarAvaliacoes(), carregarHistorico()]);
+    await Future.wait([
+      carregarAvaliacoes(),
+      carregarHistorico(),
+      carregarServicos(),
+    ]);
   } on ErroLogin {
     // segue
   }
@@ -162,6 +169,106 @@ void aplicarHistorico(List j) {
   ]);
 }
 
+/// O histórico do profissional (Atividade → Concluídos e Ganhos).
+Future<void> carregarServicos() async {
+  if (!_noServidor) return;
+  final j = await login.chamarFuncao('meus_servicos');
+  if (j is! List) return;
+  aplicarServicos(j);
+  guardados.chegou('servicos', j);
+}
+
+/// `meus_servicos` (do servidor ou guardado) nas telas.
+void aplicarServicos(List j, {DateTime? agora}) => ganhos.doServidor([
+  for (final p in j)
+    if (p is Map) servicoFeitoDoServidor(p, agora ?? DateTime.now()),
+]);
+
+/// Um item de `meus_servicos` (RN-324).
+ServicoFeito servicoFeitoDoServidor(Map p, DateTime agora) {
+  final mulher = p['genero'] == 'mulher';
+  final cliente = p['cliente'] as String? ?? '';
+  final cancelado = p['situacao'] == 'cancelado';
+  final meu = p['cancelado_por'] == 'profissional';
+  DateTime? hora(String chave) => p[chave] == null ? null : _data(p[chave]);
+  double reaisDe(String chave) => ((p[chave] as num?) ?? 0) / 100;
+  final combinado = reaisDe('visita_centavos') + reaisDe('servico_centavos');
+  final deslocamento = reaisDe('deslocamento_centavos');
+  final iniciado = hora('iniciado_em');
+  final feito = hora('profissional_concluiu_em');
+  final em =
+      hora('concluido_em') ??
+      hora('cancelado_em') ??
+      feito ??
+      _data(p['criado_em']);
+  final repassado = hora('repassado_em');
+  return ServicoFeito(
+    cliente,
+    profissaoNoGenero(
+      p['profissao'] as String? ?? '',
+      feminino: profissional.feminino,
+    ),
+    _diaEHora(em, agora),
+    cancelado ? deslocamento : combinado * (1 - taxaTatu),
+    cancelado
+        ? (deslocamento > 0
+              ? SituacaoGanho.deslocamento
+              : SituacaoGanho.cancelado)
+        : p['situacao'] == 'concluido'
+        ? SituacaoGanho.pago
+        : SituacaoGanho.aguardando,
+    id: p['id'] as String?,
+    em: em,
+    foto: FotoPerfil.de(p['foto']),
+    mes: em.year == agora.year
+        ? nomesDosMeses[em.month - 1]
+        : '${nomesDosMeses[em.month - 1]} de ${em.year}',
+    combinado: combinado,
+    km: (p['deslocamento_km'] as num?)?.toDouble(),
+    pix: repassado == null ? null : dataCurta(repassado),
+    avaliado: p['avaliei'] == true,
+    feminino: mulher,
+    canceladoPorMim: cancelado && meu,
+    etapas: [
+      EtapaFeita('Chamado aceito', _data(p['criado_em'])),
+      if (hora('valor_confirmado_em') case final v?)
+        EtapaFeita('Valor combinado · ${reaisInteiros(combinado)}', v),
+      if (cancelado && hora('saiu_em') != null)
+        EtapaFeita('Saiu para o endereço', hora('saiu_em')!),
+      if (!cancelado && feito != null)
+        EtapaFeita(
+          iniciado == null
+              ? 'Serviço feito'
+              : 'Serviço feito · '
+                    '${duracaoTrabalho(feito.difference(iniciado).inMinutes)}',
+          feito,
+        ),
+      if (cancelado)
+        EtapaFeita(
+          meu ? 'Você cancelou' : '${mulher ? 'A' : 'O'} $cliente cancelou',
+          em,
+        )
+      else if (hora('concluido_em') case final c?)
+        EtapaFeita('Cliente confirmou e pagou', c),
+    ],
+  );
+}
+
+/// "hoje, 11:20", "ontem, 11:20", "02 nov, 11:20".
+String _diaEHora(DateTime d, DateTime agora) {
+  final dias = DateTime.utc(
+    agora.year,
+    agora.month,
+    agora.day,
+  ).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  final dia = switch (dias) {
+    0 => 'hoje',
+    1 => 'ontem',
+    _ => dataCurta(d),
+  };
+  return '$dia, ${horaMinuto(d)}';
+}
+
 /// Um item de `meus_pedidos_concluidos` como o card de Concluídos.
 PedidoConcluido pedidoConcluidoDoServidor(Map p) {
   final feminino = p['genero'] == 'mulher';
@@ -204,6 +311,7 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
     servico: servico,
     profissao: profissaoNoGenero(servico, feminino: feminino),
     profissional: p['profissional'] as String? ?? '',
+    mulher: feminino,
     // RN-05: foto ou avatar do profissional (nulo = iniciais).
     foto: FotoPerfil.de(p['foto']),
     descricao: p['descricao'] as String? ?? '',

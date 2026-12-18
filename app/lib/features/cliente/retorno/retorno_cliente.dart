@@ -74,7 +74,8 @@ PedidoRetorno? pedirRetornoCliente(
 }
 
 /// Número do caso de um serviço que ainda espera a confirmação.
-String casoDoAndamento(PedidoAndamento p) => 'andamento-${p.id}-${p.profissional}';
+String casoDoAndamento(PedidoAndamento p) =>
+    'andamento-${p.id}-${p.profissional}';
 
 /// RN-262: "Algo errado" antes de confirmar: o valor continua retido.
 PedidoRetorno? pedirRetornoDoAndamento(
@@ -84,7 +85,7 @@ PedidoRetorno? pedirRetornoDoAndamento(
   String? motivo,
 }) {
   final agora = clock.now();
-  final feminino = p.profissao.endsWith('a');
+  final feminino = p.feminino;
   final r = retornos.pedir(
     PedidoRetorno(
       servico: casoDoAndamento(p),
@@ -301,9 +302,8 @@ List<Widget> secaoRetornoCliente(
       ),
     FilledButton(
       style: tatuBotaoSecundario(),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => CasoClientePage(retorno: r)),
-      ),
+      onPressed: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => CasoClientePage(retorno: r))),
       child: const Text('Ver o que está acontecendo'),
     ),
     // RN-198: decisão só do sistema pode ser revista em 7 dias.
@@ -697,11 +697,7 @@ Future<void> perguntarResolveu(BuildContext context, PedidoRetorno r) async {
 /// entre aspas e as fotos. Embaixo: o que vale agora. Contorno preto
 /// enquanto aguarda; cinza depois.
 class CartaoRetornoChat extends StatelessWidget {
-  const CartaoRetornoChat({
-    super.key,
-    required this.retorno,
-    this.onRemarcar,
-  });
+  const CartaoRetornoChat({super.key, required this.retorno, this.onRemarcar});
 
   final PedidoRetorno retorno;
 

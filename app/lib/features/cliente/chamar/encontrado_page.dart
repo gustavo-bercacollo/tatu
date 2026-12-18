@@ -31,6 +31,11 @@ import '../../../shared/widgets/selo.dart';
 import 'procurando_page.dart';
 import 'tempo_acabou_page.dart';
 import 'som_encontrado.dart';
+import '../../../shared/widgets/mapa_ruas.dart';
+import '../../../shared/widgets/avatar_usuario.dart';
+import '../../../data/enderecos.dart';
+
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Alguém aceitou o pedido: mapa com a rota até você, quem é, nota,
 /// serviços, tempo de chegada e a estimativa da região. Toca o som de
@@ -299,6 +304,7 @@ class _EncontradoPageState extends State<EncontradoPage> {
         servico: widget.servico,
         profissao: p.profissao,
         profissional: p.nome,
+        mulher: p.feminino,
         nota: p.nota,
         endereco: widget.endereco,
         valor: '',
@@ -347,6 +353,8 @@ class _EncontradoPageState extends State<EncontradoPage> {
     escolha ? _aceitar() : _verOutro();
   }
 
+  double _folha = 0;
+
   @override
   Widget build(BuildContext context) {
     final p = _p;
@@ -358,10 +366,20 @@ class _EncontradoPageState extends State<EncontradoPage> {
               child: _TopoOnline(nome: p.nome, foto: p.foto),
             )
           else
-            const Positioned.fill(
-              child: CustomPaint(
-                painter: MapaFalso(),
-                foregroundPainter: _Rota(),
+            // #247: as ruas de verdade em volta do endereço. Onde o
+            // profissional está só aparece quando ele sai.
+            Positioned.fill(
+              child: MapaRuas(
+                base: _folha,
+                area: true,
+                cliente: enderecos.pontoAtual,
+                fotoCliente: const AvatarUsuario(
+                  tamanho: TatuMedidas.marcadorMapa,
+                ),
+                desenho: const CustomPaint(
+                  painter: MapaFalso(),
+                  foregroundPainter: _Rota(),
+                ),
               ),
             ),
           SafeArea(
@@ -374,24 +392,26 @@ class _EncontradoPageState extends State<EncontradoPage> {
               ),
               child: Align(
                 alignment: Alignment.topLeft,
-                child: Semantics(
-                  button: true,
-                  label: 'Fechar',
-                  child: Material(
-                    color: TatuColors.bg,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      // RN-306: só fecha. Não cancela nem troca; a faixa
-                      // do Início reabre (RN-307).
-                      onTap: () {
-                        _som.parar();
-                        Navigator.of(context).maybePop();
-                      },
-                      child: const SizedBox(
-                        width: 36,
-                        height: 36,
-                        child: Icon(TablerIcons.x, size: 20),
+                child: PointerInterceptor(
+                  child: Semantics(
+                    button: true,
+                    label: 'Fechar',
+                    child: Material(
+                      color: TatuColors.bg,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        // RN-306: só fecha. Não cancela nem troca; a faixa
+                        // do Início reabre (RN-307).
+                        onTap: () {
+                          _som.parar();
+                          Navigator.of(context).maybePop();
+                        },
+                        child: const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Icon(TablerIcons.x, size: 20),
+                        ),
                       ),
                     ),
                   ),
@@ -401,26 +421,31 @@ class _EncontradoPageState extends State<EncontradoPage> {
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: TatuMedidas.larguraMax,
-              ),
-              decoration: const BoxDecoration(
-                color: TatuColors.bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(TatuMedidas.raioFolha),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TatuMedidas.margem,
-                    8,
-                    TatuMedidas.margem,
-                    TatuMedidas.base,
+            child: PointerInterceptor(
+              child: MedirAltura(
+                aoMudar: (h) => setState(() => _folha = h),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    maxWidth: TatuMedidas.larguraMax,
                   ),
-                  child: _painel(p),
+                  decoration: const BoxDecoration(
+                    color: TatuColors.bg,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(TatuMedidas.raioFolha),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TatuMedidas.margem,
+                        8,
+                        TatuMedidas.margem,
+                        TatuMedidas.base,
+                      ),
+                      child: _painel(p),
+                    ),
+                  ),
                 ),
               ),
             ),
