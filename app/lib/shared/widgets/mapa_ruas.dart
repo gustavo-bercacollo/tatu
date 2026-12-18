@@ -18,6 +18,10 @@ final estiloMapaTatu =
     '['
     '{"elementType":"geometry","stylers":[{"color":"${_cor(TatuColors.mapaFundo)}"}]},'
     '{"elementType":"labels","stylers":[{"visibility":"off"}]},'
+    // No Android, terreno sem cor própria sai mais escuro: um por um.
+    '${[
+      for (final t in const ['landscape', 'landscape.man_made', 'landscape.natural', 'landscape.natural.landcover', 'landscape.natural.terrain']) '{"featureType":"$t","elementType":"geometry","stylers":[{"color":"${_cor(TatuColors.mapaFundo)}"}]},',
+    ].join()}'
     '{"featureType":"administrative","elementType":"geometry","stylers":[{"visibility":"off"}]},'
     '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
     '{"featureType":"poi.park","elementType":"geometry","stylers":[{"visibility":"on"},{"color":"${_cor(TatuColors.mapaVerde)}"}]},'
