@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'foto_perfil.dart';
 
-/// Mensagem que chegou com o app aberto em outra tela (#278).
+/// O que o outro lado fez com o app aberto em outra tela: mensagem (#278),
+/// valor, a caminho, chegou, cancelou… (#285).
 @immutable
 class MensagemChegou {
   const MensagemChegou({
@@ -11,7 +12,11 @@ class MensagemChegou {
     required this.doProfissional,
     this.foto,
     this.pedido,
+    this.abreAtendimento = false,
   });
+
+  /// Tocar abre o acompanhamento do pedido, não a conversa.
+  final bool abreAtendimento;
 
   /// Quem mandou.
   final String nome;
@@ -43,6 +48,12 @@ class AvisoMensagem extends ChangeNotifier {
 }
 
 final avisoMensagem = AvisoMensagem();
+
+/// #285: as telas do atendimento (acompanhamento, andamento, conclusão) que
+/// estão abertas; cada uma diz se está na frente. Nelas a novidade já
+/// aparece, sem o aviso do topo.
+final telasDoAtendimento = <bool Function()>{};
+bool get atendimentoNaTela => telasDoAtendimento.any((f) => f());
 
 /// Ao abrir o app, o que chegou com ele fechado não vira aviso: só o que
 /// acabou de chegar.

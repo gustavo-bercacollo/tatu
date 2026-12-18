@@ -1,10 +1,17 @@
-import 'pedido_servidor.dart' show pedidoEmConversa, retomarPosicaoACaminho;
+import 'pedido_servidor.dart'
+    show
+        pedidoAcompanhado,
+        pedidoEmConversa,
+        reabrirConversaProfissional,
+        retomarPosicaoACaminho;
+import '../shared/formatadores.dart';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/som/som_mensagem.dart';
 import 'atendimento_profissional.dart';
+import 'anexo_chat.dart';
 import 'aviso_mensagem.dart';
 import 'conversa_servidor.dart';
 import 'guardado/fila_mensagens.dart';
@@ -63,7 +70,12 @@ class ConversaProfissional {
   /// Dia dessas mensagens ("12 nov").
   final String? diaDepois;
 
-  final ChamadoNovo chamado;
+  /// RN-181: muda quando um novo valor confirmado vira outro serviço.
+  ChamadoNovo chamado;
+
+  /// Como o servidor mostrou esta conversa pela última vez (o novo valor
+  /// pendente, quem cancelou…).
+  ConversaServidor? servidor;
 
   /// RN-05: foto ou avatar da cliente (do servidor); nulo = a do
   /// chamado ou a inicial.
@@ -102,6 +114,7 @@ class ConversaProfissional {
   String get ultima {
     for (final m
         in (aoVivo ?? historico ?? const <(String, bool)>[]).reversed) {
+      if (AnexoChat.de(m.$1) != null) return resumoDaMensagem(m.$1);
       if (!m.$1.startsWith('')) return m.$1;
     }
     return _ultima;
@@ -270,6 +283,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     final lista = c?.aoVivo ?? c?.historico;
     if (c == null || lista == null) return;
     switch (r['tipo']) {
+      case 'valor_nao_foi':
+        c.pendentes.add(r);
+        return;
       case 'msg':
         lista.add((r['texto'] as String, false));
         c.recebeuEm(r['em']);
@@ -278,6 +294,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       case 'contraproposta' || 'confirmado' || 'recusado':
         // Reaberta do servidor: o chat busca a negociação ao abrir.
         if (c.aoVivo != null) c.pendentes.add(r);
+        // O que já tinha acontecido antes de reabrir o app não conta.
+        if (r['antigo'] == true) return;
         c.naoLidas++;
       default:
         return;
@@ -299,7 +317,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     avisoMensagem.chegou(
       MensagemChegou(
         nome: c.nome,
-        texto: texto,
+        texto: resumoDaMensagem(texto),
         foto: c.foto,
         pedido: c.idPedido ?? pedido,
         doProfissional: true,
@@ -337,6 +355,12 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         continue;
       }
       final h = c.aoVivo ?? c.historico;
+      // RN-181: o cliente confirmou o novo valor: começou outro serviço.
+      final novoServico =
+          s.peloChat &&
+          c.situacao == 'concluido' &&
+          c.idPedido != s.pedido &&
+          situacoesEmAndamento.contains(s.situacao);
       // #277: terminou agora: a marca fica depois do que já foi dito.
       if (s.concluido && c.situacao != s.situacao) {
         c
@@ -358,6 +382,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         ..situacao = s.situacao
         ..chegouEm = s.chegouEm
         ..iniciadoEm = s.iniciadoEm;
+      if (c.servidor?.novoValor?.id != s.novoValor?.id) mudou = true;
+      c.servidor = s;
+      if (novoServico) _comecouPeloChat(c, s);
       // #276: até onde já chegou (pelo chat do pedido ou pela lista).
       final ate = c.ultimaEm;
       if (s.pedido != pedidoAoVivo) {
@@ -389,6 +416,36 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     if (mudou) notifyListeners();
     _restaurarAtendimento();
     mostrarFila();
+  }
+
+  /// RN-181: "Novo serviço iniciado pelo chat": entra na Atividade e no
+  /// Início, e o app passa a acompanhar o pedido novo.
+  void _comecouPeloChat(ConversaProfissional c, ConversaServidor s) {
+    c.chamado = _daConversa(s).chamado;
+    if (!atendimentoProfissional.ativo) {
+      atendimentoProfissional
+        ..aceitar(c.chamado)
+        ..etapaDoServidor(s.situacao);
+    }
+    _acompanhar(c);
+    if (conversaNaTela?.call() != c) {
+      c.naoLidas++;
+      avisarMensagem(c, 'Confirmou o valor de ${reais(s.valor ?? 0)}');
+    }
+  }
+
+  /// Volta a ouvir o pedido no servidor sem precisar abrir o chat: outro
+  /// valor, a confirmação e o cancelamento do cliente chegam (#285).
+  void _acompanhar(ConversaProfissional c) {
+    final p = c.idPedido;
+    if (p == null || pedidoAcompanhado != null) return;
+    reabrirConversaProfissional?.call(
+      p,
+      desde: c.ultimaEm
+          ?.add(const Duration(milliseconds: 1))
+          .toUtc()
+          .toIso8601String(),
+    );
   }
 
   /// Situações de um pedido aceito que ainda não acabou.
@@ -434,6 +491,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         chegouEm: c.chegouEm,
         iniciadoEm: c.iniciadoEm,
       );
+    _acompanhar(c);
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
@@ -479,6 +537,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         concluidaEm: concluido == null ? null : diaMes(concluido),
       )
       ..idServidor = s.id
+      ..servidor = s
       ..idPedido = s.pedido
       ..situacao = s.situacao
       ..chegouEm = s.chegouEm

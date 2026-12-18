@@ -8,8 +8,10 @@ import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/conversas_servidor.dart';
 import '../../data/modo_app.dart';
+import '../../data/pedidos.dart';
 import '../../data/profissional.dart';
 import '../../data/sugestoes_profissao.dart';
+import '../cliente/atividade/pedido_andamento_page.dart';
 import '../cliente/chamar/retomar_pedido.dart';
 import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
@@ -69,6 +71,16 @@ Future<void> abrirMensagem(MensagemChegou m) async {
   final nav = chaveNavegacao.currentState;
   final pedido = m.pedido;
   if (nav == null || pedido == null) return;
+  // #285: "Está a caminho", "Chegou"…: o acompanhamento do pedido.
+  final p = m.abreAtendimento ? pedidos.doProfissional(m.nome) : null;
+  if (p != null) {
+    await _noModo(nav, ModoApp.cliente);
+    pedidos.abrir(p);
+    await chaveNavegacao.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => const PedidoAndamentoPage()),
+    );
+    return;
+  }
   await _abrir(nav, pedido, m.doProfissional, porCima: true);
 }
 

@@ -8,16 +8,23 @@ import 'arquivos_seguros.dart';
 abstract final class RegrasAnexo {
   /// Até quantos anexos (fotos + arquivos) por pedido. Exemplo.
   static const maxPorPedido = 5;
+
+  /// RN-351: tamanho de cada foto ou arquivo do pedido.
+  static const limiteMb = 10;
 }
 
 /// Foto ou arquivo anexado à descrição do pedido.
 @immutable
 class AnexoPedido {
-  const AnexoPedido(this.nome, {this.imagem});
+  const AnexoPedido(this.nome, {this.imagem, this.caminho});
+
+  /// Onde o documento está no servidor (para o profissional abrir).
+  final String? caminho;
 
   final String nome;
 
-  /// Bytes da foto (nulo para arquivo, ou foto de exemplo sem imagem).
+  /// Bytes da foto ou do arquivo (nulo: exemplo, ou documento recebido,
+  /// que abre pelo [caminho]).
   final Uint8List? imagem;
 
   bool get foto => tipoDe(nome) == TipoArquivo.imagem;
@@ -29,6 +36,7 @@ class AnexoPedido {
   Map<String, Object?> paraRecado() => {
     'nome': nome,
     if (imagem case final i?) 'imagem': base64Encode(i),
+    'caminho': ?caminho,
   };
 
   factory AnexoPedido.deRecado(Map<String, dynamic> r) => AnexoPedido(
@@ -37,6 +45,7 @@ class AnexoPedido {
       final String b => base64Decode(b),
       _ => null,
     },
+    caminho: r['caminho'] as String?,
   );
 }
 
@@ -60,8 +69,8 @@ enum ResultadoAnexo {
   contaSuspensa,
 }
 
-/// RN-139: escolher um arquivo do celular (PDF, documento). Versão
-/// simulada: devolve um arquivo de exemplo.
+/// RN-139: escolher um arquivo do celular (PDF, documento). No app de
+/// verdade, `SeletorArquivoAparelho`; nos testes, um arquivo de exemplo.
 abstract class SeletorArquivo {
   Future<ArquivoEnviado?> escolher();
 }
@@ -92,6 +101,7 @@ class AnexosPedido extends ChangeNotifier {
     Uint8List? imagem,
   }) async {
     if (cheio) return ResultadoAnexo.limite;
+    if (arquivo.mb > RegrasAnexo.limiteMb) return ResultadoAnexo.grandeDemais;
     final r = await segurancaConteudo.enviarNoChat(arquivo);
     // Pode ter enchido enquanto esperava a moderação.
     if (r == ResultadoEnvio.entregue && cheio) return ResultadoAnexo.limite;
@@ -104,7 +114,7 @@ class AnexosPedido extends ChangeNotifier {
       ResultadoEnvio.contaBanida => ResultadoAnexo.contaSuspensa,
     };
     if (resultado == ResultadoAnexo.anexado) {
-      _itens.add(AnexoPedido(arquivo.nome, imagem: imagem));
+      _itens.add(AnexoPedido(arquivo.nome, imagem: imagem ?? arquivo.bytes));
       notifyListeners();
     }
     return resultado;

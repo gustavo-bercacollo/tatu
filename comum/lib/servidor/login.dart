@@ -81,6 +81,9 @@ const mensagensDoServidor = {
   'chat_bloqueado': 'Esta conversa está só para leitura.',
   'sem_rodadas': 'Já foram os 3 valores deste pedido.',
   'valor_indisponivel': 'Este valor não vale mais. Peça um novo.',
+  // RN-181: novo valor confirmado com o profissional em outro serviço.
+  'profissional_ocupado':
+      'O profissional está em outro serviço agora. Tente daqui a pouco.',
   'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
   // RN-144/RN-238: plano fixo.
   'plano_ja_existe': 'Vocês já têm um plano fixo. Abra a conversa para ver.',

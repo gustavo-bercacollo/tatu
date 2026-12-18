@@ -217,7 +217,8 @@ void main() {
     await t.pumpWidget(chat());
     await t.pumpAndSettle();
     expect(find.text('Estou a caminho'), findsNothing);
-    expect(find.text('Enviar novo valor'), findsNothing);
+    // #280: um valor novo começa outro serviço.
+    expect(find.text('Enviar novo valor'), findsOneWidget);
     expect(find.textContaining('Serviço concluído'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });

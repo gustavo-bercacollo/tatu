@@ -1,3 +1,7 @@
+import 'data/anexo_chat.dart';
+import 'data/anexos.dart';
+import 'data/seletor_arquivo_aparelho.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -172,6 +176,9 @@ void comecarSemExemplos() {
   final cache = criarCacheFotos();
   cacheFotos = cache;
   arquivos = ArquivosComCache(ArquivosSupabase(supabase), cache);
+  // #288: documentos (PDF) no pedido e no chat.
+  seletorArquivo = SeletorArquivoAparelho();
+  linkDoArquivo = supabase.linkTemporario;
   // RN-355 (5): mensagem sem internet entra na fila ("Enviando…").
   ConversasRepo.filaLigada = true;
   perfil.aoMudarImagem = () => salvarPerfilNoServidor().ignore();

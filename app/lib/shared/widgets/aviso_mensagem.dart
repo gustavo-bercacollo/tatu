@@ -110,7 +110,7 @@ class _Cartao extends StatelessWidget {
           child: Semantics(
             button: true,
             liveRegion: true,
-            label: 'Mensagem de ${mensagem.nome}: ${mensagem.texto}',
+            label: '${mensagem.nome}: ${mensagem.texto}',
             excludeSemantics: true,
             onTap: onTap,
             child: GestureDetector(

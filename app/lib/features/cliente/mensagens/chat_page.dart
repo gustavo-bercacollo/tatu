@@ -1,3 +1,6 @@
+import '../../../data/anexo_chat.dart';
+import '../../../data/login.dart';
+import '../../../shared/widgets/anexo_chat.dart';
 import '../../../data/aviso_limite_chat.dart';
 import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
@@ -26,7 +29,6 @@ import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/back_circle_button.dart';
 import '../../../shared/widgets/chat.dart';
 import '../../../shared/widgets/folha.dart';
-import '../../../shared/widgets/lista_agrupada.dart';
 import '../ajuda/chat_suporte_page.dart';
 import '../atividade/pedido_andamento_page.dart';
 import '../foto/camera_desativada_page.dart';
@@ -270,7 +272,11 @@ class _ChatPageState extends State<ChatPage> {
 
   /// RN-222/RN-223: confirma reservando no cartão. Recusado, o card
   /// mostra "Cartão recusado" e o prazo para pagar começa a contar.
-  void _confirmarValor(ValorProposta v, {bool pix = false}) {
+  Future<void> _confirmarValor(ValorProposta v, {bool pix = false}) async {
+    // RN-181: no servidor, confirmar o novo valor cria o atendimento novo.
+    if (v.idServidor case final id? when confirmarNovoValor != null) {
+      return _confirmarNovoValor(v, id, pix: pix);
+    }
     // RN-181: novo valor no chat de um serviço concluído.
     final peloChat = v.novo && !_c.emAndamento;
     if (!conversas.confirmarValor(
@@ -303,6 +309,36 @@ class _ChatPageState extends State<ChatPage> {
         conversas.receberPrevia(_c);
         _timer = Timer(widget.resposta * 2, () => conversas.receberEntrega(_c));
       });
+    }
+  }
+
+  bool _confirmando = false;
+
+  /// RN-181: só depois que o servidor criou o atendimento é que o valor
+  /// aparece confirmado.
+  Future<void> _confirmarNovoValor(
+    ValorProposta v,
+    String id, {
+    required bool pix,
+  }) async {
+    if (_confirmando) return;
+    _confirmando = true;
+    try {
+      final pedido = await confirmarNovoValor!(id);
+      if (pedido == null) return;
+      conversas
+        ..virouServico(_c, pedido)
+        ..confirmarValor(_c, pix: pix, cartao: pix ? null : cartaoDoValor(v));
+      _novoServicoPeloChat(v);
+      ladoCliente.comecou(_c, manterValor: true);
+      reabrirConversaCliente?.call(pedido);
+    } on ErroLogin catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+    } finally {
+      _confirmando = false;
     }
   }
 
@@ -619,8 +655,11 @@ class _ChatPageState extends State<ChatPage> {
             onOutroCartao: () => _outroCartao(v),
             onPix: () => _pagarComPix(v),
             onTrocar: () => _escolherPagamento(v),
-            onPedirOutro: v.rodada < maxRodadasValor ? _pedirOutro : null,
-            onRecusar: _recusar,
+            // RN-181: o novo valor é sim ou nada; o resto é conversa.
+            onPedirOutro: v.rodada < maxRodadasValor && v.idServidor == null
+                ? _pedirOutro
+                : null,
+            onRecusar: v.idServidor == null ? _recusar : null,
           ),
           SituacaoValor.pediuOutro => CartaoValorPedido(
             valor: v,
@@ -650,6 +689,13 @@ class _ChatPageState extends State<ChatPage> {
   void _pedirValorDeNovo() {
     if (!conversas.pedirValorDeNovo(_c)) return;
     _timer?.cancel();
+    // De verdade, quem manda o valor é o profissional: ele recebe o pedido
+    // como mensagem.
+    if (ponte case final p?) {
+      const texto = 'O valor venceu. Pode me enviar de novo?';
+      conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
+      return p.enviar({'tipo': 'msg', 'texto': texto, 'pedido': ?_c.idPedido});
+    }
     _timer = Timer(widget.resposta, () {
       conversas.profissionalReenviaValor(_c);
       _contarValidade();
@@ -930,40 +976,48 @@ class _ChatPageState extends State<ChatPage> {
     _campo.clear();
   }
 
-  /// RN-119 a RN-122: o arquivo passa pela moderação antes de chegar.
-  Future<void> _enviarArquivo(ArquivoEnviado a, MensagemChat m) async {
+  /// RN-119 a RN-122: o arquivo é conferido antes de ir para o servidor; só
+  /// fica na conversa se chegou mesmo (#288).
+  Future<void> _enviarArquivo(ArquivoEnviado a) async {
+    final pedido = _c.idPedido ?? pedidoEmConversa;
     // RN-347: antes de subir, confere o limite de arquivos.
-    if (!limiteChat.podeEnviarArquivo(_c.idPedido ?? _c.nome)) return;
+    if (!limiteChat.podeEnviarArquivo(pedido ?? _c.nome)) return;
     final r = await segurancaConteudo.enviarNoChat(a);
     if (!mounted) return;
-    switch (r) {
-      case ResultadoEnvio.entregue:
-        conversas.enviar(_c, m);
-      case ResultadoEnvio.barrado:
-        conversas.enviar(_c, MensagemChat(minha: true, bloqueada: true));
-      case ResultadoEnvio.contaSuspensa || ResultadoEnvio.contaBanida:
-        mostrarContaSuspensa(context);
-      case ResultadoEnvio.tipoNaoPermitido || ResultadoEnvio.grandeDemais:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                r == ResultadoEnvio.grandeDemais
-                    ? 'Arquivo grande demais para o chat '
-                          '(até ${RegrasArquivo.limiteChatMb} MB).'
-                    : 'No chat vão só fotos, vídeos curtos e PDF.',
-              ),
-            ),
-          );
+    if (r == ResultadoEnvio.contaSuspensa || r == ResultadoEnvio.contaBanida) {
+      return mostrarContaSuspensa(context);
+    }
+    if (r == ResultadoEnvio.barrado) {
+      return conversas.enviar(_c, MensagemChat(minha: true, bloqueada: true));
+    }
+    if (avisoDoEnvio(r) case final aviso?) return _avisar(aviso);
+    final bytes = a.bytes;
+    if (bytes == null) return;
+    final anexo = AnexoChat.novo(pedido ?? 'local', a.nome, bytes);
+    final m = MensagemChat(texto: anexo.texto, minha: true, hora: horaAgora());
+    final c = _c;
+    final envio = enviarAnexoNoChat(anexo, bytes, pedido: pedido ?? '');
+    conversas.enviar(c, m);
+    try {
+      await envio;
+    } on ErroLogin catch (e) {
+      conversas.tirar(c, m);
+      if (mounted) _avisar(e.mensagem);
     }
   }
+
+  void _avisar(String texto) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
 
   /// RN-123: segurar o dedo sobre um arquivo recebido abre a denúncia.
   Future<void> _denunciar(MensagemChat m) async {
     final motivo = await denunciarArquivo(context);
     if (motivo == null || !mounted) return;
-    segurancaConteudo.denunciar(m.arquivo ?? 'foto', motivo);
+    segurancaConteudo.denunciar(
+      m.arquivo ?? m.anexo?.caminho ?? 'foto',
+      motivo,
+    );
     conversas.ocultar(_c, m);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -973,57 +1027,9 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   Future<void> _anexar() async {
-    final origem = await mostrarFolha<Object>(
-      context,
-      builder: (ctx) => FolhaOpcoes(
-        itens: [
-          ItemLista(
-            icone: TablerIcons.camera,
-            texto: 'Tirar foto',
-            seta: false,
-            onTap: () => Navigator.of(ctx).pop(OrigemFoto.camera),
-          ),
-          ItemLista(
-            icone: TablerIcons.photo,
-            texto: 'Escolher da galeria',
-            seta: false,
-            onTap: () => Navigator.of(ctx).pop(OrigemFoto.galeria),
-          ),
-          // RN-119: documento (PDF). Protótipo: um PDF de exemplo.
-          ItemLista(
-            icone: TablerIcons.file_text,
-            texto: 'Documento (PDF)',
-            seta: false,
-            onTap: () => Navigator.of(ctx).pop('documento'),
-          ),
-        ],
-      ),
-    );
-    if (origem == null || !mounted) return;
-    if (origem == 'documento') {
-      const a = ArquivoEnviado('documento.pdf', mb: 1.2);
-      return _enviarArquivo(
-        a,
-        MensagemChat(
-          minha: true,
-          arquivo: a.nome,
-          arquivoDetalhe: a.detalhe,
-          hora: horaAgora(),
-        ),
-      );
-    }
     try {
-      final imagem = await perfil.pedirImagem(origem as OrigemFoto);
-      if (imagem == null || !mounted) return;
-      await _enviarArquivo(
-        const ArquivoEnviado('foto.jpg', mb: 2),
-        MensagemChat(
-          minha: true,
-          foto: true,
-          imagem: imagem,
-          hora: horaAgora(),
-        ),
-      );
+      final a = await escolherAnexoDoChat(context);
+      if (a != null && mounted) await _enviarArquivo(a);
     } on CameraNegada {
       if (!mounted) return;
       Navigator.of(context).push(
@@ -1465,7 +1471,9 @@ class _ChatPageState extends State<ChatPage> {
       ]),
       builder: (context, _) {
         final msgs = _c.mensagens;
-        final ultimaFotoMinha = msgs.lastIndexWhere((m) => m.minha && m.foto);
+        final ultimaFotoMinha = msgs.lastIndexWhere(
+          (m) => m.minha && (m.foto || (m.anexo?.foto ?? false)),
+        );
         final algumaFalhou = msgs.any((m) => m.envio == EnvioMensagem.falhou);
         final fim = _c.encerramento;
         // RN-321: cancelado, só leitura com o resumo.
@@ -1581,6 +1589,21 @@ class _ChatPageState extends State<ChatPage> {
                     child: GestureDetector(
                       onLongPress: () => _denunciar(m),
                       child: _entrega(m),
+                    ),
+                  )
+                else if (m.anexo case final a?)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: GestureDetector(
+                      // RN-123: o que a outra pessoa mandou pode ser denunciado.
+                      onLongPress: m.minha ? null : () => _denunciar(m),
+                      child: BalaoAnexo(
+                        anexo: a,
+                        minha: m.minha,
+                        legenda: i == ultimaFotoMinha && m.hora != null
+                            ? 'Enviada · ${m.hora}'
+                            : null,
+                      ),
                     ),
                   )
                 else if (m.arquivo != null)

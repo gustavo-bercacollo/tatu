@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 18/12/2026 · Novo valor na conversa de um serviço concluído chega ao cliente e vira outro serviço (#280, RN-181); conversa cancelada só para leitura ao reabrir (#284); aviso no topo para valor, a caminho, chegou, concluiu e cancelou (#285, RN-360); brilho único na tag da IA, nas estrelas e no botão de chamar (#286); mapa do profissional com botão de voltar, mais perto e anéis pulsando (#287); foto e PDF de verdade no pedido e no chat (#288).
 - 18/12/2026 · Foto de perfil nas avaliações, nos dois sentidos (#282); brilho na tag que a IA escolhe, que agora aparece mesmo com o teclado aberto e volta com a descrição guardada (#283); "1 profissional ativo" no singular; Minhas avaliações sem "Subiu 0,0" nem blocos vazios.
 - 18/12/2026 · Mensagem depois do serviço concluído chega dos dois lados e nunca entra na conversa errada (#276); chat do profissional sem "Estou a caminho" depois de concluído (#277); aviso no topo quando chega mensagem com o app aberto (#278, RN-360); "Waze" abre direto no app, sem passar pelo navegador (#264).
 - 18/12/2026 · "Routes API" ligada no Google Cloud, sem cobrança (#262): rota pelas ruas, tempo e distância iguais no cliente e no profissional.

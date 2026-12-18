@@ -732,8 +732,9 @@ void main() {
           'total': 200.0,
           'visita': 40.0,
           'pedido': 'ped1',
+          'antigo': true,
         },
-        {'tipo': 'ja_saiu'},
+        {'tipo': 'ja_saiu', 'antigo': true},
       ]);
       // As ações do chat voltam a ir para o pedido.
       p.enviar({'tipo': 'msg', 'texto': 'Já estou chegando'});

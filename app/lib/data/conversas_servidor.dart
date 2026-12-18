@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'conexao.dart';
 import 'conta.dart';
+import 'anexo_chat.dart';
 import 'conversa_servidor.dart';
 import 'foto_perfil.dart';
 import 'conversas.dart';
@@ -95,6 +96,22 @@ void aplicarConversas(List j) {
 DateTime? _quando(Object? v) =>
     v is String ? DateTime.tryParse(v)?.toLocal() : null;
 
+/// RN-181: o novo valor pendente da conversa (nulo = nenhum).
+NovoValorServidor? _novoValor(Object? m) {
+  if (m is! Map || m['id'] is! String) return null;
+  final em = _quando(m['criada_em']);
+  final ate = _quando(m['vale_ate']);
+  if (em == null || ate == null) return null;
+  return NovoValorServidor(
+    id: m['id'] as String,
+    descricao: m['descricao'] as String? ?? '',
+    visita: ((m['visita_centavos'] as num?) ?? 0) / 100,
+    servico: ((m['servico_centavos'] as num?) ?? 0) / 100,
+    em: em,
+    valeAte: ate,
+  );
+}
+
 /// Um item de `minhas_conversas`.
 ConversaServidor? conversaDoServidor(Map m) {
   final id = m['id'];
@@ -126,12 +143,18 @@ ConversaServidor? conversaDoServidor(Map m) {
     naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
     pulou: (m['pulou'] as num?)?.toInt() ?? 0,
     foto: FotoPerfil.de(m['foto']),
+    novoValor: _novoValor(m['novo_valor']),
+    peloChat: p['pelo_chat'] == true,
+    canceladoEm: _quando(p['cancelado_em']),
+    canceladoPor: p['cancelado_por'] as String?,
+    deslocamento: ((p['deslocamento_centavos'] as num?) ?? 0) / 100,
+    deslocamentoKm: (p['deslocamento_km'] as num?)?.toDouble(),
     mensagens: [
       if (mensagens is List)
         for (final x in mensagens)
           if (x is Map && x['texto'] is String)
             if (_quando(x['criada_em']) case final em?)
-              (x['texto'] as String, x['minha'] == true, em),
+              (AnexoChat.textoDe(x), x['minha'] == true, em),
     ],
   );
 }

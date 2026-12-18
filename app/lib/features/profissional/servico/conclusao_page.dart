@@ -1,3 +1,5 @@
+import '../../../data/aviso_mensagem.dart';
+
 import 'dart:async';
 
 import 'package:clock/clock.dart';
@@ -42,6 +44,9 @@ class ConclusaoServicoPage extends StatefulWidget {
 }
 
 class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
+  /// #285: o aviso do topo não repete o que esta tela já mostra.
+  bool _naFrente() => mounted && ModalRoute.of(context)?.isCurrent == true;
+
   late bool _confirmado = widget.confirmado;
   final _concluidoEm = clock.now();
   Timer? _relogio;
@@ -51,6 +56,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
   @override
   void initState() {
     super.initState();
+    telasDoAtendimento.add(_naFrente);
     if (_confirmado) return;
     // RN-31: o cliente tocou em "Sim, confirmar".
     _recados = ponte?.recados.listen((r) {
@@ -68,6 +74,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
 
   @override
   void dispose() {
+    telasDoAtendimento.remove(_naFrente);
     _relogio?.cancel();
     _cliente?.cancel();
     _recados?.cancel();

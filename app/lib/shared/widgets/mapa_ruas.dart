@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../core/localizacao.dart';
 import '../../core/theme/tatu_colors.dart';
@@ -107,7 +109,16 @@ class MapaRuas extends StatefulWidget {
     this.base = 0,
     this.pulso,
     this.caminho,
+    this.zoomMaximo = 16.5,
+    this.voltar = false,
   });
+
+  /// Até onde aproxima (só com um ponto, é o zoom do mapa).
+  final double zoomMaximo;
+
+  /// #287: depois de andar pelo mapa, um botão volta para onde a pessoa
+  /// está.
+  final bool voltar;
 
   /// #262: o que falta da rota, do profissional ao cliente.
   final List<Posicao>? caminho;
@@ -168,13 +179,33 @@ class _MapaRuasState extends State<MapaRuas> {
   /// No navegador o Google só usa zoom inteiro e arredonda para cima: um
   /// dos dois saía da tela. Para baixo, os dois sempre cabem.
   (Posicao, double) _camera(Size tela) {
-    final (_, z) = ContaMapa.enquadrar(_pontos, tela, _margens);
+    final (_, z) = ContaMapa.enquadrar(
+      _pontos,
+      tela,
+      _margens,
+      maximo: widget.zoomMaximo,
+    );
     return ContaMapa.enquadrar(
       _pontos,
       tela,
       _margens,
       maximo: kIsWeb ? z.floorToDouble() : z,
     );
+  }
+
+  /// O mapa saiu de onde [_camera] o deixaria?
+  bool get _longe {
+    if (_centro == null || _tela.isEmpty) return false;
+    final (c, z) = _camera(_tela);
+    final fora = ContaMapa.naTela(c, _centro!, _zoom, _tela);
+    return (fora - _tela.center(Offset.zero)).distance >
+            TatuMedidas.marcadorMapa ||
+        (_zoom - z).abs() > .6;
+  }
+
+  void _voltar() {
+    _mexeu = null;
+    _enquadrar();
   }
 
   void _enquadrar() {
@@ -280,6 +311,12 @@ class _MapaRuasState extends State<MapaRuas> {
             ),
           ),
         ),
+        if (widget.voltar)
+          Positioned(
+            right: TatuMedidas.margem,
+            bottom: TatuMedidas.margem,
+            child: _BotaoVoltar(visivel: _longe, onTap: _voltar),
+          ),
       ],
     );
   }
@@ -312,6 +349,42 @@ class _MapaRuasState extends State<MapaRuas> {
       ],
     );
   }
+}
+
+/// #287: volta o mapa para onde a pessoa está; some quando já está lá.
+class _BotaoVoltar extends StatelessWidget {
+  const _BotaoVoltar({required this.visivel, required this.onTap});
+
+  final bool visivel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 200),
+    child: !visivel
+        ? const SizedBox.shrink()
+        // No navegador, o toque não pode cair no mapa.
+        : PointerInterceptor(
+            child: Semantics(
+              button: true,
+              label: 'Voltar para onde estou',
+              child: Material(
+                color: TatuColors.bg,
+                shape: const CircleBorder(),
+                elevation: 2,
+                shadowColor: TatuColors.sombra,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: onTap,
+                  child: const SizedBox.square(
+                    dimension: TatuMedidas.alturaBusca,
+                    child: Icon(TablerIcons.current_location, size: 24),
+                  ),
+                ),
+              ),
+            ),
+          ),
+  );
 }
 
 /// A rota, embaixo das fotos.

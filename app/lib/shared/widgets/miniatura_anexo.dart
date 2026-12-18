@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import 'anexo_chat.dart' show abrirDocumento;
 import 'esqueleto.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
@@ -327,6 +328,21 @@ class _VerAnexosPageState extends State<VerAnexosPage> {
                                 color: TatuColors.onAction,
                               ),
                             ),
+                            // #288: abre no leitor de PDF do aparelho.
+                            if (a.caminho case final c?) ...[
+                              const SizedBox(height: TatuMedidas.entreSecoes),
+                              TextButton(
+                                onPressed: () =>
+                                    abrirDocumento(context, 'pedidos', c),
+                                child: const Text(
+                                  'Abrir documento',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    color: TatuColors.onAction,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                 ),

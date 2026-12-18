@@ -55,10 +55,17 @@ String tipoDaImagem(Uint8List b) {
   return 'image/jpeg';
 }
 
+/// O tipo também do PDF ("%PDF" no começo).
+String tipoDoArquivo(Uint8List b) =>
+    b.length > 4 && b[0] == 0x25 && b[1] == 0x50 && b[2] == 0x44 && b[3] == 0x46
+    ? 'application/pdf'
+    : tipoDaImagem(b);
+
 /// Extensão do arquivo para o tipo.
 String extensaoDoTipo(String tipo) => switch (tipo) {
   'image/png' => 'png',
   'image/webp' => 'webp',
+  'application/pdf' => 'pdf',
   _ => 'jpg',
 };
 
@@ -71,5 +78,5 @@ String nomeNovo(Uint8List bytes) {
     (_) => _sorteio.nextInt(36).toRadixString(36),
   ).join();
   return '${DateTime.now().millisecondsSinceEpoch}-$id.'
-      '${extensaoDoTipo(tipoDaImagem(bytes))}';
+      '${extensaoDoTipo(tipoDoArquivo(bytes))}';
 }

@@ -7,7 +7,15 @@ import 'denuncias.dart' as fila;
 /// entrega, e o que acontece quando um arquivo é barrado.
 
 /// Tipo do arquivo pela extensão.
-enum TipoArquivo { imagem, video, documento, compactado, programa, script, outro }
+enum TipoArquivo {
+  imagem,
+  video,
+  documento,
+  compactado,
+  programa,
+  script,
+  outro,
+}
 
 const _imagem = {'jpg', 'jpeg', 'png', 'heic', 'webp', 'gif'};
 const _video = {'mp4', 'mov', 'm4v', '3gp'};
@@ -15,7 +23,17 @@ const _documento = {'pdf'};
 const _compactado = {'zip', 'rar', '7z'};
 const _programa = {'apk', 'exe', 'bat', 'msi', 'dmg', 'ipa', 'app', 'cmd'};
 const _script = {
-  'sh', 'js', 'py', 'php', 'ps1', 'vbs', 'jar', 'html', 'dart', 'ts', 'rb',
+  'sh',
+  'js',
+  'py',
+  'php',
+  'ps1',
+  'vbs',
+  'jar',
+  'html',
+  'dart',
+  'ts',
+  'rb',
 };
 
 String extensaoDe(String nome) {
@@ -70,7 +88,10 @@ abstract final class RegrasArquivo {
 /// Arquivo que alguém quer enviar.
 @immutable
 class ArquivoEnviado {
-  const ArquivoEnviado(this.nome, {this.mb = 1});
+  const ArquivoEnviado(this.nome, {this.mb = 1, this.bytes});
+
+  /// O conteúdo (nulo nos exemplos e no que passou do limite).
+  final Uint8List? bytes;
 
   final String nome;
   final double mb;
@@ -80,9 +101,7 @@ class ArquivoEnviado {
   /// "ZIP · 8 MB".
   String get detalhe {
     final e = extensaoDe(nome).toUpperCase();
-    final tamanho = mb >= 1
-        ? '${mb.round()} MB'
-        : '${(mb * 1024).round()} KB';
+    final tamanho = mb >= 1 ? '${mb.round()} MB' : '${(mb * 1024).round()} KB';
     return '$e · $tamanho';
   }
 }

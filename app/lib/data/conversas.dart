@@ -22,8 +22,10 @@ import 'ligacao.dart';
 import 'pagamento.dart';
 import 'pagamentos.dart';
 import 'pedidos.dart' show PedidoAndamento, pedidos;
+import 'anexo_chat.dart';
 import 'aviso_mensagem.dart';
-import 'pedido_servidor.dart' show pedidoEmConversa, reabrirConversaCliente;
+import 'pedido_servidor.dart'
+    show pedidoAcompanhado, pedidoEmConversa, reabrirConversaCliente;
 import 'exemplos.dart';
 import 'duas_telas/lado_cliente.dart';
 
@@ -102,6 +104,9 @@ class MensagemChat {
   /// Pílula cinza no meio da conversa ("Valor confirmado · sinal pago").
   MensagemChat.marcador(String marcador) : this(marcador: marcador);
 
+  /// #288: foto ou documento mandado no chat (nulo = não é).
+  AnexoChat? get anexo => AnexoChat.de(texto);
+
   /// RN-96: arquivo enviado (entrega à distância), ex.: "logo.pdf".
   final String? arquivo;
 
@@ -135,6 +140,7 @@ class MensagemChat {
       entrega != null ||
       marcador != null ||
       divisor != null ||
+      anexo != null ||
       bloqueada;
 
   final String? texto;
@@ -251,6 +257,9 @@ class ValorProposta {
 
   /// RN-229: quando chegou e por quanto tempo vale.
   final DateTime enviadoEm;
+
+  /// RN-181: o novo valor no servidor (nulo = valor do pedido de agora).
+  String? idServidor;
   final Duration validade;
   DateTime get valeAte => enviadoEm.add(validade);
 
@@ -443,6 +452,10 @@ class Conversa {
   String? idPedido;
   int vistosServidor = 0;
 
+  /// RN-181: o pedido já concluído, quando um novo valor confirmado aqui
+  /// virou outro pedido (a lista do servidor pode ainda falar do antigo).
+  String? pedidoAnterior;
+
   /// Situação do pedido no servidor e hora da última mensagem (para
   /// voltar a acompanhar o pedido ao reabrir o app sem repetir mensagens).
   String? situacaoServidor;
@@ -456,7 +469,7 @@ class Conversa {
       (m) => m.concluido == null && m.dia == null && m.divisor == null,
       orElse: () => mensagens.last,
     );
-    return m.foto ? 'Foto' : (m.texto ?? m.concluido ?? '');
+    return m.foto ? 'Foto' : resumoDaMensagem(m.texto ?? m.concluido ?? '');
   }
 }
 
@@ -1031,21 +1044,28 @@ class ConversasRepo extends ChangeNotifier {
     // Fora desta conversa: conta como não lida (RN-155) e toca o som.
     if (vendo != c) {
       c.naoLidas++;
-      _avisar(c, texto);
+      avisarNoTopo(c, texto);
     }
     notifyListeners();
   }
 
-  /// #278: som e aviso no topo, fora da conversa.
-  void _avisar(Conversa c, String texto) {
+  /// #288: o arquivo não chegou ao servidor: sai da conversa.
+  void tirar(Conversa c, MensagemChat m) {
+    c.mensagens.remove(m);
+    notifyListeners();
+  }
+
+  /// #278/#285: som e aviso no topo, fora da conversa.
+  void avisarNoTopo(Conversa c, String texto, {bool abreAtendimento = false}) {
     SomMensagem.tocar();
     avisoMensagem.chegou(
       MensagemChegou(
         nome: c.nome,
-        texto: texto,
+        texto: resumoDaMensagem(texto),
         foto: c.foto,
         pedido: c.idPedido ?? pedidoEmConversa,
         doProfissional: false,
+        abreAtendimento: abreAtendimento,
       ),
     );
   }
@@ -1055,6 +1075,7 @@ class ConversasRepo extends ChangeNotifier {
     Conversa c, {
     required double visita,
     required double servico,
+    bool antigo = false,
   }) {
     final antes = c.valor;
     if (antes != null) {
@@ -1072,6 +1093,10 @@ class ConversasRepo extends ChangeNotifier {
       rodada: (antes?.rodada ?? 0) + 1,
       ancora: c.mensagens.length,
     );
+    if (!antigo && vendo != c) {
+      c.naoLidas++;
+      avisarNoTopo(c, 'Enviou um valor: ${reais(visita + servico)}');
+    }
     notifyListeners();
   }
 
@@ -1184,18 +1209,42 @@ class ConversasRepo extends ChangeNotifier {
               .firstOrNull;
       if (c == null) {
         final nova = _daConversa(s);
+        _encerrou(nova, s);
         conversas = [...conversas, nova];
+        _receberNovoValor(nova, s);
         _restaurarPedido(nova, s);
         mudou = true;
         continue;
       }
       final nova = c.idServidor == null;
+      // RN-181: lista de um instante antes do pedido novo: espera a próxima.
+      if (c.pedidoAnterior != null &&
+          s.pedido == c.pedidoAnterior &&
+          c.idPedido != s.pedido) {
+        continue;
+      }
+      // RN-181: o novo valor foi confirmado em outro aparelho.
+      if (s.peloChat &&
+          !s.encerrado &&
+          c.servicoConcluido &&
+          c.idPedido != s.pedido) {
+        c
+          .._emAndamento = true
+          ..servicoConcluido = false
+          ..valor = null;
+        mudou = true;
+      }
       // RN-05: a outra pessoa trocou a foto.
       if (c.foto != s.foto) {
         c.foto = s.foto;
         mudou = true;
       }
       if (_terminou(c, s, pedidoAoVivo)) mudou = true;
+      if (c.idPedido == s.pedido &&
+          (pedidoAoVivo == null || pedidoAoVivo == s.pedido) &&
+          _encerrou(c, s)) {
+        mudou = true;
+      }
       if (_quandoDe(s) case final q? when q != c.quando) {
         c.quando = q;
         mudou = true;
@@ -1215,6 +1264,7 @@ class ConversasRepo extends ChangeNotifier {
       // agora: as mensagens chegam pelo chat do pedido.
       if (nova || s.pedido == pedidoAoVivo) {
         c.vistosServidor = s.totalMensagens;
+        if (_receberNovoValor(c, s)) mudou = true;
         continue;
       }
       for (final m in s.mensagens.skip(
@@ -1225,7 +1275,7 @@ class ConversasRepo extends ChangeNotifier {
         if (vendo != c) {
           c.naoLidas++;
           if (clock.now().difference(m.$3) < avisoMensagemRecente) {
-            _avisar(c, m.$1);
+            avisarNoTopo(c, m.$1);
           }
         } else {
           aoLer?.call(s.id);
@@ -1233,10 +1283,75 @@ class ConversasRepo extends ChangeNotifier {
         mudou = true;
       }
       c.vistosServidor = s.totalMensagens;
+      if (_receberNovoValor(c, s)) mudou = true;
     }
     _acompanharAndamento(lista);
     if (mudou) notifyListeners();
     mostrarFila();
+  }
+
+  /// RN-87/RN-181: novo valor na conversa de um serviço concluído.
+  bool _receberNovoValor(Conversa c, ConversaServidor s) {
+    final n = s.novoValor;
+    final v = c.valor;
+    if (n == null || v?.idServidor == n.id) return false;
+    if (!n.valeAte.isAfter(clock.now())) return false;
+    if (v != null && v.situacao == SituacaoValor.aguardandoVoce) {
+      c.valoresExpirados.add(
+        ValorExpirado(total: v.total, em: clock.now(), ancora: v.ancora),
+      );
+    }
+    c.valor = ValorProposta(
+      visita: n.visita,
+      servico: n.servico,
+      descricao: n.descricao,
+      novo: true,
+      distancia: s.distancia,
+      enviadoEm: n.em,
+      validade: n.valeAte.difference(n.em),
+      ancora: c.mensagens.length,
+    )..idServidor = n.id;
+    if (vendo != c) {
+      c.naoLidas++;
+      if (clock.now().difference(n.em) < avisoMensagemRecente) {
+        avisarNoTopo(c, 'Enviou um novo valor: ${reais(n.total)}');
+      }
+    }
+    return true;
+  }
+
+  /// RN-181: o cliente confirmou o novo valor e o servidor criou o pedido
+  /// [pedido]: daqui em diante a conversa é dele.
+  void virouServico(Conversa c, String pedido) {
+    c
+      ..pedidoAnterior = c.idPedido
+      ..idPedido = pedido
+      ..situacaoServidor = 'valor_confirmado'
+      ..servicoConcluido = false
+      ..descricao = c.valor?.descricao ?? c.descricao;
+    notifyListeners();
+  }
+
+  /// RN-321/RN-301: cancelado ou sem acordo no servidor: a conversa fica só
+  /// para leitura, também ao reabrir o app (#284).
+  static bool _encerrou(Conversa c, ConversaServidor s) {
+    if (s.situacao == 'sem_acordo' && !c.semAcordo) {
+      c.semAcordo = true;
+      return true;
+    }
+    final em = s.canceladoEm;
+    if (s.situacao != 'cancelado' || em == null || c.cancelamento != null) {
+      return false;
+    }
+    c.cancelamento = CancelamentoPedido(
+      em: em,
+      porVoce: s.canceladoPor == 'cliente',
+      semResposta: s.canceladoPor == 'tatu',
+      cobrado: s.deslocamento,
+      km: s.deslocamentoKm,
+      reserva: s.valor,
+    );
+    return true;
   }
 
   /// #267: o serviço terminou com a conversa aberta aqui: vai para
@@ -1325,6 +1440,8 @@ class ConversasRepo extends ChangeNotifier {
         visita: s.visita,
         servico: total - s.visita,
         situacao: SituacaoValor.confirmado,
+        novo: s.peloChat,
+        descricao: s.peloChat ? s.descricao : null,
       )..pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
       mudou = true;
     }
@@ -1365,11 +1482,16 @@ class ConversasRepo extends ChangeNotifier {
   /// de existir a ligação com o servidor (e aí não dá para acompanhar).
   void _acompanharAndamento(List<ConversaServidor> lista) {
     final reabrir = reabrirConversaCliente;
-    if (reabrir == null || pedidoEmConversa != null) return;
+    if (reabrir == null || pedidoAcompanhado != null) return;
     final s = lista
         .where(
           (s) =>
-              s.souCliente && !s.distancia && _etapaDe.containsKey(s.situacao),
+              s.souCliente &&
+              !s.distancia &&
+              // O que acabou de terminar não volta por uma lista atrasada.
+              s.pedido != pedidoEmConversa &&
+              // Combinando também: o valor chega sem precisar abrir o chat.
+              (s.situacao == 'negociando' || _etapaDe.containsKey(s.situacao)),
         )
         .firstOrNull;
     final c = s == null
@@ -1377,7 +1499,7 @@ class ConversasRepo extends ChangeNotifier {
         : conversas.where((c) => c.idServidor == s.id).firstOrNull;
     if (s == null || c == null) return;
     final ultima = c.ultimaEmServidor;
-    ladoCliente.comecou(c, manterValor: true);
+    ladoCliente.comecou(c, manterValor: s.situacao != 'negociando');
     reabrir(
       s.pedido,
       desde: ultima

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -13,7 +15,16 @@ import '../../data/guardado/guardados.dart';
 /// por todos juntos; um bloco solto ([BlocoEsqueleto]) traz o seu.
 /// Com "reduzir movimento" ligado no celular, o brilho fica parado.
 class Brilho extends StatefulWidget {
-  const Brilho({super.key, required this.child, this.vezes, this.forca = 0.7});
+  const Brilho({
+    super.key,
+    required this.child,
+    this.vezes,
+    this.forca = 0.7,
+    this.espera = Duration.zero,
+  });
+
+  /// Quanto tempo depois de aparecer o brilho começa.
+  final Duration espera;
 
   final Widget child;
 
@@ -39,6 +50,7 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
 
   /// Com [Brilho.vezes], não recomeça sozinho depois de passar.
   bool _passou = false;
+  Timer? _comeco;
 
   @override
   void didChangeDependencies() {
@@ -47,7 +59,14 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
     if (mexer && !_controle.isAnimating && !_passou) {
       _passou = widget.vezes != null;
       // Com [vezes], termina com a faixa já fora da área.
-      _controle.repeat(count: widget.vezes);
+      if (widget.espera == Duration.zero) {
+        _controle.repeat(count: widget.vezes);
+      } else {
+        _comeco ??= Timer(
+          widget.espera,
+          () => _controle.repeat(count: widget.vezes),
+        );
+      }
     } else if (!mexer && _controle.isAnimating) {
       _controle.stop();
     }
@@ -55,6 +74,7 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _comeco?.cancel();
     _controle.dispose();
     super.dispose();
   }

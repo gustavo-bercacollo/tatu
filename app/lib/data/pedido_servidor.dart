@@ -4,7 +4,9 @@ import '../core/localizacao.dart';
 import 'pedidos.dart' show pedidos;
 
 import 'aviso_chamado.dart';
+import 'anexo_chat.dart';
 import 'anexos.dart';
+import 'arquivos_seguros.dart';
 import 'arquivos_servidor.dart';
 import 'aviso_limite_chat.dart';
 import 'guardado/fila_acoes.dart';
@@ -66,15 +68,16 @@ import 'package:clock/clock.dart';
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
+    confirmarNovoValor = _confirmarNovoValor;
     reabrirConversaProfissional = (p, {desde}) {
       // Sempre de novo, mesmo já ouvindo este pedido: a tela nova do chat
       // precisa receber outra vez o valor e a etapa (#118: na 2ª vez que
       // abria a mesma conversa, o valor sumia).
-      _abrirConversa(p, cliente: false, desde: desde);
+      _abrirConversa(p, cliente: false, desde: desde, reaberta: true);
     };
     retomarPosicaoACaminho = _mandarPosicaoACaminho;
     reabrirConversaCliente = (p, {desde}) =>
-        _abrirConversa(p, cliente: true, desde: desde);
+        _abrirConversa(p, cliente: true, desde: desde, reaberta: true);
     if (ouvirProfissional) {
       profissional.addListener(_conferirOnline);
       _conferirOnline();
@@ -123,6 +126,14 @@ class PonteServidor implements Ponte {
           'p_texto': r['texto'],
           'p_chave': novaChave(),
         }, pedido: r['pedido'] as String?);
+      case 'valor' when r['novo'] != null:
+        // RN-181: novo valor na conversa de um serviço concluído.
+        _noChat('enviar_novo_valor', {
+          'p_descricao': r['novo'],
+          'p_visita_centavos': _centavos(r['visita']),
+          'p_servico_centavos': _centavos(r['servico']),
+          'p_chave': novaChave(),
+        }, pedido: r['pedido'] as String?);
       case 'valor':
         _noChat('enviar_valor', {
           'p_visita_centavos': _centavos(r['visita']),
@@ -156,6 +167,11 @@ class PonteServidor implements Ponte {
         _noChat('cancelar_atendimento_profissional', {});
     }
   }
+
+  /// RN-181: o cliente confirmou o novo valor; devolve o pedido que nasceu.
+  Future<String?> _confirmarNovoValor(String valor) async =>
+      await login.chamarFuncao('confirmar_novo_valor', {'p_valor': valor})
+          as String?;
 
   static int _centavos(Object? v) => ((v as num? ?? 0) * 100).round();
 
@@ -274,11 +290,10 @@ class PonteServidor implements Ponte {
       if (x is! Map) continue;
       final anexo = AnexoPedido.deRecado(Map<String, dynamic>.from(x));
       final bytes = anexo.imagem;
-      // Arquivo (PDF) ainda sem o conteúdo no app: só as fotos vão.
       if (bytes == null) continue;
       final caminho = '$p/${i++}-${nomeNovo(bytes)}';
       try {
-        await a.enviar('pedidos', caminho, bytes, tipo: tipoDaImagem(bytes));
+        await a.enviar('pedidos', caminho, bytes, tipo: tipoDoArquivo(bytes));
         enviados.add({'nome': anexo.nome, 'caminho': caminho});
       } on ErroLogin {
         // segue sem esta foto
@@ -579,17 +594,20 @@ class PonteServidor implements Ponte {
       final lista = <Map<String, Object?>>[];
       for (final a in (j is Map ? j['anexos'] as List? : null) ?? const []) {
         if (a is! Map) continue;
+        final nome = a['nome'] as String? ?? 'foto.jpg';
+        // #288: documento não é baixado; abre por um link ao tocar.
+        if (tipoDe(nome) == TipoArquivo.documento) {
+          lista.add(
+            AnexoPedido(nome, caminho: a['caminho'] as String?).paraRecado(),
+          );
+          continue;
+        }
         try {
           final bytes = await arquivos!.baixar(
             'pedidos',
             a['caminho'] as String,
           );
-          lista.add(
-            AnexoPedido(
-              a['nome'] as String? ?? 'foto.jpg',
-              imagem: bytes,
-            ).paraRecado(),
-          );
+          lista.add(AnexoPedido(nome, imagem: bytes).paraRecado());
         } on ErroLogin {
           // segue sem esta foto
         }
@@ -678,7 +696,18 @@ class PonteServidor implements Ponte {
   Timer? _conversa;
   bool _lendoConversa = false;
 
-  void _abrirConversa(String p, {required bool cliente, String? desde}) {
+  /// Reaberta: a 1ª leitura traz o que já tinha acontecido ('antigo'); as
+  /// telas se acertam, mas isso não vira aviso no topo (#285).
+  bool _antiga = false;
+  void _dizer(Recado r) => _emitir(_antiga ? {...r, 'antigo': true} : r);
+
+  void _abrirConversa(
+    String p, {
+    required bool cliente,
+    String? desde,
+    bool reaberta = false,
+  }) {
+    _antiga = reaberta;
     pedidoEmConversa = p;
     pedidoAcompanhado = p;
     enderecoLiberado = null;
@@ -938,6 +967,7 @@ class PonteServidor implements Ponte {
         );
         return;
       }
+      _valorNaoFoi(funcao, p, e);
       _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     } on ErroLogin catch (e) {
       // RN-347/RN-352: a recusa aparece no chat (antes ficava escondida e
@@ -954,10 +984,18 @@ class PonteServidor implements Ponte {
           conversas.marcarRecusada(texto);
         }
       }
+      _valorNaoFoi(funcao, p, e);
       _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     }
     // #276: terminado, quem traz as mensagens é a lista de conversas.
     if (pedidoAcompanhado != null) _lerConversa();
+  }
+
+  /// O valor não saiu (sem internet ou recusado): o profissional precisa
+  /// saber, senão fica esperando uma resposta que nunca vem.
+  void _valorNaoFoi(String funcao, String p, ErroLogin e) {
+    if (funcao != 'enviar_valor' && funcao != 'enviar_novo_valor') return;
+    _emitir({'tipo': 'valor_nao_foi', 'mensagem': e.mensagem, 'pedido': p});
   }
 
   Future<void> _lerConversa() async {
@@ -991,7 +1029,7 @@ class PonteServidor implements Ponte {
       _desde = m['criada_em'] as String?;
       _emitir({
         'tipo': 'msg',
-        'texto': m['texto'] as String,
+        'texto': AnexoChat.textoDe(m),
         'em': ?_desde,
         'pedido': ?pedidoEmConversa,
       });
@@ -1010,13 +1048,13 @@ class PonteServidor implements Ponte {
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
       _semAcordoAvisado = true;
-      _emitir({'tipo': 'recusado'});
+      _dizer({'tipo': 'recusado'});
     }
     // RN-321: o cliente cancelou; o profissional recebe o deslocamento.
     if (j['cancelamento'] case final Map x
         when !_souCliente && !_cancelamentoAvisado && x['por'] == 'cliente') {
       _cancelamentoAvisado = true;
-      _emitir({
+      _dizer({
         'tipo': 'cancelou_atendimento',
         'cobrado': ((x['deslocamento_centavos'] as num?) ?? 0) / 100,
         'km': (x['km'] as num?)?.toDouble(),
@@ -1029,14 +1067,15 @@ class PonteServidor implements Ponte {
             !_cancelamentoAvisado &&
             x['por'] == 'profissional') {
       _cancelamentoAvisado = true;
-      _emitir({'tipo': 'profissional_cancelou'});
+      _dizer({'tipo': 'profissional_cancelou'});
     }
     // RN-325: negociação parada há 30 min, encerrada pelo Tatu (os dois).
     if (j['cancelamento'] case final Map x
         when !_cancelamentoAvisado && x['por'] == 'tatu') {
       _cancelamentoAvisado = true;
-      _emitir({'tipo': 'encerrada_sem_resposta'});
+      _dizer({'tipo': 'encerrada_sem_resposta'});
     }
+    _antiga = false;
     if (situacao == 'sem_acordo' ||
         situacao == 'cancelado' ||
         situacao == 'concluido') {
@@ -1077,7 +1116,7 @@ class PonteServidor implements Ponte {
               'aguardando_confirmacao' => 'ja_saiu',
               _ => null,
             };
-      if (tipo != null) _emitir({'tipo': tipo});
+      if (tipo != null) _dizer({'tipo': tipo});
     }
     _etapa = i;
     // #238: a caminho, a posição de verdade (cliente lê; profissional
@@ -1122,21 +1161,21 @@ class PonteServidor implements Ponte {
     final servico = ((v['servico_centavos'] as num?) ?? 0) / 100;
     if (_souCliente) {
       if (!minha && tipo == 'valor' && situacao == 'pendente') {
-        _emitir({'tipo': 'valor', 'visita': visita, 'servico': servico});
+        _dizer({'tipo': 'valor', 'visita': visita, 'servico': servico});
       } else if (minha &&
           tipo == 'contraproposta' &&
           situacao == 'confirmada') {
-        _emitir({'tipo': 'aceitou_proposta', 'total': servico});
+        _dizer({'tipo': 'aceitou_proposta', 'total': servico});
       }
     } else {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
-        _emitir({
+        _dizer({
           'tipo': 'contraproposta',
           'total': servico,
           'pedido': ?pedidoEmConversa,
         });
       } else if (minha && tipo == 'valor' && situacao == 'confirmada') {
-        _emitir({
+        _dizer({
           'tipo': 'confirmado',
           'total': visita + servico,
           'visita': visita,
@@ -1180,6 +1219,7 @@ class PonteServidor implements Ponte {
 
   void fechar() {
     if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
+    if (confirmarNovoValor == _confirmarNovoValor) confirmarNovoValor = null;
     _anexos.clear();
     profissional.removeListener(_conferirOnline);
     _fecharConversa();
@@ -1210,6 +1250,10 @@ String? pedidoAcompanhado;
 /// refaz a negociação); as mensagens, só as depois de [desde]. Nulo nos
 /// testes e no modo de duas telas.
 void Function(String pedido, {String? desde})? reabrirConversaProfissional;
+
+/// RN-181: o cliente confirma o novo valor [valor] do chat; devolve o
+/// pedido novo. Nulo nos testes e no modo de duas telas.
+Future<String?> Function(String valor)? confirmarNovoValor;
 
 /// O mesmo do lado do cliente: reabriu o app com o pedido em andamento, o
 /// card do valor e as etapas voltam (antes a conversa perdia o pedido de

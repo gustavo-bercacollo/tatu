@@ -288,6 +288,19 @@ class _HomeClientePageState extends State<HomeClientePage> {
     return _outros(provaveis: _analise?.palpites ?? const []);
   }
 
+  /// #286: 2 segundos depois de dar para chamar, o botão brilha uma vez: é
+  /// ali que chama.
+  Widget _brilhaQuandoDer(String? servico, Widget botao) =>
+      servico == null || conta.pausadaPorAusencias
+      ? botao
+      : Brilho(
+          key: ValueKey('chamar-$servico'),
+          vezes: 1,
+          forca: 0.4,
+          espera: const Duration(seconds: 2),
+          child: botao,
+        );
+
   /// Chip de uma profissão; RN-227: com o ícone dela (✦ quando a IA
   /// marcou).
   Widget _chipServico(String s) {
@@ -298,13 +311,13 @@ class _HomeClientePageState extends State<HomeClientePage> {
       profissao: s,
       onTap: () => _tocouServico(s),
     );
-    // #283: um brilho passa 2 vezes na tag que a IA acabou de escolher.
+    // #283/#286: um brilho passa uma vez na tag que a IA acabou de escolher.
     return _pelaIa && s == _servico
         ? KeyedSubtree(
             key: _chaveTag,
             child: Brilho(
               key: ValueKey('ia-$s'),
-              vezes: 2,
+              vezes: 1,
               forca: 0.4,
               child: chip,
             ),
@@ -514,9 +527,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
       ResultadoAnexo.anexado => null,
       ResultadoAnexo.limite =>
         'Até ${RegrasAnexo.maxPorPedido} anexos por pedido.',
-      ResultadoAnexo.tipoNaoPermitido => 'Vão só fotos, vídeos curtos e PDF.',
+      ResultadoAnexo.tipoNaoPermitido => 'Vão só fotos e PDF.',
       ResultadoAnexo.grandeDemais =>
-        'Arquivo grande demais (até ${RegrasArquivo.limiteChatMb} MB).',
+        'Arquivo grande demais (até ${RegrasAnexo.limiteMb} MB).',
       ResultadoAnexo.barrado => 'Este arquivo foi bloqueado.',
       ResultadoAnexo.contaSuspensa => null,
     };
@@ -999,23 +1012,26 @@ class _HomeClientePageState extends State<HomeClientePage> {
                       if (servico != null && _semCobertura(servico))
                         _BotaoAvisar(servico: servico, distancia: _distancia)
                       else
-                        FilledButton(
-                          // RN-82: conta pausada não chama ninguém.
-                          onPressed: conta.pausadaPorAusencias
-                              ? null
-                              : servico != null
-                              ? () => _chamar(servico)
-                              : etapa == _Etapa.incerto
-                              ? () => _escolherNaLista()
-                              : null,
-                          child: Text(
-                            // RN-16: o botão nunca diz "Chamar profissional".
-                            // RN-273/RN-314: sempre "Chamar [profissão]".
-                            servico != null
-                                ? 'Chamar ${servico.toLowerCase()}'
-                                : _naoSei && _descricao.text.trim().isEmpty
-                                ? 'Descreva o problema'
-                                : 'Escolha um serviço',
+                        _brilhaQuandoDer(
+                          servico,
+                          FilledButton(
+                            // RN-82: conta pausada não chama ninguém.
+                            onPressed: conta.pausadaPorAusencias
+                                ? null
+                                : servico != null
+                                ? () => _chamar(servico)
+                                : etapa == _Etapa.incerto
+                                ? () => _escolherNaLista()
+                                : null,
+                            child: Text(
+                              // RN-16: o botão nunca diz "Chamar profissional".
+                              // RN-273/RN-314: sempre "Chamar [profissão]".
+                              servico != null
+                                  ? 'Chamar ${servico.toLowerCase()}'
+                                  : _naoSei && _descricao.text.trim().isEmpty
+                                  ? 'Descreva o problema'
+                                  : 'Escolha um serviço',
+                            ),
                           ),
                         ),
                     ],
