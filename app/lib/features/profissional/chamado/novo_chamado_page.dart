@@ -122,8 +122,9 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
     }
     // RN-302: o chat ainda não abre; a Home mostra "Aguardando a [cliente]"
     // até o cliente escolher. No "Pedir de novo" (RN-178) o cliente já
-    // escolheu esta pessoa: vai direto ao chat.
-    if (!c.pediuDeNovo) {
+    // escolheu esta pessoa: vai direto ao chat. No app de verdade (#270),
+    // o chat abre assim que o servidor confirma a escolha.
+    if (!c.pediuDeNovo || widget.idRemoto != null) {
       _timer?.cancel();
       _toque.parar();
       esperaCliente.comecar(c, idRemoto: widget.idRemoto);
@@ -142,6 +143,13 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
         ),
       ),
     );
+  }
+
+  void _recusar() {
+    if (widget.idRemoto case final remoto?) {
+      ponte?.enviar({'tipo': 'recusou', 'id': remoto});
+    }
+    Navigator.of(context).maybePop();
   }
 
   @override
@@ -211,7 +219,7 @@ class _NovoChamadoPageState extends State<NovoChamadoPage> {
                         child: const Text('Aceitar chamado'),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
+                        onPressed: _recusar,
                         style: TextButton.styleFrom(
                           foregroundColor: TatuColors.textSecondary,
                           textStyle: const TextStyle(

@@ -412,9 +412,11 @@ class Conversa {
   /// Para os textos "a Luiza" / "Ela não vê que foi você".
   final bool feminino;
   final String servico;
-  final String descricao;
+
+  /// Do último pedido desta conversa.
+  String descricao;
   final String rua;
-  final String quando;
+  String quando;
   final List<MensagemChat> mensagens;
 
   /// RN-179/RN-181: volta a "Em andamento" quando começa um atendimento
@@ -429,7 +431,7 @@ class Conversa {
 
   /// Data em que o último serviço terminou. RN-42: a conversa não fecha;
   /// só vai para "Anteriores".
-  final String? concluidoEm;
+  String? concluidoEm;
 
   String get primeiroNome => nome.split(' ').first;
   bool get concluida => concluidoEm != null;
@@ -560,6 +562,7 @@ class ConversasRepo extends ChangeNotifier {
     if (anterior != null) {
       anterior
         .._emAndamento = true
+        ..descricao = descricao ?? servico
         ..foto = foto ?? anterior.foto
         // Issue #95: as mensagens passam a sair pelo pedido novo.
         ..idPedido = null
@@ -1176,9 +1179,15 @@ class ConversasRepo extends ChangeNotifier {
         c.foto = s.foto;
         mudou = true;
       }
+      if (_terminou(c, s, pedidoAoVivo)) mudou = true;
+      if (_quandoDe(s) case final q? when q != c.quando) {
+        c.quando = q;
+        mudou = true;
+      }
       c
         ..idServidor = s.id
         ..idPedido = s.pedido
+        ..descricao = s.descricao
         ..situacaoServidor = s.situacao
         ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
       if (_restaurarPedido(c, s)) mudou = true;
@@ -1201,6 +1210,33 @@ class ConversasRepo extends ChangeNotifier {
     _acompanharAndamento(lista);
     if (mudou) notifyListeners();
     mostrarFila();
+  }
+
+  /// #267: o serviço terminou com a conversa aberta aqui: vai para
+  /// "Anteriores", com a marca, como ao reabrir o app (RN-42). Só vale
+  /// para o pedido que já estava nela: a lista pode ter saído do servidor
+  /// um instante antes de um pedido novo.
+  bool _terminou(Conversa c, ConversaServidor s, String? aoVivo) {
+    final em = s.concluidoEm;
+    if (em == null || !s.concluido || c.servicoConcluido) return false;
+    if (c.idPedido != s.pedido || (aoVivo != null && aoVivo != s.pedido)) {
+      return false;
+    }
+    c
+      .._emAndamento = false
+      ..servicoConcluido = true
+      ..concluidoEm = diaMes(em)
+      ..valor = null
+      ..mensagens.add(_marcaConcluido(s, em));
+    return true;
+  }
+
+  /// Dia do último acontecimento da conversa (mensagem ou conclusão).
+  static String? _quandoDe(ConversaServidor s) {
+    final m = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+    final f = s.concluidoEm;
+    if (m == null && f == null) return null;
+    return diaMes(m == null || (f != null && f.isAfter(m)) ? f! : m);
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
@@ -1339,7 +1375,6 @@ class ConversasRepo extends ChangeNotifier {
     if (!marcou && concluido != null) {
       mensagens.add(_marcaConcluido(s, concluido));
     }
-    final ultima = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
     return Conversa(
         nome: s.nome,
         profissao: profissaoNoGenero(s.profissao, feminino: s.feminino),
@@ -1347,7 +1382,7 @@ class ConversasRepo extends ChangeNotifier {
         servico: s.profissao,
         descricao: s.descricao,
         rua: s.bairro,
-        quando: diaMes(ultima ?? concluido ?? clock.now()),
+        quando: _quandoDe(s) ?? diaMes(clock.now()),
         mensagens: mensagens,
         emAndamento: !s.encerrado,
         naoLidas: s.naoLidas,

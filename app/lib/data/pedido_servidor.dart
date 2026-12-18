@@ -24,6 +24,7 @@ import 'login.dart';
 import 'profissional.dart';
 import 'servico_profissional.dart';
 import 'mapas.dart';
+import 'plano_fixo.dart' show diaMes;
 import 'rota.dart';
 import '../core/localizacao_fundo.dart';
 
@@ -114,6 +115,8 @@ class PonteServidor implements Ponte {
         _aceitar(id).ignore();
       case 'desistiu' when id != null:
         _desistir(id).ignore();
+      case 'recusou' when id != null:
+        _recusar(id).ignore();
       case 'msg':
         // Issue #95: conversa reaberta do servidor: vai pelo pedido dela.
         _noChat('enviar_mensagem', {
@@ -214,6 +217,8 @@ class PonteServidor implements Ponte {
           'p_lng': distancia ? null : a?.lng,
           // RN-352: o mesmo chamado mandado de novo não cria outro pedido.
           'p_chave': _chaves[id] ??= novaChave(),
+          // RN-177: "Pedir de novo": só para quem está nesta conversa.
+          'p_conversa': ?r['conversa'],
         });
         pedido = novo as String;
         _situacao = 'buscando';
@@ -588,6 +593,16 @@ class PonteServidor implements Ponte {
     }
     // Mostra já, sem esperar a próxima consulta.
     _lerChamados().ignore();
+  }
+
+  /// RN-177: recusado, o "Pedir de novo" vai logo para os outros. Sem
+  /// internet, o tempo do chamado acaba sozinho no servidor.
+  Future<void> _recusar(String id) async {
+    try {
+      await login.chamarFuncao('recusar_chamado', {'p_pedido': id});
+    } on ErroLogin {
+      // O servidor passa para os outros no fim do tempo.
+    }
   }
 
   Future<void> _aceitar(String id) async {
@@ -1298,5 +1313,8 @@ Recado chamadoDoServidor(
     // RN-18: tempo do chamado e quanto ainda falta (configuração única).
     if (c['segundos'] case final num s) 'segundos': s.toInt(),
     if (c['restante'] case final num r) 'restante': r.toInt(),
+    // RN-178: "Pediu você de novo · atendeu o Gustavo em 18 dez".
+    if (DateTime.tryParse('${c['de_novo_em']}') case final em?)
+      'de_novo_em': diaMes(em.toLocal()),
   };
 }

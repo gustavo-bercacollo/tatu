@@ -2,6 +2,8 @@ import '../../../data/anexos.dart';
 import '../../../data/avaliacoes.dart';
 import '../../../data/conta.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/escolha_cliente.dart';
+import '../../../data/pedido_servidor.dart' show ladoClienteEncontrado;
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/duas_telas/ponte.dart';
 
@@ -218,6 +220,12 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       'nota': double.parse(avaliacoes.media.toStringAsFixed(1)),
       'pedidos': pedidos.concluidos.length,
       'urgente': true, // o Tatu é para ajuda na hora
+      // RN-177: "Pedir de novo": só para a pessoa desta conversa.
+      if (widget.deNovo case final p?)
+        'conversa': ?conversas.conversas
+            .where((c) => c.nome == p.profissional)
+            .firstOrNull
+            ?.idServidor,
     };
     _recados = p.recados.listen((r) {
       // Fase 3b: o servidor não aceitou o pedido (ex.: sem CPF).
@@ -324,7 +332,12 @@ class _ProcurandoPageState extends State<ProcurandoPage>
     if (!mounted) return;
     _saiu = true;
     _fim?.cancel();
-    if (widget.deNovo case final p?) return _aceitouDeNovo(p);
+    // #270: ela recusou e quem aceitou foi outro: tela normal.
+    final quem = ladoClienteEncontrado;
+    if (widget.deNovo case final p?
+        when quem == null || quem.nome == p.profissional) {
+      return _aceitouDeNovo(p);
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => EncontradoPage(
@@ -359,6 +372,12 @@ class _ProcurandoPageState extends State<ProcurandoPage>
   /// divisor "Novo pedido" e o valor (fluxo normal a partir daqui).
   void _aceitouDeNovo(PedidoConcluido p) {
     final descricao = widget.descricao.isEmpty ? p.descricao : widget.descricao;
+    // #270: o servidor precisa saber da escolha, como no caminho normal;
+    // senão o profissional fica em "Aguardando".
+    escolhaCliente.limpar();
+    ladoCliente.escolheu();
+    final foto = ladoClienteEncontrado?.foto;
+    ladoClienteEncontrado = null;
     pedidos.aceitar(
       PedidoAndamento(
         servico: widget.servico,
@@ -381,7 +400,9 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       servico: widget.servico,
       rua: widget.endereco,
       descricao: descricao,
+      foto: foto,
     );
+    if (ponte != null) ladoCliente.comecou(c);
     final nav = Navigator.of(context);
     irParaAba(context, AbaCliente.mensagens);
     nav.push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));

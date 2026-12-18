@@ -74,8 +74,12 @@ void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
 /// RN-176: "Pedir de novo" com o profissional desta conversa (o último
 /// serviço feito, ou o pedido da conversa).
 void pedirDeNovoDaConversa(BuildContext context, Conversa c) {
+  // #270: cancelado: pede o que foi cancelado, não o serviço de antes.
   final feito = pedidos.concluidos
-      .where((p) => p.profissional == c.nome && !p.cancelado)
+      .where(
+        (p) =>
+            p.profissional == c.nome && !p.cancelado && c.cancelamento == null,
+      )
       .firstOrNull;
   abrirPedirDeNovo(
     context,
@@ -92,7 +96,7 @@ void pedirDeNovoDaConversa(BuildContext context, Conversa c) {
           dia: c.concluidoEm ?? '',
           hora: '',
           mes: '',
-          online: c.online,
+          online: c.online || c.cancelamento != null,
         ),
   );
 }

@@ -4,8 +4,10 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../data/chamar_de_novo.dart';
 import '../../../data/conversas.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/exemplos.dart';
 import '../../../data/retorno.dart' show diaHora;
 import '../../../data/pedidos.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -55,6 +57,7 @@ Future<void> abrirPedirDeNovo(BuildContext context, PedidoConcluido p) async {
         builder: (_) => ProcurandoPage(
           servico: p.servico,
           endereco: endereco,
+          distancia: p.endereco == 'À distância',
           direto: p.primeiroNome,
           diretoFeminino: p.feminino,
           descricao: p.descricao,
@@ -68,6 +71,7 @@ Future<void> abrirPedirDeNovo(BuildContext context, PedidoConcluido p) async {
       context,
       p.servico,
       endereco: endereco,
+      distancia: p.endereco == 'À distância',
       descricao: p.descricao,
     );
   }
@@ -89,15 +93,55 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
   );
 
   /// Mesmo profissional (só se estiver online e liberado) ou qualquer um.
-  late bool _mesmo = widget.pedido.online && _liberaEm == null;
+  late bool _mesmo = _da;
+
+  /// O que o servidor respondeu (nulo = ainda conferindo).
+  ChamarDeNovo? _agora;
+  bool get _real => !Exemplos.ligados;
+  bool get _online => _real ? _agora?.da ?? false : widget.pedido.online;
+  bool get _da => _online && _liberaEm == null;
+  bool _tocou = false;
 
   /// RN-144: "Precisa toda semana?" escolhido (borda só ao tocar).
   bool _fixo = false;
   late String _endereco = widget.pedido.endereco;
 
+  @override
+  void initState() {
+    super.initState();
+    if (!_real) return;
+    // O chamado vai para o endereço em uso: o do pedido anterior, se
+    // ainda estiver salvo; senão, o atual (é ele que aparece aqui).
+    if (_endereco != 'À distância') {
+      final salvo = enderecos.salvos
+          .where((e) => e.rua == _endereco)
+          .firstOrNull;
+      if (salvo != null && enderecos.atual?.rua != _endereco) {
+        enderecos.usar(salvo);
+      }
+      _endereco = enderecos.atual?.rua ?? _endereco;
+    }
+    _conferir();
+  }
+
+  Future<void> _conferir() async {
+    final r = await conferirChamarDeNovo(
+      widget.pedido.profissional,
+      onde: widget.pedido.endereco == 'À distância' ? null : enderecos.atual,
+    );
+    if (!mounted) return;
+    setState(() {
+      _agora = r ?? const ChamarDeNovo(SituacaoChamar.semResposta);
+      if (!_da) _mesmo = false;
+      if (_da && !_tocou) _mesmo = true;
+    });
+  }
+
   Future<void> _trocarEndereco() async {
     await abrirOndeServico(context);
-    if (mounted) setState(() => _endereco = enderecos.atual?.rua ?? _endereco);
+    if (!mounted) return;
+    setState(() => _endereco = enderecos.atual?.rua ?? _endereco);
+    if (_real) _conferir().ignore();
   }
 
   @override
@@ -136,22 +180,25 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
             Text('${p.servico} · ${p.descricao}', style: TatuTexto.detalhe),
             const SizedBox(height: TatuMedidas.entreSecoes),
             Opacity(
-              opacity: p.online && _liberaEm == null ? 1 : 0.5,
+              opacity: _da ? 1 : 0.5,
               child: _Opcao(
                 selecionado: _mesmo && !_fixo,
-                onTap: p.online && _liberaEm == null
+                onTap: _da
                     ? () => setState(() {
+                        _tocou = true;
                         _mesmo = true;
                         _fixo = false;
                       })
                     : null,
-                icone: _AvatarStatus(nome: p.profissional, online: p.online),
+                icone: _AvatarStatus(nome: p.profissional, online: _online),
                 titulo: 'Chamar $artigo ${p.primeiroNome}',
                 detalhe: _liberaEm != null
                     // RN-238: desativado por 24 h depois de "Sem acordo".
                     ? 'Vocês não chegaram a um valor. Você pode chamar '
                           '$artigo ${p.primeiroNome} de novo a partir de '
                           '${diaHora(_liberaEm)}.'
+                    : _real
+                    ? _agora?.texto ?? 'Conferindo…'
                     : p.online
                     ? 'Online · chega em ${p.chegaEm}'
                     : 'Offline agora',
@@ -161,6 +208,7 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
             _Opcao(
               selecionado: !_mesmo && !_fixo,
               onTap: () => setState(() {
+                _tocou = true;
                 _mesmo = false;
                 _fixo = false;
               }),
