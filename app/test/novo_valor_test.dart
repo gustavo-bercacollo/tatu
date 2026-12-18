@@ -212,6 +212,31 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('#291: recado antigo não vira serviço novo', (t) async {
+    final c = conversasProfissional.comecarAoVivo(
+      const ChamadoNovo(cliente: 'Ana'),
+    );
+    conversasProfissional.doServidor([
+      conversaDoServidor(_linha(souCliente: false))!,
+    ]);
+    c.pendentes.add({'tipo': 'confirmado', 'total': 80.0, 'pedido': 'p1'});
+    expect(c.concluida, isTrue);
+    await t.pumpWidget(
+      MaterialApp(
+        home: ChatProfissionalPage(
+          chamado: c.chamado,
+          concluidoPor: c.concluidaPor,
+          conversa: c,
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('Novo serviço iniciado'), findsNothing);
+    expect(find.text('Estou a caminho'), findsNothing);
+    expect(find.text('Enviar novo valor'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('#286: as estrelas brilham a cada nota dada', (t) async {
     var nota = 0;
     await t.pumpWidget(

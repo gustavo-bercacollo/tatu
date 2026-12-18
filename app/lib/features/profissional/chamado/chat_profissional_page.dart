@@ -523,7 +523,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     conversasProfissional.conversaNaTela = _vendo;
     // O que chegou com o chat fechado (contraproposta, confirmação…).
     if (widget.conversa case final c?) {
-      if (_acabou) c.estadoChat = null;
+      // O serviço terminou com o chat fechado: a confirmação do valor dele
+      // não pode virar um serviço novo (#291).
+      if (_acabou) {
+        c.estadoChat = null;
+        c.pendentes.removeWhere((r) => r['tipo'] != 'valor_nao_foi');
+      }
       if (c.estadoChat case final e?) {
         _estado = EstadoValor.values[e['estado']! as int];
         _rodada = e['rodada']! as int;
