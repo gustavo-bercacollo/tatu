@@ -55,8 +55,8 @@ class AceitesRepo extends ChangeNotifier {
           Aceite(
             conta: demoConta,
             tipo: t,
-            versaoTermos: '1.15',
-            versaoPolitica: '1.9',
+            versaoTermos: '1.16',
+            versaoPolitica: '1.10',
             em: DateTime(2026, 11, 2, 10),
           ),
         );
@@ -142,7 +142,7 @@ class AceitesRepo extends ChangeNotifier {
         destaque: 'Atualizamos os ${d.titulo}.',
         texto:
             '${o == null ? '' : '${o.mudou} '}Vale a partir de '
-            '${dataPorExtenso(d.vigencia)}.',
+            '${dataPorExtenso(d.dataMostrada)}.',
       ),
     );
     notifyListeners();

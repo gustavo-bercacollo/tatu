@@ -1,3 +1,4 @@
+import '../../cliente/chamar/confirmar_celular_sheet.dart';
 import '../../../data/conexao.dart';
 import '../../../data/retorno.dart';
 
@@ -60,7 +61,7 @@ class DadosContaProfissionalPage extends StatelessWidget {
       context,
     ).push<String>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
     if (novo == null || !context.mounted) return;
-    conta.definirCelular(novo);
+    if (!await guardarCelular(context, novo) || !context.mounted) return;
     mostrarAvisoTopo(
       context,
       titulo: 'Celular atualizado',

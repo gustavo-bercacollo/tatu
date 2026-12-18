@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.9 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.10 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -41,7 +41,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Localização do aparelho (quando o app está em uso) | Achar profissionais perto, mostrar a chegada, liberar "Cheguei" | Execução de contrato |
 | Localização do Profissional online com o app fechado (a cada 5 minutos, só com a permissão "Permitir sempre" e só enquanto ele está online) | Mandar chamados de clientes perto | Execução de contrato; consentimento ao permitir "sempre" |
 | Aparelho para notificações (identificador de notificação do celular ou do navegador) | Avisar sobre chamados, pedidos e mensagens com o app fechado | Execução de contrato |
-| Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado) | Mostrar ao Cliente onde o Profissional está e a previsão de chegada | Execução de contrato |
+| Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado), também com outro app aberto, e a rota até o endereço (apagada quando ele chega) | Mostrar ao Cliente onde o Profissional está, o caminho e a previsão de chegada | Execução de contrato |
 | Localização ao vivo durante um alerta de segurança ou acompanhamento | Avisar seus contatos de confiança e a central do Tatu | Proteção da vida e da incolumidade física (art. 7º, VII); legítimo interesse |
 | Descrição do pedido, fotos e arquivos anexados | Explicar o serviço ao profissional | Execução de contrato |
 | Texto ditado por voz | Transformar sua fala em texto para você conferir e enviar | Execução de contrato; consentimento ao ativar o microfone |
@@ -109,6 +109,7 @@ Compartilhamos dados **somente o necessário** e com contratos que exigem prote�
 - **Moderação de conteúdo** [NOMES, ex.: antivírus, detecção de nudez, PhotoDNA/Safer/Content Safety API]: verificar arquivos e links.
 - **Ditado por voz** [NOME ou "processado no próprio aparelho"]: transformar fala em texto.
 - **Ligação pelo app** [NOME]: completar a ligação sem mostrar números.
+- **Mapas e rotas: Google Maps**: mostrar o mapa, buscar endereços e traçar a rota. Recebe os pontos de partida e de chegada, sem nome nem conta.
 - **Hospedagem e nuvem** [NOME]: guardar os dados com segurança.
 - **Mapas e navegação:** quando o Profissional toca em "Abrir rota", o endereço é enviado ao app de navegação que ele escolher (Google Maps, Waze, Apple Mapas), que segue a política própria.
 - **Autoridades públicas:** quando a lei exigir, por ordem judicial ou para comunicar crimes (inclusive abuso infantil).
@@ -196,6 +197,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.10 | 18/12/2026 (rascunho) | Rota na tela: posição do Profissional a caminho também com outro app aberto, rota apagada na chegada e Google Maps como fornecedor (2, 5; RN-37). |
 | 1.9 | 17/12/2026 (rascunho) | Sugestões ao Tatu: o que guardamos e por quanto tempo (7; RN-173). |
 | 1.8 | 15/12/2026 (rascunho) | Verificação de identidade pelo Didit: selfie comparada com a foto oficial ligada ao CPF, documento só no plano B, revisão por uma pessoa antes de recusa definitiva e antecedentes criminais da Polícia Federal, ainda desligados (2, 2.4, 3.3, 5, 6, 7; RN-06, RN-357, RN-358). |
 | 1.7 | 11/12/2026 (rascunho) | Cópia no celular para o app abrir rápido: o que fica guardado, proteção e quando é apagada (7, 8; RN-355). |

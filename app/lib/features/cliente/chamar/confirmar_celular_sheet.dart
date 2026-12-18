@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/salvar_ou_avisar.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/conta.dart';
@@ -12,6 +13,20 @@ import '../../entrada/codigo_page.dart';
 /// código por SMS e guarda o número. Devolve `true` se confirmou.
 Future<bool?> confirmarCelular(BuildContext context) =>
     mostrarFolha<bool>(context, builder: (_) => const _FolhaCelular());
+
+/// Guarda na conta o celular confirmado (#266). Falso = não foi salvo, e a
+/// pessoa já viu o aviso.
+Future<bool> guardarCelular(BuildContext context, String numero) async {
+  if (login.ativo) {
+    final salvou = await salvarOuAvisar(
+      context,
+      () => login.chamarFuncao('salvar_meu_celular', {'p_celular': numero}),
+    );
+    if (!salvou) return false;
+  }
+  conta.definirCelular(numero);
+  return true;
+}
 
 class _FolhaCelular extends StatefulWidget {
   const _FolhaCelular();
@@ -44,18 +59,9 @@ class _FolhaCelularState extends State<_FolhaCelular> {
       ),
     );
     if (ok != true) return;
-    conta.definirCelular(_controller.text);
+    if (!mounted) return;
     // Fica na conta: senão a folha volta toda vez que o app reabre.
-    if (login.ativo) {
-      try {
-        await login.chamarFuncao('salvar_meu_celular', {
-          'p_celular': _controller.text,
-        });
-      } on Object {
-        // Sem conexão agora: o celular segue neste aparelho e a folha
-        // pede de novo da próxima vez.
-      }
-    }
+    if (!await guardarCelular(context, _controller.text)) return;
     if (!mounted) return;
     nav.pop(true);
   }

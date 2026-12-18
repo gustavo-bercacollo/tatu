@@ -23,6 +23,11 @@ import 'limites_servidor.dart';
 import 'login.dart';
 import 'profissional.dart';
 import 'servico_profissional.dart';
+import 'mapas.dart';
+import 'rota.dart';
+import '../core/localizacao_fundo.dart';
+
+import 'package:clock/clock.dart';
 
 /// Fase 3b: o pedido pelo servidor (Supabase), no lugar da outra janela
 /// do modo duas telas. As telas continuam mandando e ouvindo os mesmos
@@ -678,16 +683,21 @@ class PonteServidor implements Ponte {
   void _pararPosicao() {
     _posicao?.cancel();
     _posicao = null;
+    localizacaoFundo.desligarCaminho();
+    _cuidaRota.recomecar();
+    _versaoRota = 0;
   }
 
   /// Profissional a caminho: manda onde está a cada 15 s até chegar.
   void _mandarPosicaoACaminho([String? pedido]) {
     _pararPosicao();
     final p = pedido ?? pedidoEmConversa;
-    Future<void> mandar() async {
-      final g = await pegarPosicao();
-      if (p == null || g == null) return;
+    if (p == null) return;
+    DateTime? ultima;
+    Future<void> enviar(Posicao g) async {
+      ultima = clock.now();
       atendimentoProfissional.noMapa(eu: g);
+      _rotaAte(p, g).ignore();
       try {
         final m = await login.chamarFuncao('enviar_posicao_atendimento', {
           'p_pedido': p,
@@ -700,8 +710,87 @@ class PonteServidor implements Ponte {
       }
     }
 
-    mandar().ignore();
-    _posicao = Timer.periodic(intervaloPosicao, (_) => mandar().ignore());
+    Future<void> mandar() async {
+      // #261: a escuta do aparelho já mandou agora há pouco.
+      final u = ultima;
+      if (u != null && clock.now().difference(u) < intervaloPosicao * .8) {
+        return;
+      }
+      final g = await pegarPosicao();
+      if (g != null) await enviar(g);
+    }
+
+    final relogio = _posicao = Timer.periodic(
+      intervaloPosicao,
+      (_) => mandar().ignore(),
+    );
+    mandar().whenComplete(() {
+      // Depois da 1ª leitura (a permissão já foi resolvida).
+      if (_posicao != relogio) return;
+      localizacaoFundo.ligarCaminho((g) => enviar(g).ignore());
+    }).ignore();
+  }
+
+  // ---------- #262: a rota pelas ruas ----------
+
+  final _cuidaRota = CuidaRota();
+  int _versaoRota = 0;
+  bool _buscandoRota = false;
+
+  Future<Rota?> _lerRota(String p) async {
+    final r = await login.chamarFuncao('rota_do_pedido', {'p_pedido': p});
+    if (r case {
+      'linha': final String linha,
+      'metros': final num metros,
+      'segundos': final num segundos,
+      'versao': final num versao,
+    }) {
+      _versaoRota = versao.toInt();
+      return Rota(
+        linha: linha,
+        metros: metros.toInt(),
+        segundos: segundos.toInt(),
+      );
+    }
+    return null;
+  }
+
+  /// Profissional: pega a rota já guardada (reabriu o app) ou busca uma
+  /// no Google, na saída e quando sai do caminho.
+  Future<void> _rotaAte(String p, Posicao eu) async {
+    final a = atendimentoProfissional;
+    final lugar = a.lugar ?? _lugares[p];
+    if (_buscandoRota || lugar == null) return;
+    _buscandoRota = true;
+    try {
+      if (a.rota == null && _versaoRota == 0) {
+        final guardada = await _lerRota(p);
+        if (guardada != null) {
+          _cuidaRota.jaTem(_versaoRota);
+          if (a.ativo) a.comRota(guardada);
+        }
+      }
+      if (!_cuidaRota.precisa(a.rota, eu, clock.now())) return;
+      // Custo zero: o servidor segura no limite grátis do Google.
+      final pode = await login.chamarFuncao('pode_buscar_rota', {
+        'p_pedido': p,
+      });
+      if (pode != true) return;
+      final nova = await mapas.rota(eu, lugar);
+      if (nova == null || _posicao == null || !a.ativo) return;
+      a.comRota(nova);
+      final v = await login.chamarFuncao('guardar_rota', {
+        'p_pedido': p,
+        'p_linha': nova.linha,
+        'p_metros': nova.metros,
+        'p_segundos': nova.segundos,
+      });
+      if (v is num) _versaoRota = v.toInt();
+    } on ErroLogin {
+      // Sem internet: tenta na próxima posição.
+    } finally {
+      _buscandoRota = false;
+    }
   }
 
   static Posicao? _ponto(Object? r) => switch (r) {
@@ -760,7 +849,14 @@ class PonteServidor implements Ponte {
           'p_pedido': p,
         });
         if (r is Map) {
+          // #262: a rota só é lida quando muda.
+          final versao = (r['rota_versao'] as num?)?.toInt() ?? 0;
+          final rota = versao > 0 && versao != _versaoRota
+              ? await _lerRota(p)
+              : null;
+          if (pedidoEmConversa != p) return;
           pedidos.posicaoDoProfissional(
+            rota: rota,
             minutos: (r['minutos'] as num).toInt(),
             km: (r['km'] as num).toDouble(),
             onde: _ponto(r),

@@ -106,7 +106,11 @@ class MapaRuas extends StatefulWidget {
     this.area = false,
     this.base = 0,
     this.pulso,
+    this.caminho,
   });
+
+  /// #262: o que falta da rota, do profissional ao cliente.
+  final List<Posicao>? caminho;
 
   /// Faz os círculos da [area] pulsarem (a busca).
   final Animation<double>? pulso;
@@ -143,14 +147,20 @@ class _MapaRuasState extends State<MapaRuas> {
 
   EdgeInsets get _margens => const EdgeInsets.fromLTRB(60, 130, 60, 50);
 
-  List<Posicao> get _pontos => [widget.cliente!, ?widget.profissional];
+  List<Posicao> get _pontos => [
+    widget.cliente!,
+    ?widget.profissional,
+    // A linha inteira cabe na tela.
+    ...?widget.caminho,
+  ];
 
   @override
   void didUpdateWidget(MapaRuas antes) {
     super.didUpdateWidget(antes);
     if (widget.cliente == null) return;
     if (antes.cliente != widget.cliente ||
-        antes.profissional != widget.profissional) {
+        antes.profissional != widget.profissional ||
+        antes.caminho?.length != widget.caminho?.length) {
       _enquadrar();
     }
   }
@@ -288,6 +298,12 @@ class _MapaRuasState extends State<MapaRuas> {
           Positioned.fill(
             child: CustomPaint(painter: _Circulos(casa, widget.pulso)),
           ),
+        if (widget.caminho case final c? when foto != null)
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _Linha([eu, for (final p in c.skip(1)) tela(p), casa]),
+            ),
+          ),
         MarcadorMapa(centro: casa, avatar: widget.fotoCliente),
         if (foto != null && widget.profissional != null) ...[
           if (widget.etiqueta case final t?) EtiquetaMapa(centro: eu, texto: t),
@@ -296,6 +312,27 @@ class _MapaRuasState extends State<MapaRuas> {
       ],
     );
   }
+}
+
+/// A rota, embaixo das fotos.
+class _Linha extends CustomPainter {
+  _Linha(this.pontos);
+
+  final List<Offset> pontos;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawPath(
+    Path()..addPolygon(pontos, false),
+    Paint()
+      ..color = TatuColors.action
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = TatuMedidas.linhaRota
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round,
+  );
+
+  @override
+  bool shouldRepaint(_Linha old) => true;
 }
 
 class _Circulos extends CustomPainter {

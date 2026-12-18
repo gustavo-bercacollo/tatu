@@ -22,10 +22,16 @@ Future<bool> Function(Uri) abrirLink = (u) =>
     launchUrl(u, mode: LaunchMode.externalApplication);
 
 /// "Abrir rota": vai direto no app preferido ou pergunta qual usar.
-Future<void> abrirRota(BuildContext context, ServicoAceito s) async {
+Future<void> abrirRota(
+  BuildContext context,
+  ServicoAceito s, {
+  Posicao? lugar,
+}) async {
+  await navegacao.conferirInstalados();
+  if (!context.mounted) return;
   final preferido = navegacao.preferido;
   if (preferido != AppNavegacao.perguntar) {
-    return _abrirNoApp(context, preferido, s);
+    return _abrirNoApp(context, preferido, s, lugar);
   }
   final escolha = await mostrarFolha<_Escolha>(
     context,
@@ -39,16 +45,17 @@ Future<void> abrirRota(BuildContext context, ServicoAceito s) async {
     return;
   }
   if (escolha.sempre) navegacao.escolher(app);
-  await _abrirNoApp(context, app, s);
+  await _abrirNoApp(context, app, s, lugar);
 }
 
 Future<void> _abrirNoApp(
   BuildContext context,
   AppNavegacao app,
   ServicoAceito s,
+  Posicao? lugar,
 ) async {
   if (navegacao.instalados.contains(app)) {
-    await abrirLink(app.link(s.rua));
+    await abrirLink(app.link(s.rua, lugar: lugar));
     return;
   }
   // App escolhido não está no celular: abrir em outro ou baixar.
@@ -65,7 +72,7 @@ Future<void> _abrirNoApp(
     iconeAviso: false,
   );
   if (r == null) return;
-  await abrirLink(r ? outro.link(s.rua) : app.loja);
+  await abrirLink(r ? outro.link(s.rua, lugar: lugar) : app.loja);
 }
 
 class _Escolha {
@@ -93,7 +100,7 @@ class _FolhaAbrirRotaState extends State<_FolhaAbrirRota> {
   Widget build(BuildContext context) {
     final s = widget.servico;
     final complemento = s.referencia.split(' · ').first;
-    final apps = [AppNavegacao.google, AppNavegacao.waze, AppNavegacao.apple];
+    final apps = navegacao.opcoes;
     return SafeArea(
       top: false,
       child: Padding(

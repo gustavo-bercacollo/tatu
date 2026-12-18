@@ -11,6 +11,7 @@ import 'prazos.dart';
 import 'regras_distancia.dart';
 import 'servico_profissional.dart';
 import 'suspensao.dart';
+import 'rota.dart';
 
 /// Em que ponto está o chamado que o profissional aceitou.
 enum EtapaAtendimento { combinando, aCaminho, noLocal, emServico }
@@ -341,6 +342,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     metrosAteCliente = null;
     lugar = null;
     eu = null;
+    rota = null;
   }
 
   /// RN-99: mandou uma prévia protegida.
@@ -422,6 +424,22 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   void noMapa({Posicao? lugar, Posicao? eu}) {
     this.lugar = lugar ?? this.lugar;
     this.eu = eu ?? this.eu;
+    notifyListeners();
+  }
+
+  /// #262: o caminho pelas ruas até o cliente (nulo = só as fotos).
+  Rota? rota;
+
+  /// O que falta do caminho (nulo sem rota ou fora dela).
+  TrechoRota? get trecho {
+    final r = rota, p = eu;
+    if (r == null || p == null) return null;
+    final t = r.daqui(p);
+    return t.fora ? null : t;
+  }
+
+  void comRota(Rota r) {
+    rota = r;
     notifyListeners();
   }
 

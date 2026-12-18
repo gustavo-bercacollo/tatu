@@ -600,6 +600,7 @@ class _Mapa extends StatelessWidget {
       EtapaAcompanhar.chegou => pedido.lugar,
       _ => pedido.onde,
     },
+    caminho: pedido.aCaminho ? pedido.caminho : null,
     fotoProfissional: AvatarIniciais(
       nome: pedido.profissional,
       tamanho: TatuMedidas.marcadorMapa,
