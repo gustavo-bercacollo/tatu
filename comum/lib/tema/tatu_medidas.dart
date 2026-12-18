@@ -98,7 +98,7 @@ class TatuMedidas {
 
   // Acompanhar o profissional (RN-165) e código na porta (RN-39)
   static const avatarAcompanhar = 48.0; // cartão do profissional no mapa
-  static const marcadorMapa = 30.0; // iniciais do profissional no mapa
+  static const marcadorMapa = 40.0; // foto da pessoa no mapa
   static const botaoCirculo = 44.0; // Mensagem e Ligar no cartão
   static const codigoDigitarAltura = 76.0; // caixas onde o profissional digita
   static const teclaAltura = 58.0; // teclado numérico

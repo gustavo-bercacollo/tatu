@@ -370,6 +370,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   /// Valor combinado: indo até o cliente.
   void irAteCliente(ServicoAceito s) {
+    metrosAteCliente = null;
     servico = s;
     etapa = EtapaAtendimento.aCaminho;
     // RN-95: à distância não tem código.
@@ -380,6 +381,15 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   void chegou() {
     etapa = EtapaAtendimento.noLocal;
     metrosDoEndereco = 0;
+    notifyListeners();
+  }
+
+  /// #238: metros até o cliente enquanto está a caminho (o servidor
+  /// calcula a cada posição mandada); nulo = ainda não se sabe.
+  double? metrosAteCliente;
+
+  void andou(double metros) {
+    metrosAteCliente = metros;
     notifyListeners();
   }
 

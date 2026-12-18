@@ -13,6 +13,8 @@ import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/marcador_mapa.dart';
+import '../../../shared/widgets/avatar_usuario.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
@@ -527,7 +529,7 @@ class _CartaoAtraso extends StatelessWidget {
   }
 }
 
-/// Mapa com o destino (ponto preto) e o profissional (iniciais), conforme
+/// Mapa com o cliente no endereço e o profissional (fotos), conforme
 /// a etapa. RN-166: a posição só aparece a caminho e na chegada.
 class _Mapa extends StatelessWidget {
   const _Mapa({required this.pedido, required this.etapa});
@@ -551,8 +553,8 @@ class _Mapa extends StatelessWidget {
       final (Offset destino, Offset? profissional) = switch (etapa) {
         EtapaAcompanhar.antesDeSair => (o(262, 430), null),
         EtapaAcompanhar.aCaminho => (o(262, 430), _naRota(sx, sy)),
-        EtapaAcompanhar.chegando => (o(262, 358), o(236, 290)),
-        EtapaAcompanhar.chegou => (o(262, 340), o(240, 328)),
+        EtapaAcompanhar.chegando => (o(262, 358), o(222, 282)),
+        EtapaAcompanhar.chegou => (o(262, 340), o(220, 328)),
       };
       final m = TatuMedidas.marcadorMapa;
       return Stack(
@@ -567,6 +569,11 @@ class _Mapa extends StatelessWidget {
                 rota: etapa == EtapaAcompanhar.aCaminho ? rota(sx, sy) : null,
               ),
             ),
+          ),
+          // O cliente, no endereço dele.
+          MarcadorMapa(
+            centro: destino,
+            avatar: const AvatarUsuario(tamanho: TatuMedidas.marcadorMapa),
           ),
           if (profissional != null) ...[
             if (etapa == EtapaAcompanhar.aCaminho)
@@ -597,26 +604,12 @@ class _Mapa extends StatelessWidget {
                   ),
                 ),
               ),
-            Positioned(
-              left: profissional.dx - m / 2,
-              top: profissional.dy - m / 2,
-              child: Container(
-                width: m,
-                height: m,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: TatuColors.action,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: TatuColors.bg, width: 2.5),
-                ),
-                child: Text(
-                  iniciaisDe(p.profissional),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: TatuColors.onAction,
-                  ),
-                ),
+            MarcadorMapa(
+              centro: profissional,
+              avatar: AvatarIniciais(
+                nome: p.profissional,
+                tamanho: m,
+                foto: conversas.fotoDe(p.profissional),
               ),
             ),
           ],

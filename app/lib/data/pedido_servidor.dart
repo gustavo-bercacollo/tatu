@@ -688,11 +688,12 @@ class PonteServidor implements Ponte {
       final g = await pegarPosicao();
       if (p == null || g == null) return;
       try {
-        await login.chamarFuncao('enviar_posicao_atendimento', {
+        final m = await login.chamarFuncao('enviar_posicao_atendimento', {
           'p_pedido': p,
           'p_lat': g.lat,
           'p_lng': g.lng,
         });
+        if (m is num) atendimentoProfissional.andou(m.toDouble());
       } on ErroLogin {
         // Sem internet agora: vai na próxima.
       }
