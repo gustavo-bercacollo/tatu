@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.15 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.16 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -139,7 +139,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 ## 9. Atendimento no local
 
-9.1. Depois do valor confirmado, o Profissional tem **10 minutos** para tocar em "Estou a caminho". A rota é aberta no app de navegação que ele escolher.
+9.1. Depois do valor confirmado, o Profissional tem **10 minutos** para tocar em "Estou a caminho". A rota aparece no mapa do Tatu para os dois, e o Profissional também pode abri-la no app de navegação que escolher. O caminho e o tempo de chegada são estimativas.
 
 9.2. Depois do valor confirmado, o Cliente acompanha o Profissional no mapa até a chegada. Na chegada, o Cliente passa ao Profissional, pessoalmente, um **código de 4 dígitos** mostrado no app. O serviço só começa quando o Profissional digita o código. Nunca envie o código por mensagem.
 
@@ -392,6 +392,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.16 | 18/12/2026 (rascunho) | Rota na tela do Tatu (9.1; RN-37). |
 | 1.15 | 17/12/2026 (rascunho) | Remover e adicionar profissões pelo Perfil, até 3 mudanças a cada 30 dias (6.2; RN-359). |
 | 1.14 | 15/12/2026 (rascunho) | Verificação do Profissional por selfie comparada com a base oficial, com documento só como plano B, e recusa definitiva só depois de revisão por uma pessoa (4.1, 5.1, 6.1; RN-06, RN-357). Antecedentes criminais da Polícia Federal, ainda desligados, sem recusa automática e só federais (6.1.1; RN-358). Atendimento entre mulheres com CPF e selfie (15.2; RN-59). |
 | 1.13 | 15/12/2026 (rascunho) | Busca no local até 20 km, em etapas, e o Profissional escolhe até onde recebe pedidos (7.2; RN-19, RN-356). Taxa de deslocamento até R$ 25 (10.7 e Anexo I; RN-250). |
