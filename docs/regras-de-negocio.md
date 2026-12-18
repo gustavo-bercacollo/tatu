@@ -467,7 +467,7 @@ Números de exemplo, configuráveis (RN-247). Como contar: "últimos N minutos" 
 | RN-69 | Profissional não responde publicamente às avaliações. Discordância vai pela contestação (RN-48). |
 | RN-236 | **Uma avaliação por atendimento.** Cada atendimento (cada card na Atividade) tem a sua avaliação, feita ao concluir. Novos valores no mesmo atendimento (RN-32) não abrem outra. No plano fixo, uma avaliação por mês, pedida depois da última visita do mês. A nota do profissional é a média das avaliações válidas (RN-249). |
 | RN-249 | **Avaliação que conta.** Só conta para a nota e aparece no perfil a avaliação de atendimento pago pelo app, com código na porta (ou, à distância, com entrega aprovada). Avaliação entre contas ligadas (mesmo CPF, cartão, aparelho ou endereço, como na RN-218) não conta e não aparece. |
-| RN-70 | Anúncios aparecem em dois lugares só: na Home, acima do botão Chamar, e na tela de busca, abaixo da barra de carregamento. |
+| RN-70 | Anúncios aparecem em dois lugares só: na Home, acima do botão Chamar, e na tela de busca, abaixo da barra de carregamento. **(adiado)** O da Home está fora do app por enquanto; tela e ideia guardadas em #289. |
 | RN-71 | O espaço de anúncio mede 353 × 76 e leva o selo "Patrocinado". Sem anúncio, o espaço some. Na Home, some também enquanto o cliente digita. |
 | RN-83 | **(adiado)** "Seus profissionais" (lista em Atividade com quem já atendeu o cliente e o botão Chamar) saiu do app por enquanto. Proposta guardada em Decisões em aberto. |
 | RN-84 | **(fase 2)** Só serviços feitos pelo app contam para a nota do profissional e para a posição dele nos chamados. |

@@ -47,7 +47,6 @@ import '../../shared/widgets/abas_cliente.dart';
 import '../../shared/widgets/chips_duas_linhas.dart';
 import '../../shared/widgets/conta_pausada.dart';
 import '../../shared/widgets/segmento.dart';
-import '../../shared/widgets/espaco_anuncio.dart';
 import '../../shared/widgets/avatar_usuario.dart';
 import '../../shared/widgets/folha.dart';
 import '../../shared/widgets/tatu_chip.dart';
@@ -662,9 +661,6 @@ class _HomeClientePageState extends State<HomeClientePage> {
     // RN-260: só o risco com profissão própria trava o serviço; os outros
     // (192, 190…) mostram o aviso e o pedido segue normal.
     final risco = aviso?.servico != null ? aviso : null;
-    // Com dúvida ou perigo, a tela fica só com o que ajuda a escolher.
-    final limpa =
-        etapa == _Etapa.duvida || etapa == _Etapa.pergunta || risco != null;
     return Scaffold(
       bottomNavigationBar: const AbasDoCliente(ativa: AbaCliente.inicio),
       body: SafeArea(
@@ -1004,11 +1000,6 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Sem conta, o card da região no lugar do anúncio.
-                      if (!limpa && conta.logada) ...[
-                        const EspacoAnuncio(),
-                        const SizedBox(height: 8),
-                      ],
                       if (servico != null && _semCobertura(servico))
                         _BotaoAvisar(servico: servico, distancia: _distancia)
                       else
