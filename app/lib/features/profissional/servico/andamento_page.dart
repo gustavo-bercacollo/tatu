@@ -1,3 +1,7 @@
+import 'package:pointer_interceptor/pointer_interceptor.dart';
+
+import '../../../shared/widgets/mapa_ruas.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -105,6 +109,9 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
 
   /// RN-80: com o código pedido, o profissional pode ver a espera.
   bool _verEspera = false;
+
+  /// Quanto do mapa a folha cobre.
+  double _folhaAltura = 0;
 
   /// RN-166: manda a posição ao cliente de tempos em tempos.
   Timer? _posicao;
@@ -330,34 +337,48 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, c) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: const MapaFalso(),
-                      foregroundPainter: _chegou ? _NoLocal() : const _Rota(),
-                    ),
-                  ),
-                  MarcadorMapa(
-                    centro: _chegou
-                        ? _NoLocal.centro(c.biggest)
-                        : _Rota.cliente(c.biggest),
-                    avatar: AvatarIniciais(
-                      nome: s.cliente,
-                      tamanho: TatuMedidas.marcadorMapa,
-                      foto: conversasProfissional.fotoDe(s.cliente),
-                    ),
-                  ),
-                  if (!_chegou)
-                    MarcadorMapa(
-                      centro: _Rota.eu(c.biggest, perto: perto),
-                      avatar: AvatarUsuario(
-                        nome: profissional.nome,
-                        tamanho: TatuMedidas.marcadorMapa,
+            child: MapaRuas(
+              base: _folhaAltura,
+              cliente: atendimentoProfissional.lugar,
+              fotoCliente: AvatarIniciais(
+                nome: s.cliente,
+                tamanho: TatuMedidas.marcadorMapa,
+                foto: conversasProfissional.fotoDe(s.cliente),
+              ),
+              profissional: _chegou ? null : atendimentoProfissional.eu,
+              fotoProfissional: AvatarUsuario(
+                nome: profissional.nome,
+                tamanho: TatuMedidas.marcadorMapa,
+              ),
+              desenho: LayoutBuilder(
+                builder: (context, c) => Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: const MapaFalso(),
+                        foregroundPainter: _chegou ? _NoLocal() : const _Rota(),
                       ),
                     ),
-                ],
+                    MarcadorMapa(
+                      centro: _chegou
+                          ? _NoLocal.centro(c.biggest)
+                          : _Rota.cliente(c.biggest),
+                      avatar: AvatarIniciais(
+                        nome: s.cliente,
+                        tamanho: TatuMedidas.marcadorMapa,
+                        foto: conversasProfissional.fotoDe(s.cliente),
+                      ),
+                    ),
+                    if (!_chegou)
+                      MarcadorMapa(
+                        centro: _Rota.eu(c.biggest, perto: perto),
+                        avatar: AvatarUsuario(
+                          nome: profissional.nome,
+                          tamanho: TatuMedidas.marcadorMapa,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -374,19 +395,21 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: Semantics(
-                      button: true,
-                      label: 'Voltar',
-                      child: Material(
-                        color: TatuColors.bg,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: const SizedBox(
-                            width: 36,
-                            height: 36,
-                            child: Icon(TablerIcons.chevron_left, size: 20),
+                    child: PointerInterceptor(
+                      child: Semantics(
+                        button: true,
+                        label: 'Voltar',
+                        child: Material(
+                          color: TatuColors.bg,
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: const SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: Icon(TablerIcons.chevron_left, size: 20),
+                            ),
                           ),
                         ),
                       ),
@@ -411,121 +434,125 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: TatuMedidas.larguraMax,
-              ),
-              decoration: const BoxDecoration(
-                color: TatuColors.bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(TatuMedidas.raioFolha),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TatuMedidas.margem,
-                    10,
-                    TatuMedidas.margem,
-                    TatuMedidas.base,
+            child: PointerInterceptor(
+              child: MedirAltura(
+                aoMudar: (h) => setState(() => _folhaAltura = h),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    maxWidth: TatuMedidas.larguraMax,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const AlcaFolha(),
-                      const SizedBox(height: 16),
-                      if (_chegou) ...[
-                        ..._aguardando(s),
-                        const SizedBox(height: 10),
-                        // RN-39: sem botão de começar; o código inicia.
-                        FilledButton(
-                          onPressed: () => setState(() => _verEspera = false),
-                          child: const Text('Digitar o código'),
-                        ),
-                        const SizedBox(height: 10),
-                        // RN-81/RN-253: só depois de 10 min contados (e
-                        // perto do endereço).
-                        FilledButton(
-                          style: tatuBotaoSecundario(),
-                          onPressed: _restante == Duration.zero && !_longe
-                              ? _clienteNaoApareceu
-                              : null,
-                          child: const Text('Cliente não apareceu'),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _longe
-                              ? 'Longe por mais de '
-                                    '${Limites.voltarAoEndereco.inMinutes} '
-                                    'min, o atendimento acaba sem cobrança.'
-                              : _restante == Duration.zero
-                              ? 'A espera acabou.'
-                              : 'Libera depois de '
-                                    '${Prazos.esperaCliente.inMinutes} min '
-                                    'de espera.',
-                          textAlign: TextAlign.center,
-                          style: _longe
-                              ? TatuTexto.nota.copyWith(
-                                  color: TatuColors.warningTexto,
-                                )
-                              : TatuTexto.nota,
-                        ),
-                      ] else ...[
-                        Text(
-                          perto ? 'Quase lá' : 'A caminho $daCliente',
-                          style: TatuTexto.tituloFolha,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          perto
-                              ? '${metros?.round() ?? 200} m $daCliente'
-                              : metros != null
-                              ? 'Faltam ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
-                              : 'Chegada em ${s.minutos} min · $km km',
-                          style: TatuTexto.detalhe,
-                        ),
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        CartaoEndereco(servico: s),
-                        const SizedBox(height: TatuMedidas.entreItens + 4),
-                        FilledButton(
-                          style: tatuBotaoSecundario(),
-                          onPressed: () => abrirRota(context, s),
-                          child: const Text('Abrir rota'),
-                        ),
-                        const SizedBox(height: 10),
-                        FilledButton(
-                          style: podeChegar ? null : tatuBotaoSecundario(),
-                          onPressed: podeChegar
-                              ? () {
-                                  atendimentoProfissional.chegou();
-                                  // RN-80: o cliente vê a porta.
-                                  ponte?.enviar({'tipo': 'cheguei'});
-                                  _comecarEspera();
-                                  setState(() => _chegou = true);
-                                }
-                              : null,
-                          child: const Text('Cheguei'),
-                        ),
-                        const SizedBox(height: 10),
-                        if (!localizacao)
-                          Center(
-                            child: LinkAzul(
-                              'Ativar localização',
-                              onTap: _pedirLocalizacao,
+                  decoration: const BoxDecoration(
+                    color: TatuColors.bg,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(TatuMedidas.raioFolha),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TatuMedidas.margem,
+                        10,
+                        TatuMedidas.margem,
+                        TatuMedidas.base,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const AlcaFolha(),
+                          const SizedBox(height: 16),
+                          if (_chegou) ...[
+                            ..._aguardando(s),
+                            const SizedBox(height: 10),
+                            // RN-39: sem botão de começar; o código inicia.
+                            FilledButton(
+                              onPressed: () =>
+                                  setState(() => _verEspera = false),
+                              child: const Text('Digitar o código'),
                             ),
-                          )
-                        else
-                          Text(
-                            podeChegar
-                                ? 'Toque quando estiver na porta.'
-                                : '“Cheguei” libera quando você estiver perto.',
-                            textAlign: TextAlign.center,
-                            style: TatuTexto.nota,
-                          ),
-                      ],
-                    ],
+                            const SizedBox(height: 10),
+                            // RN-81/RN-253: só depois de 10 min contados (e
+                            // perto do endereço).
+                            FilledButton(
+                              style: tatuBotaoSecundario(),
+                              onPressed: _restante == Duration.zero && !_longe
+                                  ? _clienteNaoApareceu
+                                  : null,
+                              child: const Text('Cliente não apareceu'),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _longe
+                                  ? 'Longe por mais de '
+                                        '${Limites.voltarAoEndereco.inMinutes} '
+                                        'min, o atendimento acaba sem cobrança.'
+                                  : _restante == Duration.zero
+                                  ? 'A espera acabou.'
+                                  : 'Libera depois de '
+                                        '${Prazos.esperaCliente.inMinutes} min '
+                                        'de espera.',
+                              textAlign: TextAlign.center,
+                              style: _longe
+                                  ? TatuTexto.nota.copyWith(
+                                      color: TatuColors.warningTexto,
+                                    )
+                                  : TatuTexto.nota,
+                            ),
+                          ] else ...[
+                            Text(
+                              perto ? 'Quase lá' : 'A caminho $daCliente',
+                              style: TatuTexto.tituloFolha,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              perto
+                                  ? '${metros?.round() ?? 200} m $daCliente'
+                                  : metros != null
+                                  ? 'Faltam ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
+                                  : 'Chegada em ${s.minutos} min · $km km',
+                              style: TatuTexto.detalhe,
+                            ),
+                            const SizedBox(height: TatuMedidas.entreItens + 4),
+                            CartaoEndereco(servico: s),
+                            const SizedBox(height: TatuMedidas.entreItens + 4),
+                            FilledButton(
+                              style: tatuBotaoSecundario(),
+                              onPressed: () => abrirRota(context, s),
+                              child: const Text('Abrir rota'),
+                            ),
+                            const SizedBox(height: 10),
+                            FilledButton(
+                              style: podeChegar ? null : tatuBotaoSecundario(),
+                              onPressed: podeChegar
+                                  ? () {
+                                      atendimentoProfissional.chegou();
+                                      // RN-80: o cliente vê a porta.
+                                      ponte?.enviar({'tipo': 'cheguei'});
+                                      _comecarEspera();
+                                      setState(() => _chegou = true);
+                                    }
+                                  : null,
+                              child: const Text('Cheguei'),
+                            ),
+                            const SizedBox(height: 10),
+                            if (!localizacao)
+                              Center(
+                                child: LinkAzul(
+                                  'Ativar localização',
+                                  onTap: _pedirLocalizacao,
+                                ),
+                              )
+                            else
+                              Text(
+                                podeChegar ? 'Toque quando estiver na porta.' : '“Cheguei” libera quando você estiver perto.',
+                                textAlign: TextAlign.center,
+                                style: TatuTexto.nota,
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -687,6 +687,7 @@ class PonteServidor implements Ponte {
     Future<void> mandar() async {
       final g = await pegarPosicao();
       if (p == null || g == null) return;
+      atendimentoProfissional.noMapa(eu: g);
       try {
         final m = await login.chamarFuncao('enviar_posicao_atendimento', {
           'p_pedido': p,
@@ -701,6 +702,50 @@ class PonteServidor implements Ponte {
 
     mandar().ignore();
     _posicao = Timer.periodic(intervaloPosicao, (_) => mandar().ignore());
+  }
+
+  static Posicao? _ponto(Object? r) => switch (r) {
+    {'lat': final num lat, 'lng': final num lng} => Posicao(
+      lat.toDouble(),
+      lng.toDouble(),
+    ),
+    _ => null,
+  };
+
+  /// O ponto do endereço de cada pedido (não muda: pergunta uma vez).
+  final _lugares = <String, Posicao>{};
+  bool _lendoLugar = false;
+
+  Future<void> _porNoMapa(String? situacao) async {
+    final p = pedidoEmConversa;
+    if (p == null ||
+        _lendoLugar ||
+        !const {'valor_confirmado', 'a_caminho', 'chegou'}.contains(situacao)) {
+      return;
+    }
+    final souCliente = _souCliente;
+    final jaTem = souCliente
+        ? pedidos.andamento == null || pedidos.andamento!.lugar != null
+        : atendimentoProfissional.lugar != null;
+    if (jaTem) return;
+    var lugar = _lugares[p];
+    if (lugar == null) {
+      _lendoLugar = true;
+      try {
+        lugar = _ponto(
+          await login.chamarFuncao('lugar_do_pedido', {'p_pedido': p}),
+        );
+      } on ErroLogin {
+        return; // Tenta de novo na próxima leitura.
+      } finally {
+        _lendoLugar = false;
+      }
+    }
+    if (lugar == null || pedidoEmConversa != p) return;
+    _lugares[p] = lugar;
+    souCliente
+        ? pedidos.lugarDoPedido(lugar)
+        : atendimentoProfissional.noMapa(lugar: lugar);
   }
 
   /// Cliente: enquanto o profissional vem, lê onde ele está e em quantos
@@ -718,6 +763,7 @@ class PonteServidor implements Ponte {
           pedidos.posicaoDoProfissional(
             minutos: (r['minutos'] as num).toInt(),
             km: (r['km'] as num).toDouble(),
+            onde: _ponto(r),
           );
         }
       } on ErroLogin {
@@ -831,6 +877,7 @@ class PonteServidor implements Ponte {
       _emitir({'tipo': 'codigo_porta', 'codigo': codigo});
     }
     _andamento(situacao as String?);
+    _porNoMapa(situacao).ignore();
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
       _semAcordoAvisado = true;
@@ -988,6 +1035,7 @@ class PonteServidor implements Ponte {
     _esperas.clear();
     _anexos.clear();
     _chaves.clear();
+    _lugares.clear();
     pedido = null;
     _recado = null;
     _falhou = null;

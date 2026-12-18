@@ -40,3 +40,35 @@ class MarcadorMapa extends StatelessWidget {
     );
   }
 }
+
+/// Pílula preta em cima da foto de quem está em [centro] ("6 min").
+class EtiquetaMapa extends StatelessWidget {
+  const EtiquetaMapa({super.key, required this.centro, required this.texto});
+
+  final Offset centro;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    left: centro.dx - 60,
+    top: centro.dy - TatuMedidas.marcadorMapa / 2 - 40,
+    width: 120,
+    child: Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+        decoration: const ShapeDecoration(
+          color: TatuColors.action,
+          shape: StadiumBorder(),
+        ),
+        child: Text(
+          texto,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: TatuColors.onAction,
+          ),
+        ),
+      ),
+    ),
+  );
+}

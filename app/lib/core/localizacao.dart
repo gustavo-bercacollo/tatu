@@ -7,6 +7,13 @@ class Posicao {
   const Posicao(this.lat, this.lng);
   final double lat;
   final double lng;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Posicao && other.lat == lat && other.lng == lng;
+
+  @override
+  int get hashCode => Object.hash(lat, lng);
 }
 
 /// Posição do aparelho pelo GPS (no navegador, a localização do

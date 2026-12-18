@@ -1,3 +1,4 @@
+import '../core/localizacao.dart';
 import 'exemplos.dart';
 
 import 'dart:async';
@@ -109,12 +110,18 @@ class PedidoAndamento {
     this.anexos = const [],
     this.minutosReais,
     this.kmReal,
+    this.lugar,
+    this.onde,
   });
 
   /// #238: quanto falta de verdade, pela posição do profissional (o
   /// servidor calcula). Nulos até a primeira posição chegar.
   final int? minutosReais;
   final double? kmReal;
+
+  /// Pontos no mapa: o endereço do pedido e onde o profissional está.
+  final Posicao? lugar;
+  final Posicao? onde;
 
   /// A caminho sem posição nem previsão (reabriu o app agora): a tela diz
   /// só "A caminho", sem inventar minutos.
@@ -317,9 +324,13 @@ class PedidoAndamento {
     bool? valorRetido,
     int? minutosReais,
     double? kmReal,
+    Posicao? lugar,
+    Posicao? onde,
   }) => PedidoAndamento(
     minutosReais: minutosReais ?? this.minutosReais,
     kmReal: kmReal ?? this.kmReal,
+    lugar: lugar ?? this.lugar,
+    onde: onde ?? this.onde,
     servico: servico,
     profissao: profissao,
     profissional: profissional,
@@ -906,12 +917,24 @@ class PedidosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// O ponto do endereço no mapa (do servidor).
+  void lugarDoPedido(Posicao lugar) {
+    final p = andamento;
+    if (p == null || p.lugar == lugar) return;
+    andamento = p.copiar(lugar: lugar);
+    notifyListeners();
+  }
+
   /// #238: posição de verdade do profissional a caminho: o tempo e a
   /// distância vêm do servidor (no lugar do previsto ao aceitar).
-  void posicaoDoProfissional({required int minutos, required double km}) {
+  void posicaoDoProfissional({
+    required int minutos,
+    required double km,
+    Posicao? onde,
+  }) {
     final p = andamento;
     if (p == null || p.etapasFeitas != 3 || p.chegouEm != null) return;
-    andamento = p.copiar(minutosReais: minutos, kmReal: km);
+    andamento = p.copiar(minutosReais: minutos, kmReal: km, onde: onde);
     notifyListeners();
   }
 

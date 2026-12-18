@@ -1,3 +1,5 @@
+import '../core/localizacao.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:clock/clock.dart';
@@ -326,6 +328,9 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     codigo = null;
     posicoesEnviadas = 0;
     metrosDoEndereco = 0;
+    metrosAteCliente = null;
+    lugar = null;
+    eu = null;
   }
 
   /// RN-99: mandou uma prévia protegida.
@@ -387,6 +392,17 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   /// #238: metros até o cliente enquanto está a caminho (o servidor
   /// calcula a cada posição mandada); nulo = ainda não se sabe.
   double? metrosAteCliente;
+
+  /// Pontos no mapa: o endereço do cliente (RN-28: só depois do valor
+  /// confirmado) e onde o profissional está.
+  Posicao? lugar;
+  Posicao? eu;
+
+  void noMapa({Posicao? lugar, Posicao? eu}) {
+    this.lugar = lugar ?? this.lugar;
+    this.eu = eu ?? this.eu;
+    notifyListeners();
+  }
 
   void andou(double metros) {
     metrosAteCliente = metros;
