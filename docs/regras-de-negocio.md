@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 18/12/2026 (v94)
+Atualizado em 18/12/2026 (v95)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -481,6 +481,7 @@ Números de exemplo, configuráveis (RN-247). Como contar: "últimos N minutos" 
 | RN-173 | Cliente e profissional podem enviar sugestões ao Tatu em Perfil → Enviar sugestão: tipo (ideia, algo não funciona, outro), texto de até 500 caracteres e print opcional (passa pela verificação de arquivos, RN-120). A sugestão vai para a aba Sugestões do Painel do time, com o tipo de conta (cliente/profissional), a versão do app e o aparelho; até 5 por dia por pessoa. O time guarda as que valem a pena (podem virar tarefa, sem nome nem dados da pessoa) ou arquiva: o print sai na hora e o texto arquivado some em 90 dias; spam é apagado na hora. "Algo não funciona" avisa o time por e-mail. Se virar novidade, o Tatu avisa pelo canal oficial. |
 | RN-174 | No modo profissional, a barra de baixo tem 4 abas: Início, Atividade, Ganhos e Mensagens. O Perfil não é aba: abre pela foto no canto da Home. Atividade mostra só serviços (em andamento e concluídos), sem valores. Ganhos concentra o financeiro: total de hoje, da semana ou do mês (já descontada a taxa), próximo Pix, já no Pix, a receber, gorjetas, taxa do Tatu, onde receber e extrato de repasses. |
 | RN-155 | A aba Mensagens mostra um contador vermelho com o total de mensagens não lidas, somando todas as conversas, inclusive a do Tatu (acima de 9 aparece "9+"). Já no primeiro acesso aparece "1" (a boas-vindas do Tatu, RN-116). O número diminui ao abrir cada conversa e some quando tudo foi lido. O mesmo número aparece no ícone do app no celular, quando as notificações estão permitidas. |
+| RN-360 | **Mensagem nova com o app aberto.** Quem está em outra tela vê no topo um aviso com a foto, o nome e a mensagem, com o som de mensagem. Tocar abre a conversa; arrastar para cima fecha; some sozinho em 5 segundos. Não aparece dentro da própria conversa nem para o que chegou com o app fechado (aí vale a notificação do celular). Vale para cliente e profissional, também depois do serviço concluído (RN-42). |
 | RN-165 | Depois do valor confirmado, o cliente acompanha o profissional: "vai sair já" (com o tempo para sair, RN-76), mapa ao vivo com a mesma rota que o profissional vê (RN-37) e previsão de chegada por ela, "chegando" (menos de 2 min, notificação e código na tela) e "chegou" ("Passe o código"). Enquanto o profissional está a caminho, a Home mostra a faixa "[nome] chega em X min", que abre o mapa. |
 | RN-166 | A localização do profissional só é mostrada ao cliente entre "Estou a caminho" e a digitação do código (ou "Cliente não apareceu"). Depois disso para de ser compartilhada. |
 | RN-167 | O código errado 3 vezes bloqueia novas tentativas e o app oferece falar com o suporte. O código nunca deve ser passado por mensagem; o app avisa o cliente. Enquanto o código não é digitado, o tempo de espera do cliente (RN-80) continua contando. |

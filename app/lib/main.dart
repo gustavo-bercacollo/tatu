@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_real.dart';
 import 'data/conexao.dart';
+import 'shared/widgets/aviso_mensagem.dart';
 import 'shared/widgets/faixa_conexao.dart';
 import 'data/configuracoes_servidor.dart';
 import 'features/entrada/abrir_aviso.dart';
@@ -107,7 +108,13 @@ class TatuApp extends StatelessWidget {
       builder: (_, child) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerUp: (_) => destravarSons(),
-        child: ComFaixaConexao(child: child ?? const SizedBox()),
+        child: ComFaixaConexao(
+          // #278: mensagem que chega com o app aberto em outra tela.
+          child: ComAvisoMensagem(
+            aoAbrir: (m) => abrirMensagem(m).ignore(),
+            child: child ?? const SizedBox(),
+          ),
+        ),
       ),
     );
   }

@@ -1,4 +1,3 @@
-import '../../../core/som/som_mensagem.dart';
 import '../../../data/aviso_limite_chat.dart';
 import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
@@ -74,9 +73,8 @@ import '../../cliente/plano_fixo/plano_fixo.dart' show respostaValorPlano;
 /// Cada lado pode propor até 3 valores.
 const maxRodadas = 3;
 
-/// Modo duas telas: se a conversa com o cliente está na tela agora.
-/// Nulo = o chat está fechado.
-bool Function()? conversaProfissionalNaTela;
+/// Os chats abertos agora (na frente ou atrás de outra tela).
+final _abertos = <_ChatProfissionalPageState>{};
 
 /// Modo duas telas, janela do profissional: com o chat fechado, a
 /// conversa guarda o que o cliente mandou; mensagem fora do chat toca o
@@ -91,12 +89,18 @@ StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
       if (r['tipo'] == 'encerrada_sem_resposta') {
         return atendimentoProfissional.encerradaSemResposta();
       }
-      if (conversaProfissionalNaTela == null) {
-        conversasProfissional.receberComChatFechado(r);
-      }
-      if (r['tipo'] != 'msg') return;
-      if (conversaProfissionalNaTela?.call() ?? false) return;
-      SomMensagem.tocar();
+      final chats = _abertos.where((c) => c._ehDaqui(r));
+      if (chats.isEmpty) conversasProfissional.receberComChatFechado(r);
+      if (r['tipo'] != 'msg' || chats.any((c) => c._naTela())) return;
+      final pedido = r['pedido'] as String?;
+      conversasProfissional.avisarMensagem(
+        conversasProfissional.conversas
+                .where((c) => pedido != null && c.idPedido == pedido)
+                .firstOrNull ??
+            conversasProfissional.aoVivo,
+        r['texto'] as String,
+        pedido: pedido,
+      );
     });
 
 /// RN-321: recado "cancelou_atendimento" (do servidor ou da outra
@@ -267,6 +271,23 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   bool _jaSaiu = false;
   bool _abriu = false;
 
+  /// Já saiu: pelo recado do pedido ou pela lista de conversas.
+  bool get _saiu =>
+      _jaSaiu ||
+      const {
+        'a_caminho',
+        'chegou',
+        'em_servico',
+        'aguardando_confirmacao',
+      }.contains(_daLista?.situacao);
+
+  /// #276: o recado é desta conversa (sem o pedido, vale para a aberta).
+  bool _ehDaqui(Recado r) {
+    final p = r['pedido'];
+    final meu = _daLista?.idPedido;
+    return p == null || meu == null || p == meu;
+  }
+
   /// Já concluiu: falta só o cliente confirmar.
   bool get _esperaConfirmar =>
       _daLista?.situacao == 'aguardando_confirmacao' &&
@@ -318,7 +339,28 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   /// Issue #95: chegou mensagem nova pela consulta ao servidor.
   void _doServidor() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      // #277: o cliente confirmou com o chat aberto: a negociação acabou.
+      if (!_eraConcluida && _concluida) {
+        _eraConcluida = true;
+        _antes = _daLista?.antesDaConclusao ?? _mensagens.length;
+        _terminar();
+      }
+    });
+  }
+
+  late bool _eraConcluida;
+
+  /// #277: serviço concluído: nada de "Estou a caminho" nem de prazos.
+  void _terminar() {
+    _prazoSaida?.cancel();
+    _timerPagamento?.cancel();
+    _timerExpira?.cancel();
+    _estado = EstadoValor.inicio;
+    _garantido = false;
+    _jaSaiu = false;
+    _rodada = 0;
   }
 
   @override
@@ -327,20 +369,23 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     filaMensagens.removeListener(_mudouFila);
     conversasProfissional.removeListener(_doServidor);
     // Modo duas telas: a negociação continua de onde parou ao reabrir.
-    widget.conversa?.estadoChat = {
-      'estado': _estado.index,
-      'rodada': _rodada,
-      'meuValor': _meuValor,
-      'meuDetalhe': _meuDetalhe,
-      'minhaVisita': _minhaVisita,
-      'proposta': _proposta,
-      'combinado': _combinado,
-      'garantido': _garantido,
-      'meuSinal': _meuSinal,
-      'ancora': ?_ancora,
-    };
-    if (conversaProfissionalNaTela == _naTela) {
-      conversaProfissionalNaTela = null;
+    if (!_acabou) {
+      widget.conversa?.estadoChat = {
+        'estado': _estado.index,
+        'rodada': _rodada,
+        'meuValor': _meuValor,
+        'meuDetalhe': _meuDetalhe,
+        'minhaVisita': _minhaVisita,
+        'proposta': _proposta,
+        'combinado': _combinado,
+        'garantido': _garantido,
+        'meuSinal': _meuSinal,
+        'ancora': ?_ancora,
+      };
+    }
+    _abertos.remove(this);
+    if (conversasProfissional.conversaNaTela == _vendo) {
+      conversasProfissional.conversaNaTela = null;
     }
     _recados?.cancel();
     _timerPagamento?.cancel();
@@ -354,15 +399,20 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   }
 
   /// Já teve um serviço concluído nesta conversa (RN-42).
-  bool get _concluida => widget.concluidoPor != null;
+  bool get _concluida => _valorConcluido != null;
+  double? get _valorConcluido => widget.concluidoPor ?? _daLista?.concluidaPor;
+
+  /// Concluído no servidor: o chat é só conversa (RN-42).
+  bool get _acabou => _daLista?.idServidor != null && _concluida;
 
   /// Quantas mensagens vieram antes do serviço concluído.
-  late final int _antes;
+  late int _antes;
 
   @override
   void initState() {
     super.initState();
-    _antes = _mensagens.length;
+    _antes = _daLista?.antesDaConclusao ?? _mensagens.length;
+    _eraConcluida = _concluida;
     avisoLimiteChat.addListener(_devolverTexto);
     filaMensagens.addListener(_mudouFila);
     // RN-355: a mensagem não enviada desta conversa volta como estava.
@@ -370,13 +420,13 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     _campo.addListener(
       () => guardados.definirRascunho(_ondeRascunho, _campo.text),
     );
-    if (widget.servidor != null) {
-      conversasProfissional.addListener(_doServidor);
-    }
+    if (_daLista != null) conversasProfissional.addListener(_doServidor);
     _recados = ponte?.recados.listen(_doCliente);
-    conversaProfissionalNaTela = _naTela;
+    _abertos.add(this);
+    conversasProfissional.conversaNaTela = _vendo;
     // O que chegou com o chat fechado (contraproposta, confirmação…).
     if (widget.conversa case final c?) {
+      if (_acabou) c.estadoChat = null;
       if (c.estadoChat case final e?) {
         _estado = EstadoValor.values[e['estado']! as int];
         _rodada = e['rodada']! as int;
@@ -718,7 +768,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     ponte?.enviar({
       'tipo': 'msg',
       'texto': texto,
-      'pedido': ?widget.servidor?.idPedido,
+      'pedido': ?_daLista?.idPedido,
     });
     conversasProfissional.avisar();
     if (pronto == null) _campo.clear();
@@ -754,13 +804,17 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     _timer = Timer(widget.resposta, _clienteResponde);
   }
 
+  /// A conversa desta tela, se ela está na frente.
+  ConversaProfissional? _vendo() => _naTela() ? _daLista : null;
+
   bool _naTela() => mounted && ModalRoute.of(context)?.isCurrent == true;
 
   void _doCliente(Recado r) {
-    if (!mounted) return;
+    if (!mounted || !_ehDaqui(r)) return;
     switch (r['tipo']) {
       case 'msg':
         setState(() => _mensagens.add((r['texto'] as String, false)));
+        _daLista?.recebeuEm(r['em']);
         conversasProfissional.avisar();
       case 'contraproposta':
         setState(() {
@@ -882,7 +936,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   }
 
   Future<void> _perguntarAindaVai() async {
-    if (!mounted) return;
+    if (!mounted || _saiu || _acabou) return;
     final c = widget.chamado;
     final vai = await perguntarAindaVai(
       context,
@@ -928,7 +982,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       visita: _minhaVisita < _combinado ? _minhaVisita : 0,
       distanciaKm: c.distanciaKm,
       // Ao reabrir, a distância do chamado não vem: sem minutos inventados.
-      minutos: _jaSaiu && !Exemplos.ligados ? 0 : c.minutos,
+      minutos: _saiu && !Exemplos.ligados ? 0 : c.minutos,
       feminino: c.feminino,
       bairro: [c.bairro, c.cidade].where((t) => t.isNotEmpty).join(', '),
       celularCliente: Exemplos.ligados ? '(11) 9••••-7777' : '',
@@ -940,9 +994,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       );
       return;
     }
-    final a = atendimentoProfissional..irAteCliente(s, continuando: _jaSaiu);
+    final a = atendimentoProfissional..irAteCliente(s, continuando: _saiu);
     // RN-76: o cliente vê que ele saiu (só da primeira vez, issue #118).
-    if (!_jaSaiu) ponte?.enviar({'tipo': 'a_caminho'});
+    if (!_saiu) ponte?.enviar({'tipo': 'a_caminho'});
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => switch (a.etapa) {
@@ -1214,12 +1268,14 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     );
   }
 
+  String? get _concluidoEm => widget.concluidoEm ?? _daLista?.concluidaEm;
+
   /// RN-42: faixa "Serviço concluído" e o dia das mensagens seguintes.
   List<Widget> _marco() => [
     const SizedBox(height: 18),
     MarcoConcluido(
-      'Serviço concluído · ${reais(widget.concluidoPor!)}'
-      '${widget.concluidoEm == null ? '' : ' · ${widget.concluidoEm}'}',
+      'Serviço concluído · ${reais(_valorConcluido!)}'
+      '${_concluidoEm == null ? '' : ' · $_concluidoEm'}',
       nota: false,
     ),
     if (widget.diaDepois != null) ...[
@@ -1237,6 +1293,27 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     ]),
     builder: (context, _) => _tela(context),
   );
+
+  /// #276: mensagens de antes do pedido de agora.
+  int get _antesDoPedido => widget.conversa?.antesDoPedido ?? 0;
+
+  /// RN-179: o divisor do pedido novo, depois do serviço anterior.
+  List<Widget> _novoPedido() {
+    final c = widget.chamado;
+    final dia = c.pediuDeNovoEm;
+    if (dia == null && _antesDoPedido == 0) return const [];
+    return [
+      if (c.valorAnterior case final valor? when dia != null) ...[
+        MarcoConcluido(
+          'Serviço concluído · ${reais(valor)} · $dia',
+          nota: false,
+        ),
+        const SizedBox(height: 18),
+      ],
+      DivisorChat('Novo pedido · ${diaMes(clock.now())} · ${c.resumo}'),
+      const SizedBox(height: 18),
+    ];
+  }
 
   Widget _tela(BuildContext context) {
     final c = widget.chamado;
@@ -1440,18 +1517,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             ],
         // RN-179: o mesmo divisor que o cliente vê, depois do serviço
         // anterior.
-        if (c.pediuDeNovoEm case final dia?) ...[
-          if (c.valorAnterior case final valor?) ...[
-            MarcoConcluido(
-              'Serviço concluído · ${reais(valor)} · $dia',
-              nota: false,
-            ),
-            const SizedBox(height: 18),
-          ],
-          DivisorChat('Novo pedido · ${diaMes(clock.now())} · ${c.resumo}'),
-          const SizedBox(height: 18),
-        ],
+        if (_antesDoPedido == 0) ..._novoPedido(),
         for (final (i, m) in _mensagens.indexed) ...[
+          if (i > 0 && i == _antesDoPedido) ...[
+            const SizedBox(height: 18),
+            ..._novoPedido(),
+          ],
           if (_concluida && i == _antes) ..._marco(),
           if (cartaoNoMeio && i == ancora) ...[
             const SizedBox(height: TatuMedidas.entreSecoes),
@@ -1548,7 +1619,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                       const FaixaSemInternet(),
                       const SizedBox(height: TatuMedidas.entreItens),
                     ],
-                    if (semAviso &&
+                    if (_acabou)
+                      // #280: o servidor ainda não aceita um valor novo
+                      // aqui; a conversa segue aberta (RN-42).
+                      const SizedBox.shrink()
+                    else if (semAviso &&
                         _estado == EstadoValor.inicio &&
                         _concluida) ...[
                       // RN-87: cada valor combinado é um pagamento novo.
@@ -1595,7 +1670,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                         child: Text(
                           c.distancia
                               ? 'Ver em andamento'
-                              : _jaSaiu
+                              : _saiu
                               ? 'Ver atendimento'
                               : 'Estou a caminho',
                         ),

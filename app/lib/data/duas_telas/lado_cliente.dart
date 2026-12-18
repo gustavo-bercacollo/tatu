@@ -91,7 +91,11 @@ class LadoCliente {
       case 'encerrada_sem_resposta':
         conversas.encerrarSemResposta(c); // RN-325
       case 'msg':
-        conversas.receberMensagem(c, r['texto'] as String);
+        conversas.receberMensagem(
+          c,
+          r['texto'] as String,
+          em: DateTime.tryParse(r['em'] as String? ?? '')?.toLocal(),
+        );
       case 'valor':
         conversas.receberValor(
           c,

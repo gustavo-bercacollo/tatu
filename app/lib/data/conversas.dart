@@ -22,6 +22,7 @@ import 'ligacao.dart';
 import 'pagamento.dart';
 import 'pagamentos.dart';
 import 'pedidos.dart' show PedidoAndamento, pedidos;
+import 'aviso_mensagem.dart';
 import 'pedido_servidor.dart' show pedidoEmConversa, reabrirConversaCliente;
 import 'exemplos.dart';
 import 'duas_telas/lado_cliente.dart';
@@ -1024,14 +1025,29 @@ class ConversasRepo extends ChangeNotifier {
   /// Resposta simulada do profissional: um novo valor no meio do caminho
   /// (a visita continua a mesma).
   /// Modo duas telas: mensagem escrita na outra janela.
-  void receberMensagem(Conversa c, String texto) {
+  void receberMensagem(Conversa c, String texto, {DateTime? em}) {
     c.mensagens.add(MensagemChat(texto: texto, hora: horaAgora()));
+    if (em != null) c.ultimaEmServidor = em;
     // Fora desta conversa: conta como não lida (RN-155) e toca o som.
     if (vendo != c) {
       c.naoLidas++;
-      SomMensagem.tocar();
+      _avisar(c, texto);
     }
     notifyListeners();
+  }
+
+  /// #278: som e aviso no topo, fora da conversa.
+  void _avisar(Conversa c, String texto) {
+    SomMensagem.tocar();
+    avisoMensagem.chegou(
+      MensagemChegou(
+        nome: c.nome,
+        texto: texto,
+        foto: c.foto,
+        pedido: c.idPedido ?? pedidoEmConversa,
+        doProfissional: false,
+      ),
+    );
   }
 
   /// Modo duas telas: valor enviado pelo profissional na outra janela.
@@ -1188,8 +1204,12 @@ class ConversasRepo extends ChangeNotifier {
         ..idServidor = s.id
         ..idPedido = s.pedido
         ..descricao = s.descricao
-        ..situacaoServidor = s.situacao
-        ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+        ..situacaoServidor = s.situacao;
+      // #276: até onde já chegou (pelo chat do pedido ou pela lista).
+      final ate = c.ultimaEmServidor;
+      if (nova || s.pedido != pedidoAoVivo) {
+        c.ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
+      }
       if (_restaurarPedido(c, s)) mudou = true;
       // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
       // agora: as mensagens chegam pelo chat do pedido.
@@ -1200,9 +1220,16 @@ class ConversasRepo extends ChangeNotifier {
       for (final m in s.mensagens.skip(
         (c.vistosServidor - s.pulou).clamp(0, s.mensagens.length),
       )) {
-        if (m.$2) continue;
+        if (m.$2 || (ate != null && !m.$3.isAfter(ate))) continue;
         c.mensagens.add(MensagemChat(texto: m.$1, hora: horaDe(m.$3)));
-        if (vendo != c) c.naoLidas++;
+        if (vendo != c) {
+          c.naoLidas++;
+          if (clock.now().difference(m.$3) < avisoMensagemRecente) {
+            _avisar(c, m.$1);
+          }
+        } else {
+          aoLer?.call(s.id);
+        }
         mudou = true;
       }
       c.vistosServidor = s.totalMensagens;

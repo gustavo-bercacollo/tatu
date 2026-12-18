@@ -8,7 +8,7 @@ import 'conversas.dart';
 import 'conversas_profissional.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
-import 'pedido_servidor.dart' show pedidoEmConversa;
+import 'pedido_servidor.dart' show pedidoAcompanhado;
 import 'avaliacoes_servidor.dart' show carregarServicos;
 
 /// Issue #95: as conversas e o histórico do chat voltam ao reabrir o app
@@ -85,11 +85,11 @@ void aplicarConversas(List j) {
   conversas.doServidor([
     for (final c in lista)
       if (c.souCliente) c,
-  ], pedidoAoVivo: pedidoEmConversa);
+  ], pedidoAoVivo: pedidoAcompanhado);
   conversasProfissional.doServidor([
     for (final c in lista)
       if (!c.souCliente) c,
-  ], pedidoAoVivo: pedidoEmConversa);
+  ], pedidoAoVivo: pedidoAcompanhado);
 }
 
 DateTime? _quando(Object? v) =>

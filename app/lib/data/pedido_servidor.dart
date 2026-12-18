@@ -680,6 +680,7 @@ class PonteServidor implements Ponte {
 
   void _abrirConversa(String p, {required bool cliente, String? desde}) {
     pedidoEmConversa = p;
+    pedidoAcompanhado = p;
     enderecoLiberado = null;
     _souCliente = cliente;
     _desde = desde;
@@ -697,6 +698,7 @@ class PonteServidor implements Ponte {
   void _fecharConversa() {
     _conversa?.cancel();
     _conversa = null;
+    pedidoAcompanhado = null;
     _pararPosicao();
   }
 
@@ -954,7 +956,8 @@ class PonteServidor implements Ponte {
       }
       _emitir({'tipo': 'erro_chat', 'mensagem': e.mensagem});
     }
-    _lerConversa();
+    // #276: terminado, quem traz as mensagens é a lista de conversas.
+    if (pedidoAcompanhado != null) _lerConversa();
   }
 
   Future<void> _lerConversa() async {
@@ -986,7 +989,12 @@ class PonteServidor implements Ponte {
     for (final m in j['mensagens'] as List? ?? const []) {
       if (m is! Map || !_mensagensVistas.add(m['id'] as String)) continue;
       _desde = m['criada_em'] as String?;
-      _emitir({'tipo': 'msg', 'texto': m['texto'] as String});
+      _emitir({
+        'tipo': 'msg',
+        'texto': m['texto'] as String,
+        'em': ?_desde,
+        'pedido': ?pedidoEmConversa,
+      });
     }
     for (final v in j['propostas'] as List? ?? const []) {
       if (v is Map) _proposta(v);
@@ -1122,12 +1130,17 @@ class PonteServidor implements Ponte {
       }
     } else {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
-        _emitir({'tipo': 'contraproposta', 'total': servico});
+        _emitir({
+          'tipo': 'contraproposta',
+          'total': servico,
+          'pedido': ?pedidoEmConversa,
+        });
       } else if (minha && tipo == 'valor' && situacao == 'confirmada') {
         _emitir({
           'tipo': 'confirmado',
           'total': visita + servico,
           'visita': visita,
+          'pedido': ?pedidoEmConversa,
         });
       } else if (minha && situacao == 'pendente') {
         // Issue #118: o valor que ele mandou e ainda espera resposta
@@ -1186,6 +1199,11 @@ ProfissionalEncontrado? ladoClienteEncontrado;
 
 /// Fase 4: o pedido da conversa em andamento.
 String? pedidoEmConversa;
+
+/// #276: o pedido que o app está acompanhando agora (as mensagens chegam
+/// por ele). Nulo quando o atendimento termina: daí em diante elas chegam
+/// pela lista de conversas.
+String? pedidoAcompanhado;
 
 /// Issue #118: o profissional reabriu o app no meio do atendimento: o chat
 /// volta a acompanhar o pedido. As propostas vêm todas de novo (o chat

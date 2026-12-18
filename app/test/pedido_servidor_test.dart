@@ -548,7 +548,12 @@ void main() {
       };
       await _passar();
       expect(recebidos.where((r) => r['tipo'] == 'msg').toList(), [
-        {'tipo': 'msg', 'texto': 'Chego em 10 min'},
+        {
+          'tipo': 'msg',
+          'texto': 'Chego em 10 min',
+          'em': 't1',
+          'pedido': 'ped1',
+        },
       ]);
       expect(servidor.dadosDe('conversa_do_pedido')['p_desde'], 't1');
     });
@@ -653,7 +658,7 @@ void main() {
       };
       await _passar();
       expect(recebidos, [
-        {'tipo': 'contraproposta', 'total': 180.0},
+        {'tipo': 'contraproposta', 'total': 180.0, 'pedido': 'ped1'},
       ]);
       expect(enderecoLiberado, isNull);
 
@@ -689,6 +694,7 @@ void main() {
         'tipo': 'confirmado',
         'total': 190.0,
         'visita': 50.0,
+        'pedido': 'ped1',
       });
       final c = comEnderecoLiberado(
         const ChamadoNovo(rua: '', bairro: 'Centro'),
@@ -721,7 +727,12 @@ void main() {
         'p_desde': 't9',
       });
       expect(recebidos, [
-        {'tipo': 'confirmado', 'total': 200.0, 'visita': 40.0},
+        {
+          'tipo': 'confirmado',
+          'total': 200.0,
+          'visita': 40.0,
+          'pedido': 'ped1',
+        },
         {'tipo': 'ja_saiu'},
       ]);
       // As ações do chat voltam a ir para o pedido.
