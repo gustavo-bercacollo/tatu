@@ -1,3 +1,6 @@
+import '../core/localizacao.dart';
+import 'exemplos.dart';
+
 import 'dart:async';
 
 import 'base_tecnica.dart';
@@ -105,7 +108,30 @@ class PedidoAndamento {
     this.concluidoEm,
     this.valorRetido = false,
     this.anexos = const [],
+    this.minutosReais,
+    this.kmReal,
+    this.lugar,
+    this.onde,
+    this.mulher,
   });
+
+  /// Gênero do cadastro (nulo = pela profissão, "Encanadora"). Antes o
+  /// artigo vinha sempre da profissão: "Eletricista" virava "A koko".
+  final bool? mulher;
+  bool get feminino => mulher ?? profissao.endsWith('a');
+
+  /// #238: quanto falta de verdade, pela posição do profissional (o
+  /// servidor calcula). Nulos até a primeira posição chegar.
+  final int? minutosReais;
+  final double? kmReal;
+
+  /// Pontos no mapa: o endereço do pedido e onde o profissional está.
+  final Posicao? lugar;
+  final Posicao? onde;
+
+  /// A caminho sem posição nem previsão (reabriu o app agora): a tela diz
+  /// só "A caminho", sem inventar minutos.
+  bool get semPrevisao => minutosReais == null && minutosChegada <= 0;
 
   /// RN-139/RN-310: fotos e arquivos que a pessoa anexou ao pedido.
   final List<AnexoPedido> anexos;
@@ -142,6 +168,7 @@ class PedidoAndamento {
     if (trabalhando) return 'trabalhando';
     return switch (acompanhar()) {
       EtapaAcompanhar.antesDeSair => 'vai sair',
+      EtapaAcompanhar.aCaminho when semPrevisao => 'a caminho',
       EtapaAcompanhar.aCaminho => 'em ${minutosFaltando()} min',
       EtapaAcompanhar.chegando => 'chegando',
       EtapaAcompanhar.chegou => 'chegou',
@@ -227,6 +254,7 @@ class PedidoAndamento {
 
   /// RN-165: quanto falta para chegar (zero no máximo).
   Duration faltaChegar([DateTime? agora]) {
+    if (minutosReais case final m?) return Duration(minutes: m);
     final s = saiuEm;
     final previsto = Duration(minutes: minutosChegada);
     if (s == null) return previsto;
@@ -243,6 +271,7 @@ class PedidoAndamento {
 
   /// Distância que falta (protótipo: proporcional ao tempo).
   double kmFaltando([DateTime? agora]) {
+    if (kmReal case final k?) return k;
     final total = minutosChegada;
     if (total <= 0) return 0;
     return km * faltaChegar(agora).inSeconds / (total * 60);
@@ -266,6 +295,7 @@ class PedidoAndamento {
     if (etapasFeitas != 3) return null;
     if (chegouEm != null) return EtapaAcompanhar.chegou;
     if (saiuEm == null) return EtapaAcompanhar.antesDeSair;
+    if (semPrevisao) return EtapaAcompanhar.aCaminho;
     return faltaChegar(agora) < RegrasAcompanhar.chegando
         ? EtapaAcompanhar.chegando
         : EtapaAcompanhar.aCaminho;
@@ -298,7 +328,16 @@ class PedidoAndamento {
     DateTime? iniciadoEm,
     DateTime? concluidoEm,
     bool? valorRetido,
+    int? minutosReais,
+    double? kmReal,
+    Posicao? lugar,
+    Posicao? onde,
   }) => PedidoAndamento(
+    minutosReais: minutosReais ?? this.minutosReais,
+    kmReal: kmReal ?? this.kmReal,
+    mulher: mulher,
+    lugar: lugar ?? this.lugar,
+    onde: onde ?? this.onde,
     servico: servico,
     profissao: profissao,
     profissional: profissional,
@@ -327,8 +366,7 @@ class PedidoAndamento {
   );
 
   /// "A Luiza", "O Carlos".
-  String get artigoNome =>
-      '${profissao.endsWith('a') ? 'A' : 'O'} $primeiroNome';
+  String get artigoNome => '${feminino ? 'A' : 'O'} $primeiroNome';
 
   /// O que a pessoa pediu (ex.: "Vazamento na pia").
   final String descricao;
@@ -351,6 +389,18 @@ class PedidoAndamento {
   final int etapasFeitas;
 
   String get primeiroNome => profissional.split(' ').first;
+
+  /// Selo do cartão na Atividade: a etapa de agora.
+  String get selo {
+    if (distancia) return 'À distância';
+    if (aCaminho && minutosReais != null) return '${minutosFaltando()} min';
+    if (Exemplos.ligados) return chegaEm;
+    if (concluidoEm != null) return 'Concluído';
+    if (etapasFeitas >= 4) return 'Em serviço';
+    if (chegouEm != null) return 'Chegou';
+    if (saiuEm != null) return 'A caminho';
+    return etapasFeitas >= 2 ? 'Combinado' : 'Combinando';
+  }
 
   /// Situação mostrada no selo verde (última etapa feita).
   String get situacao => naPorta ? 'Chegou' : etapas[etapasFeitas - 1];
@@ -446,6 +496,7 @@ class PedidoConcluido {
     this.kmDeslocamento,
     this.etapas = const [],
     this.foto,
+    this.mulher,
   });
 
   /// RN-05: foto ou avatar do profissional; nulo = as iniciais.
@@ -540,7 +591,8 @@ class PedidoConcluido {
   String get primeiroNome => profissional.split(' ').first;
 
   /// Profissional mulher (para "a Luiza", "Educada"…).
-  bool get feminino => profissao.endsWith('a');
+  final bool? mulher;
+  bool get feminino => mulher ?? profissao.endsWith('a');
 
   PedidoConcluido avaliado(AvaliacaoEnviada a) => PedidoConcluido(
     servico: servico,
@@ -569,6 +621,7 @@ class PedidoConcluido {
     kmDeslocamento: kmDeslocamento,
     etapas: etapas,
     foto: foto,
+    mulher: mulher,
   );
 }
 
@@ -763,7 +816,13 @@ class PedidosRepo extends ChangeNotifier {
     // RN-39: cada atendimento no local tem um código novo.
     andamento = p.copiar(
       id: ++_ultimoId,
-      codigo: p.distancia ? null : RegrasCodigo.gerar(),
+      // No app de verdade, só o servidor gera o código (RN-39): sortear
+      // aqui mostrava um código que não abria nada e mudava ao reabrir.
+      codigo: p.distancia
+          ? null
+          : Exemplos.ligados
+          ? RegrasCodigo.gerar()
+          : '',
     );
     final i = buscas.indexWhere((b) => b.servico == p.servico);
     if (i >= 0) buscas.removeAt(i);
@@ -876,6 +935,27 @@ class PedidosRepo extends ChangeNotifier {
     final p = andamento;
     if (p == null || p.distancia || p.codigo == codigo) return;
     andamento = p.copiar(codigo: codigo);
+    notifyListeners();
+  }
+
+  /// O ponto do endereço no mapa (do servidor).
+  void lugarDoPedido(Posicao lugar) {
+    final p = andamento;
+    if (p == null || p.lugar == lugar) return;
+    andamento = p.copiar(lugar: lugar);
+    notifyListeners();
+  }
+
+  /// #238: posição de verdade do profissional a caminho: o tempo e a
+  /// distância vêm do servidor (no lugar do previsto ao aceitar).
+  void posicaoDoProfissional({
+    required int minutos,
+    required double km,
+    Posicao? onde,
+  }) {
+    final p = andamento;
+    if (p == null || p.etapasFeitas != 3 || p.chegouEm != null) return;
+    andamento = p.copiar(minutosReais: minutos, kmReal: km, onde: onde);
     notifyListeners();
   }
 
@@ -1016,6 +1096,7 @@ class PedidosRepo extends ChangeNotifier {
       servico: p.servico,
       profissao: p.profissao,
       profissional: p.profissional,
+      mulher: p.mulher,
       descricao: p.descricao,
       endereco: p.distancia ? 'À distância' : p.endereco,
       pagamento: pagamento.isEmpty ? p.pagamento : pagamento,

@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/codigo_porta.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
@@ -651,13 +653,71 @@ void main() {
         },
       };
       await _passar();
-      expect(recebidos.last, {'tipo': 'confirmado', 'total': 190.0});
+      expect(recebidos.last, {
+        'tipo': 'confirmado',
+        'total': 190.0,
+        'visita': 50.0,
+      });
       final c = comEnderecoLiberado(
         const ChamadoNovo(rua: '', bairro: 'Centro'),
       );
       expect(c.rua, 'Rua A, 10');
       expect(c.complemento, 'apto 2');
       expect(c.bairro, 'Centro');
+    });
+
+    test('#118: profissional reabre o app no meio do atendimento', () async {
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'a_caminho',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'v1',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'confirmada',
+            visita: 4000,
+            servico: 16000,
+          ),
+        ],
+      };
+      reabrirConversaProfissional!('ped1', desde: 't9');
+      await _passar();
+      // Só as mensagens depois da última guardada; as propostas todas.
+      expect(servidor.dadosDe('conversa_do_pedido'), {
+        'p_pedido': 'ped1',
+        'p_desde': 't9',
+      });
+      expect(recebidos, [
+        {'tipo': 'confirmado', 'total': 200.0, 'visita': 40.0},
+        {'tipo': 'ja_saiu'},
+      ]);
+      // As ações do chat voltam a ir para o pedido.
+      p.enviar({'tipo': 'msg', 'texto': 'Já estou chegando'});
+      await _passar();
+      expect(servidor.dadosDe('enviar_mensagem')['p_pedido'], 'ped1');
+    });
+
+    test('#118: valor ainda sem resposta volta como "aguardando"', () async {
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [
+          proposta(
+            'v1',
+            minha: true,
+            tipo: 'valor',
+            situacao: 'pendente',
+            visita: 0,
+            servico: 12000,
+          ),
+        ],
+      };
+      reabrirConversaProfissional!('ped1');
+      await _passar();
+      expect(recebidos, [
+        {'tipo': 'meu_valor', 'rodada': 1, 'visita': 0.0, 'servico': 120.0},
+      ]);
     });
 
     test('profissional: o cliente recusou: "recusado" uma vez', () async {
@@ -861,6 +921,63 @@ void main() {
         );
       },
     );
+
+    test(
+      '#238: cliente vê o endereço e o profissional andando no mapa',
+      () async {
+        final antes = PonteServidor.intervaloPosicao;
+        PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
+        addTearDown(() => PonteServidor.intervaloPosicao = antes);
+        pedidos.restaurar();
+        addTearDown(pedidos.restaurar);
+        servidor.respostas['lugar_do_pedido'] = {'lat': -22.95, 'lng': -43.7};
+        servidor.respostas['onde_esta_profissional'] = {
+          'lat': -22.93, 'lng': -43.71, 'km': 2.4, 'minutos': 6, //
+        };
+        await clienteEscolheu();
+        servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+        await _passar();
+        pedidos.definirCodigo('7855');
+        if (pedidos.andamento!.etapasFeitas != 3) pedidos.saiu();
+        await _passar();
+        expect(pedidos.andamento!.lugar, const Posicao(-22.95, -43.7));
+        expect(pedidos.andamento!.onde, const Posicao(-22.93, -43.71));
+        servidor.respostas['onde_esta_profissional'] = {
+          'lat': -22.94, 'lng': -43.705, 'km': 1.2, 'minutos': 3, //
+        };
+        await _passar();
+        expect(pedidos.andamento!.onde, const Posicao(-22.94, -43.705));
+        expect(pedidos.andamento!.minutosFaltando(), 3);
+        expect(
+          servidor.chamadas.where((x) => x.$1 == 'lugar_do_pedido'),
+          hasLength(1),
+          reason: 'o endereço não muda: pergunta uma vez',
+        );
+      },
+    );
+
+    test('#238: profissional a caminho: posição dele e do cliente no mapa, '
+        'só depois do valor confirmado (RN-28)', () async {
+      final gps = pegarPosicao;
+      pegarPosicao = () async => const Posicao(-22.93, -43.71);
+      addTearDown(() {
+        pegarPosicao = gps;
+        atendimentoProfissional.restaurar();
+      });
+      atendimentoProfissional.lugar = null;
+      servidor.respostas['lugar_do_pedido'] = {'lat': -22.95, 'lng': -43.7};
+      servidor.respostas['enviar_posicao_atendimento'] = 2400;
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = conversa('negociando');
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      expect(atendimentoProfissional.lugar, isNull);
+      servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+      await _passar();
+      expect(atendimentoProfissional.lugar, const Posicao(-22.95, -43.7));
+      expect(atendimentoProfissional.eu, const Posicao(-22.93, -43.71));
+      expect(atendimentoProfissional.metrosAteCliente, 2400);
+    });
 
     test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
       servidor.respostas['meu_aceite'] = 'escolheu';

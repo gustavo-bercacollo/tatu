@@ -1,3 +1,8 @@
+import 'package:pointer_interceptor/pointer_interceptor.dart';
+
+import '../../../shared/widgets/mapa_ruas.dart';
+import '../../../data/conversas.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -11,6 +16,8 @@ import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/marcador_mapa.dart';
+import '../../../shared/widgets/avatar_usuario.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
@@ -27,7 +34,7 @@ import 'package:clock/clock.dart';
 /// (mapa ao vivo, distância e previsão), chegando (menos de 2 min, com o
 /// código) e chegou ("Passe o código", RN-39). O atraso (RN-78) aparece
 /// no próprio mapa.
-class AcompanharPedido extends StatelessWidget {
+class AcompanharPedido extends StatefulWidget {
   const AcompanharPedido({
     super.key,
     required this.pedido,
@@ -56,39 +63,62 @@ class AcompanharPedido extends StatelessWidget {
   final Widget? direita;
 
   @override
+  State<AcompanharPedido> createState() => _AcompanharPedidoState();
+}
+
+class _AcompanharPedidoState extends State<AcompanharPedido> {
+  /// Quanto do mapa a folha cobre.
+  double _folhaAltura = 0;
+
+  PedidoAndamento get pedido => widget.pedido;
+  EtapaAcompanhar get etapa => widget.etapa;
+  VoidCallback get onMensagem => widget.onMensagem;
+  VoidCallback get onLigar => widget.onLigar;
+  VoidCallback get onCancelar => widget.onCancelar;
+  int? get atraso => widget.atraso;
+  VoidCallback? get onChamarOutro => widget.onChamarOutro;
+  VoidCallback? get onEsperar => widget.onEsperar;
+  Widget? get direita => widget.direita;
+
+  @override
   Widget build(BuildContext context) {
     final p = pedido;
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            child: _Mapa(pedido: p, etapa: etapa),
+            child: _Mapa(pedido: p, etapa: etapa, base: _folhaAltura),
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              constraints: const BoxConstraints(
-                maxWidth: TatuMedidas.larguraMax,
-              ),
-              decoration: const BoxDecoration(
-                color: TatuColors.bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(TatuMedidas.raioFolha),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TatuMedidas.margem,
-                    10,
-                    TatuMedidas.margem,
-                    TatuMedidas.base,
+            child: PointerInterceptor(
+              child: MedirAltura(
+                aoMudar: (h) => setState(() => _folhaAltura = h),
+                child: Container(
+                  constraints: const BoxConstraints(
+                    maxWidth: TatuMedidas.larguraMax,
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: _folha(context),
+                  decoration: const BoxDecoration(
+                    color: TatuColors.bg,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(TatuMedidas.raioFolha),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TatuMedidas.margem,
+                        10,
+                        TatuMedidas.margem,
+                        TatuMedidas.base,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _folha(context),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -107,7 +137,13 @@ class AcompanharPedido extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(children: [const _BotaoMapa(), const Spacer(), ?direita]),
+                  Row(
+                    children: [
+                      PointerInterceptor(child: const _BotaoMapa()),
+                      const Spacer(),
+                      if (direita case final d?) PointerInterceptor(child: d),
+                    ],
+                  ),
                   ListenableBuilder(
                     listenable: seguranca,
                     builder: (_, _) => seguranca.alertaCliente
@@ -119,11 +155,13 @@ class AcompanharPedido extends StatelessWidget {
                   ),
                   if (atraso case final min?) ...[
                     const SizedBox(height: TatuMedidas.entreItens),
-                    _CartaoAtraso(
-                      pedido: p,
-                      minutos: min,
-                      onChamarOutro: onChamarOutro,
-                      onEsperar: onEsperar,
+                    PointerInterceptor(
+                      child: _CartaoAtraso(
+                        pedido: p,
+                        minutos: min,
+                        onChamarOutro: onChamarOutro,
+                        onEsperar: onEsperar,
+                      ),
                     ),
                   ],
                 ],
@@ -137,7 +175,7 @@ class AcompanharPedido extends StatelessWidget {
 
   List<Widget> _folha(BuildContext context) {
     final p = pedido;
-    final ela = p.profissao.endsWith('a');
+    final ela = p.feminino;
     final codigo =
         etapa == EtapaAcompanhar.chegando || etapa == EtapaAcompanhar.chegou;
     final (titulo, detalhe) = switch (etapa) {
@@ -151,10 +189,14 @@ class AcompanharPedido extends StatelessWidget {
         '${ela ? 'Ela' : 'Ele'} tem até ${Prazos.estouACaminho.inMinutes} '
             'min para sair · faltam ${p.minutosParaSair()} min',
       ),
+      EtapaAcompanhar.aCaminho when p.semPrevisao => (
+        '${p.artigoNome} está a caminho',
+        'Buscando a localização…',
+      ),
       EtapaAcompanhar.aCaminho => (
         'Chega em ${p.minutosFaltando()} min',
         'A caminho · ${_km(p.kmFaltando())} km · '
-            'previsão ${_hora(p.saiuEm!.add(Duration(minutes: p.minutosChegada)))}',
+            'previsão ${_hora(DateTime.now().add(p.faltaChegar()))}',
       ),
       EtapaAcompanhar.chegando => (
         '${p.artigoNome} está chegando',
@@ -270,10 +312,11 @@ class _CartaoCodigo extends StatelessWidget {
               Text(rotulo, style: TatuTexto.nota),
               const SizedBox(height: 2),
               Semantics(
-                label: 'Código $codigo',
+                label: codigo.isEmpty ? 'Código carregando' : 'Código $codigo',
                 excludeSemantics: true,
                 child: Text(
-                  codigo.split('').join(' '),
+                  // O código vem do servidor; até lá, pontos.
+                  (codigo.isEmpty ? '••••' : codigo).split('').join(' '),
                   style: TatuTexto.codigo,
                 ),
               ),
@@ -341,6 +384,7 @@ class _CartaoProfissional extends StatelessWidget {
       AvatarIniciais(
         nome: pedido.profissional,
         tamanho: TatuMedidas.avatarAcompanhar,
+        foto: conversas.fotoDe(pedido.profissional),
       ),
       const SizedBox(width: TatuMedidas.entreItens),
       Expanded(
@@ -351,15 +395,20 @@ class _CartaoProfissional extends StatelessWidget {
             const SizedBox(height: 2),
             Row(
               children: [
-                const Icon(
-                  TablerIcons.star_filled,
-                  size: 12,
-                  color: TatuColors.warning,
-                ),
-                const SizedBox(width: 4),
+                if (pedido.nota.isNotEmpty) ...[
+                  const Icon(
+                    TablerIcons.star_filled,
+                    size: 12,
+                    color: TatuColors.warning,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(
                   child: Text(
-                    '${pedido.nota} · ${pedido.profissao}',
+                    [
+                      if (pedido.nota.isNotEmpty) pedido.nota,
+                      pedido.profissao,
+                    ].join(' · '),
                     overflow: TextOverflow.ellipsis,
                     style: TatuTexto.nota,
                   ),
@@ -460,7 +509,7 @@ class _CartaoAtraso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = pedido;
-    final ela = p.profissao.endsWith('a');
+    final ela = p.feminino;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -519,10 +568,13 @@ class _CartaoAtraso extends StatelessWidget {
   }
 }
 
-/// Mapa com o destino (ponto preto) e o profissional (iniciais), conforme
+/// Mapa com o cliente no endereço e o profissional (fotos), conforme
 /// a etapa. RN-166: a posição só aparece a caminho e na chegada.
 class _Mapa extends StatelessWidget {
-  const _Mapa({required this.pedido, required this.etapa});
+  const _Mapa({required this.pedido, required this.etapa, this.base = 0});
+
+  /// Altura coberta pela folha.
+  final double base;
 
   final PedidoAndamento pedido;
   final EtapaAcompanhar etapa;
@@ -533,8 +585,32 @@ class _Mapa extends StatelessWidget {
     ..cubicTo(150 * sx, 190 * sy, 150 * sx, 240 * sy, 165 * sx, 300 * sy)
     ..cubicTo(185 * sx, 360 * sy, 255 * sx, 385 * sy, 262 * sx, 430 * sy);
 
+  String get _tempo =>
+      pedido.semPrevisao ? 'A caminho' : '${pedido.minutosFaltando()} min';
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) => MapaRuas(
+    desenho: _desenho(),
+    base: base,
+    cliente: pedido.lugar,
+    fotoCliente: const AvatarUsuario(tamanho: TatuMedidas.marcadorMapa),
+    // RN-166: a posição só a caminho; na porta, ao lado do cliente.
+    profissional: switch (etapa) {
+      EtapaAcompanhar.antesDeSair => null,
+      EtapaAcompanhar.chegou => pedido.lugar,
+      _ => pedido.onde,
+    },
+    fotoProfissional: AvatarIniciais(
+      nome: pedido.profissional,
+      tamanho: TatuMedidas.marcadorMapa,
+      foto: conversas.fotoDe(pedido.profissional),
+    ),
+    etiqueta: etapa == EtapaAcompanhar.aCaminho ? _tempo : null,
+    area: etapa == EtapaAcompanhar.antesDeSair,
+  );
+
+  /// Sem o ponto do endereço (ou nos testes): o mapa ilustrativo.
+  Widget _desenho() => LayoutBuilder(
     builder: (context, c) {
       final sx = c.maxWidth / 393;
       final sy = c.maxHeight / 852;
@@ -543,8 +619,8 @@ class _Mapa extends StatelessWidget {
       final (Offset destino, Offset? profissional) = switch (etapa) {
         EtapaAcompanhar.antesDeSair => (o(262, 430), null),
         EtapaAcompanhar.aCaminho => (o(262, 430), _naRota(sx, sy)),
-        EtapaAcompanhar.chegando => (o(262, 358), o(236, 290)),
-        EtapaAcompanhar.chegou => (o(262, 340), o(240, 328)),
+        EtapaAcompanhar.chegando => (o(262, 358), o(222, 282)),
+        EtapaAcompanhar.chegou => (o(262, 340), o(220, 328)),
       };
       final m = TatuMedidas.marcadorMapa;
       return Stack(
@@ -560,53 +636,20 @@ class _Mapa extends StatelessWidget {
               ),
             ),
           ),
+          // O cliente, no endereço dele.
+          MarcadorMapa(
+            centro: destino,
+            avatar: const AvatarUsuario(tamanho: TatuMedidas.marcadorMapa),
+          ),
           if (profissional != null) ...[
             if (etapa == EtapaAcompanhar.aCaminho)
-              Positioned(
-                left: profissional.dx - 44,
-                top: profissional.dy - m / 2 - 40,
-                width: 88,
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 6,
-                    ),
-                    decoration: const ShapeDecoration(
-                      color: TatuColors.action,
-                      shape: StadiumBorder(),
-                    ),
-                    child: Text(
-                      '${p.minutosFaltando()} min',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: TatuColors.onAction,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            Positioned(
-              left: profissional.dx - m / 2,
-              top: profissional.dy - m / 2,
-              child: Container(
-                width: m,
-                height: m,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: TatuColors.action,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: TatuColors.bg, width: 2.5),
-                ),
-                child: Text(
-                  iniciaisDe(p.profissional),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: TatuColors.onAction,
-                  ),
-                ),
+              EtiquetaMapa(centro: profissional, texto: _tempo),
+            MarcadorMapa(
+              centro: profissional,
+              avatar: AvatarIniciais(
+                nome: p.profissional,
+                tamanho: m,
+                foto: conversas.fotoDe(p.profissional),
               ),
             ),
           ],
@@ -619,7 +662,13 @@ class _Mapa extends StatelessWidget {
   Offset _naRota(double sx, double sy) {
     final previsto = pedido.minutosChegada * 60;
     final falta = pedido.faltaChegar().inSeconds;
-    final andou = previsto <= 0 ? 1.0 : 1 - falta / previsto;
+    // #238: com a posição de verdade, o ponto anda pela distância que
+    // falta (0 km = no endereço), e não pelo relógio.
+    final andou = switch (pedido.kmReal) {
+      final km? => 1.5 / (1.5 + km),
+      null when previsto <= 0 => 0.0,
+      null => 1 - falta / previsto,
+    };
     final metrica = rota(sx, sy).computeMetrics().first;
     final t = 0.22 + 0.73 * andou.clamp(0.0, 1.0);
     return metrica.getTangentForOffset(metrica.length * t)!.position;
@@ -718,7 +767,7 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
     final ps = widget.pedidos;
     if (FaixaACaminho.pendente(ps) case final p?) {
       return (
-        'Confirme o serviço ${p.profissao.endsWith('a') ? 'da' : 'do'} '
+        'Confirme o serviço ${p.feminino ? 'da' : 'do'} '
             '${p.primeiroNome}',
         'Concluído · confirmamos sozinho em ${tempoConfirmar(p)}',
       );
@@ -738,7 +787,9 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
       );
     }
     return (
-      '${p.primeiroNome} chega em ${p.minutosFaltando()} min',
+      p.semPrevisao
+          ? '${p.primeiroNome} está a caminho'
+          : '${p.primeiroNome} chega em ${p.minutosFaltando()} min',
       '${p.profissao} · a caminho · ver no mapa',
     );
   }
@@ -769,7 +820,11 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
                     height: lado,
                     child: Stack(
                       children: [
-                        AvatarIniciais(nome: ps[0].profissional, tamanho: lado),
+                        AvatarIniciais(
+                          nome: ps[0].profissional,
+                          tamanho: lado,
+                          foto: conversas.fotoDe(ps[0].profissional),
+                        ),
                         Positioned(
                           left: 20,
                           child: Container(
@@ -790,7 +845,11 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
                     ),
                   )
                 else
-                  AvatarIniciais(nome: ps.single.profissional, tamanho: lado),
+                  AvatarIniciais(
+                    nome: ps.single.profissional,
+                    tamanho: lado,
+                    foto: conversas.fotoDe(ps.single.profissional),
+                  ),
                 const SizedBox(width: TatuMedidas.entreItens),
                 Expanded(
                   child: Column(

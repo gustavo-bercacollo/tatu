@@ -116,6 +116,7 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
     _assinatura = Geolocator.getPositionStream(
       locationSettings: AndroidSettings(
         accuracy: LocationAccuracy.high,
+        forceLocationManager: soGpsDoAparelho,
         intervalDuration: intervalo,
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'Você está online no Tatu',

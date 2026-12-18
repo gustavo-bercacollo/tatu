@@ -17,10 +17,19 @@ class ConversaServidor {
     this.distancia = false,
     this.concluidoEm,
     this.valor,
+    this.visita = 0,
     this.naoLidas = 0,
     this.foto,
     this.pulou = 0,
+    this.saiuEm,
+    this.chegouEm,
+    this.iniciadoEm,
   });
+
+  /// #243: as horas das etapas do último pedido.
+  final DateTime? saiuEm;
+  final DateTime? chegouEm;
+  final DateTime? iniciadoEm;
 
   /// RN-355: guardada só com as últimas mensagens; quantas ficaram de fora
   /// (o servidor conta todas).
@@ -52,6 +61,9 @@ class ConversaServidor {
 
   /// Visita + serviço do valor confirmado do último pedido.
   final double? valor;
+
+  /// A visita dentro de [valor].
+  final double visita;
 
   /// (texto, minha, quando), da mais antiga para a mais nova.
   final List<(String, bool, DateTime)> mensagens;

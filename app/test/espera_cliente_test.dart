@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/som/som_mensagem.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/duas_telas/lado_cliente.dart';
+import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/espera_cliente.dart';
 import 'package:tatu/data/prazos.dart';
@@ -19,6 +20,7 @@ void main() {
   Duration? escolheEm;
 
   setUp(() {
+    atendimentoProfissional.encerrar();
     sons = 0;
     SomMensagem.tocar = () => sons++;
     ToqueChamado.ativo = false;

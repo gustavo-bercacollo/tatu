@@ -9,6 +9,7 @@ import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import 'chat_suporte_page.dart';
 import '../../../shared/widgets/icone_profissao.dart';
+import '../../../data/ajuda_recentes.dart';
 
 /// Falar com o suporte · "Qual pedido?": escolhe um pedido recente.
 class EscolherPedidoPage extends StatefulWidget {
@@ -22,6 +23,7 @@ class EscolherPedidoPage extends StatefulWidget {
 
 class _EscolherPedidoPageState extends State<EscolherPedidoPage> {
   int _escolhido = 0;
+  late final _recentes = recentesDaAjuda(widget.conteudo);
 
   void _abrirChat([PedidoRecente? pedido]) => Navigator.of(context).push(
     MaterialPageRoute(
@@ -36,9 +38,9 @@ class _EscolherPedidoPageState extends State<EscolherPedidoPage> {
       titulo: widget.conteudo.tituloRecentes,
       subtitulo: 'Os mais recentes aparecem primeiro.',
       botao: 'Continuar',
-      onBotao: () => _abrirChat(widget.conteudo.recentes[_escolhido]),
+      onBotao: () => _abrirChat(_recentes[_escolhido]),
       children: [
-        for (final (i, p) in widget.conteudo.recentes.indexed) ...[
+        for (final (i, p) in _recentes.indexed) ...[
           OpcaoSelecionavel(
             selecionado: i == _escolhido,
             rotulo: p.tituloLista,

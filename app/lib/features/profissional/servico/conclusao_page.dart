@@ -15,6 +15,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import 'avaliar_cliente_page.dart';
+import '../../../data/conversas_profissional.dart';
 
 /// P52–P53 · RN-31/RN-171: depois de "Concluir serviço", nada é cobrado
 /// na hora. O profissional vê "Aguardando a Ana confirmar" com o tempo
@@ -75,9 +76,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
 
   /// Quanto falta das 2 horas (de verdade, também no protótipo).
   Duration get _falta {
-    final r =
-        Prazos.confirmarConclusao -
-        clock.now().difference(_concluidoEm);
+    final r = Prazos.confirmarConclusao - clock.now().difference(_concluidoEm);
     return r.isNegative ? Duration.zero : r;
   }
 
@@ -120,6 +119,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
                           AvatarIniciais(
                             nome: s.cliente,
                             tamanho: TatuMedidas.avatarAcompanhar,
+                            foto: conversasProfissional.fotoDe(s.cliente),
                           ),
                           const SizedBox(width: TatuMedidas.entreItens),
                           Expanded(
@@ -223,7 +223,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
                         : 'Se $a $nome não responder em '
                               '${Prazos.confirmarConclusao.inHours} horas,\n'
                               'confirmamos sozinho.\n'
-                              'Você já pode ficar online para outros chamados.',
+                              '${profissional.online ? 'Você continua online para outros chamados.' : 'Você já pode ficar online para outros chamados.'}',
                     style: TatuTexto.nota.copyWith(fontSize: 14),
                   ),
                 ),
@@ -242,10 +242,16 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
                       ),
                     )
                   : () {
-                      profissional.ficarOnline(true);
+                      if (!profissional.online) profissional.ficarOnline(true);
                       Navigator.of(context).popUntil((r) => r.isFirst);
                     },
-              child: Text(_confirmado ? 'Avaliar $a $nome' : 'Ficar online'),
+              child: Text(
+                _confirmado
+                    ? 'Avaliar $a $nome'
+                    : profissional.online
+                    ? 'Voltar para o Início'
+                    : 'Ficar online',
+              ),
             ),
           ),
         ],

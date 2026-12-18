@@ -1,3 +1,4 @@
+import '../../../data/conversas_profissional.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../shared/widgets/esqueleto.dart';
 import '../plano_fixo/plano_fixo_profissional.dart'
@@ -207,30 +208,39 @@ List<PedidoRetorno> get _retornosMarcados => [
       r,
 ];
 
+/// Abre a tela da etapa do atendimento em curso (Atividade e "Ver
+/// atendimento" do Início, #245). Reabriu o app e o valor ainda não veio
+/// do servidor: abre pelo chat, que segue sozinho para a etapa.
+void abrirAtendimento(BuildContext context) {
+  final a = atendimentoProfissional;
+  final s = a.servico;
+  final Widget tela = switch (a.etapa) {
+    _ when s == null => ChatProfissionalPage(
+      chamado: a.chamado ?? chamadoExemplo,
+      servidor: conversasProfissional.doCliente(a.chamado?.cliente),
+      abrirAtendimento: a.etapa != EtapaAtendimento.combinando,
+    ),
+    EtapaAtendimento.combinando => ChatProfissionalPage(
+      chamado: a.chamado ?? chamadoExemplo,
+    ),
+    EtapaAtendimento.aCaminho => ACaminhoPage(servico: s),
+    EtapaAtendimento.noLocal => ACaminhoPage(
+      servico: s,
+      chegou: true,
+      esperou: a.jaEsperou,
+    ),
+    EtapaAtendimento.emServico => EmAndamentoPage(
+      servico: s,
+      inicio: a.inicio ?? DateTime.now(),
+    ),
+  };
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
+}
+
 /// Chamado aceito: cliente, o que é, etapa e linha do tempo. Toque abre
 /// a tela da etapa (chat, a caminho ou serviço em andamento).
 class _CartaoAtendimento extends StatelessWidget {
   const _CartaoAtendimento();
-
-  void _abrir(BuildContext context) {
-    final a = atendimentoProfissional;
-    final s = a.servico;
-    final Widget tela = switch (a.etapa) {
-      EtapaAtendimento.combinando => ChatProfissionalPage(
-        chamado: a.chamado ?? chamadoExemplo,
-      ),
-      EtapaAtendimento.aCaminho => ACaminhoPage(servico: s ?? servicoExemplo),
-      EtapaAtendimento.noLocal => ACaminhoPage(
-        servico: s ?? servicoExemplo,
-        chegou: true,
-      ),
-      EtapaAtendimento.emServico => EmAndamentoPage(
-        servico: s ?? servicoExemplo,
-        inicio: a.inicio ?? DateTime.now(),
-      ),
-    };
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +252,7 @@ class _CartaoAtendimento extends StatelessWidget {
       borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _abrir(context),
+        onTap: () => abrirAtendimento(context),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -250,7 +260,11 @@ class _CartaoAtendimento extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  AvatarIniciais(nome: cliente, tamanho: 44),
+                  AvatarIniciais(
+                    nome: cliente,
+                    tamanho: 44,
+                    foto: conversasProfissional.fotoDe(cliente),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -296,10 +310,21 @@ class _Concluidos extends StatelessWidget {
   const _Concluidos();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([ganhos, guardados]),
+    builder: _lista,
+  );
+
+  Widget _lista(BuildContext context, Widget? _) {
     final aguardando = ganhos.aguardando;
     final concluidos = ganhos.concluidos;
     if (aguardando.isEmpty && concluidos.isEmpty) {
+      // #168: "nenhum" só depois de conferir.
+      if (!guardados.pronto('servicos')) {
+        return const AindaNaoChegou(
+          texto: 'Seus serviços aparecem aqui\nquando ela voltar.',
+        );
+      }
       return const EstadoVazio(
         icone: TablerIcons.checks,
         titulo: 'Nenhum serviço ainda',
@@ -403,7 +428,11 @@ class _Linha extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
         child: Row(
           children: [
-            AvatarIniciais(nome: s.cliente, tamanho: 44),
+            AvatarIniciais(
+              nome: s.cliente,
+              tamanho: 44,
+              foto: s.foto ?? conversasProfissional.fotoDe(s.cliente),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

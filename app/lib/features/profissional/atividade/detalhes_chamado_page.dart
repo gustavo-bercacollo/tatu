@@ -15,6 +15,7 @@ import '../../../shared/widgets/tela_interna.dart';
 import '../../cliente/ajuda/ajuda_page.dart';
 import '../../cliente/mensagens/cartao_valor.dart' show horaMinuto;
 import '../servico/avaliar_cliente_page.dart';
+import '../../../data/conversas_profissional.dart';
 
 /// 29b · RN-324: selo da linha de Concluídos: "Pago" e "Deslocamento"
 /// (verdes), "Aguardando" (laranja) ou "Cancelado" (cinza).
@@ -66,7 +67,7 @@ class DetalhesChamadoPage extends StatelessWidget {
       else
         'Vai no próximo Pix',
       // RN-321: cancelamento do cliente não conta contra o profissional.
-      if (s.cancelado) 'não conta contra você',
+      if (s.cancelado && !s.canceladoPorMim) 'não conta contra você',
     ].join(' · ');
     return TelaInterna(
       titulo: 'Detalhes do chamado',
@@ -76,6 +77,7 @@ class DetalhesChamadoPage extends StatelessWidget {
         children: [
           CartaoPessoaPedido(
             nome: s.cliente,
+            foto: s.foto ?? conversasProfissional.fotoDe(s.cliente),
             detalhe: '${s.profissao} · ${s.quando}',
           ),
           SecaoOQueAconteceu(
@@ -133,6 +135,7 @@ class DetalhesChamadoPage extends StatelessWidget {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => AvaliarClientePage(
+                    idPedido: s.id,
                     servico: ServicoAceito(
                       cliente: s.cliente,
                       feminino: s.feminino,

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
+import '../../../core/theme/tatu_theme.dart';
 import '../../../data/pagamento.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/folha.dart';
@@ -137,6 +138,14 @@ class _FolhaPixState extends State<_FolhaPix> {
               onPressed: _copiar,
               child: const Text('Copiar código Pix'),
             ),
+            if (PagamentoTeste.ligado) ...[
+              const SizedBox(height: TatuMedidas.entreItens),
+              OutlinedButton(
+                style: tatuBotaoContorno(),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Pagar como teste (nada é cobrado)'),
+              ),
+            ],
             const SizedBox(height: TatuMedidas.entreItens),
             Text(
               'Código vale ${RegrasPagamento.validadePix.inMinutes} min · '

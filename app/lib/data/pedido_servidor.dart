@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../core/localizacao.dart';
+import 'pedidos.dart' show pedidos;
+
 import 'aviso_chamado.dart';
 import 'anexos.dart';
 import 'arquivos_servidor.dart';
@@ -57,6 +60,15 @@ import 'servico_profissional.dart';
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
+    reabrirConversaProfissional = (p, {desde}) {
+      // Sempre de novo, mesmo já ouvindo este pedido: a tela nova do chat
+      // precisa receber outra vez o valor e a etapa (#118: na 2ª vez que
+      // abria a mesma conversa, o valor sumia).
+      _abrirConversa(p, cliente: false, desde: desde);
+    };
+    retomarPosicaoACaminho = _mandarPosicaoACaminho;
+    reabrirConversaCliente = (p, {desde}) =>
+        _abrirConversa(p, cliente: true, desde: desde);
     if (ouvirProfissional) {
       profissional.addListener(_conferirOnline);
       _conferirOnline();
@@ -119,7 +131,9 @@ class PonteServidor implements Ponte {
         _noChat('recusar_valor', {});
       case 'a_caminho':
         _noChat('estou_a_caminho', {});
+        _mandarPosicaoACaminho();
       case 'cheguei':
+        _pararPosicao();
         _noChat('cheguei', {});
       case 'concluiu':
         _noChat('concluir_servico', {});
@@ -634,11 +648,11 @@ class PonteServidor implements Ponte {
   Timer? _conversa;
   bool _lendoConversa = false;
 
-  void _abrirConversa(String p, {required bool cliente}) {
+  void _abrirConversa(String p, {required bool cliente, String? desde}) {
     pedidoEmConversa = p;
     enderecoLiberado = null;
     _souCliente = cliente;
-    _desde = null;
+    _desde = desde;
     _mensagensVistas.clear();
     _propostasVistas.clear();
     _semAcordoAvisado = false;
@@ -653,6 +667,112 @@ class PonteServidor implements Ponte {
   void _fecharConversa() {
     _conversa?.cancel();
     _conversa = null;
+    _pararPosicao();
+  }
+
+  // ---------- #238: posição de verdade a caminho ----------
+
+  Timer? _posicao;
+  static Duration intervaloPosicao = Duration(seconds: 15);
+
+  void _pararPosicao() {
+    _posicao?.cancel();
+    _posicao = null;
+  }
+
+  /// Profissional a caminho: manda onde está a cada 15 s até chegar.
+  void _mandarPosicaoACaminho([String? pedido]) {
+    _pararPosicao();
+    final p = pedido ?? pedidoEmConversa;
+    Future<void> mandar() async {
+      final g = await pegarPosicao();
+      if (p == null || g == null) return;
+      atendimentoProfissional.noMapa(eu: g);
+      try {
+        final m = await login.chamarFuncao('enviar_posicao_atendimento', {
+          'p_pedido': p,
+          'p_lat': g.lat,
+          'p_lng': g.lng,
+        });
+        if (m is num) atendimentoProfissional.andou(m.toDouble());
+      } on ErroLogin {
+        // Sem internet agora: vai na próxima.
+      }
+    }
+
+    mandar().ignore();
+    _posicao = Timer.periodic(intervaloPosicao, (_) => mandar().ignore());
+  }
+
+  static Posicao? _ponto(Object? r) => switch (r) {
+    {'lat': final num lat, 'lng': final num lng} => Posicao(
+      lat.toDouble(),
+      lng.toDouble(),
+    ),
+    _ => null,
+  };
+
+  /// O ponto do endereço de cada pedido (não muda: pergunta uma vez).
+  final _lugares = <String, Posicao>{};
+  bool _lendoLugar = false;
+
+  Future<void> _porNoMapa(String? situacao) async {
+    final p = pedidoEmConversa;
+    if (p == null ||
+        _lendoLugar ||
+        !const {'valor_confirmado', 'a_caminho', 'chegou'}.contains(situacao)) {
+      return;
+    }
+    final souCliente = _souCliente;
+    final jaTem = souCliente
+        ? pedidos.andamento == null || pedidos.andamento!.lugar != null
+        : atendimentoProfissional.lugar != null;
+    if (jaTem) return;
+    var lugar = _lugares[p];
+    if (lugar == null) {
+      _lendoLugar = true;
+      try {
+        lugar = _ponto(
+          await login.chamarFuncao('lugar_do_pedido', {'p_pedido': p}),
+        );
+      } on ErroLogin {
+        return; // Tenta de novo na próxima leitura.
+      } finally {
+        _lendoLugar = false;
+      }
+    }
+    if (lugar == null || pedidoEmConversa != p) return;
+    _lugares[p] = lugar;
+    souCliente
+        ? pedidos.lugarDoPedido(lugar)
+        : atendimentoProfissional.noMapa(lugar: lugar);
+  }
+
+  /// Cliente: enquanto o profissional vem, lê onde ele está e em quantos
+  /// minutos chega (o servidor calcula pela distância).
+  void _seguirPosicao() {
+    _pararPosicao();
+    Future<void> ler() async {
+      final p = pedidoEmConversa;
+      if (p == null) return;
+      try {
+        final r = await login.chamarFuncao('onde_esta_profissional', {
+          'p_pedido': p,
+        });
+        if (r is Map) {
+          pedidos.posicaoDoProfissional(
+            minutos: (r['minutos'] as num).toInt(),
+            km: (r['km'] as num).toDouble(),
+            onde: _ponto(r),
+          );
+        }
+      } on ErroLogin {
+        // Tenta de novo no próximo.
+      }
+    }
+
+    ler().ignore();
+    _posicao = Timer.periodic(intervaloPosicao, (_) => ler().ignore());
   }
 
   Future<void> _noChat(
@@ -757,6 +877,7 @@ class PonteServidor implements Ponte {
       _emitir({'tipo': 'codigo_porta', 'codigo': codigo});
     }
     _andamento(situacao as String?);
+    _porNoMapa(situacao).ignore();
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
       _semAcordoAvisado = true;
@@ -820,11 +941,23 @@ class PonteServidor implements Ponte {
             }
           : switch (_etapas[k]) {
               'concluido' => 'conclusao_confirmada',
+              // Issue #118: já saiu (ao reabrir, não manda "a caminho" de novo).
+              'a_caminho' ||
+              'chegou' ||
+              'em_servico' ||
+              'aguardando_confirmacao' => 'ja_saiu',
               _ => null,
             };
       if (tipo != null) _emitir({'tipo': tipo});
     }
     _etapa = i;
+    // #238: a caminho, a posição de verdade (cliente lê; profissional
+    // que reabriu o app volta a mandar).
+    if (situacao == 'a_caminho' && _posicao == null) {
+      _souCliente ? _seguirPosicao() : _mandarPosicaoACaminho();
+    } else if (situacao != 'a_caminho' && situacao != 'valor_confirmado') {
+      _pararPosicao();
+    }
   }
 
   /// RN-39/RN-167: o código digitado pelo profissional, conferido no
@@ -870,7 +1003,20 @@ class PonteServidor implements Ponte {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
         _emitir({'tipo': 'contraproposta', 'total': servico});
       } else if (minha && tipo == 'valor' && situacao == 'confirmada') {
-        _emitir({'tipo': 'confirmado', 'total': visita + servico});
+        _emitir({
+          'tipo': 'confirmado',
+          'total': visita + servico,
+          'visita': visita,
+        });
+      } else if (minha && situacao == 'pendente') {
+        // Issue #118: o valor que ele mandou e ainda espera resposta
+        // (ao reabrir o app, o chat volta a "aguardando").
+        _emitir({
+          'tipo': 'meu_valor',
+          'rodada': v['rodada'] as int? ?? 1,
+          'visita': visita,
+          'servico': servico,
+        });
       }
     }
   }
@@ -889,6 +1035,7 @@ class PonteServidor implements Ponte {
     _esperas.clear();
     _anexos.clear();
     _chaves.clear();
+    _lugares.clear();
     pedido = null;
     _recado = null;
     _falhou = null;
@@ -918,6 +1065,21 @@ ProfissionalEncontrado? ladoClienteEncontrado;
 
 /// Fase 4: o pedido da conversa em andamento.
 String? pedidoEmConversa;
+
+/// Issue #118: o profissional reabriu o app no meio do atendimento: o chat
+/// volta a acompanhar o pedido. As propostas vêm todas de novo (o chat
+/// refaz a negociação); as mensagens, só as depois de [desde]. Nulo nos
+/// testes e no modo de duas telas.
+void Function(String pedido, {String? desde})? reabrirConversaProfissional;
+
+/// O mesmo do lado do cliente: reabriu o app com o pedido em andamento, o
+/// card do valor e as etapas voltam (antes a conversa perdia o pedido de
+/// hoje e não dava mais para confirmar nem pagar).
+void Function(String pedido, {String? desde})? reabrirConversaCliente;
+
+/// #238: o profissional reabriu o app a caminho: volta a mandar onde está,
+/// mesmo sem abrir o chat.
+void Function(String pedido)? retomarPosicaoACaminho;
 
 /// RN-21/RN-343: quanto falta para escolher, contado no servidor (a tela
 /// "Encontramos…" começa o relógio daqui; nulo = 3 minutos cheios).
@@ -1019,6 +1181,9 @@ Recado chamadoDoServidor(
     'tipo': 'chamado',
     'id': c['pedido'] as String,
     'cliente': c['cliente'] as String? ?? '',
+    // "o Gustavo" / "a Ana": sem o gênero, o app tratava todo cliente
+    // como mulher.
+    'feminino': c['cliente_genero'] == 'mulher',
     if (FotoPerfil.de(c['cliente_foto']) case final f?) 'foto': f.json,
     'servico': c['profissao'] as String? ?? '',
     'descricao': c['descricao'] as String? ?? '',

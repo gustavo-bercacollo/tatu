@@ -166,7 +166,11 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
             const SizedBox(height: TatuMedidas.entreSecoes),
             Row(
               children: [
-                AvatarIniciais(nome: widget.profissional, tamanho: 40),
+                AvatarIniciais(
+                  nome: widget.profissional,
+                  tamanho: 40,
+                  foto: conversas.fotoDe(widget.profissional),
+                ),
                 const SizedBox(width: TatuMedidas.entreItens),
                 Expanded(
                   child: Column(

@@ -223,7 +223,7 @@ PerfilPublico perfilDe(ProfissionalEncontrado p) => PerfilPublico(
       ? '${p.profissao} · à distância'
       : '${p.profissao} · ${p.distancia} de você',
   nota: p.nota,
-  servicos: p.servicos,
+  servicos: p.servicos == 0 ? null : p.servicos,
   // Issue #171: o servidor ainda não diz o tempo de resposta.
   resposta: p.resposta == '–' ? null : p.resposta,
   especialidades: p.especialidades,

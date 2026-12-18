@@ -5,6 +5,7 @@ import '../../shared/widgets/esqueleto.dart';
 import '../../data/conta.dart';
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
+import '../../data/regiao.dart';
 import 'atividade/atividade_page.dart';
 import 'mensagens/mensagens_page.dart';
 
@@ -21,6 +22,9 @@ void irParaAba(BuildContext context, AbaCliente aba) {
   }
   switch (aba) {
     case AbaCliente.inicio:
+      // #249: voltou ao Início: quem está perto pode ter mudado.
+      regiao.reler?.call();
+      return;
     case AbaCliente.perfil:
     // Ganhos só existe no modo profissional.
     case AbaCliente.ganhos:

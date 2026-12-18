@@ -60,8 +60,7 @@ Future<FotoProva?> tirarFotoProva(
 }) => Navigator.of(context).push<FotoProva>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) =>
-        CameraProvaPage(titulo: titulo, aviso: aviso, texto: texto),
+    builder: (_) => CameraProvaPage(titulo: titulo, aviso: aviso, texto: texto),
   ),
 );
 
@@ -94,7 +93,11 @@ class _CameraProvaPageState extends State<CameraProvaPage> {
           .followedBy(cameras)
           .firstOrNull;
       if (desc == null) return;
-      final c = CameraController(desc, ResolutionPreset.high, enableAudio: false);
+      final c = CameraController(
+        desc,
+        ResolutionPreset.high,
+        enableAudio: false,
+      );
       _camera = c;
       await c.initialize().timeout(const Duration(seconds: 8));
       if (mounted) setState(() {});
@@ -175,6 +178,8 @@ class _CameraProvaPageState extends State<CameraProvaPage> {
               const SizedBox(height: TatuMedidas.entreSecoes),
               Expanded(
                 child: Container(
+                  // Enquanto a câmera liga, o quadro já tem o tamanho certo.
+                  width: double.infinity,
                   decoration: BoxDecoration(
                     color: TatuColors.action,
                     borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),

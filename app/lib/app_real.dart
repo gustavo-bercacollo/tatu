@@ -69,6 +69,7 @@ import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
 import 'features/profissional/servico/conclusao_page.dart';
 import 'shared/widgets/folha.dart' show avisar;
+import 'data/ganhos.dart';
 
 /// Fase real (desde 05/12/2026): o app abre vazio, sem dados de exemplo
 /// e sem simulações. O que aparecer veio da pessoa (ou, nas próximas
@@ -88,6 +89,7 @@ void comecarSemExemplos() {
   pedidos.limpar();
   conversas.limpar();
   conversasProfissional.limpar();
+  ganhos.limpar();
   avaliacoes.limpar();
   avaliacoesProfissional.limpar();
   fotosTrabalho.limpar();
@@ -188,6 +190,9 @@ void comecarSemExemplos() {
   // (ao trocar de endereço e a cada minuto).
   mapas = MapasGoogle();
   enderecos.addListener(atualizarRegiao);
+  regiao.reler = atualizarRegiao;
+  // #249: voltou para o app: números novos na hora.
+  AppLifecycleListener(onResume: atualizarRegiao);
   // RN-316/RN-317: online à distância, de todo o Brasil (a Home lê ao
   // abrir a aba e a cada minuto).
   ADistanciaRepo.doServidor = true;
@@ -386,6 +391,7 @@ void _limparTelas() {
   enderecos.limpar();
   conversas.limpar();
   conversasProfissional.limpar();
+  ganhos.limpar();
   pedidos.limpar();
   profissional.restaurar();
 }

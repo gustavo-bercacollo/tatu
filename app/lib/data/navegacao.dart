@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/localizacao.dart';
+import 'exemplos.dart';
+
 /// App usado em "Abrir rota".
 enum AppNavegacao { perguntar, google, waze, apple }
 
@@ -17,9 +20,7 @@ extension AppNavegacaoTexto on AppNavegacao {
     return switch (this) {
       AppNavegacao.waze => Uri.parse('https://waze.com/ul?q=$e&navigate=yes'),
       AppNavegacao.apple => Uri.parse('https://maps.apple.com/?daddr=$e'),
-      _ => Uri.parse(
-        'https://www.google.com/maps/dir/?api=1&destination=$e',
-      ),
+      _ => Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$e'),
     };
   }
 
@@ -39,8 +40,8 @@ extension AppNavegacaoTexto on AppNavegacao {
 class NavegacaoRepo extends ChangeNotifier {
   NavegacaoRepo() {
     restaurar();
-    // Na demo, a 1ª ida até o cliente pede para ativar a localização.
-    localizacaoAtiva = false;
+    // Nos exemplos, a 1ª ida até o cliente pede para ativar a localização.
+    localizacaoAtiva = !Exemplos.ligados;
   }
 
   AppNavegacao preferido = AppNavegacao.perguntar;
@@ -55,6 +56,12 @@ class NavegacaoRepo extends ChangeNotifier {
     instalados = {AppNavegacao.google, AppNavegacao.apple};
     localizacaoAtiva = true;
     notifyListeners();
+  }
+
+  /// #242: confere no aparelho se a localização está liberada.
+  Future<bool> conferirLocalizacao() async {
+    if (!Exemplos.ligados) ativarLocalizacao(await localizacaoLiberada());
+    return localizacaoAtiva;
   }
 
   void escolher(AppNavegacao a) {

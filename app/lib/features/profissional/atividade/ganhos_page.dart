@@ -17,6 +17,7 @@ import '../../../shared/widgets/segmento.dart';
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../abas.dart';
+import '../../../data/conversas_profissional.dart';
 
 /// P30 · Ganhos: o dinheiro de hoje, da semana ou do mês. Total com a
 /// comparação ao período anterior, barras da semana, próximo Pix (RN-35),
@@ -40,7 +41,10 @@ class _GanhosPageState extends State<GanhosPage> {
   late int _periodo = widget.periodo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: ganhos, builder: _pagina);
+
+  Widget _pagina(BuildContext context, Widget? _) {
     final r = [ganhos.hoje, ganhos.semana, ganhos.mes][_periodo];
     final pix = ganhos.proximoPix;
     final recebidos = ganhos.recebimentos;
@@ -198,6 +202,10 @@ class _GanhosPageState extends State<GanhosPage> {
                         verde: true,
                       ),
                       const Divider(height: 1),
+                      if (r.deslocamentos > 0) ...[
+                        _Linha('Deslocamentos', '+ ${reais(r.deslocamentos)}'),
+                        const Divider(height: 1),
+                      ],
                       // C86 · RN-232: tocar na linha explica a taxa.
                       _Linha(
                         'Taxa do Tatu (${(taxaTatu * 100).round()}%)',
@@ -493,7 +501,11 @@ class LinhaRecebimento extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AvatarIniciais(nome: s.cliente, tamanho: 40),
+          AvatarIniciais(
+            nome: s.cliente,
+            tamanho: 40,
+            foto: s.foto ?? conversasProfissional.fotoDe(s.cliente),
+          ),
           const SizedBox(width: TatuMedidas.entreItens),
           Expanded(
             child: Column(

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../canal_tatu.dart';
 import '../canal_tatu_servidor.dart' show aplicarCanalTatu;
-import '../avaliacoes_servidor.dart' show aplicarHistorico;
+import '../avaliacoes_servidor.dart' show aplicarHistorico, aplicarServicos;
 import '../conta.dart';
 import '../conversas_servidor.dart' show aplicarConversas;
 import '../enderecos.dart';
@@ -72,7 +72,7 @@ class Guardados extends ChangeNotifier {
     'perfil' || 'profissional' => ValidadeGuardado.perfil,
     'enderecos' => ValidadeGuardado.enderecos,
     'conversas' => ValidadeGuardado.conversas,
-    'concluidos' => ValidadeGuardado.atividade,
+    'concluidos' || 'servicos' => ValidadeGuardado.atividade,
     _ => null,
   };
 
@@ -212,6 +212,7 @@ class Guardados extends ChangeNotifier {
     });
     await usar('conversas', (v) => aplicarConversas(v as List));
     await usar('concluidos', (v) => aplicarHistorico(v as List));
+    await usar('servicos', (v) => aplicarServicos(v as List));
     await usar('canal', (v) {
       for (final c in [canalTatu.cliente, canalTatu.profissional]) {
         if ((v as Map)[c.perfil] case final Map j) aplicarCanalTatu(c, j);

@@ -50,8 +50,10 @@ void main() {
     Prazos.aceleracao = 1;
     addTearDown(() => Prazos.aceleracao = 20);
     await _emAndamento(t);
-    expect(find.text('Ao concluir, a Ana confirma e é cobrada.'),
-        findsOneWidget);
+    expect(
+      find.text('Ao concluir, a Ana confirma e é cobrada.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Concluir serviço'));
     await t.pumpAndSettle();
     // P57 · RN-40: foto obrigatória do serviço pronto.
@@ -77,7 +79,7 @@ void main() {
     // RN-41: o profissional avalia a cliente.
     await t.tap(find.text('Avaliar a Ana'));
     await t.pumpAndSettle();
-    expect(find.text('Pagamento recebido'), findsOneWidget);
+    expect(find.text('Pagamento confirmado'), findsOneWidget);
     expect(find.text('Como foi com a Ana?'), findsOneWidget);
     final enviar = find.widgetWithText(FilledButton, 'Enviar avaliação');
     expect(t.widget<FilledButton>(enviar).onPressed, isNull); // sem nota
@@ -111,14 +113,17 @@ void main() {
     expect(profissional.online, isTrue);
   });
 
-  testWidgets('Só a visita: folha com aviso e registro no histórico',
-      (t) async {
+  testWidgets('Só a visita: folha com aviso e registro no histórico', (
+    t,
+  ) async {
     await _emAndamento(t);
     await t.tap(find.text('Encerrar e cobrar só a visita'));
     await t.pumpAndSettle();
     expect(find.text('Encerrar e cobrar só a visita?'), findsOneWidget);
-    expect(find.text('Muitas visitas sem serviço pausam sua conta.'),
-        findsOneWidget);
+    expect(
+      find.text('Muitas visitas sem serviço pausam sua conta.'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Voltar'));
     await t.pumpAndSettle();
     expect(profissional.visitas, isEmpty);
@@ -188,8 +193,10 @@ void main() {
     expect(find.text('Serviço não realizado'), findsOneWidget);
     expect(find.text('Só a visita foi cobrada: R\$ 40,00'), findsOneWidget);
     expect(find.text('A Luiza encerrou sem fazer o serviço.'), findsOneWidget);
-    expect(find.text('Os R\$ 150 do serviço não foram cobrados.'),
-        findsOneWidget);
+    expect(
+      find.text('Os R\$ 150 do serviço não foram cobrados.'),
+      findsOneWidget,
+    );
     expect(find.text('Chamar outro encanador'), findsOneWidget);
   });
 }

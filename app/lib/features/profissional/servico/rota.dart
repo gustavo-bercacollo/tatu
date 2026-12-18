@@ -14,6 +14,8 @@ import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../shared/widgets/tela_permissao.dart';
+import '../../../core/localizacao.dart';
+import '../../../data/exemplos.dart';
 
 /// Abre um link fora do app (trocado nos testes).
 Future<bool> Function(Uri) abrirLink = (u) =>
@@ -127,12 +129,14 @@ class _FolhaAbrirRotaState extends State<_FolhaAbrirRota> {
                       app: a,
                       seta: true,
                       onTap: () =>
-                          Navigator.of(context).pop(_Escolha(a, sempre: _sempre)),
+                          Navigator.of(context)
+                              .pop(_Escolha(a, sempre: _sempre)),
                     ),
                     const _Divisor(),
                   ],
                   LinhaApp.copiar(
-                    onTap: () => Navigator.of(context).pop(const _Escolha(null)),
+                    onTap: () =>
+                        Navigator.of(context).pop(const _Escolha(null)),
                   ),
                 ],
               ),
@@ -333,7 +337,7 @@ class AppNavegacaoPage extends StatelessWidget {
 
 /// Localização desligada a caminho do cliente: o cliente acompanha pelo
 /// mapa e o "Cheguei" depende dela. Devolve `true` se ativou.
-class LocalizacaoCaminhoPage extends StatelessWidget {
+class LocalizacaoCaminhoPage extends StatefulWidget {
   const LocalizacaoCaminhoPage({
     super.key,
     required this.cliente,
@@ -345,17 +349,54 @@ class LocalizacaoCaminhoPage extends StatelessWidget {
   final bool feminino;
 
   @override
+  State<LocalizacaoCaminhoPage> createState() => _LocalizacaoCaminhoPageState();
+}
+
+class _LocalizacaoCaminhoPageState extends State<LocalizacaoCaminhoPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Voltou dos Ajustes: se ativou, a tela fecha sozinha.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _conferir();
+  }
+
+  Future<void> _conferir() async {
+    if (Exemplos.ligados || !await navegacao.conferirLocalizacao()) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _ativar() async {
+    if (Exemplos.ligados) {
+      navegacao.ativarLocalizacao();
+      return Navigator.of(context).pop(true);
+    }
+    await liberarLocalizacao();
+    await _conferir();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final feminino = widget.feminino;
+    final cliente = widget.cliente;
     return TelaPermissao(
       icone: const IconePermissao(TablerIcons.map_pin, riscado: true),
       titulo: 'Ative sua localização',
       texto:
           '${feminino ? 'A' : 'O'} $cliente acompanha você pelo mapa,\ne o “Cheguei” depende dela.',
-      // Protótipo: "Abrir Ajustes" já liga a localização.
-      onPrincipal: () {
-        navegacao.ativarLocalizacao();
-        Navigator.of(context).pop(true);
-      },
+      onPrincipal: _ativar,
       alternativa: 'Agora não',
       onAlternativa: () => Navigator.of(context).pop(false),
     );

@@ -164,16 +164,20 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: TatuMedidas.entreSecoes),
-                      const _Titulo('Sobre'),
-                      const SizedBox(height: 6),
-                      Text(
-                        p.sobre,
-                        maxLines: _sobreAberto ? null : 3,
-                        overflow: _sobreAberto ? null : TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, height: 1.4),
-                      ),
-                      if (!_sobreAberto)
+                      // Sem texto do profissional: a seção não aparece
+                      // (antes ficava o título vazio com "Ler mais").
+                      if (p.sobre.trim().isNotEmpty) ...[
+                        const SizedBox(height: TatuMedidas.entreSecoes),
+                        const _Titulo('Sobre'),
+                        const SizedBox(height: 6),
+                        Text(
+                          p.sobre,
+                          maxLines: _sobreAberto ? null : 3,
+                          overflow: _sobreAberto ? null : TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 16, height: 1.4),
+                        ),
+                      ],
+                      if (p.sobre.trim().isNotEmpty && !_sobreAberto)
                         Align(
                           alignment: Alignment.centerLeft,
                           child: LinkAzul(
@@ -182,48 +186,6 @@ class _PerfilPublicoPageState extends State<PerfilPublicoPage> {
                           ),
                         ),
                       const SizedBox(height: TatuMedidas.entreItens + 4),
-                      if (p.verificado)
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: TatuColors.fill,
-                            borderRadius: BorderRadius.circular(
-                              TatuMedidas.raioCartao,
-                            ),
-                          ),
-                          child: const Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 14,
-                                backgroundColor: TatuColors.verified,
-                                child: Icon(
-                                  TablerIcons.check,
-                                  size: 16,
-                                  color: TatuColors.onAction,
-                                ),
-                              ),
-                              SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Identidade verificada',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Confirmada com documento',
-                                      style: TatuTexto.nota,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       const SizedBox(height: TatuMedidas.entreSecoes + 4),
                       if (fotos.isNotEmpty) ...[
                         _Titulo(

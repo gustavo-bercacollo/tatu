@@ -11,11 +11,17 @@ class TatuColors {
   static const textPrimary = Color(0xFF000000);
   static const textSecondary = Color(0xFF8E8E93);
   static const chevron = Color(0xFFC7C7CC);
-  static const textoTerciario = Color(0xFFAEAEB2); // linha de baixo das propostas encolhidas (RN-212)
-  static const contornoClaro = Color(0xFFD1D1D6); // contorno das propostas encolhidas (RN-212)
+  static const textoTerciario = Color(
+    0xFFAEAEB2,
+  ); // linha de baixo das propostas encolhidas (RN-212)
+  static const contornoClaro = Color(
+    0xFFD1D1D6,
+  ); // contorno das propostas encolhidas (RN-212)
   static const textDisabled = Color(0xFFB0B0B5);
   static const circle = Color(0xFFE4E4E7); // avatar e botões redondos
-  static const maisAnexos = Color(0xFF6E6E73); // "+2" nas fotos do Novo chamado (RN-310)
+  static const maisAnexos = Color(
+    0xFF6E6E73,
+  ); // "+2" nas fotos do Novo chamado (RN-310)
   static const tabBar = Color(0xFFF9F9F9);
   static const tabBarLine = Color(0xFFD9D9DC);
   static const action = Color(0xFF1C1C1E);
@@ -24,7 +30,9 @@ class TatuColors {
   static const onlineSoft = Color(0xFFE8F7EC); // fundo do ícone de sucesso
   static const onlineTexto = Color(0xFF248A3D); // texto verde em fundo claro
   static const verified = Color(0xFF007AFF);
-  static const verifiedSoft = Color(0xFFEAF2FF); // fundo azul claro (dica da IA)
+  static const verifiedSoft = Color(
+    0xFFEAF2FF,
+  ); // fundo azul claro (dica da IA)
   static const warning = Color(0xFFFF9F0A); // também as estrelas
   static const warningSoft = Color(0xFFFFF1DB); // fundo do ícone de atenção
   static const warningTexto = Color(0xFFA85F00); // ícone/texto de atenção
@@ -33,7 +41,9 @@ class TatuColors {
 
   /// Fundo de erro e do botão de remover.
   static const dangerSoft = Color(0xFFFFE5E5);
-  static const dangerTexto = Color(0xFFD70015); // texto vermelho em fundo claro (cartão recusado)
+  static const dangerTexto = Color(
+    0xFFD70015,
+  ); // texto vermelho em fundo claro (cartão recusado)
 
   /// Fundo do teclado numérico (código na porta, RN-39).
   static const teclado = Color(0xFFD1D3D9);
@@ -46,6 +56,7 @@ class TatuColors {
   /// Mapa ilustrativo (até termos o serviço de mapas).
   static const mapaFundo = Color(0xFFE9E9EE);
   static const mapaVerde = Color(0xFFDDEBD9);
+  static const mapaAgua = Color(0xFFD5E3EE);
   static const radar = Color(0x1F34C759); // círculos da busca no mapa
   static const appGoogle = Color(0xFF34A853); // ícone do Google Maps
   static const appWaze = Color(0xFF33CCFF); // ícone do Waze
@@ -54,12 +65,16 @@ class TatuColors {
   static const preferenciaSoft = Color(0xFFFCE7F3); // fundo do selo
   static const avisoEscuro = Color(0xFF1C1C1E); // aviso fixo no topo do mapa
   static const avisoEscuroTexto = Color(0xFFAEAEB2); // texto menor nele
-  static const ligacaoBotao = Color(0xFF3A3A3C); // Mudo e Viva-voz na ligação (RN-140)
+  static const ligacaoBotao = Color(
+    0xFF3A3A3C,
+  ); // Mudo e Viva-voz na ligação (RN-140)
 
   /// Editor de foto (tela escura).
   static const editorFundo = Color(0xFF2C2C2E);
   static const editorSombra = Color(0xBF2C2C2E); // fora do círculo
-  static const previaFundo = Color(0xFFF9E6EC); // arte de exemplo da prévia (mock)
+  static const previaFundo = Color(
+    0xFFF9E6EC,
+  ); // arte de exemplo da prévia (mock)
   static const previaArte = Color(0xFFE8608A);
   static const marcaDagua = Color(0x668E8E93); // marca d'água da prévia (RN-99)
   static const sombra = Color(0x2E000000); // sombra de avisos flutuantes

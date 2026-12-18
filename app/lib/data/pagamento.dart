@@ -2,6 +2,15 @@ import 'package:clock/clock.dart';
 
 /// RN-222 a RN-226: o que acontece quando o pagamento falha. Os números
 /// são exemplos a confirmar (mude só aqui).
+/// PROVISÓRIO (pedido do Gustavo, 17/12/2026): enquanto o pagamento de
+/// verdade não existe, a folha do Pix mostra "Pagar como teste", que
+/// passa por esta etapa sem cobrar nada, para testar o que vem depois
+/// (a caminho, chegada, serviço, plano fixo). Sai junto com o pagamento
+/// de verdade: desligar aqui e apagar o botão.
+abstract final class PagamentoTeste {
+  static bool ligado = true;
+}
+
 abstract final class RegrasPagamento {
   /// RN-223: tempo para pagar depois de o cartão ser recusado; depois o
   /// valor expira e o profissional fica livre, sem falta para ninguém.

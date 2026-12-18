@@ -7,6 +7,8 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/ligacao.dart';
 import '../../shared/widgets/avatar_iniciais.dart';
+import '../../data/conversas.dart';
+import '../../data/conversas_profissional.dart';
 
 /// RN-140: abre a ligação pelo Tatu com [nome] (nunca o número).
 Future<void> ligarPeloTatu(
@@ -48,49 +50,59 @@ class _LigacaoPageState extends State<LigacaoPage> {
 
   @override
   Widget build(BuildContext context) {
-    Widget botao(String rotulo, IconData icone, bool ligado, VoidCallback onTap) =>
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Semantics(
-              button: true,
-              toggled: ligado,
-              label: rotulo,
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: onTap,
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: ligado ? TatuColors.bg : TatuColors.ligacaoBotao,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icone,
-                    size: 24,
-                    color: ligado ? TatuColors.action : TatuColors.onAction,
-                  ),
-                ),
+    Widget botao(
+      String rotulo,
+      IconData icone,
+      bool ligado,
+      VoidCallback onTap,
+    ) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: true,
+          toggled: ligado,
+          label: rotulo,
+          excludeSemantics: true,
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: ligado ? TatuColors.bg : TatuColors.ligacaoBotao,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icone,
+                size: 24,
+                color: ligado ? TatuColors.action : TatuColors.onAction,
               ),
             ),
-            const SizedBox(height: 14),
-            Text(
-              rotulo,
-              style: const TextStyle(
-                fontSize: 12,
-                color: TatuColors.avisoEscuroTexto,
-              ),
-            ),
-          ],
-        );
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          rotulo,
+          style: const TextStyle(
+            fontSize: 12,
+            color: TatuColors.avisoEscuroTexto,
+          ),
+        ),
+      ],
+    );
     return Scaffold(
       backgroundColor: TatuColors.avisoEscuro,
       body: SafeArea(
         child: Column(
           children: [
             const SizedBox(height: 150),
-            AvatarIniciais(nome: widget.nome, tamanho: 112),
+            AvatarIniciais(
+              nome: widget.nome,
+              tamanho: 112,
+              foto:
+                  conversas.fotoDe(widget.nome) ??
+                  conversasProfissional.fotoDe(widget.nome),
+            ),
             const SizedBox(height: 26),
             Text(
               widget.nome,
@@ -252,10 +264,7 @@ class _BalaoLigarLiberadoState extends State<BalaoLigarLiberado> {
       children: [
         Padding(
           padding: const EdgeInsets.only(right: 18),
-          child: CustomPaint(
-            size: const Size(14, 8),
-            painter: _Ponta(),
-          ),
+          child: CustomPaint(size: const Size(14, 8), painter: _Ponta()),
         ),
         Container(
           width: 232,

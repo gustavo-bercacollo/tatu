@@ -1,3 +1,5 @@
+import '../home/receber_chamados.dart' show resumoProfissoes;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -22,10 +24,11 @@ class PreviaPage extends StatelessWidget {
     return PerfilPublicoPage(
       perfil: PerfilPublico(
         nome: p.nome,
-        subtitulo: profissaoNoGenero(
-          p.profissaoPrincipal,
-          feminino: p.feminino,
-        ),
+        // Todas as profissões, como no Perfil ("Jardinagem e Eletricista").
+        subtitulo: resumoProfissoes([
+          for (final prof in p.profissoes)
+            profissaoNoGenero(prof.nome, feminino: p.feminino),
+        ]),
         // Issue #171: só o que o servidor sabe. Sem avaliações: "Novo".
         nota: av.vazio
             ? 'Novo'

@@ -9,6 +9,7 @@ import 'conversas_profissional.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
 import 'pedido_servidor.dart' show pedidoEmConversa;
+import 'avaliacoes_servidor.dart' show carregarServicos;
 
 /// Issue #95: as conversas e o histórico do chat voltam ao reabrir o app
 /// ou entrar em outro celular (`20261208000005_conversas_historico.sql`),
@@ -33,6 +34,8 @@ void ligarConversasNoServidor() {
 
   ConversasRepo.aoLer = ler;
   ConversasProfissionalRepo.aoLer = ler;
+  ConversasProfissionalRepo.aoMudarSituacao = () =>
+      carregarServicos().catchError((Object _) {}).ignore();
   _consulta?.cancel();
   _consulta = Timer.periodic(intervaloConversas, (_) => carregarConversas());
 }
@@ -115,7 +118,11 @@ ConversaServidor? conversaDoServidor(Map m) {
     distancia: p['modo'] == 'distancia',
     situacao: p['situacao'] as String? ?? '',
     concluidoEm: _quando(p['concluido_em']),
+    saiuEm: _quando(p['saiu_em']),
+    chegouEm: _quando(p['chegou_em']),
+    iniciadoEm: _quando(p['iniciado_em']),
     valor: servico == null ? null : (visita + servico) / 100,
+    visita: visita / 100,
     naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
     pulou: (m['pulou'] as num?)?.toInt() ?? 0,
     foto: FotoPerfil.de(m['foto']),

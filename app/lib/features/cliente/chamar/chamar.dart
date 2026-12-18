@@ -15,6 +15,7 @@ import 'confirmar_celular_sheet.dart';
 import 'fora_da_area_page.dart';
 import 'localizacao_chamar_page.dart';
 import 'procurando_page.dart';
+import '../../../data/exemplos.dart';
 
 /// "Chamar (serviço)": antes de procurar, confere localização, região,
 /// celular para contato e se já há um pedido igual a caminho.
@@ -89,7 +90,9 @@ Future<void> chamarProfissional(
           : 'Já tem um ${servico.toLowerCase()} a caminho',
       texto: atual.distancia
           ? '${atual.artigoNome} está com o seu pedido.\nQuer chamar outro mesmo assim?'
-          : 'A ${atual.primeiroNome} chega em ${atual.chegaEm}.\nQuer chamar outro mesmo assim?',
+          : !Exemplos.ligados
+          ? '${atual.artigoNome} está com o seu pedido.\nQuer chamar outro mesmo assim?'
+          : '${atual.artigoNome} chega em ${atual.chegaEm}.\nQuer chamar outro mesmo assim?',
       confirmar: 'Chamar outro',
       cancelar: 'Ver pedido atual',
       destacarCancelar: true,

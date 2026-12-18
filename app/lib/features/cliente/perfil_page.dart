@@ -52,6 +52,7 @@ import 'privacidade/privacidade_page.dart';
 import '../../data/escolha_cliente.dart';
 import '../../data/duas_telas/ponte.dart';
 import '../../data/pedido_servidor.dart';
+import '../../data/ganhos.dart';
 
 /// Perfil do cliente: dados, troca de modo e atalhos da conta.
 class PerfilClientePage extends StatelessWidget {
@@ -378,6 +379,7 @@ void sairDaConta(BuildContext context) {
     // Issue #95: as conversas também são da conta (voltam ao entrar).
     conversas.limpar();
     conversasProfissional.limpar();
+    ganhos.limpar();
     // Pedidos em andamento e concluídos também são da conta.
     pedidos.limpar();
     // RN-05: as fotos das outras pessoas não ficam no aparelho.

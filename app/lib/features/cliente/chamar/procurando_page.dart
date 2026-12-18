@@ -31,6 +31,11 @@ import '../abas.dart';
 import '../mensagens/chat_page.dart';
 import 'encontrado_page.dart';
 import 'ninguem_ativo_page.dart';
+import '../../../data/exemplos.dart';
+import '../../../shared/widgets/mapa_ruas.dart';
+import '../../../shared/widgets/avatar_usuario.dart';
+
+import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 /// Fase da busca mostrada na tela.
 enum FaseBusca { inicio, expandindo }
@@ -359,7 +364,8 @@ class _ProcurandoPageState extends State<ProcurandoPage>
         servico: widget.servico,
         profissao: p.profissao,
         profissional: p.profissional,
-        nota: '4,9',
+        mulher: p.mulher,
+        nota: Exemplos.ligados ? '4,9' : '',
         endereco: widget.endereco,
         valor: '',
         pagamento: '',
@@ -429,19 +435,35 @@ class _ProcurandoPageState extends State<ProcurandoPage>
                       ),
                     ),
                   )
-                else ...[
-                  const CustomPaint(painter: MapaFalso()),
-                  AnimatedBuilder(
-                    animation: Listenable.merge([_pulso, _busca]),
-                    builder: (_, _) => CustomPaint(
-                      painter: _Radar(
-                        pulso: _pulso.value,
-                        expandido: _expandindo,
-                        circulos: widget.direto == null,
-                      ),
+                else
+                  // #247: as ruas de verdade em volta do endereço, sem
+                  // profissionais inventados.
+                  MapaRuas(
+                    base: _folha,
+                    area: widget.direto == null,
+                    pulso: _pulso,
+                    cliente: enderecos.pontoAtual,
+                    fotoCliente: const AvatarUsuario(
+                      tamanho: TatuMedidas.marcadorMapa,
+                    ),
+                    desenho: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        const CustomPaint(painter: MapaFalso()),
+                        AnimatedBuilder(
+                          animation: Listenable.merge([_pulso, _busca]),
+                          builder: (_, _) => CustomPaint(
+                            painter: _Radar(
+                              pulso: _pulso.value,
+                              expandido: _expandindo,
+                              circulos: widget.direto == null,
+                              semProfissionais: !Exemplos.ligados,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -452,19 +474,21 @@ class _ProcurandoPageState extends State<ProcurandoPage>
                     ),
                     child: Align(
                       alignment: Alignment.topLeft,
-                      child: Semantics(
-                        button: true,
-                        label: 'Fechar',
-                        child: Material(
-                          color: TatuColors.bg,
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            customBorder: const CircleBorder(),
-                            onTap: () => Navigator.of(context).maybePop(),
-                            child: const SizedBox(
-                              width: 36,
-                              height: 36,
-                              child: Icon(TablerIcons.x, size: 20),
+                      child: PointerInterceptor(
+                        child: Semantics(
+                          button: true,
+                          label: 'Fechar',
+                          child: Material(
+                            color: TatuColors.bg,
+                            shape: const CircleBorder(),
+                            child: InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: const SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: Icon(TablerIcons.x, size: 20),
+                              ),
                             ),
                           ),
                         ),
@@ -492,25 +516,30 @@ class _ProcurandoPageState extends State<ProcurandoPage>
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Container(
-              decoration: const BoxDecoration(
-                color: TatuColors.bg,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(TatuMedidas.raioFolha),
-                ),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    TatuMedidas.margem,
-                    10,
-                    TatuMedidas.margem,
-                    TatuMedidas.base,
+            child: PointerInterceptor(
+              child: MedirAltura(
+                aoMudar: (h) => setState(() => _folha = h),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: TatuColors.bg,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(TatuMedidas.raioFolha),
+                    ),
                   ),
-                  child: AnimatedBuilder(
-                    animation: _busca,
-                    builder: (_, _) => _painel(expandindo: _expandindo),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        TatuMedidas.margem,
+                        10,
+                        TatuMedidas.margem,
+                        TatuMedidas.base,
+                      ),
+                      child: AnimatedBuilder(
+                        animation: _busca,
+                        builder: (_, _) => _painel(expandindo: _expandindo),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -520,6 +549,8 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       ),
     );
   }
+
+  double _folha = 0;
 
   Widget _painel({required bool expandindo}) {
     final a = widget.anterior;
@@ -710,7 +741,11 @@ class _Radar extends CustomPainter {
     required this.expandido,
     this.circulos = true,
     this.semPontos = false,
+    this.semProfissionais = false,
   });
+
+  /// App de verdade: nenhum profissional inventado no mapa.
+  final bool semProfissionais;
 
   final double pulso;
   final bool expandido;
@@ -741,7 +776,8 @@ class _Radar extends CustomPainter {
     }
     final borda = Paint()..color = TatuColors.bg;
     final pro = Paint()..color = TatuColors.online;
-    for (final o in semPontos ? const <Offset>[] : _profissionais) {
+    for (final o
+        in semPontos || semProfissionais ? const <Offset>[] : _profissionais) {
       canvas.drawCircle(centro + o * escala, 10, borda);
       canvas.drawCircle(centro + o * escala, 7.5, pro);
     }

@@ -158,6 +158,12 @@ class EnderecosRepo extends ChangeNotifier {
   /// pessoa ainda não escolheu nenhum (app novo, sem exemplos).
   Endereco? get atual => _atual;
 
+  /// O ponto do endereço em uso (nulo = sem posição).
+  Posicao? get pontoAtual => switch (_atual) {
+    Endereco(:final lat?, :final lng?) => Posicao(lat, lng),
+    _ => null,
+  };
+
   /// RN-274/RN-327: a rua achada pelo GPS (nula = ainda não leu ou o
   /// GPS não achou a rua).
   ResultadoEndereco? gps;

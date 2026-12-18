@@ -1,6 +1,7 @@
 import '../retorno/retorno_cliente.dart' show casoDoAndamento;
 import '../retorno/caso_page.dart';
 import '../../../data/retorno.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -183,7 +184,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       context,
       profissional: p.profissional,
       servico: p.servico,
-      feminino: p.profissao.endsWith('a'),
+      feminino: p.feminino,
       pedido: p,
       reserva: reserva > 0 ? reserva : null,
     );
@@ -203,6 +204,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       MaterialPageRoute(
         builder: (_) => PedidoCanceladoPage(
           profissional: p.primeiroNome,
+          feminino: p.feminino,
           cobrado: escolha.custo,
         ),
       ),
@@ -281,7 +283,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                       ),
                       titulo: '${p.artigoNome} ainda não saiu',
                       texto:
-                          'Perguntamos se ${p.profissao.endsWith('a') ? 'ela' : 'ele'} '
+                          'Perguntamos se ${p.feminino ? 'ela' : 'ele'} '
                           'ainda vem.',
                     ),
                   ),
@@ -298,9 +300,8 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
     final c = conversas.emAndamento.firstOrNull;
     if (c == null) return;
     conversas.marcarLida(c);
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => ChatPage(conversa: c)),
-    );
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
   }
 
   /// RN-165: acompanhamento no mapa até o código ser digitado.
@@ -357,7 +358,11 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                     children: [
                       Row(
                         children: [
-                          AvatarIniciais(nome: p.profissional, tamanho: 44),
+                          AvatarIniciais(
+                            nome: p.profissional,
+                            tamanho: 44,
+                            foto: conversas.fotoDe(p.profissional),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -375,17 +380,22 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        '${p.profissao} · ${p.nota}',
+                                        [
+                                          p.profissao,
+                                          if (p.nota.isNotEmpty) p.nota,
+                                        ].join(' · '),
                                         overflow: TextOverflow.ellipsis,
                                         style: TatuTexto.nota,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      TablerIcons.star_filled,
-                                      size: 13,
-                                      color: TatuColors.warning,
-                                    ),
+                                    if (p.nota.isNotEmpty) ...[
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        TablerIcons.star_filled,
+                                        size: 13,
+                                        color: TatuColors.warning,
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],
@@ -440,10 +450,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 _CartaoBranco(
-                  child: LinhaDoTempo(
-                    etapas: p.etapas,
-                    feitas: p.etapasFeitas,
-                  ),
+                  child: LinhaDoTempo(etapas: p.etapas, feitas: p.etapasFeitas),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 GrupoCartao(
@@ -464,10 +471,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                         valor: reais(p.sinal),
                       )
                     else
-                      LinhaRotuloValor(
-                        rotulo: 'Pagamento',
-                        valor: p.pagamento,
-                      ),
+                      LinhaRotuloValor(rotulo: 'Pagamento', valor: p.pagamento),
                   ],
                 ),
                 const SizedBox(height: TatuMedidas.entreSecoes),

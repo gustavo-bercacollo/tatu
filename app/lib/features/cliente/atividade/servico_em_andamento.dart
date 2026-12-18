@@ -1,4 +1,5 @@
 import '../../../data/pagamentos.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
@@ -11,6 +12,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/tela_interna.dart';
+import '../../../data/conversas.dart';
 
 /// C115 · RN-169: depois do código, "A Luiza está trabalhando": hora de
 /// início e tempo correndo, Mensagem e Ligar, valor combinado (cobrado
@@ -35,7 +37,7 @@ class ServicoEmAndamento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = pedido;
-    final ela = p.profissao.endsWith('a');
+    final ela = p.feminino;
     final i = p.iniciadoEm;
     final hora = i == null
         ? '--:--'
@@ -61,6 +63,7 @@ class ServicoEmAndamento extends StatelessWidget {
                           AvatarIniciais(
                             nome: p.profissional,
                             tamanho: TatuMedidas.avatarAcompanhar,
+                            foto: conversas.fotoDe(p.profissional),
                           ),
                           const SizedBox(width: TatuMedidas.entreItens),
                           Expanded(
@@ -166,7 +169,9 @@ class ServicoEmAndamento extends StatelessWidget {
                           Expanded(
                             child: Text(
                               // RN-31: só cobra quando o cliente confirmar.
-                              '${p.pagamento} · cobrado quando você confirmar',
+                              p.pagamento.isEmpty
+                                  ? 'Cobrado quando você confirmar'
+                                  : '${p.pagamento} · cobrado quando você confirmar',
                               style: TatuTexto.nota,
                             ),
                           ),
@@ -255,7 +260,11 @@ class _Ponto extends StatelessWidget {
 }
 
 class _Pilula extends StatelessWidget {
-  const _Pilula({required this.icone, required this.texto, required this.onTap});
+  const _Pilula({
+    required this.icone,
+    required this.texto,
+    required this.onTap,
+  });
 
   final IconData icone;
   final String texto;
@@ -352,6 +361,7 @@ class ConfirmarConclusao extends StatelessWidget {
                           AvatarIniciais(
                             nome: p.profissional,
                             tamanho: TatuMedidas.avatarAcompanhar - 4,
+                            foto: conversas.fotoDe(p.profissional),
                           ),
                           const SizedBox(width: TatuMedidas.entreItens),
                           Expanded(

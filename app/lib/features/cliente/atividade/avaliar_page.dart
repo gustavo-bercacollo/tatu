@@ -21,6 +21,7 @@ import '../abas.dart';
 import '../pagamento/pagamento_page.dart';
 import 'gorjeta.dart';
 import '../../../shared/campo_texto.dart';
+import '../../../data/conversas.dart';
 
 /// Tamanho do avatar no topo das telas de avaliação.
 const _avatar = 80.0;
@@ -178,7 +179,11 @@ class _AvaliarPageState extends State<AvaliarPage> {
         padding: const EdgeInsets.only(top: TatuMedidas.entreSecoes + 8),
         children: [
           Center(
-            child: AvatarIniciais(nome: p.profissional, tamanho: _avatar),
+            child: AvatarIniciais(
+              nome: p.profissional,
+              tamanho: _avatar,
+              foto: p.foto ?? conversas.fotoDe(p.profissional),
+            ),
           ),
           const SizedBox(height: TatuMedidas.entreSecoes + 8),
           FittedBox(
