@@ -113,6 +113,19 @@ void main() {
     expect(guardados.pronto('perfil'), isTrue); // o servidor respondeu
   });
 
+  testWidgets('#283: com vezes, o brilho passa e para', (t) async {
+    Brilho.animar = true;
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Brilho(vezes: 2, child: SizedBox(width: 80, height: 38)),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 100));
+    expect(t.hasRunningAnimations, isTrue);
+    await t.pumpAndSettle();
+    expect(t.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('um bloco solto tem o seu brilho; a lista, um só para todos', (
     t,
   ) async {

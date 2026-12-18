@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 18/12/2026 · Foto de perfil nas avaliações, nos dois sentidos (#282); brilho na tag que a IA escolhe, que agora aparece mesmo com o teclado aberto e volta com a descrição guardada (#283); "1 profissional ativo" no singular; Minhas avaliações sem "Subiu 0,0" nem blocos vazios.
 - 18/12/2026 · Mensagem depois do serviço concluído chega dos dois lados e nunca entra na conversa errada (#276); chat do profissional sem "Estou a caminho" depois de concluído (#277); aviso no topo quando chega mensagem com o app aberto (#278, RN-360); "Waze" abre direto no app, sem passar pelo navegador (#264).
 - 18/12/2026 · "Routes API" ligada no Google Cloud, sem cobrança (#262): rota pelas ruas, tempo e distância iguais no cliente e no profissional.
 - 18/12/2026 · "Pedir de novo" à mesma pessoa de verdade (#270, RN-177/RN-178): só para ela por 2 min no servidor, com as etiquetas, o "online" e o tempo reais. Conversa terminada vai para "Anteriores" na hora (#267); pedido aceito limpa a caixa do Início (#269); cancelar a busca não cria outro pedido (#271); profissional vê "Combinado" depois de pago e todos os serviços em "Qual chamado?" (#272). Aceite de versão mais nova dos Termos vale para as antigas (#274). Profissional online é avisado quando a localização do celular está desligada (#275, RN-337). Reabrir testado nos dois lados em todas as etapas.

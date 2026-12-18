@@ -82,31 +82,34 @@ class _MinhasAvaliacoesPageState extends State<MinhasAvaliacoesPage> {
   List<Widget> _recebidas(BuildContext context) => [
     const SizedBox(height: 16),
     const _Resumo(),
-    const SizedBox(height: 16),
-    _Cartao(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'O que dizem de você',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: TatuColors.textSecondary,
+    // Sem elogios ainda: o cartão não aparece vazio.
+    if (avaliacoes.tagsMaisCitadas.isNotEmpty) ...[
+      const SizedBox(height: 16),
+      _Cartao(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'O que dizem de você',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: TatuColors.textSecondary,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in avaliacoes.tagsMaisCitadas)
-                TatuChip(label: t, onTap: () {}),
-            ],
-          ),
-        ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in avaliacoes.tagsMaisCitadas)
+                  TatuChip(label: t, onTap: () {}),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
+    ],
     const _TituloSecao('Recentes'),
     for (final a in avaliacoes.recebidas) ...[
       CartaoAvaliacao(

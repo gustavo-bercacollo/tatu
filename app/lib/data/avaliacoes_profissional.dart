@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'foto_perfil.dart';
+
 /// Avaliação que um cliente deu ao profissional.
 class AvaliacaoDeCliente {
   AvaliacaoDeCliente({
@@ -11,6 +13,7 @@ class AvaliacaoDeCliente {
     this.contestada = false,
     this.id,
     this.criadaEm,
+    this.foto,
   });
 
   /// Id no servidor (nulo nos exemplos e no modo duas telas).
@@ -20,6 +23,9 @@ class AvaliacaoDeCliente {
   final DateTime? criadaEm;
 
   final String cliente;
+
+  /// RN-05: foto ou avatar da outra pessoa (nulo = iniciais).
+  final FotoPerfil? foto;
 
   /// "Encanadora · Vazamento".
   final String servico;

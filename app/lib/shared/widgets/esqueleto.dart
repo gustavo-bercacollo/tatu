@@ -13,9 +13,15 @@ import '../../data/guardado/guardados.dart';
 /// por todos juntos; um bloco solto ([BlocoEsqueleto]) traz o seu.
 /// Com "reduzir movimento" ligado no celular, o brilho fica parado.
 class Brilho extends StatefulWidget {
-  const Brilho({super.key, required this.child});
+  const Brilho({super.key, required this.child, this.vezes, this.forca = 0.7});
 
   final Widget child;
+
+  /// Quantas vezes a faixa passa (nulo = sem parar, como no esqueleto).
+  final int? vezes;
+
+  /// De 0 a 1: menor sobre fundo escuro, para o texto branco não sumir.
+  final double forca;
 
   /// Nos testes o brilho fica parado (uma animação sem fim impede o
   /// `pumpAndSettle`); `test/flutter_test_config.dart` desliga.
@@ -31,12 +37,17 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
     duration: TatuMedidas.duracaoBrilho,
   );
 
+  /// Com [Brilho.vezes], não recomeça sozinho depois de passar.
+  bool _passou = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final mexer = Brilho.animar && !MediaQuery.disableAnimationsOf(context);
-    if (mexer && !_controle.isAnimating) {
-      _controle.repeat();
+    if (mexer && !_controle.isAnimating && !_passou) {
+      _passou = widget.vezes != null;
+      // Com [vezes], termina com a faixa já fora da área.
+      _controle.repeat(count: widget.vezes);
     } else if (!mexer && _controle.isAnimating) {
       _controle.stop();
     }
@@ -57,10 +68,10 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
         builder: (context, filho) => ShaderMask(
           blendMode: BlendMode.srcATop,
           shaderCallback: (area) => LinearGradient(
-            colors: const [
-              Color(0x00FFFFFF),
-              Color(0xB3FFFFFF),
-              Color(0x00FFFFFF),
+            colors: [
+              const Color(0x00FFFFFF),
+              Color.fromRGBO(255, 255, 255, widget.forca),
+              const Color(0x00FFFFFF),
             ],
             stops: const [0.35, 0.5, 0.65],
             transform: _Deslizar(_controle.value),

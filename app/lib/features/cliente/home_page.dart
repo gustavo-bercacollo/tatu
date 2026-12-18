@@ -178,7 +178,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (_descricao.text.trim().isEmpty) return _novoPedido();
     String lista() => [...?_analise?.palpites.map((p) => p.servico)].join();
     final antes = lista();
+    final tagAntes = _servico;
     _analise = _analisar();
+    _mostrarTag(tagAntes);
     if (lista() != antes) {
       _escolhido = null;
       _nenhum = false;
@@ -215,10 +217,29 @@ class _HomeClientePageState extends State<HomeClientePage> {
         _escolhido != null) {
       return;
     }
+    final tagAntes = _servico;
     setState(() {
       _analise = Analise([
         for (final s in achou.take(3)) Palpite(s),
       ], _analise?.risco);
+    });
+    _mostrarTag(tagAntes);
+  }
+
+  final _chaveTag = GlobalKey();
+
+  /// #283: a IA escolheu outra tag: a tela sobe até ela, que com o teclado
+  /// aberto ficava escondida atrás do anúncio.
+  void _mostrarTag(String? antes) {
+    if (!_pelaIa || _servico == antes) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tag = _chaveTag.currentContext?.findRenderObject();
+      if (tag is! RenderBox || !tag.hasSize) return;
+      tag.showOnScreen(
+        rect: (Offset.zero & tag.size).inflate(TatuMedidas.entreItens),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     });
   }
 
@@ -269,13 +290,27 @@ class _HomeClientePageState extends State<HomeClientePage> {
 
   /// Chip de uma profissão; RN-227: com o ícone dela (✦ quando a IA
   /// marcou).
-  Widget _chipServico(String s) => TatuChip(
-    label: s,
-    selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
-    icone: _pelaIa ? TablerIcons.sparkles : null,
-    profissao: s,
-    onTap: () => _tocouServico(s),
-  );
+  Widget _chipServico(String s) {
+    final chip = TatuChip(
+      label: s,
+      selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
+      icone: _pelaIa ? TablerIcons.sparkles : null,
+      profissao: s,
+      onTap: () => _tocouServico(s),
+    );
+    // #283: um brilho passa 2 vezes na tag que a IA acabou de escolher.
+    return _pelaIa && s == _servico
+        ? KeyedSubtree(
+            key: _chaveTag,
+            child: Brilho(
+              key: ValueKey('ia-$s'),
+              vezes: 2,
+              forca: 0.4,
+              child: chip,
+            ),
+          )
+        : chip;
+  }
 
   @override
   void initState() {
@@ -285,6 +320,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _focoDescricao.addListener(() => setState(() {}));
     // RN-355: a descrição do pedido não enviado volta como estava.
     _descricao.text = guardados.rascunho('pedido');
+    // #283: e a tag da IA volta junto.
+    if (_descricao.text.trim().isNotEmpty) _analise = _analisar();
     _descricao.addListener(
       () => guardados.definirRascunho('pedido', _descricao.text),
     );

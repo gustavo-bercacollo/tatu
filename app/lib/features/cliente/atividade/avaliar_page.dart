@@ -308,6 +308,7 @@ class SuaAvaliacaoPage extends StatelessWidget {
                       child: AvatarIniciais(
                         nome: p.profissional,
                         tamanho: _avatar,
+                        foto: p.foto ?? conversas.fotoDe(p.profissional),
                       ),
                     ),
                     const SizedBox(height: TatuMedidas.entreSecoes),

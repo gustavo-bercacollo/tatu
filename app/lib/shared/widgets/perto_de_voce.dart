@@ -219,7 +219,9 @@ class CartaoAgoraPerto extends StatelessWidget {
         : regiao.totalAtivos > 0
         ? _CartaoOnline(
             rotulo: 'Agora perto de você',
-            titulo: '${regiao.totalAtivos} profissionais ativos',
+            titulo: regiao.totalAtivos == 1
+                ? '1 profissional ativo'
+                : '${regiao.totalAtivos} profissionais ativos',
             // RN-272: fotos (ou iniciais) de alguns dos ativos.
             pessoas: regiao.fotos,
             tempo: 'chegam em ~${regiao.minutosAgora} min',

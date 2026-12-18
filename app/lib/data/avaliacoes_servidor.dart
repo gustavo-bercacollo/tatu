@@ -130,6 +130,7 @@ void lerAvaliacoes(Map j, {required DateTime agora}) {
           comentario: a['comentario'] as String? ?? '',
           contestada: a['contestada'] == true,
           criadaEm: _data(a['criada_em']),
+          foto: FotoPerfil.de(a['foto']),
         ),
     ],
     agora: agora,
@@ -364,6 +365,7 @@ Avaliacao _avaliacao(Map a, DateTime agora) {
     comentario: comentario,
     tags: _textos(a['elogios']),
     servico: (a['descricao'] as String?)?.toLowerCase(),
+    foto: FotoPerfil.de(a['foto']),
   );
 }
 

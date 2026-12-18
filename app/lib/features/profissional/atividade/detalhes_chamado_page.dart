@@ -136,6 +136,7 @@ class DetalhesChamadoPage extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (_) => AvaliarClientePage(
                     idPedido: s.id,
+                    foto: s.foto,
                     servico: ServicoAceito(
                       cliente: s.cliente,
                       feminino: s.feminino,
