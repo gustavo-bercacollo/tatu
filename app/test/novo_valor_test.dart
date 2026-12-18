@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/som/som_mensagem.dart';
+import 'package:tatu/data/servico_profissional.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/aviso_mensagem.dart';
 import 'package:tatu/data/conversas.dart';
@@ -9,6 +10,7 @@ import 'package:tatu/data/conversas_servidor.dart';
 import 'package:tatu/data/pedido_servidor.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/features/cliente/mensagens/chat_page.dart';
+import 'package:tatu/features/profissional/atividade/atividade_profissional_page.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/shared/widgets/esqueleto.dart';
 import 'package:tatu/shared/widgets/estrelas.dart';
@@ -186,6 +188,28 @@ void main() {
     expect(find.text('Enviar valor'), findsNothing);
     expect(find.text('Estou a caminho'), findsNothing);
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('#290: "Ver atendimento" abre a conversa inteira', (t) async {
+    final c = conversasProfissional.comecarAoVivo(
+      const ChamadoNovo(cliente: 'Ana'),
+      mensagens: const [('Oi! Aceitei seu pedido.', true)],
+    )..idPedido = 'p1';
+    atendimentoProfissional.aceitar(c.chamado);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => abrirAtendimento(context),
+            child: const Text('Ver atendimento'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('Ver atendimento'));
+    await t.pumpAndSettle();
+    expect(find.text('Oi! Aceitei seu pedido.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('#286: as estrelas brilham a cada nota dada', (t) async {

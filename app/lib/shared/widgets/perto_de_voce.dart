@@ -224,7 +224,9 @@ class CartaoAgoraPerto extends StatelessWidget {
                 : '${regiao.totalAtivos} profissionais ativos',
             // RN-272: fotos (ou iniciais) de alguns dos ativos.
             pessoas: regiao.fotos,
-            tempo: 'chegam em ~${regiao.minutosAgora} min',
+            tempo:
+                '${regiao.totalAtivos == 1 ? 'chega' : 'chegam'} em '
+                '~${regiao.minutosAgora} min',
             resumo: [
               for (final (nome, n) in regiao.resumo) '$nome $n',
               if (regiao.outrasProfissoes > 0) '+${regiao.outrasProfissoes}',

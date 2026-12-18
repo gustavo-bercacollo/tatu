@@ -993,7 +993,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     TatuMedidas.margem,
-                    0,
+                    TatuMedidas.entreItens,
                     TatuMedidas.margem,
                     17,
                   ),

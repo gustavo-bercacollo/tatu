@@ -1,3 +1,4 @@
+import '../mensagens/mensagens_profissional_page.dart';
 import '../../../data/conversas_profissional.dart';
 import '../../../data/guardado/guardados.dart';
 import '../../../shared/widgets/esqueleto.dart';
@@ -214,6 +215,14 @@ List<PedidoRetorno> get _retornosMarcados => [
 void abrirAtendimento(BuildContext context) {
   final a = atendimentoProfissional;
   final s = a.servico;
+  // Combinando o valor: a mesma conversa de Mensagens, com tudo o que já
+  // foi dito (#290).
+  if (a.etapa == EtapaAtendimento.combinando) {
+    final c = conversasProfissional.doCliente(a.chamado?.cliente);
+    if (c != null && (c.aoVivo != null || c.historico != null)) {
+      return abrirConversaProfissional(context, c);
+    }
+  }
   final Widget tela = switch (a.etapa) {
     _ when s == null => ChatProfissionalPage(
       chamado: a.chamado ?? chamadoExemplo,

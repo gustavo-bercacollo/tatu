@@ -222,7 +222,9 @@ class _MapaRuasState extends State<MapaRuas> {
 
   @override
   void dispose() {
-    _controle?.dispose();
+    // O próprio GoogleMap fecha o controle: fechar aqui também dava erro
+    // no navegador.
+    _controle = null;
     super.dispose();
   }
 
