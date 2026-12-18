@@ -293,6 +293,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     // RN-314/RN-317: o botão vira "Avisar quando chegar" pelos números.
     regiao.addListener(_contaMudou);
     aDistancia.addListener(_contaMudou);
+    pedidos.addListener(_pedidoComecou);
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) verificarDocumentos(context, tipo: TipoAceite.cliente);
@@ -301,6 +302,24 @@ class _HomeClientePageState extends State<HomeClientePage> {
 
   void _contaMudou() {
     if (mounted) setState(() {});
+  }
+
+  /// Pedidos em andamento quando tocou em "Chamar" (nulo = não chamou).
+  int? _antesDeChamar;
+
+  /// #268: alguém aceitou: a caixa esvazia para o próximo pedido. Quem
+  /// desiste na busca encontra o texto como estava.
+  void _pedidoComecou() {
+    final antes = _antesDeChamar;
+    if (antes == null || pedidos.andamentos.length <= antes) return;
+    _antesDeChamar = null;
+    _descricao.clear();
+    _anexos.limpar();
+    if (!mounted) return;
+    setState(() {
+      _novoPedido();
+      _manual = null;
+    });
   }
 
   @override
@@ -315,6 +334,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     guardados.removeListener(_contaMudou);
     regiao.removeListener(_contaMudou);
     aDistancia.removeListener(_contaMudou);
+    pedidos.removeListener(_pedidoComecou);
     _descricao.dispose();
     _focoDescricao.dispose();
     super.dispose();
@@ -385,13 +405,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (_passouDuvida) duvidas.guardar(_descricao.text, servico);
     // RN-355: o pedido foi; o rascunho sai.
     guardados.definirRascunho('pedido', '');
+    _antesDeChamar = pedidos.andamentos.length;
     chamarProfissional(
       context,
       servico,
       distancia: _distancia,
       // RN-310: a descrição e os anexos vão inteiros para o profissional.
       descricao: _descricao.text.trim(),
-      anexos: _anexos.itens,
+      anexos: [..._anexos.itens],
     );
   }
 

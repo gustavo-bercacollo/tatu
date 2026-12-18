@@ -798,7 +798,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         // Reabriu já a caminho (ou depois): a etapa continua (#243).
         if (atendimentoProfissional.etapa == EtapaAtendimento.combinando &&
             !_esperaConfirmar) {
-          atendimentoProfissional.aceitar(widget.chamado);
+          atendimentoProfissional
+            ..aceitar(widget.chamado)
+            ..combinou();
         }
         _aguardarPagamento();
       case 'recusado':

@@ -458,19 +458,10 @@ class CaixaAceite extends StatelessWidget {
 List<DocumentoLegal> documentosParaAceitar(TipoAceite tipo, {DateTime? agora}) {
   final t = documentosLegais.termos, p = documentosLegais.politica;
   if (t == null || p == null) return const [];
-  final a = aceites.ultimo(contaDoAceite(), tipo);
-  if (!aceites.precisaAceitar(
-    conta: contaDoAceite(),
-    tipo: tipo,
-    termos: t,
-    politica: p,
-    agora: agora,
-  )) {
-    return const [];
-  }
+  final quem = contaDoAceite();
   return [
-    if (a == null || a.versaoTermos != versaoVigente(t, agora)) t,
-    if (a == null || a.versaoPolitica != versaoVigente(p, agora)) p,
+    for (final d in [t, p])
+      if (!aceites.aceitou(quem, tipo, d, agora)) d,
   ];
 }
 

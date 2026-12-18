@@ -184,6 +184,24 @@ void main() {
   });
 
   group('RN-337: localização com o app fechado', () {
+    testWidgets('#275: localização desligada avisa no Início', (t) async {
+      addTearDown(() => semLocalizacao.value = false);
+      await t.runAsync(profissional.entrarOnline);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: tatuTheme(),
+          home: const HomeProfissionalPage(chamadoEm: Duration(hours: 1)),
+        ),
+      );
+      await t.pump();
+      expect(find.textContaining('Localização desligada'), findsNothing);
+      semLocalizacao.value = true;
+      await t.pump();
+      expect(find.textContaining('Localização desligada'), findsOneWidget);
+      profissional.ficarOnline(false);
+      await t.pump();
+    });
+
     test('com "Permitir sempre", cada posição em segundo plano vai ao '
         'servidor', () async {
       fundo.sempre = true;

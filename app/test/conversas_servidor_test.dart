@@ -121,6 +121,29 @@ void main() {
       expect(c.naoLidas, 1);
     });
 
+    test('#267: terminou com a conversa aberta: vai para Anteriores', () {
+      final c = repo.comecar(
+        nome: 'Luiza Souza',
+        profissao: 'Encanadora',
+        feminino: true,
+        servico: 'Encanador',
+        rua: 'Rua das Flores',
+      );
+      repo.doServidor([_c(_linha(situacao: 'negociando'))], pedidoAoVivo: 'p1');
+      expect(c.emAndamento, isTrue);
+      // Lista velha, com outro pedido ao vivo: não encerra.
+      repo.doServidor([_c(_linha())], pedidoAoVivo: 'p2');
+      expect(c.emAndamento, isTrue);
+      repo.doServidor([_c(_linha())], pedidoAoVivo: 'p1');
+      expect(c.emAndamento, isFalse);
+      expect(c.podeLigar, isFalse);
+      expect(c.mensagens.last.concluido, startsWith('Serviço concluído'));
+      final antes = c.mensagens.length;
+      repo.doServidor([_c(_linha())], pedidoAoVivo: 'p1');
+      expect(c.mensagens, hasLength(antes), reason: 'a marca não repete');
+      expect(c.quando, '8 dez');
+    });
+
     test('conversa deste aparelho é adotada sem repetir mensagens', () {
       final local = repo.comecar(
         nome: 'Luiza Souza',

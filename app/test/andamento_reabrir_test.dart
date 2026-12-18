@@ -8,6 +8,7 @@ import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/conversas_profissional.dart';
 import 'package:tatu/data/conversas_servidor.dart';
 import 'package:tatu/data/exemplos.dart';
+import 'package:tatu/data/ganhos.dart';
 import 'package:tatu/data/navegacao.dart';
 import 'package:tatu/data/pedidos.dart';
 
@@ -124,6 +125,37 @@ void main() {
       conversaDoServidor(_json(souCliente: false))!,
     ]);
     expect(recentesDaAjuda(conteudoProfissional).single.servico, 'Gustavo');
+  });
+
+  test('#272: cada serviço feito aparece, mesmo com o mesmo cliente', () {
+    addTearDown(ganhos.limpar);
+    ganhos.doServidor([
+      for (final dia in [18, 17])
+        ServicoFeito(
+          'Gustavo',
+          'Eletricista',
+          'hoje',
+          72,
+          SituacaoGanho.pago,
+          combinado: 80,
+          em: DateTime(2026, 12, dia),
+        ),
+    ]);
+    final l = recentesDaAjuda(conteudoProfissional);
+    expect([for (final r in l) r.quando], ['18 dez', '17 dez']);
+    expect(l.first.titulo, 'Gustavo · R\$ 80');
+  });
+
+  test('#272: valor confirmado mostra "Combinado", também ao reabrir', () {
+    conversasProfissional.doServidor([
+      conversaDoServidor(
+        _json(souCliente: false, situacao: 'valor_confirmado'),
+      )!,
+    ]);
+    expect(atendimentoProfissional.selo, 'Combinado');
+    expect(atendimentoProfissional.feitas, 2);
+    atendimentoProfissional.aceitar(atendimentoProfissional.chamado!);
+    expect(atendimentoProfissional.selo, 'Combinando');
   });
 
   test('#242: a localização vem do aparelho', () async {

@@ -2,9 +2,11 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../shared/formatadores.dart';
 import 'ajuda.dart';
+import 'avaliacoes_servidor.dart' show dataCurta;
 import 'atendimento_profissional.dart';
 import 'conversas_profissional.dart';
 import 'exemplos.dart';
+import 'ganhos.dart';
 import 'pedidos.dart';
 
 const _maximo = 10;
@@ -15,11 +17,10 @@ List<PedidoRecente> recentesDaAjuda(ConteudoAjuda conteudo) {
   if (Exemplos.ligados) return conteudo.recentes;
   final lista = conteudo.profissional
       ? [
-          for (final c in [
-            ...conversasProfissional.emAndamento,
-            ...conversasProfissional.anteriores,
-          ])
-            _chamado(c),
+          // #272: o atendimento de agora e depois cada serviço feito (a
+          // conversa é uma só por cliente; os serviços, vários).
+          for (final c in conversasProfissional.emAndamento) _chamado(c),
+          for (final s in ganhos.concluidos) _feito(s),
         ]
       : [
           for (final p in pedidos.andamentos)
@@ -59,6 +60,22 @@ PedidoRecente _chamado(ConversaProfissional c) {
     resumo: c.chamado.resumo,
     descricao: c.chamado.resumo,
     quando: c.quando,
+    icone: TablerIcons.user,
+    saudacao: 'Como posso ajudar com esse chamado?',
+  );
+}
+
+PedidoRecente _feito(ServicoFeito s) {
+  final valor = s.combinado ?? s.valor;
+  return PedidoRecente(
+    rotulo: 'Chamado',
+    servico: s.cliente,
+    profissional: '',
+    titulo: valor > 0 ? '${s.cliente} · ${reaisInteiros(valor)}' : s.cliente,
+    iniciais: s.cliente,
+    resumo: s.profissao,
+    descricao: s.profissao,
+    quando: s.em == null ? s.quando : dataCurta(s.em!),
     icone: TablerIcons.user,
     saudacao: 'Como posso ajudar com esse chamado?',
   );

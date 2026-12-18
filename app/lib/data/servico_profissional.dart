@@ -244,6 +244,7 @@ class ChamadoNovo {
       estimativaMax: (r['estimativa_max'] as num?)?.toInt() ?? 250,
       cidade: r['cidade'] as String? ?? '',
       prazo: (r['segundos'] as num?)?.toInt(),
+      pediuDeNovoEm: r['de_novo_em'] as String?,
       fotoCliente: FotoPerfil.de(r['foto']),
     );
   }
