@@ -153,10 +153,14 @@ class AcompanharPedido extends StatelessWidget {
         '${ela ? 'Ela' : 'Ele'} tem até ${Prazos.estouACaminho.inMinutes} '
             'min para sair · faltam ${p.minutosParaSair()} min',
       ),
+      EtapaAcompanhar.aCaminho when p.semPrevisao => (
+        '${p.artigoNome} está a caminho',
+        'Buscando a localização…',
+      ),
       EtapaAcompanhar.aCaminho => (
         'Chega em ${p.minutosFaltando()} min',
         'A caminho · ${_km(p.kmFaltando())} km · '
-            'previsão ${_hora(p.saiuEm!.add(Duration(minutes: p.minutosChegada)))}',
+            'previsão ${_hora(DateTime.now().add(p.faltaChegar()))}',
       ),
       EtapaAcompanhar.chegando => (
         '${p.artigoNome} está chegando',
@@ -272,10 +276,11 @@ class _CartaoCodigo extends StatelessWidget {
               Text(rotulo, style: TatuTexto.nota),
               const SizedBox(height: 2),
               Semantics(
-                label: 'Código $codigo',
+                label: codigo.isEmpty ? 'Código carregando' : 'Código $codigo',
                 excludeSemantics: true,
                 child: Text(
-                  codigo.split('').join(' '),
+                  // O código vem do servidor; até lá, pontos.
+                  (codigo.isEmpty ? '••••' : codigo).split('').join(' '),
                   style: TatuTexto.codigo,
                 ),
               ),
@@ -580,7 +585,9 @@ class _Mapa extends StatelessWidget {
                       shape: StadiumBorder(),
                     ),
                     child: Text(
-                      '${p.minutosFaltando()} min',
+                      p.semPrevisao
+                          ? 'A caminho'
+                          : '${p.minutosFaltando()} min',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -622,7 +629,13 @@ class _Mapa extends StatelessWidget {
   Offset _naRota(double sx, double sy) {
     final previsto = pedido.minutosChegada * 60;
     final falta = pedido.faltaChegar().inSeconds;
-    final andou = previsto <= 0 ? 1.0 : 1 - falta / previsto;
+    // #238: com a posição de verdade, o ponto anda pela distância que
+    // falta (0 km = no endereço), e não pelo relógio.
+    final andou = switch (pedido.kmReal) {
+      final km? => 1.5 / (1.5 + km),
+      null when previsto <= 0 => 0.0,
+      null => 1 - falta / previsto,
+    };
     final metrica = rota(sx, sy).computeMetrics().first;
     final t = 0.22 + 0.73 * andou.clamp(0.0, 1.0);
     return metrica.getTangentForOffset(metrica.length * t)!.position;
@@ -741,7 +754,9 @@ class _FaixaACaminhoState extends State<FaixaACaminho> {
       );
     }
     return (
-      '${p.primeiroNome} chega em ${p.minutosFaltando()} min',
+      p.semPrevisao
+          ? '${p.primeiroNome} está a caminho'
+          : '${p.primeiroNome} chega em ${p.minutosFaltando()} min',
       '${p.profissao} · a caminho · ver no mapa',
     );
   }

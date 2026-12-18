@@ -1,3 +1,5 @@
+import 'exemplos.dart';
+
 import 'dart:async';
 
 import 'base_tecnica.dart';
@@ -105,7 +107,18 @@ class PedidoAndamento {
     this.concluidoEm,
     this.valorRetido = false,
     this.anexos = const [],
+    this.minutosReais,
+    this.kmReal,
   });
+
+  /// #238: quanto falta de verdade, pela posição do profissional (o
+  /// servidor calcula). Nulos até a primeira posição chegar.
+  final int? minutosReais;
+  final double? kmReal;
+
+  /// A caminho sem posição nem previsão (reabriu o app agora): a tela diz
+  /// só "A caminho", sem inventar minutos.
+  bool get semPrevisao => minutosReais == null && minutosChegada <= 0;
 
   /// RN-139/RN-310: fotos e arquivos que a pessoa anexou ao pedido.
   final List<AnexoPedido> anexos;
@@ -142,6 +155,7 @@ class PedidoAndamento {
     if (trabalhando) return 'trabalhando';
     return switch (acompanhar()) {
       EtapaAcompanhar.antesDeSair => 'vai sair',
+      EtapaAcompanhar.aCaminho when semPrevisao => 'a caminho',
       EtapaAcompanhar.aCaminho => 'em ${minutosFaltando()} min',
       EtapaAcompanhar.chegando => 'chegando',
       EtapaAcompanhar.chegou => 'chegou',
@@ -227,6 +241,7 @@ class PedidoAndamento {
 
   /// RN-165: quanto falta para chegar (zero no máximo).
   Duration faltaChegar([DateTime? agora]) {
+    if (minutosReais case final m?) return Duration(minutes: m);
     final s = saiuEm;
     final previsto = Duration(minutes: minutosChegada);
     if (s == null) return previsto;
@@ -243,6 +258,7 @@ class PedidoAndamento {
 
   /// Distância que falta (protótipo: proporcional ao tempo).
   double kmFaltando([DateTime? agora]) {
+    if (kmReal case final k?) return k;
     final total = minutosChegada;
     if (total <= 0) return 0;
     return km * faltaChegar(agora).inSeconds / (total * 60);
@@ -266,6 +282,7 @@ class PedidoAndamento {
     if (etapasFeitas != 3) return null;
     if (chegouEm != null) return EtapaAcompanhar.chegou;
     if (saiuEm == null) return EtapaAcompanhar.antesDeSair;
+    if (semPrevisao) return EtapaAcompanhar.aCaminho;
     return faltaChegar(agora) < RegrasAcompanhar.chegando
         ? EtapaAcompanhar.chegando
         : EtapaAcompanhar.aCaminho;
@@ -298,7 +315,11 @@ class PedidoAndamento {
     DateTime? iniciadoEm,
     DateTime? concluidoEm,
     bool? valorRetido,
+    int? minutosReais,
+    double? kmReal,
   }) => PedidoAndamento(
+    minutosReais: minutosReais ?? this.minutosReais,
+    kmReal: kmReal ?? this.kmReal,
     servico: servico,
     profissao: profissao,
     profissional: profissional,
@@ -763,7 +784,13 @@ class PedidosRepo extends ChangeNotifier {
     // RN-39: cada atendimento no local tem um código novo.
     andamento = p.copiar(
       id: ++_ultimoId,
-      codigo: p.distancia ? null : RegrasCodigo.gerar(),
+      // No app de verdade, só o servidor gera o código (RN-39): sortear
+      // aqui mostrava um código que não abria nada e mudava ao reabrir.
+      codigo: p.distancia
+          ? null
+          : Exemplos.ligados
+          ? RegrasCodigo.gerar()
+          : '',
     );
     final i = buscas.indexWhere((b) => b.servico == p.servico);
     if (i >= 0) buscas.removeAt(i);
@@ -884,30 +911,7 @@ class PedidosRepo extends ChangeNotifier {
   void posicaoDoProfissional({required int minutos, required double km}) {
     final p = andamento;
     if (p == null || p.etapasFeitas != 3 || p.chegouEm != null) return;
-    andamento = PedidoAndamento(
-      servico: p.servico,
-      profissao: p.profissao,
-      profissional: p.profissional,
-      nota: p.nota,
-      endereco: p.endereco,
-      valor: p.valor,
-      pagamento: p.pagamento,
-      etapasFeitas: p.etapasFeitas,
-      chegaEm: '$minutos min',
-      descricao: p.descricao,
-      aindaNaoSaiu: p.aindaNaoSaiu,
-      // Os minutos contam a partir de agora.
-      saiuEm: clock.now(),
-      esperandoAtraso: p.esperandoAtraso,
-      visita: p.visita,
-      codigo: p.codigo,
-      distancia: p.distancia,
-      sinal: p.sinal,
-      confirmadoEm: p.confirmadoEm,
-      km: km,
-      id: p.id,
-      anexos: p.anexos,
-    );
+    andamento = p.copiar(minutosReais: minutos, kmReal: km);
     notifyListeners();
   }
 

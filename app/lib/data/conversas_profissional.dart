@@ -1,3 +1,5 @@
+import 'pedido_servidor.dart' show pedidoEmConversa, retomarPosicaoACaminho;
+
 import 'package:flutter/foundation.dart';
 
 import 'atendimento_profissional.dart';
@@ -293,12 +295,22 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     'aguardando_confirmacao',
   };
   bool _restaurou = false;
+  String? _posicaoRetomada;
 
   /// #118: o app foi fechado no meio de um atendimento. Ao abrir de novo,
   /// o Início e a Atividade voltam a mostrar esse atendimento (antes
   /// diziam "Buscando chamados" e "Nenhum serviço agora"). Uma vez por
   /// abertura do app, para não ressuscitar um atendimento já encerrado.
   void _restaurarAtendimento() {
+    // #238: a caminho, a posição volta a ser mandada (uma vez por pedido).
+    final vai = conversas.where((c) => c.situacao == 'a_caminho').firstOrNull;
+    if (vai?.idPedido case final p?
+        when p != _posicaoRetomada &&
+            retomarPosicaoACaminho != null &&
+            pedidoEmConversa == null) {
+      _posicaoRetomada = p;
+      retomarPosicaoACaminho!(p);
+    }
     if (_restaurou || atendimentoProfissional.ativo) return;
     final c = conversas
         .where(

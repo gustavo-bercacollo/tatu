@@ -489,7 +489,13 @@ class _CartaoAndamento extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              SeloPreto(pedido.distancia ? 'À distância' : pedido.chegaEm),
+              SeloPreto(
+                pedido.distancia
+                    ? 'À distância'
+                    : pedido.aCaminho && pedido.minutosReais != null
+                    ? '${pedido.minutosFaltando()} min'
+                    : pedido.chegaEm,
+              ),
             ],
           ),
           const SizedBox(height: TatuMedidas.entreSecoes),

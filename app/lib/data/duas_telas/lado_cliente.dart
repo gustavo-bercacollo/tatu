@@ -37,9 +37,10 @@ class LadoCliente {
   }
 
   /// O cliente aceitou o profissional: a conversa começou.
-  void comecou(Conversa c) {
+  /// [manterValor]: a conversa voltou do servidor com o valor já pago.
+  void comecou(Conversa c, {bool manterValor = false}) {
     // Quem manda o valor é a outra janela, não o exemplo pronto.
-    c.valor = null;
+    if (!manterValor) c.valor = null;
     _conversa = c;
     _fila
       ..forEach(_receber)

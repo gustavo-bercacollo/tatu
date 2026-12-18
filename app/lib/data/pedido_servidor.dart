@@ -66,6 +66,7 @@ class PonteServidor implements Ponte {
       // abria a mesma conversa, o valor sumia).
       _abrirConversa(p, cliente: false, desde: desde);
     };
+    retomarPosicaoACaminho = _mandarPosicaoACaminho;
     reabrirConversaCliente = (p, {desde}) =>
         _abrirConversa(p, cliente: true, desde: desde);
     if (ouvirProfissional) {
@@ -680,10 +681,10 @@ class PonteServidor implements Ponte {
   }
 
   /// Profissional a caminho: manda onde está a cada 15 s até chegar.
-  void _mandarPosicaoACaminho() {
+  void _mandarPosicaoACaminho([String? pedido]) {
     _pararPosicao();
+    final p = pedido ?? pedidoEmConversa;
     Future<void> mandar() async {
-      final p = pedidoEmConversa;
       final g = await pegarPosicao();
       if (p == null || g == null) return;
       try {
@@ -1026,6 +1027,10 @@ void Function(String pedido, {String? desde})? reabrirConversaProfissional;
 /// card do valor e as etapas voltam (antes a conversa perdia o pedido de
 /// hoje e não dava mais para confirmar nem pagar).
 void Function(String pedido, {String? desde})? reabrirConversaCliente;
+
+/// #238: o profissional reabriu o app a caminho: volta a mandar onde está,
+/// mesmo sem abrir o chat.
+void Function(String pedido)? retomarPosicaoACaminho;
 
 /// RN-21/RN-343: quanto falta para escolher, contado no servidor (a tela
 /// "Encontramos…" começa o relógio daqui; nulo = 3 minutos cheios).

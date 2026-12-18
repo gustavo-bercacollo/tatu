@@ -1184,6 +1184,7 @@ class ConversasRepo extends ChangeNotifier {
       }
       c.vistosServidor = s.totalMensagens;
     }
+    _acompanharAndamento(lista);
     if (mudou) notifyListeners();
     mostrarFila();
   }
@@ -1272,15 +1273,37 @@ class ConversasRepo extends ChangeNotifier {
           concluidoEm: s.situacao == 'aguardando_confirmacao' ? agora : null,
         ),
       );
-      // Volta a acompanhar o pedido no servidor, mesmo sem abrir o chat:
-      // "a caminho", "cheguei" e o código chegam sozinhos.
-      if (pedidoEmConversa != s.pedido) {
-        ladoCliente.comecou(c);
-        reabrirConversaCliente?.call(s.pedido);
-      }
       mudou = true;
     }
     return mudou;
+  }
+
+  /// Volta a acompanhar o pedido em andamento, mesmo sem abrir o chat: "a
+  /// caminho", a posição, "cheguei" e o código vêm do servidor. Confere a
+  /// cada lista: a primeira vem do que está guardado no aparelho, antes
+  /// de existir a ligação com o servidor (e aí não dá para acompanhar).
+  void _acompanharAndamento(List<ConversaServidor> lista) {
+    final reabrir = reabrirConversaCliente;
+    if (reabrir == null || pedidoEmConversa != null) return;
+    final s = lista
+        .where(
+          (s) =>
+              s.souCliente && !s.distancia && _etapaDe.containsKey(s.situacao),
+        )
+        .firstOrNull;
+    final c = s == null
+        ? null
+        : conversas.where((c) => c.idServidor == s.id).firstOrNull;
+    if (s == null || c == null) return;
+    final ultima = c.ultimaEmServidor;
+    ladoCliente.comecou(c, manterValor: true);
+    reabrir(
+      s.pedido,
+      desde: ultima
+          ?.add(const Duration(milliseconds: 1))
+          .toUtc()
+          .toIso8601String(),
+    );
   }
 
   Conversa _daConversa(ConversaServidor s) {

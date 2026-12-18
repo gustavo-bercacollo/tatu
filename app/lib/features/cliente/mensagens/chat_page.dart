@@ -180,7 +180,10 @@ class _ChatPageState extends State<ChatPage> {
     // precisa receber de novo o valor (senão ele fica numa fila sem dono).
     if (p == null) return;
     if (!_emAndamento.contains(_c.situacaoServidor)) return;
-    ladoCliente.comecou(_c);
+    ladoCliente.comecou(
+      _c,
+      manterValor: _c.valor?.situacao == SituacaoValor.confirmado,
+    );
     final ultima = _c.ultimaEmServidor;
     reabrirConversaCliente?.call(
       p,

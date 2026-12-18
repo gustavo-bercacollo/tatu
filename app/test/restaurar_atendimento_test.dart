@@ -1,3 +1,5 @@
+import 'package:tatu/data/exemplos.dart';
+import 'package:tatu/data/pedidos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
@@ -89,5 +91,72 @@ void main() {
     );
     await t.pump();
     expect(reaberto, 'p9');
+  });
+
+  test('#238: reabriu com o guardado antes do servidor: acompanha depois e '
+      'o código é o do servidor', () {
+    Exemplos.ligados = false;
+    addTearDown(() {
+      Exemplos.ligados = true;
+      reabrirConversaCliente = null;
+      pedidoEmConversa = null;
+      conversas.restaurar();
+      pedidos.restaurar();
+    });
+    pedidoEmConversa = null;
+    pedidos.comecarSemAndamento();
+    const s = ConversaServidor(
+      id: 'cv238',
+      souCliente: true,
+      nome: 'koko 3',
+      feminino: false,
+      pedido: 'p238',
+      profissao: 'Eletricista',
+      descricao: 'tomada',
+      situacao: 'a_caminho',
+      valor: 190,
+      visita: 50,
+      mensagens: [],
+    );
+    // 1ª lista: a guardada no aparelho, ainda sem ligação com o servidor.
+    reabrirConversaCliente = null;
+    conversas.doServidor([s]);
+    var p = pedidos.doProfissional('koko 3')!;
+    expect(p.codigo, '', reason: 'nunca um código sorteado');
+    expect(p.semPrevisao, isTrue);
+    expect(p.acompanhar(), EtapaAcompanhar.aCaminho);
+    // 2ª lista: já com o servidor.
+    String? reaberto;
+    reabrirConversaCliente = (id, {desde}) => reaberto = id;
+    conversas.doServidor([s]);
+    expect(reaberto, 'p238');
+    expect(
+      conversas.conversas
+          .firstWhere((c) => c.idServidor == 'cv238')
+          .valor
+          ?.situacao,
+      SituacaoValor.confirmado,
+    );
+
+    pedidos.definirCodigo('7301');
+    pedidos.posicaoDoProfissional(minutos: 9, km: 3.6);
+    final saiu = pedidos.andamento!.saiuEm;
+    pedidos.posicaoDoProfissional(minutos: 6, km: 2.4);
+    p = pedidos.andamento!;
+    expect(p.codigo, '7301');
+    expect(p.minutosFaltando(), 6);
+    expect(p.kmFaltando(), 2.4);
+    expect(p.saiuEm, saiu, reason: 'a hora da saída não recomeça');
+  });
+
+  test('#238: profissional reabriu a caminho: volta a mandar a posição', () {
+    final mandou = <String>[];
+    pedidoEmConversa = null;
+    addTearDown(() => retomarPosicaoACaminho = null);
+    conversasProfissional.doServidor([_conversa('a_caminho')]);
+    retomarPosicaoACaminho = mandou.add;
+    conversasProfissional.doServidor([_conversa('a_caminho')]);
+    conversasProfissional.doServidor([_conversa('a_caminho')]);
+    expect(mandou, ['p1']);
   });
 }
