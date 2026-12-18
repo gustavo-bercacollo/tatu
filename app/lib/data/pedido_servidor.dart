@@ -191,7 +191,7 @@ class PonteServidor implements Ponte {
 
   Future<void> _chamado(Recado r) async {
     final id = r['id'] as String;
-    if (id == _recado || id == _falhou) return;
+    if (id == _recado || id == _falhou || id == _cancelado) return;
     _recado = id;
     _avisado = null;
     if (pedido == null) {
@@ -221,6 +221,12 @@ class PonteServidor implements Ponte {
           'p_conversa': ?r['conversa'],
         });
         pedido = novo as String;
+        // #271: cancelou enquanto o pedido ainda estava sendo criado.
+        if (id == _cancelado) {
+          await _cancelar();
+          _cancelado = id;
+          return;
+        }
         _situacao = 'buscando';
         // RN-139/RN-310: as fotos vão logo depois (sem atrasar a busca).
         _enviarAnexos(novo, r['anexos']).ignore();
@@ -483,8 +489,12 @@ class PonteServidor implements Ponte {
     }
   }
 
+  /// #271: o chamado que o cliente cancelou; repetido, não vira outro.
+  String? _cancelado;
+
   Future<void> _cancelar() async {
     final p = pedido;
+    _cancelado = _recado;
     _encerrarBusca();
     if (p == null) return;
     // Issue #169: sem internet, o pedido é cancelado assim que ela voltar.

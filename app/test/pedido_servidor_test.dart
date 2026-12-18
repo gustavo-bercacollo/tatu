@@ -238,6 +238,36 @@ void main() {
       expect(p.pedido, isNull);
     });
 
+    test('#271: cancelado e repetido não cria outro pedido', () async {
+      servidor.respostas['criar_pedido'] = 'ped1';
+      servidor.respostas['acompanhar_pedido'] = {'situacao': 'buscando'};
+      p.enviar(chamado('r1'));
+      await _passar();
+      p
+        ..enviar({'tipo': 'cancelou'})
+        ..enviar(chamado('r1'));
+      await _passar();
+      expect(servidor.nomes.where((n) => n == 'criar_pedido'), hasLength(1));
+      expect(p.pedido, isNull);
+      // Um chamado novo, depois, funciona.
+      p.enviar(chamado('r2'));
+      await _passar();
+      expect(servidor.nomes.where((n) => n == 'criar_pedido'), hasLength(2));
+    });
+
+    test(
+      '#271: cancelou antes de o pedido nascer: cancela em seguida',
+      () async {
+        servidor.respostas['criar_pedido'] = 'ped1';
+        p
+          ..enviar(chamado('r1'))
+          ..enviar({'tipo': 'cancelou'});
+        await _passar();
+        expect(servidor.dadosDe('cancelar_pedido'), {'p_pedido': 'ped1'});
+        expect(p.pedido, isNull);
+      },
+    );
+
     test(
       'aceito traz quanto falta para escolher, do servidor (RN-343)',
       () async {
@@ -993,9 +1023,7 @@ void main() {
     Future<_MapasRota> aCaminho() async {
       final gps = pegarPosicao;
       final antes = mapas;
-      final m = _MapasRota(
-        Rota(linha: linha, metros: 3000, segundos: 600),
-      );
+      final m = _MapasRota(Rota(linha: linha, metros: 3000, segundos: 600));
       mapas = m;
       pegarPosicao = () async => Rota.decodificar(linha).first;
       final intervalo = PonteServidor.intervaloPosicao;
@@ -1051,31 +1079,34 @@ void main() {
       expect(atendimentoProfissional.trecho!.metros, 3000);
     });
 
-    test('#262: cliente lê a rota só quando muda, e o tempo é o dela', () async {
-      final antes = PonteServidor.intervaloPosicao;
-      PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
-      addTearDown(() => PonteServidor.intervaloPosicao = antes);
-      pedidos.restaurar();
-      addTearDown(pedidos.restaurar);
-      final de = Rota.decodificar(linha).first;
-      servidor.respostas['rota_do_pedido'] = guardada(1);
-      servidor.respostas['onde_esta_profissional'] = {
-        'lat': de.lat, 'lng': de.lng, 'km': 2.4, 'minutos': 6, //
-        'rota_versao': 1,
-      };
-      await clienteEscolheu();
-      pedidos.definirCodigo('7855');
-      if (pedidos.andamento!.etapasFeitas != 3) pedidos.saiu();
-      servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
-      await _passar();
-      await _passar();
-      expect(pedidos.andamento!.caminho, hasLength(2));
-      expect(pedidos.andamento!.minutosFaltando(), 10);
-      expect(
-        servidor.chamadas.where((x) => x.$1 == 'rota_do_pedido'),
-        hasLength(1),
-      );
-    });
+    test(
+      '#262: cliente lê a rota só quando muda, e o tempo é o dela',
+      () async {
+        final antes = PonteServidor.intervaloPosicao;
+        PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
+        addTearDown(() => PonteServidor.intervaloPosicao = antes);
+        pedidos.restaurar();
+        addTearDown(pedidos.restaurar);
+        final de = Rota.decodificar(linha).first;
+        servidor.respostas['rota_do_pedido'] = guardada(1);
+        servidor.respostas['onde_esta_profissional'] = {
+          'lat': de.lat, 'lng': de.lng, 'km': 2.4, 'minutos': 6, //
+          'rota_versao': 1,
+        };
+        await clienteEscolheu();
+        pedidos.definirCodigo('7855');
+        if (pedidos.andamento!.etapasFeitas != 3) pedidos.saiu();
+        servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+        await _passar();
+        await _passar();
+        expect(pedidos.andamento!.caminho, hasLength(2));
+        expect(pedidos.andamento!.minutosFaltando(), 10);
+        expect(
+          servidor.chamadas.where((x) => x.$1 == 'rota_do_pedido'),
+          hasLength(1),
+        );
+      },
+    );
 
     test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
       servidor.respostas['meu_aceite'] = 'escolheu';

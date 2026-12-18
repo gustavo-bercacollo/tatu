@@ -430,6 +430,9 @@ class _ProcurandoPageState extends State<ProcurandoPage>
 
   void _cancelar() {
     _saiu = true;
+    // #271: enquanto a tela fecha, o chamado não é repetido (nascia outro).
+    _repete?.cancel();
+    _recados?.cancel();
     ladoCliente.cancelou();
     if (widget.anterior != null) pedidos.cancelarAndamento();
     irParaAba(context, AbaCliente.inicio);
