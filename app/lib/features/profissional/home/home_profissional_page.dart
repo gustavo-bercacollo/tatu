@@ -569,7 +569,7 @@ class _Painel extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${atendimentoProfissional.servico?.cliente ?? atendimentoProfissional.chamado?.cliente ?? ''}'
-                    ' · ${atendimentoProfissional.etapa.selo}',
+                    ' · ${atendimentoProfissional.selo}',
                     style: TatuTexto.detalhe,
                   ),
                   const SizedBox(height: TatuMedidas.entreItens + 4),

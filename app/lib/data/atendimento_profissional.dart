@@ -327,6 +327,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   /// Sem atendimento em andamento (os encerrados ficam).
   void _limpar() {
+    valorCombinado = false;
     chamado = null;
     servico = null;
     etapa = EtapaAtendimento.combinando;
@@ -364,6 +365,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     cancelados.remove(c.cliente);
     chamado = c;
     servico = null;
+    valorCombinado = false;
     etapa = EtapaAtendimento.combinando;
     inicio = null;
     chegouEm = null;
@@ -371,6 +373,25 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     previas = 0;
     notifyListeners();
   }
+
+  /// #272: o cliente já confirmou o valor, mas ele ainda não saiu.
+  bool valorCombinado = false;
+
+  void combinou() {
+    if (valorCombinado) return;
+    valorCombinado = true;
+    notifyListeners();
+  }
+
+  /// Selo da Atividade e do Início: a etapa, com "Combinado" quando o
+  /// valor já foi confirmado (o cliente vê o mesmo).
+  String get selo => etapa == EtapaAtendimento.combinando && valorCombinado
+      ? 'Combinado'
+      : etapa.selo;
+
+  /// Quantas de [etapasAtendimento] já aconteceram.
+  int get feitas =>
+      etapa == EtapaAtendimento.combinando && valorCombinado ? 2 : etapa.feitas;
 
   /// #239: reabriu o app no meio do atendimento: o selo mostra a etapa
   /// do servidor (antes voltava "Combinando").
@@ -381,6 +402,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   }) {
     this.chegouEm = chegouEm;
     inicio = iniciadoEm;
+    if (situacao == 'valor_confirmado') return combinou();
     final e = switch (situacao) {
       'a_caminho' => EtapaAtendimento.aCaminho,
       'chegou' => EtapaAtendimento.noLocal,
