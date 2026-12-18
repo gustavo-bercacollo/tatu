@@ -188,6 +188,33 @@ void main() {
       });
     });
 
+    test('#274: aceite mais novo vale, mesmo com app antigo depois', () {
+      aceites.restaurar(comDemo: false);
+      Aceite de(String t, String p) => Aceite(
+        conta: contaDoAceite(),
+        tipo: TipoAceite.profissional,
+        versaoTermos: t,
+        versaoPolitica: p,
+        em: DateTime(2026, 12, 18),
+      );
+      final hoje = DateTime(2026, 12, 19);
+      aceites.doServidor(contaDoAceite(), [de('1.15', '1.9')]);
+      expect(
+        documentosParaAceitar(TipoAceite.profissional, agora: hoje),
+        hasLength(2),
+      );
+      aceites.doServidor(contaDoAceite(), [
+        de('1.16', '1.10'),
+        de('1.15', '1.9'),
+      ]);
+      expect(
+        documentosParaAceitar(TipoAceite.profissional, agora: hoje),
+        isEmpty,
+      );
+      expect(versaoCobre('1.10', '1.9'), isTrue);
+      expect(versaoCobre('1.9', '1.10'), isFalse);
+    });
+
     testWidgets('versão futura não bloqueia e é avisada no canal', (t) async {
       documentosLegais.definir(
         versaoNovaDemo(termos, vigencia: DateTime(2099, 1, 1)),

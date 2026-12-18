@@ -26,15 +26,20 @@ Future<Posicao?> Function() pegarPosicao = _gps;
 
 Future<Posicao?> _gps() async {
   try {
-    if (!await Geolocator.isLocationServiceEnabled()) return null;
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      semLocalizacao.value = true;
+      return null;
+    }
     var permissao = await Geolocator.checkPermission();
     if (permissao == LocationPermission.denied) {
       permissao = await Geolocator.requestPermission();
     }
     if (permissao == LocationPermission.denied ||
         permissao == LocationPermission.deniedForever) {
+      semLocalizacao.value = true;
       return null;
     }
+    semLocalizacao.value = false;
     final p = await _ler();
     return ultimaPosicao.value = Posicao(p.latitude, p.longitude);
   } catch (_) {
@@ -44,6 +49,10 @@ Future<Posicao?> _gps() async {
 
 /// A última posição lida (o mapa do Início do profissional).
 final ultimaPosicao = ValueNotifier<Posicao?>(null);
+
+/// #275: o aparelho está com a localização desligada ou sem permissão
+/// para o Tatu (o Início do profissional online avisa).
+final semLocalizacao = ValueNotifier<bool>(false);
 
 /// #242: a pessoa recusou a "Precisão de local" do Google. Sem isto, o
 /// aviso do Google voltava a cada leitura (15 s); o GPS do próprio
@@ -166,5 +175,7 @@ Future<void> liberarLocalizacao() async {
 
 /// Lê a posição só se já pode (nunca pede nada). Para os mapas.
 Future<void> conhecerPosicao() async {
-  if (await localizacaoLiberada()) await pegarPosicao();
+  final pode = await localizacaoLiberada();
+  semLocalizacao.value = !pode;
+  if (pode) await pegarPosicao();
 }

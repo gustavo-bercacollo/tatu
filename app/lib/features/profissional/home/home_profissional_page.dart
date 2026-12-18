@@ -100,14 +100,23 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage> {
     _mudou();
     // #247: o mapa do Início mostra onde ele está (sem pedir nada).
     if (!Exemplos.ligados) conhecerPosicao().ignore();
+    // #275: voltou dos Ajustes: confere a localização de novo.
+    _aoVoltar = AppLifecycleListener(
+      onResume: () {
+        if (!Exemplos.ligados) conhecerPosicao().ignore();
+      },
+    );
     // RN-151: versão nova dos documentos bloqueia até aceitar.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) verificarDocumentos(context, tipo: TipoAceite.profissional);
     });
   }
 
+  late final AppLifecycleListener _aoVoltar;
+
   @override
   void dispose() {
+    _aoVoltar.dispose();
     profissional.removeListener(_mudou);
     esperaCliente.removeListener(_escolheu);
     chamadoIndisponivel.removeListener(_indisponivel);
@@ -617,6 +626,7 @@ class _Painel extends StatelessWidget {
                     style: TatuTexto.detalhe,
                   ),
                 ],
+                if (p.online) const _AvisoSemLocalizacao(),
                 // RN-337: sem "Permitir sempre", os chamados usam a última
                 // localização enviada.
                 if (p.online && !p.localizacaoSempre)
@@ -946,4 +956,34 @@ Future<bool> podeTrocarParaCliente(BuildContext context) async {
   );
   if (trocar) profissional.ficarOnline(false);
   return trocar;
+}
+
+/// #275 · RN-337: online com a localização do celular desligada (ou sem
+/// permissão): diz o que acontece e abre onde ativar.
+class _AvisoSemLocalizacao extends StatelessWidget {
+  const _AvisoSemLocalizacao();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: semLocalizacao,
+    builder: (context, sem, _) => !sem
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: TatuMedidas.entreItens),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () async {
+                await liberarLocalizacao();
+                await conhecerPosicao();
+              },
+              child: const NotaIcone(
+                icone: TablerIcons.map_pin_off,
+                escura: true,
+                texto:
+                    'Localização desligada. Os chamados usam o último lugar '
+                    'em que você estava. Toque para ativar.',
+              ),
+            ),
+          ),
+  );
 }

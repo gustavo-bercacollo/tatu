@@ -35,6 +35,19 @@ class Aceite {
 String versaoVigente(DocumentoLegal d, [DateTime? agora]) =>
     d.versaoEm(agora ?? clock.now());
 
+/// A versão [a] é igual ou mais nova que [b]? ("1.16" depois de "1.9").
+bool versaoCobre(String a, String b) {
+  List<int> partes(String v) => [
+    for (final n in v.split('.')) int.tryParse(n) ?? 0,
+  ];
+  final x = partes(a), y = partes(b);
+  for (var i = 0; i < x.length || i < y.length; i++) {
+    final m = i < x.length ? x[i] : 0, n = i < y.length ? y[i] : 0;
+    if (m != n) return m > n;
+  }
+  return true;
+}
+
 /// Aceites registrados. Versão simulada (sem backend).
 class AceitesRepo extends ChangeNotifier {
   final _aceites = <Aceite>[];
@@ -115,10 +128,29 @@ class AceitesRepo extends ChangeNotifier {
     required DocumentoLegal politica,
     DateTime? agora,
   }) {
-    final a = ultimo(conta, tipo);
-    if (a == null) return true;
-    return a.versaoTermos != versaoVigente(termos, agora) ||
-        a.versaoPolitica != versaoVigente(politica, agora);
+    return !aceitou(conta, tipo, termos, agora) ||
+        !aceitou(conta, tipo, politica, agora);
+  }
+
+  /// Já aceitou a versão de hoje de [d], ou uma mais nova. Olha todos os
+  /// aceites, não só o último: outro aparelho com o app antigo registra a
+  /// versão antiga por cima, e a folha voltava aqui (#274).
+  bool aceitou(
+    String conta,
+    TipoAceite tipo,
+    DocumentoLegal d, [
+    DateTime? agora,
+  ]) {
+    final vale = versaoVigente(d, agora);
+    return _aceites.any(
+      (a) =>
+          a.conta == conta &&
+          a.tipo == tipo &&
+          versaoCobre(
+            d.tipo == TipoDocumento.termos ? a.versaoTermos : a.versaoPolitica,
+            vale,
+          ),
+    );
   }
 
   /// RN-151: versão nova com data futura é avisada pelo canal oficial
