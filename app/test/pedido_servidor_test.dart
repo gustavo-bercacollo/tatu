@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/codigo_porta.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
@@ -919,6 +921,63 @@ void main() {
         );
       },
     );
+
+    test(
+      '#238: cliente vê o endereço e o profissional andando no mapa',
+      () async {
+        final antes = PonteServidor.intervaloPosicao;
+        PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
+        addTearDown(() => PonteServidor.intervaloPosicao = antes);
+        pedidos.restaurar();
+        addTearDown(pedidos.restaurar);
+        servidor.respostas['lugar_do_pedido'] = {'lat': -22.95, 'lng': -43.7};
+        servidor.respostas['onde_esta_profissional'] = {
+          'lat': -22.93, 'lng': -43.71, 'km': 2.4, 'minutos': 6, //
+        };
+        await clienteEscolheu();
+        servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+        await _passar();
+        pedidos.definirCodigo('7855');
+        if (pedidos.andamento!.etapasFeitas != 3) pedidos.saiu();
+        await _passar();
+        expect(pedidos.andamento!.lugar, const Posicao(-22.95, -43.7));
+        expect(pedidos.andamento!.onde, const Posicao(-22.93, -43.71));
+        servidor.respostas['onde_esta_profissional'] = {
+          'lat': -22.94, 'lng': -43.705, 'km': 1.2, 'minutos': 3, //
+        };
+        await _passar();
+        expect(pedidos.andamento!.onde, const Posicao(-22.94, -43.705));
+        expect(pedidos.andamento!.minutosFaltando(), 3);
+        expect(
+          servidor.chamadas.where((x) => x.$1 == 'lugar_do_pedido'),
+          hasLength(1),
+          reason: 'o endereço não muda: pergunta uma vez',
+        );
+      },
+    );
+
+    test('#238: profissional a caminho: posição dele e do cliente no mapa, '
+        'só depois do valor confirmado (RN-28)', () async {
+      final gps = pegarPosicao;
+      pegarPosicao = () async => const Posicao(-22.93, -43.71);
+      addTearDown(() {
+        pegarPosicao = gps;
+        atendimentoProfissional.restaurar();
+      });
+      atendimentoProfissional.lugar = null;
+      servidor.respostas['lugar_do_pedido'] = {'lat': -22.95, 'lng': -43.7};
+      servidor.respostas['enviar_posicao_atendimento'] = 2400;
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = conversa('negociando');
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      expect(atendimentoProfissional.lugar, isNull);
+      servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+      await _passar();
+      expect(atendimentoProfissional.lugar, const Posicao(-22.95, -43.7));
+      expect(atendimentoProfissional.eu, const Posicao(-22.93, -43.71));
+      expect(atendimentoProfissional.metrosAteCliente, 2400);
+    });
 
     test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
       servidor.respostas['meu_aceite'] = 'escolheu';

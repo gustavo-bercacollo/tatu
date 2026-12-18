@@ -223,6 +223,7 @@ class _MapaRuasState extends State<MapaRuas> {
                 _zoom = p.zoom;
               }),
               webGestureHandling: WebGestureHandling.greedy,
+              webCameraControlEnabled: false,
               myLocationButtonEnabled: false,
               zoomControlsEnabled: false,
               mapToolbarEnabled: false,

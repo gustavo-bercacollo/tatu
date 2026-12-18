@@ -673,7 +673,7 @@ class PonteServidor implements Ponte {
   // ---------- #238: posição de verdade a caminho ----------
 
   Timer? _posicao;
-  static const intervaloPosicao = Duration(seconds: 15);
+  static Duration intervaloPosicao = Duration(seconds: 15);
 
   void _pararPosicao() {
     _posicao?.cancel();
