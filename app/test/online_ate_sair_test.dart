@@ -87,6 +87,10 @@ class _Fundo implements LocalizacaoFundo {
 
   @override
   void desligar() => ligado = null;
+  @override
+  void ligarCaminho(void Function(Posicao p) aoMudar) {}
+  @override
+  void desligarCaminho() {}
 }
 
 void main() {

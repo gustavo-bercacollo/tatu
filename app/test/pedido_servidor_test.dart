@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/data/rota.dart';
+import 'package:tatu/data/mapas.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
@@ -979,6 +981,102 @@ void main() {
       expect(atendimentoProfissional.metrosAteCliente, 2400);
     });
 
+    // #262: rota em linha reta, do ponto do GPS até o endereço.
+    const linha = '~}bkC~fiiG~{B_}@';
+    Map<String, Object> guardada(int versao) => {
+      'linha': linha,
+      'metros': 3000,
+      'segundos': 600,
+      'versao': versao,
+    };
+
+    Future<_MapasRota> aCaminho() async {
+      final gps = pegarPosicao;
+      final antes = mapas;
+      final m = _MapasRota(
+        Rota(linha: linha, metros: 3000, segundos: 600),
+      );
+      mapas = m;
+      pegarPosicao = () async => Rota.decodificar(linha).first;
+      final intervalo = PonteServidor.intervaloPosicao;
+      PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
+      addTearDown(() {
+        PonteServidor.intervaloPosicao = intervalo;
+        mapas = antes;
+        pegarPosicao = gps;
+        atendimentoProfissional.restaurar();
+      });
+      atendimentoProfissional
+        ..restaurar()
+        ..irAteCliente(const ServicoAceito());
+      final ate = Rota.decodificar(linha).last;
+      servidor.respostas['lugar_do_pedido'] = {'lat': ate.lat, 'lng': ate.lng};
+      servidor.respostas['enviar_posicao_atendimento'] = 2400;
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      await _passar();
+      return m;
+    }
+
+    test('#262: a caminho busca a rota uma vez e guarda para o '
+        'cliente', () async {
+      servidor.respostas['pode_buscar_rota'] = true;
+      servidor.respostas['guardar_rota'] = 1;
+      final m = await aCaminho();
+      expect(m.pedidas, 1);
+      expect(atendimentoProfissional.trecho!.minutos, 10);
+      expect(servidor.dadosDe('guardar_rota'), {
+        'p_pedido': 'ped1',
+        'p_linha': linha,
+        'p_metros': 3000,
+        'p_segundos': 600,
+      });
+    });
+
+    test('#262: passou do limite grátis: não pergunta ao Google', () async {
+      servidor.respostas['pode_buscar_rota'] = false;
+      final m = await aCaminho();
+      expect(m.pedidas, 0);
+      expect(atendimentoProfissional.trecho, isNull);
+      expect(atendimentoProfissional.metrosAteCliente, 2400);
+    });
+
+    test('#262: reabriu o app: usa a rota guardada', () async {
+      servidor.respostas['pode_buscar_rota'] = true;
+      servidor.respostas['rota_do_pedido'] = guardada(1);
+      final m = await aCaminho();
+      expect(m.pedidas, 0);
+      expect(atendimentoProfissional.trecho!.metros, 3000);
+    });
+
+    test('#262: cliente lê a rota só quando muda, e o tempo é o dela', () async {
+      final antes = PonteServidor.intervaloPosicao;
+      PonteServidor.intervaloPosicao = const Duration(milliseconds: 20);
+      addTearDown(() => PonteServidor.intervaloPosicao = antes);
+      pedidos.restaurar();
+      addTearDown(pedidos.restaurar);
+      final de = Rota.decodificar(linha).first;
+      servidor.respostas['rota_do_pedido'] = guardada(1);
+      servidor.respostas['onde_esta_profissional'] = {
+        'lat': de.lat, 'lng': de.lng, 'km': 2.4, 'minutos': 6, //
+        'rota_versao': 1,
+      };
+      await clienteEscolheu();
+      pedidos.definirCodigo('7855');
+      if (pedidos.andamento!.etapasFeitas != 3) pedidos.saiu();
+      servidor.respostas['conversa_do_pedido'] = conversa('a_caminho');
+      await _passar();
+      await _passar();
+      expect(pedidos.andamento!.caminho, hasLength(2));
+      expect(pedidos.andamento!.minutosFaltando(), 10);
+      expect(
+        servidor.chamadas.where((x) => x.$1 == 'rota_do_pedido'),
+        hasLength(1),
+      );
+    });
+
     test('profissional: código conferido no servidor (RN-39/RN-167)', () async {
       servidor.respostas['meu_aceite'] = 'escolheu';
       servidor.respostas['conversa_do_pedido'] = conversa('chegou');
@@ -1006,4 +1104,17 @@ void main() {
       p = PonteServidor(ouvirProfissional: false);
     });
   });
+}
+
+class _MapasRota extends MapasExemplo {
+  _MapasRota(this.resposta);
+
+  final Rota resposta;
+  int pedidas = 0;
+
+  @override
+  Future<Rota?> rota(Posicao de, Posicao ate) async {
+    pedidas++;
+    return resposta;
+  }
 }

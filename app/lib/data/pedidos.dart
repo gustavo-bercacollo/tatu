@@ -21,6 +21,7 @@ import 'retorno.dart';
 import '../shared/formatadores.dart';
 import 'seguranca.dart';
 import 'foto_perfil.dart';
+import 'rota.dart';
 
 /// Etapas de um pedido, na ordem.
 const etapasPedido = [
@@ -112,6 +113,7 @@ class PedidoAndamento {
     this.kmReal,
     this.lugar,
     this.onde,
+    this.rota,
     this.mulher,
   });
 
@@ -128,6 +130,17 @@ class PedidoAndamento {
   /// Pontos no mapa: o endereço do pedido e onde o profissional está.
   final Posicao? lugar;
   final Posicao? onde;
+
+  /// #262: o caminho do profissional até aqui, pelas ruas.
+  final Rota? rota;
+
+  /// O que falta do caminho (nulo sem rota ou fora dela).
+  List<Posicao>? get caminho {
+    final r = rota, p = onde;
+    if (r == null || p == null) return null;
+    final t = r.daqui(p);
+    return t.fora ? null : t.pontos;
+  }
 
   /// A caminho sem posição nem previsão (reabriu o app agora): a tela diz
   /// só "A caminho", sem inventar minutos.
@@ -332,7 +345,9 @@ class PedidoAndamento {
     double? kmReal,
     Posicao? lugar,
     Posicao? onde,
+    Rota? rota,
   }) => PedidoAndamento(
+    rota: rota ?? this.rota,
     minutosReais: minutosReais ?? this.minutosReais,
     kmReal: kmReal ?? this.kmReal,
     mulher: mulher,
@@ -952,10 +967,20 @@ class PedidosRepo extends ChangeNotifier {
     required int minutos,
     required double km,
     Posicao? onde,
+    Rota? rota,
   }) {
     final p = andamento;
     if (p == null || p.etapasFeitas != 3 || p.chegouEm != null) return;
-    andamento = p.copiar(minutosReais: minutos, kmReal: km, onde: onde);
+    final r = rota ?? p.rota;
+    // #262: com a rota, o que falta é pelas ruas, não em linha reta.
+    final t = onde == null ? null : r?.daqui(onde);
+    final vale = t != null && !t.fora;
+    andamento = p.copiar(
+      minutosReais: vale ? t.minutos : minutos,
+      kmReal: vale ? t.metros / 1000 : km,
+      onde: onde,
+      rota: r,
+    );
     notifyListeners();
   }
 

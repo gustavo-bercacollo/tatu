@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'conexao.dart';
 import 'enderecos.dart';
 import 'mapas_js.dart' if (dart.library.js_interop) 'mapas_js_web.dart';
+import '../core/localizacao.dart' show Posicao;
+import 'rota.dart';
 
 /// Issue #168: a busca não chegou a acontecer (sem internet ou o serviço
 /// de mapas fora do ar). Diferente de não achar nada.
@@ -32,6 +34,9 @@ abstract class ServicoMapas {
   /// Issue #98: há mapa de verdade para arrastar o pino? Sem ele, o
   /// "Confirme o endereço" mostra o mapa ilustrado.
   bool get mapaDeVerdade => false;
+
+  /// #262: o caminho de carro entre dois pontos (nulo = não deu).
+  Future<Rota?> rota(Posicao de, Posicao ate) async => null;
 
   /// Prepara o mapa de verdade (no navegador, carrega o Maps JavaScript).
   Future<bool> prepararMapa() async => false;
@@ -232,6 +237,57 @@ class MapasGoogle extends ServicoMapas {
       lat: (local['latitude'] as num).toDouble(),
       lng: (local['longitude'] as num).toDouble(),
     );
+  }
+
+  /// Routes API, no tipo mais barato (sem trânsito ao vivo).
+  @override
+  Future<Rota?> rota(Posicao de, Posicao ate) async {
+    if (!temChave) return null;
+    Map<String, Object> ponto(Posicao p) => {
+      'location': {
+        'latLng': {'latitude': p.lat, 'longitude': p.lng},
+      },
+    };
+    try {
+      final r = await _cliente
+          .post(
+            Uri.parse(
+              'https://routes.googleapis.com/directions/v2:computeRoutes',
+            ),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': _chave,
+              'X-Goog-FieldMask':
+                  'routes.distanceMeters,routes.duration,'
+                  'routes.polyline.encodedPolyline',
+              ..._cabecalhosApp,
+            },
+            body: jsonEncode({
+              'origin': ponto(de),
+              'destination': ponto(ate),
+              'travelMode': 'DRIVE',
+              'routingPreference': 'TRAFFIC_UNAWARE',
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (r.statusCode >= 400) return null;
+      final rotas = (jsonDecode(r.body) as Map)['routes'] as List? ?? const [];
+      if (rotas.firstOrNull case {
+        'polyline': {'encodedPolyline': final String linha},
+        'duration': final String tempo,
+      }) {
+        return Rota(
+          linha: linha,
+          // O Google omite a distância quando é zero.
+          metros: ((rotas.first as Map)['distanceMeters'] as num? ?? 0).toInt(),
+          // "372s".
+          segundos: double.parse(tempo.replaceAll('s', '')).round(),
+        );
+      }
+    } catch (_) {
+      // Sem rota: o mapa segue só com as duas fotos.
+    }
+    return null;
   }
 
   @override

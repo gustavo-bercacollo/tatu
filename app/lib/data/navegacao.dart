@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../core/localizacao.dart';
 import 'exemplos.dart';
 
+import 'package:url_launcher/url_launcher.dart';
+
 /// App usado em "Abrir rota".
 enum AppNavegacao { perguntar, google, waze, apple }
 
@@ -15,7 +17,18 @@ extension AppNavegacaoTexto on AppNavegacao {
   };
 
   /// Link da rota até [endereco] no app (abre no navegador se não houver).
-  Uri link(String endereco) {
+  /// Com [lugar], vai no ponto certo (o nome da rua se repete na cidade).
+  Uri link(String endereco, {Posicao? lugar}) {
+    if (lugar != null) {
+      final p = '${lugar.lat},${lugar.lng}';
+      return Uri.parse(switch (this) {
+        AppNavegacao.waze => 'https://waze.com/ul?ll=$p&navigate=yes',
+        AppNavegacao.apple => 'https://maps.apple.com/?daddr=$p',
+        _ =>
+          'https://www.google.com/maps/dir/?api=1&destination=$p'
+              '&travelmode=driving&dir_action=navigate',
+      });
+    }
     final e = Uri.encodeComponent(endereco);
     return switch (this) {
       AppNavegacao.waze => Uri.parse('https://waze.com/ul?q=$e&navigate=yes'),
@@ -36,7 +49,7 @@ extension AppNavegacaoTexto on AppNavegacao {
   };
 }
 
-/// Rota e localização do profissional. Versão simulada (sem GPS real).
+/// Rota e localização do profissional.
 class NavegacaoRepo extends ChangeNotifier {
   NavegacaoRepo() {
     restaurar();
@@ -46,7 +59,27 @@ class NavegacaoRepo extends ChangeNotifier {
 
   AppNavegacao preferido = AppNavegacao.perguntar;
 
-  /// Apps instalados no celular (simulado: sem o Waze).
+  /// Apps oferecidos: o Apple Mapas só existe nos aparelhos da Apple.
+  List<AppNavegacao> get opcoes => [
+    AppNavegacao.google,
+    AppNavegacao.waze,
+    if (Exemplos.ligados ||
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS)
+      AppNavegacao.apple,
+  ];
+
+  /// Vê no aparelho se o Waze está instalado (o Google Maps abre também
+  /// pelo navegador). Antes o app dizia "não está instalado" a todos.
+  Future<void> conferirInstalados() async {
+    if (Exemplos.ligados) return;
+    instalados = {
+      ...opcoes.where((a) => a != AppNavegacao.waze),
+      if (kIsWeb || await temWaze()) AppNavegacao.waze,
+    };
+  }
+
+  /// Apps instalados no celular (nos exemplos: sem o Waze).
   Set<AppNavegacao> instalados = {AppNavegacao.google, AppNavegacao.apple};
 
   bool localizacaoAtiva = true;
@@ -76,3 +109,12 @@ class NavegacaoRepo extends ChangeNotifier {
 }
 
 final navegacao = NavegacaoRepo();
+
+/// Trocado nos testes.
+Future<bool> Function() temWaze = () async {
+  try {
+    return await canLaunchUrl(Uri.parse('waze://'));
+  } catch (_) {
+    return false;
+  }
+};

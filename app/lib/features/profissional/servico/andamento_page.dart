@@ -320,6 +320,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
     }
     final localizacao = navegacao.localizacaoAtiva;
     final metros = atendimentoProfissional.metrosAteCliente;
+    final trecho = atendimentoProfissional.trecho;
     final perto =
         (_perto || (metros != null && metros <= Limites.raioEsperaMetros)) &&
         localizacao &&
@@ -347,6 +348,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                 foto: conversasProfissional.fotoDe(s.cliente),
               ),
               profissional: _chegou ? null : atendimentoProfissional.eu,
+              caminho: _chegou ? null : trecho?.pontos,
               fotoProfissional: AvatarUsuario(
                 nome: profissional.nome,
                 tamanho: TatuMedidas.marcadorMapa,
@@ -509,6 +511,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                             Text(
                               perto
                                   ? '${metros?.round() ?? 200} m $daCliente'
+                                  : trecho != null
+                                  ? 'Chegada em ${trecho.minutos} min · ${(trecho.metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
                                   : metros != null
                                   ? 'Faltam ${(metros / 1000).toStringAsFixed(1).replaceAll('.', ',')} km'
                                   : s.minutos == 0
@@ -521,8 +525,17 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
                             const SizedBox(height: TatuMedidas.entreItens + 4),
                             FilledButton(
                               style: tatuBotaoSecundario(),
-                              onPressed: () => abrirRota(context, s),
-                              child: const Text('Abrir rota'),
+                              onPressed: () => abrirRota(
+                                context,
+                                s,
+                                lugar: atendimentoProfissional.lugar,
+                              ),
+                              // #262: a rota já está na tela.
+                              child: Text(
+                                trecho == null
+                                    ? 'Abrir rota'
+                                    : 'Abrir em outro app',
+                              ),
                             ),
                             const SizedBox(height: 10),
                             FilledButton(

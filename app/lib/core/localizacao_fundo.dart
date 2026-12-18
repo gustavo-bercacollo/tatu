@@ -29,6 +29,12 @@ abstract class LocalizacaoFundo {
   /// Manda cada posição nova (a cada 5 min, também em segundo plano).
   void ligar(void Function(Posicao p) aoMudar);
   void desligar();
+
+  /// #261: a caminho do cliente, a posição segue com outro app aberto
+  /// (Waze…). Basta a permissão "durante o uso": começa com o Tatu na
+  /// tela e fica o aviso fixo. Enquanto vale, a do online espera.
+  void ligarCaminho(void Function(Posicao p) aoMudar);
+  void desligarCaminho();
 }
 
 /// Nos testes e capturas, nada (o app de verdade liga a do aparelho em
@@ -50,14 +56,22 @@ class SemLocalizacaoFundo implements LocalizacaoFundo {
   void ligar(void Function(Posicao p) aoMudar) {}
   @override
   void desligar() {}
+  @override
+  void ligarCaminho(void Function(Posicao p) aoMudar) {}
+  @override
+  void desligarCaminho() {}
 }
 
 /// A do aparelho (geolocator).
 class LocalizacaoFundoAparelho implements LocalizacaoFundo {
   static const _chave = 'tatu.explicouLocalizacaoSempre';
   static const intervalo = Duration(minutes: 5);
+  static const intervaloCaminho = Duration(seconds: 10);
 
   StreamSubscription<Position>? _assinatura;
+  void Function(Posicao p)? _online;
+  void Function(Posicao p)? _caminho;
+  Future<void> _fila = Future.value();
 
   @override
   bool get possivel =>
@@ -111,26 +125,56 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
 
   @override
   void ligar(void Function(Posicao p) aoMudar) {
-    if (!possivel) return;
-    _assinatura?.cancel();
+    _online = aoMudar;
+    _refazer();
+  }
+
+  @override
+  void desligar() {
+    _online = null;
+    _refazer();
+  }
+
+  @override
+  void ligarCaminho(void Function(Posicao p) aoMudar) {
+    _caminho = aoMudar;
+    _refazer();
+  }
+
+  @override
+  void desligarCaminho() {
+    if (_caminho == null) return;
+    _caminho = null;
+    _refazer();
+  }
+
+  /// O aparelho só tem uma escuta por vez: a de agora acaba antes de
+  /// começar a outra (uma de cada vez, na ordem).
+  void _refazer() =>
+      _fila = _fila.then((_) => _trocar()).catchError((Object _) {});
+
+  Future<void> _trocar() async {
+    await _assinatura?.cancel();
+    _assinatura = null;
+    final caminho = _caminho;
+    final aoMudar = caminho ?? _online;
+    if (!possivel || aoMudar == null) return;
     _assinatura = Geolocator.getPositionStream(
       locationSettings: AndroidSettings(
         accuracy: LocationAccuracy.high,
         forceLocationManager: soGpsDoAparelho,
-        intervalDuration: intervalo,
-        foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'Você está online no Tatu',
-          notificationText: 'Recebendo chamados perto de você.',
+        intervalDuration: caminho != null ? intervaloCaminho : intervalo,
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: caminho != null
+              ? 'Você está a caminho'
+              : 'Você está online no Tatu',
+          notificationText: caminho != null
+              ? 'O cliente acompanha sua chegada no mapa.'
+              : 'Recebendo chamados perto de você.',
           setOngoing: true,
           enableWakeLock: true,
         ),
       ),
     ).listen((p) => aoMudar(Posicao(p.latitude, p.longitude)), onError: (_) {});
-  }
-
-  @override
-  void desligar() {
-    _assinatura?.cancel();
-    _assinatura = null;
   }
 }

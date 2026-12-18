@@ -50,6 +50,7 @@ class VersaoDocumento {
     required this.versao,
     required this.data,
     required this.mudou,
+    this.quando = '',
   });
 
   final String versao;
@@ -58,9 +59,16 @@ class VersaoDocumento {
   final DateTime? data;
   final String mudou;
 
-  /// RN-151: o que mudou, em itens (frases separadas por "." ou ";").
+  /// A data como está escrita: "18/12/2026 (rascunho)".
+  final String quando;
+
+  /// RN-151: o que mudou, em itens (frases separadas por "." ou ";"), sem
+  /// as referências internas do fim: "(9.1; RN-37)" (#263).
   List<String> get itens => [
-    for (final p in mudou.split(RegExp(r'(?<=[.;])\s+')))
+    for (final p
+        in mudou
+            .replaceAll(RegExp(r'\s*\(([^)]*RN-[^)]*|[\d.,; e]+)\)'), '')
+            .split(RegExp(r'(?<=[.;])\s+')))
       if (p.trim().isNotEmpty) p.trim(),
   ];
 }
@@ -139,8 +147,13 @@ class DocumentoLegal {
   /// Seções numeradas ("23 seções"; o Anexo não conta).
   int get numeradas => secoes.where((s) => s.numero != null).length;
 
+  /// Data mostrada à pessoa: no rascunho, a da linha do histórico (#263).
+  DateTime get dataMostrada => vigencia == vigenciaRascunho
+      ? lerData((desta?.quando ?? '').split(' (').first) ?? vigencia
+      : vigencia;
+
   /// "Versão 1.0 · 18 de novembro de 2026".
-  String get rotuloVersao => 'Versão $versao · ${dataPorExtenso(vigencia)}';
+  String get rotuloVersao => 'Versão $versao · ${dataPorExtenso(dataMostrada)}';
 
   /// Linha do histórico desta versão.
   VersaoDocumento? get desta =>
@@ -194,7 +207,12 @@ class DocumentoLegal {
           final c = l.split('|').map((x) => x.trim()).toList();
           if (c.length < 4 || c[1] == 'Versão') continue;
           historico.add(
-            VersaoDocumento(versao: c[1], data: lerData(c[2]), mudou: c[3]),
+            VersaoDocumento(
+              versao: c[1],
+              data: lerData(c[2]),
+              mudou: c[3],
+              quando: c[2],
+            ),
           );
         }
       } else {

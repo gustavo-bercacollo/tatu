@@ -610,7 +610,7 @@ class _TermosAtualizadosPageState extends State<TermosAtualizadosPage> {
               ],
               const SizedBox(height: TatuMedidas.entreItens + 4),
               Text(
-                'Vale a partir de ${dataPorExtenso(d.vigencia)}.',
+                'Vale a partir de ${dataPorExtenso(d.dataMostrada)}.',
                 style: TatuTexto.nota,
               ),
               const SizedBox(height: TatuMedidas.entreSecoes),
