@@ -1,6 +1,7 @@
 // Fase real (05/12/2026): o app abre sem dados de exemplo e sem simulações.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tatu/app_real.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/features/entrada/boas_vindas_page.dart';
@@ -36,6 +37,8 @@ void main() {
   setUp(() {
     aceitaEm = ProcurandoPage.aceitaEm;
     aceleracao = Prazos.aceleracao;
+    // Sem a memória do aparelho, o erro chega depois do teste e derruba outro.
+    SharedPreferences.setMockInitialValues({});
     comecarSemExemplos();
     // O teste não pode depender da internet de quem roda (#166).
     Conexao.provar = () async => true;
