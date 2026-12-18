@@ -485,7 +485,11 @@ class _CartaoAndamento extends StatelessWidget {
                                   .ultimoCom(profissional: pedido.profissional)
                                   ?.selo() ==
                               null
-                          ? '${pedido.servico} · ${pedido.descricao}'
+                          ? [
+                              pedido.servico,
+                              if (pedido.descricao.trim().isNotEmpty)
+                                pedido.descricao,
+                            ].join(' · ')
                           : '${pedido.servico} · avulso · ${pedido.descricao}',
                       style: TatuTexto.nota,
                     ),

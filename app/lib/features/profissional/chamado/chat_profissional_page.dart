@@ -847,7 +847,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         setState(() {
           _combinado = (r['total'] as num).toDouble();
           if (r['visita'] case final num v) _minhaVisita = v.toDouble();
-          _estado = EstadoValor.combinado;
+          // Ao reabrir, o card fica onde já estava na conversa.
+          if (_estado != EstadoValor.combinado) _estado = EstadoValor.combinado;
         });
         // Reabriu já a caminho (ou depois): a etapa continua (#243).
         if (atendimentoProfissional.etapa == EtapaAtendimento.combinando &&

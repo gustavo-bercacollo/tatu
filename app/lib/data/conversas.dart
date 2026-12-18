@@ -578,7 +578,7 @@ class ConversasRepo extends ChangeNotifier {
         ..mensagens.addAll([
           MensagemChat.divisor(
             'Novo pedido · ${diaMes(clock.now())} · '
-            '${descricao ?? servico}',
+            '${(descricao ?? '').trim().isEmpty ? servico : descricao}',
           ),
           MensagemChat(
             texto: Exemplos.ligados

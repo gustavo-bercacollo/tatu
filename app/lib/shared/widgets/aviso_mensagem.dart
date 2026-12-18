@@ -152,6 +152,7 @@ class _Cartao extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TatuTexto.corpo.copyWith(
                                 fontWeight: FontWeight.w600,
+                                color: TatuColors.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
