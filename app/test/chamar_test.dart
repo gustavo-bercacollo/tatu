@@ -144,6 +144,13 @@ void main() {
     await _homePronta(t);
     await _chamar(t);
     expect(find.text('Confirme seu celular'), findsOneWidget);
+    // #266: 11 números que não são celular não passam (o servidor recusa).
+    await t.enterText(find.byType(TextField).last, '11111111111');
+    await t.pump();
+    expect(find.text('Confira o número: DDD + 9 dígitos.'), findsOneWidget);
+    await t.tap(find.text('Enviar código'));
+    await t.pumpAndSettle();
+    expect(find.text('Confirme seu celular'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, '11977776666');
     await t.pump();
     await t.tap(find.text('Enviar código'));

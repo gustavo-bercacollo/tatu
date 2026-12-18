@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../chamar/confirmar_celular_sheet.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/conta.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -21,7 +22,7 @@ class DadosContaPage extends StatelessWidget {
       context,
     ).push<String>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
     if (novo == null || !context.mounted) return;
-    conta.definirCelular(novo);
+    if (!await guardarCelular(context, novo) || !context.mounted) return;
     mostrarAvisoTopo(
       context,
       titulo: 'Celular atualizado',
