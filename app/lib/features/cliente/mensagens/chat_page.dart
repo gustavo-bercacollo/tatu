@@ -284,7 +284,11 @@ class _ChatPageState extends State<ChatPage> {
     if (pedidos.doProfissional(_c.nome) case final p?) {
       pedidos.abrir(p);
       // RN-103: à distância, o sinal é cobrado agora.
-      pedidos.valorConfirmado(sinal: v.sinal);
+      pedidos.valorConfirmado(
+        sinal: v.sinal,
+        valor: reais(v.total),
+        visita: v.visita,
+      );
       // RN-165: no local, vai direto para o acompanhamento.
       if (!_c.distancia) {
         Navigator.of(

@@ -1,5 +1,5 @@
 -- Testes da #296 (retorno, regras v98). Rodar DEPOIS da migração
--- 20261222000002. Cria as próprias pessoas e pedidos e termina com erro de
+-- 20261222000005. Cria as próprias pessoas e pedidos e termina com erro de
 -- propósito ("RESULTADO: tudo certo"), então nada fica gravado.
 -- O tempo passa empurrando as datas do retorno para trás.
 do $teste$
@@ -44,6 +44,9 @@ begin
     declare c text := p || '/' || gen_random_uuid() || '.jpg'; begin
       insert into storage.objects (bucket_id, name, owner_id) values ('retornos', c, u::text);
       return jsonb_build_array(c); end $f$;
+  -- Como o APK de 22/12/2026 manda: {"caminho", "em"}.
+  create function pg_temp.foto_apk(u uuid, p uuid) returns jsonb language sql as
+    $f$ select jsonb_build_array(jsonb_build_object('caminho', pg_temp.foto(u, p)->>0, 'em', '2020-01-01T00:00:00Z')) $f$;
 
   insert into auth.users (id, email) values (ucli, 'c@teste.invalid'), (upro, 'p@teste.invalid'), (ucli2, 'c2@teste.invalid'), (utime, 't@teste.invalid');
   insert into public.pessoas (nome, genero, nascimento) values ('Ana Prado', 'mulher', '1990-01-01') returning id into cli;
@@ -82,7 +85,7 @@ begin
   j := pg_temp.agir(upro, k, 'codigo', jsonb_build_object('codigo', t));
   perform pg_temp.ok(j->>'situacao' = 'arrumando', '1 código leva para arrumando');
   perform pg_temp.ok(pg_temp.erro(upro, j, 'terminei') = 'foto_obrigatoria', '1 terminei exige foto');
-  j := pg_temp.agir(upro, j, 'terminei', jsonb_build_object('fotos', pg_temp.foto(upro, p)));
+  j := pg_temp.agir(upro, j, 'terminei', jsonb_build_object('fotos', pg_temp.foto_apk(upro, p)));
   perform pg_temp.ok(j->>'situacao' = 'conferindo', '1 conferindo');
   -- 13. Desfazer dentro e fora do tempo.
   k := pg_temp.agir(ucli, j, 'ficou');

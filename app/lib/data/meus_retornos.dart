@@ -199,16 +199,13 @@ class MeusRetornos extends ChangeNotifier {
   ];
 
   /// As fotos vão para a pasta do pedido, que só os dois lados abrem.
-  Future<List<Map<String, String>>> _enviarFotos(
+  /// O servidor recebe só os caminhos: a hora é a dele (RN-184).
+  Future<List<String>> _enviarFotos(
     String pedido,
     List<FotoProva> fotos,
   ) async => [
     for (final f in fotos)
-      if (f.imagem case final Uint8List bytes)
-        {
-          'caminho': await _enviarFoto(pedido, bytes),
-          'em': f.tiradaEm.toUtc().toIso8601String(),
-        },
+      if (f.imagem case final Uint8List bytes) await _enviarFoto(pedido, bytes),
   ];
 
   /// O que já subiu não sobe de novo quando a pessoa tenta outra vez.

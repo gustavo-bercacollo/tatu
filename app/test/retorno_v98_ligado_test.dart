@@ -1,13 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/som/som_mensagem.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/arquivos_servidor.dart';
 import 'package:tatu/data/aviso_mensagem.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/meus_retornos.dart';
 import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/data/retorno.dart' show FotoProva;
 import 'package:tatu/data/retorno_v98.dart';
 import 'package:tatu/features/cliente/atividade/atividade_page.dart';
 import 'package:tatu/features/cliente/retorno/o_que_deu_errado_page.dart';
@@ -56,6 +60,19 @@ class _Servidor implements Login {
   Future<bool> retomar() async => true;
   @override
   Future<void> sair() async {}
+}
+
+class _Arquivos implements Arquivos {
+  final enviados = <String>[];
+  @override
+  Future<void> enviar(
+    String bucket,
+    String caminho,
+    Uint8List bytes, {
+    required String tipo,
+  }) async => enviados.add(caminho);
+  @override
+  Future<Uint8List> baixar(String bucket, String caminho) async => Uint8List(0);
 }
 
 late _Servidor _s;
@@ -153,6 +170,24 @@ void main() {
     // Duas pessoas com o mesmo nome: melhor não saber do que errar.
     conversas.conversas.add(conversa('p-b'));
     expect(conversas.numeroDoPedido(p), isNull);
+  });
+
+  test('RN-40: as fotos vão como o servidor espera (só o caminho)', () async {
+    final a = _Arquivos();
+    arquivos = a;
+    addTearDown(() => arquivos = null);
+    meusRetornos.aplicar([_json('01-atividade-pediram-retorno')]);
+    final foto = FotoProva(
+      tiradaEm: DateTime(2026, 12, 22),
+      imagem: Uint8List.fromList([1, 2, 3]),
+    );
+    await meusRetornos.agir(
+      meusRetornos.todos.single,
+      'terminei',
+      fotos: [foto],
+    );
+    expect(a.enviados, hasLength(1));
+    expect((_s.acoes.single['p_dados']! as Map)['fotos'], a.enviados);
   });
 
   test('RN-207: o terminado fica até a pessoa abrir, no máximo 24 h', () {
