@@ -6,6 +6,7 @@
 // nome e o link do painel. #206: também o alerta de custo do mês.
 // #225: e o caso novo de suporte.
 // #231: e a sugestão "Algo não funciona".
+// #296: e o retorno que espera a decisão do Tatu ou uma revisão.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -46,6 +47,9 @@ Deno.serve(async (req) => {
   const suporte = typeof pedido.suporte_caso === "string";
   // #231: sugestão "Algo não funciona".
   const sugestao = typeof pedido.sugestao === "string";
+  // #296: retorno para decidir (RN-191) ou revisar (RN-198).
+  const retorno = typeof pedido.retorno === "string";
+  const revisao = pedido.tipo === "revisao";
   if (!custo && typeof pedido.pessoa_id !== "string") {
     return new Response("sem pessoa", { status: 400 });
   }
@@ -64,6 +68,8 @@ Deno.serve(async (req) => {
     ? "Tatu · custo da verificação passou do limite do mês"
     : suporte
     ? `Tatu · ${urgente ? "URGENTE · " : ""}suporte: ${String(pedido.assunto ?? "caso novo").slice(0, 60)}`
+    : retorno
+    ? `Tatu · retorno para ${revisao ? "revisar" : "decidir"}`
     : "Tatu · caso novo para revisar";
   const html = sugestao
     ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
@@ -80,6 +86,11 @@ Deno.serve(async (req) => {
 <p><b>Custo da verificação no mês: ${dolar(pedido.alerta_custo)}</b></p>
 <p>Passou do limite de ${dolar(Number(pedido.limite ?? 0))}. As consultas continuam; o limite fica em
 <code>configuracoes.verif_alerta_mes</code> e os detalhes em supabase/consultas/custos_verificacao.sql.</p></div>`
+    : retorno
+    ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+<p><b>Caso novo em Retornos</b></p>
+<p>${revisao ? "Alguém pediu revisão de um retorno" : "Um retorno espera a decisão do Tatu"}. Responder em até 3 dias úteis.</p>
+<p><a href="${PAINEL}" style="color:#007AFF">Abrir o Painel do time</a></p></div>`
     : `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
 <p><b>Caso novo na Revisão</b></p>
 <p>${nome} precisa de uma conferência de identidade. Responder em até 1 dia útil.</p>

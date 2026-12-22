@@ -151,6 +151,96 @@ class Falso implements ServidorPainel {
     ),
   ];
 
+  // #296: retornos.
+  final decisoesRetorno = <(String, int, String)>[];
+  bool retornoRevisao = false, retornoSemFoto = false, retornoCobre = true;
+  bool retornoFalha = false;
+  int casosAbertos = 0;
+
+  @override
+  Future<List<LinhaRetorno>> filaRetornos() async => [
+    if (decisoesRetorno.isEmpty)
+      LinhaRetorno.deJson({
+        'id': 't1',
+        'tipo': retornoRevisao ? 'revisao' : 'decisao',
+        'fim': retornoRevisao ? 'nao_respondeu' : null,
+        'cliente': 'Ana P.',
+        'profissional': 'Luiza V.',
+        'profissao': 'Eletricista',
+        'motivo': 'Ficou mal feito',
+        'valor_centavos': 15000,
+        'prazo': agora.add(const Duration(days: 3)).toIso8601String(),
+      }),
+  ];
+
+  @override
+  Future<CasoRetorno> casoRetorno(String id) async {
+    casosAbertos++;
+    return CasoRetorno.deJson({
+      'id': id,
+      'versao': 6 + casosAbertos,
+      'situacao': retornoRevisao ? 'devolvido' : 'tatu_decide',
+      'fim': retornoRevisao ? 'nao_respondeu' : null,
+      'cliente': 'Ana P.',
+      'profissional': 'Luiza V.',
+      'profissao': 'Eletricista',
+      'descricao_servico': 'Trocar a tomada da cozinha',
+      'anexos_servico': [
+        {'nome': 'planta.pdf', 'caminho': 'p1/planta.pdf'},
+      ],
+      'concluido_em': agora.toIso8601String(),
+      'valor_centavos': 15000,
+      'cobre': retornoCobre,
+      'motivo': 'Ficou mal feito',
+      'descricao': 'A tomada solta faísca',
+      'explicacao': 'Testei com a cliente',
+      'fotos': [
+        if (!retornoSemFoto)
+          {'caminho': 'p1/a.jpg', 'em': agora.toIso8601String()},
+      ],
+      'fotos_explicacao': [],
+      'foto_pronto': {'caminho': null, 'em': agora.toIso8601String()},
+      'fotos_agora': [
+        {
+          'caminho': 'p1/b.jpg',
+          'em': agora.toIso8601String(),
+          'do_cliente': true,
+        },
+      ],
+      'revisao_texto': retornoRevisao ? 'O aviso não chegou' : null,
+      'pode_dividir': !retornoSemFoto,
+      'faltas_90_dias': 1,
+      'sem_defeito_6_meses': 0,
+      'eventos': [
+        {
+          'tipo': 'pediu',
+          'em': agora.toIso8601String(),
+          'dados': {},
+          'desfeito': false,
+          'autor': 'cliente',
+        },
+      ],
+      'conversa': [
+        {
+          'em': agora.toIso8601String(),
+          'texto': 'Pode ver a tomada?',
+          'anexo': null,
+          'autor': 'cliente',
+        },
+      ],
+    });
+  }
+
+  @override
+  Future<void> decidirRetorno(String id, int versao, String decisao) async {
+    if (retornoFalha) throw Exception('caso_ja_decidido');
+    decisoesRetorno.add((id, versao, decisao));
+  }
+
+  @override
+  Future<String> linkRetorno(ArquivoRetorno a) async =>
+      throw Exception('sem internet');
+
   final sugestoes = <SugestaoPainel>[
     SugestaoPainel(
       id: 's1',
@@ -547,6 +637,84 @@ void main() {
     expect(abertos.single.toString(), isNot(contains('Bruno')));
     expect(find.text('Nenhuma profissão esperando.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
+  });
+
+  group('#296: Retornos', () {
+    Future<void> abrir(WidgetTester t, Falso f) async {
+      await entrar(t, f);
+      await t.tap(find.text('Retornos'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Ana P. × Luiza V.'));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> tocar(WidgetTester t, String texto) async {
+      await t.ensureVisible(find.text(texto));
+      await t.tap(find.text(texto));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('provas, confirmação e decisão com a versão do caso', (
+      t,
+    ) async {
+      final f = Falso();
+      await abrir(t, f);
+      expect(find.text('Trocar a tomada da cozinha'), findsOneWidget);
+      expect(find.textContaining('A tomada solta faísca'), findsOneWidget);
+      expect(find.text('Testei com a cliente'), findsOneWidget);
+      expect(find.text('Pode ver a tomada?'), findsOneWidget);
+      expect(find.text('planta.pdf'), findsOneWidget);
+      expect(find.textContaining('Luiza V.: 1 falta em 90'), findsOneWidget);
+      // Foto só com a data (retorno antigo) não vira quadro vazio.
+      expect(find.text('Depois do retorno'), findsNothing);
+      expect(find.text('Manter como está'), findsNothing);
+
+      await tocar(t, 'Tem defeito');
+      expect(f.decisoesRetorno, isEmpty);
+      await tocar(t, 'Cancelar');
+      expect(f.decisoesRetorno, isEmpty);
+      await tocar(t, 'Tem defeito');
+      await tocar(t, 'Confirmar');
+      expect(f.decisoesRetorno.single, ('t1', 7, 'tem_defeito'));
+      expect(find.text('Nenhum caso esperando.'), findsOneWidget);
+    });
+
+    testWidgets('RN-266: sem foto do problema não divide', (t) async {
+      final f = Falso()..retornoSemFoto = true;
+      await abrir(t, f);
+      await tocar(t, 'Não dá para saber');
+      expect(find.text('Confirmar'), findsNothing);
+      expect(find.textContaining('Só existe com foto'), findsOneWidget);
+    });
+
+    testWidgets('RN-188: sem saldo não promete devolver', (t) async {
+      final f = Falso()..retornoCobre = false;
+      await abrir(t, f);
+      expect(find.textContaining('voltam para'), findsNothing);
+      expect(find.textContaining('o Tatu paga outro'), findsOneWidget);
+    });
+
+    testWidgets('RN-198: a revisão pode manter', (t) async {
+      final f = Falso()..retornoRevisao = true;
+      await abrir(t, f);
+      expect(find.text('Profissional não respondeu'), findsOneWidget);
+      expect(find.text('O aviso não chegou'), findsOneWidget);
+      await tocar(t, 'Manter como está');
+      await tocar(t, 'Confirmar');
+      expect(f.decisoesRetorno.single.$3, 'manter');
+    });
+
+    testWidgets('RN-368: o caso mudou, avisa e mostra o novo', (t) async {
+      final f = Falso()..retornoFalha = true;
+      await abrir(t, f);
+      await tocar(t, 'Não tem defeito');
+      await tocar(t, 'Confirmar');
+      expect(find.textContaining('A decisão não foi salva'), findsOneWidget);
+      f.retornoFalha = false;
+      await tocar(t, 'Não tem defeito');
+      await tocar(t, 'Confirmar');
+      expect(f.decisoesRetorno.single, ('t1', 8, 'sem_defeito'));
+    });
   });
 
   testWidgets('#268: suporte não vê a aba Dashboard', (t) async {
