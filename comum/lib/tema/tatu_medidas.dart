@@ -32,7 +32,16 @@ class TatuMedidas {
   static const alturaCampo = 62.0;
   static const alturaBusca = 48.0;
   static const alturaDescricao =
-      150.0; // caixa "O que está acontecendo?" (Home)
+      150.0; // caixa de texto grande (sugestão, relatos)
+
+  // Home do cliente (RN-370)
+  static const homeVao = 32.0; // topo → caixa → Serviço; chips → card
+  static const homeVaoMenor = 24.0; // os mesmos, sem conta ou em tela baixa
+  static const homeTelaBaixa = 700.0; // altura que conta como tela baixa
+  static const homeAlturaCaixa = 172.0; // caixa "O que está acontecendo?"
+  static const homeTextoCaixa = 20.0; // borda da caixa → texto
+  static const homeBotoesCaixa = 16.0; // borda da caixa → botões
+  static const homeServicoChips = 18.0; // "Serviço" → chips
   static const alturaChip = 38.0;
   static const alturaChipPequeno = 34.0; // botões dentro de cartões
   static const alturaBotaoCartao =

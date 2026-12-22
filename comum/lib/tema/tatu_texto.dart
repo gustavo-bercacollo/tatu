@@ -8,11 +8,29 @@ class TatuTexto {
   TatuTexto._();
 
   /// Endereço no topo da Home: um pouco menor e levemente transparente,
-  /// para não roubar o destaque de "Do que você precisa?".
+  /// para não roubar o destaque de "O que está acontecendo?".
   static const endereco = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w500,
     color: Color(0xD9000000), // preto a 85%
+  );
+
+  /// "O que está acontecendo?", dentro da caixa da Home (RN-370).
+  static const perguntaCaixa = TextStyle(
+    fontSize: 21,
+    height: 27 / 21,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.4,
+    color: TatuColors.textoApoio,
+  );
+
+  /// "Oi, Ana", no mesmo lugar da pergunta (RN-370).
+  static const oiCaixa = TextStyle(
+    fontSize: 21,
+    height: 27 / 21,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.4,
+    color: TatuColors.textPrimary,
   );
 
   /// Pergunta da IA na Home ("Qual destes resolve?", RN-257).

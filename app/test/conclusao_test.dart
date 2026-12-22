@@ -220,7 +220,7 @@ void main() {
     await _abrir(t, const HomeClientePage());
     expect(find.text('Confirme o serviço da Luiza'), findsNothing);
     expect(find.text('Luiza está trabalhando'), findsNothing);
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
     await t.tap(find.text('Atividade'));
     await t.pumpAndSettle();
     expect(find.text('Aguardando sua confirmação'), findsNothing);

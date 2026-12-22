@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'tatu_chip.dart';
 
 /// RN-318: espaço entre chips (na linha e entre as 2 linhas).
-const espacoChips = 8.0;
+const espacoChips = 12.0;
 
 /// RN-318: distribui os chips em 2 linhas de [largura], com o "Outros"
 /// ([larguraOutros]) reservado no fim da 2ª. Percorre a [prioridade] e

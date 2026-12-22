@@ -108,7 +108,7 @@ void main() {
     expect(pedidos.busca?.servico, 'Encanador');
     await t.tap(find.text('Voltar ao início'));
     await t.pumpAndSettle();
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
   });
 
   testWidgets('Localização desativada → usar endereço salvo', (t) async {
@@ -206,6 +206,6 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(pedidos.andamento, isNull);
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
   });
 }

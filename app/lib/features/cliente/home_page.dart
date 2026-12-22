@@ -55,6 +55,7 @@ import '../entrada/seguranca.dart' show ligar;
 import '../../shared/widgets/borda_animada.dart';
 import '../../data/pedidos.dart';
 import 'abas.dart';
+import 'oi_na_caixa.dart';
 import 'atividade/acompanhar.dart';
 import 'atividade/pedido_andamento_page.dart';
 import 'chamar/chamar.dart';
@@ -328,7 +329,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
     super.initState();
     // Reabre neste modo na próxima vez.
     lembrarModo(ModoApp.cliente);
-    _focoDescricao.addListener(() => setState(() {}));
+    _focoDescricao.addListener(
+      () => setState(() {
+        if (_focoDescricao.hasFocus) _oi = null;
+      }),
+    );
+    for (final f in _faixas) {
+      f.addListener(_faixaMudou);
+    }
     // RN-355: a descrição do pedido não enviado volta como estava.
     _descricao.text = guardados.rascunho('pedido');
     // #283: e a tag da IA volta junto.
@@ -349,8 +357,66 @@ class _HomeClientePageState extends State<HomeClientePage> {
   }
 
   void _contaMudou() {
+    if (!_podeOi) _oi = null;
     if (mounted) setState(() {});
   }
+
+  /// RN-370: o nome do "Oi, Ana", enquanto ele está na caixa.
+  String? _oi;
+  bool _decidiuOi = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_decidiuOi) return;
+    _decidiuOi = true;
+    if (OiNaCaixa.jaMostrou) return;
+    // Uma vez por abertura do app, mesmo quando não deu para mostrar: o
+    // nome que chega depois não traz o oi de volta.
+    OiNaCaixa.jaMostrou = true;
+    if (OiNaCaixa.animar &&
+        _podeOi &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _oi = conta.nome;
+    }
+  }
+
+  bool get _podeOi =>
+      conta.logada &&
+      conta.nome.isNotEmpty &&
+      _descricao.text.isEmpty &&
+      !conta.pausadaPorAusencias &&
+      !_temFaixa;
+
+  void _encerrarOi() {
+    if (_oi != null && mounted) setState(() => _oi = null);
+  }
+
+  /// O que põe uma faixa no topo da Home (RN-165, RN-204, RN-226).
+  static final _faixas = <Listenable>[pedidos, planosFixos, pagamentos];
+
+  void _faixaMudou() {
+    if (!_podeOi) _encerrarOi();
+  }
+
+  bool get _temFaixa =>
+      pagamentos.temPendencia ||
+      FaixaACaminho.pendente(pedidos.andamentos) != null ||
+      FaixaACaminho.mostra(pedidos.andamentos) ||
+      _visitaDeHoje != null;
+
+  /// RN-204: o plano fixo com visita hoje.
+  PlanoFixo? get _visitaDeHoje => [
+    for (final p in planosFixos.planos)
+      if (p.cliente == conta.nomeCompleto && p.visitaDeHoje() != null) p,
+  ].firstOrNull;
+
+  /// RN-370: o respiro entre os blocos (menor sem conta e em tela baixa).
+  double get _vao =>
+      !conta.logada ||
+          MediaQuery.sizeOf(context).height < TatuMedidas.homeTelaBaixa
+      ? TatuMedidas.homeVaoMenor
+      : TatuMedidas.homeVao;
 
   /// Pedidos em andamento quando tocou em "Chamar" (nulo = não chamou).
   int? _antesDeChamar;
@@ -379,6 +445,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _anexos.dispose();
     _espera?.cancel();
     conta.removeListener(_contaMudou);
+    for (final f in _faixas) {
+      f.removeListener(_faixaMudou);
+    }
     guardados.removeListener(_contaMudou);
     regiao.removeListener(_contaMudou);
     aDistancia.removeListener(_contaMudou);
@@ -487,12 +556,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
   }
 
   void _tocouServico(String s) => setState(() {
+    _oi = null;
     _avisoModo = null;
     _manual = _servico == s && !_pelaIa ? null : s;
     if (_manual == null && _sugerido == s) _analise = null;
   });
 
   Future<void> _outros({List<Palpite>? provaveis}) async {
+    _encerrarOi();
     final escolha = await escolherOutroServico(
       context,
       distancia: _distancia,
@@ -548,6 +619,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
 
   /// Câmera: tira a foto do problema.
   Future<void> _foto(OrigemFoto origem, {bool paraIa = false}) async {
+    _encerrarOi();
     if (_anexos.cheio) return _cheio();
     try {
       final imagem = await perfil.pedirImagem(origem);
@@ -570,6 +642,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
 
   /// C89 · RN-139: clipe → "Escolher da galeria" ou "Arquivo".
   Future<void> _clipe() async {
+    _encerrarOi();
     if (_anexos.cheio) return _cheio();
     final escolha = await mostrarFolha<int>(
       context,
@@ -585,6 +658,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
   // ---------- Ditado (RN-137) ----------
 
   Future<void> _ditar() async {
+    _encerrarOi();
     // Permissão do microfone só no primeiro toque.
     if (!await ditado.permitir()) {
       if (mounted) avisarSemDitado(context);
@@ -704,7 +778,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                               : const SizedBox.shrink(),
                         ),
                         // RN-165: profissional a caminho: a faixa
-                        // "[nome] chega em X min" fica no lugar da saudação.
+                        // "[nome] chega em X min" vem antes da caixa.
                         ListenableBuilder(
                           listenable: Listenable.merge([
                             pedidos,
@@ -713,8 +787,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             pagamentos,
                           ]),
                           builder: (context, _) {
-                            // C112 · RN-226: pagamento pendente no lugar
-                            // da saudação; sem resolver, não pede de novo.
+                            // C112 · RN-226: pagamento pendente; sem
+                            // resolver, não pede de novo.
                             if (pagamentos.temPendencia) {
                               return Padding(
                                 padding: const EdgeInsets.only(
@@ -772,12 +846,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                               );
                             }
                             // RN-204: dia da visita do plano fixo.
-                            final hoje = [
-                              for (final p in planosFixos.planos)
-                                if (p.cliente == conta.nomeCompleto &&
-                                    p.visitaDeHoje() != null)
-                                  p,
-                            ].firstOrNull;
+                            final hoje = _visitaDeHoje;
                             if (hoje != null) {
                               return Padding(
                                 padding: const EdgeInsets.only(
@@ -795,33 +864,11 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                 ),
                               );
                             }
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                SizedBox(
-                                  height: conta.pausadaPorAusencias
-                                      ? TatuMedidas.entreSecoes + 4
-                                      : 40,
-                                ),
-                                Text(
-                                  // Fase 1: sem nome ainda (vem do CPF, RN-111), "Oi!".
-                                  conta.logada && conta.nome.isNotEmpty
-                                      ? 'Oi, ${conta.nome}'
-                                      : 'Oi!',
-                                  style: TatuTexto.detalhe,
-                                ),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Do que você precisa?',
-                                  style: TextStyle(
-                                    fontSize: 30,
-                                    height: 36 / 30,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.6,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                              ],
+                            // RN-370: sem título; o oi vem dentro da caixa.
+                            return SizedBox(
+                              height: conta.pausadaPorAusencias
+                                  ? TatuMedidas.entreSecoes + 4
+                                  : _vao,
                             );
                           },
                         ),
@@ -833,7 +880,12 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             onLigar: () => ligar(aviso.numero),
                           ),
                         ],
-                        const SizedBox(height: 22),
+                        SizedBox(
+                          height:
+                              etapa == _Etapa.duvida || etapa == _Etapa.pergunta
+                              ? 22
+                              : _vao,
+                        ),
                         if (etapa == _Etapa.duvida)
                           ..._duvida()
                         else if (etapa == _Etapa.pergunta)
@@ -866,7 +918,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: TatuMedidas.homeServicoChips),
                           // RN-318: sempre 2 linhas, "Outros" no fim da 2ª.
                           // Com risco, só o serviço marcado.
                           if (risco != null)
@@ -958,7 +1010,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                         if (risco == null &&
                             etapa != _Etapa.duvida &&
                             etapa != _Etapa.pergunta) ...[
-                          const SizedBox(height: TatuMedidas.entreSecoes),
+                          SizedBox(height: _vao),
                           if (servico != null)
                             QuemAtende(servico: servico, distancia: _distancia)
                           else if (_distancia)
@@ -1178,6 +1230,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
       ? ModoBorda.girando
       : ModoBorda.parada;
 
+  static const _bordaCaixa = 1.5;
+  static const _perguntaCaixa = 'O que está acontecendo?';
+
   Widget _caixaDescricao() {
     final gravando = _gravando;
     return ListenableBuilder(
@@ -1186,27 +1241,32 @@ class _HomeClientePageState extends State<HomeClientePage> {
         modo: _modoBorda,
         raio: TatuMedidas.raioCartao,
         child: Container(
-          height: TatuMedidas.alturaDescricao,
+          height: TatuMedidas.homeAlturaCaixa,
           decoration: BoxDecoration(
             color: TatuColors.fill,
             borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
             border: Border.all(
               color: gravando ? TatuColors.danger : Colors.transparent,
-              width: 1.5,
+              width: _bordaCaixa,
             ),
           ),
           child: Stack(
             children: [
               Positioned.fill(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 52),
+                  padding: const EdgeInsets.fromLTRB(
+                    TatuMedidas.homeTextoCaixa - _bordaCaixa,
+                    TatuMedidas.homeTextoCaixa - _bordaCaixa,
+                    TatuMedidas.homeTextoCaixa - _bordaCaixa,
+                    56,
+                  ),
                   child: gravando ? _ouvindoAgora() : _campoDescricao(),
                 ),
               ),
               Positioned(
-                left: 12,
-                right: 10,
-                bottom: 12,
+                left: TatuMedidas.homeBotoesCaixa - _bordaCaixa,
+                right: TatuMedidas.homeBotoesCaixa - _bordaCaixa,
+                bottom: TatuMedidas.homeBotoesCaixa - _bordaCaixa,
                 child: gravando ? _barraGravando() : _barraAnexos(),
               ),
             ],
@@ -1216,6 +1276,21 @@ class _HomeClientePageState extends State<HomeClientePage> {
     );
   }
 
+  Widget _comOi(Widget campo) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      campo,
+      if (_oi case final nome?)
+        Positioned.fill(
+          child: OiNaCaixa(
+            nome: nome,
+            pergunta: _perguntaCaixa,
+            onFim: _encerrarOi,
+          ),
+        ),
+    ],
+  );
+
   /// RN-258: a dica cinza vem logo depois do texto.
   Widget _campoDescricao() => GestureDetector(
     behavior: HitTestBehavior.opaque,
@@ -1224,24 +1299,28 @@ class _HomeClientePageState extends State<HomeClientePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(
-          child: TextField(
-            controller: _descricao,
-            // RN-354: texto livre, com corretor.
-            spellCheckConfiguration: CampoTexto.livre.correcao,
-            autocorrect: CampoTexto.livre.autocorrige,
-            enableSuggestions: CampoTexto.livre.sugestoes,
-            focusNode: _focoDescricao,
-            onChanged: _descreveu,
-            inputFormatters: [_limite],
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            cursorColor: TatuColors.textPrimary,
-            style: const TextStyle(fontSize: 17, height: 24 / 17),
-            decoration: const InputDecoration.collapsed(
-              hintText: 'O que está acontecendo?',
-              hintStyle: TextStyle(
-                fontSize: 17,
-                color: TatuColors.textSecondary,
+          child: _comOi(
+            TextField(
+              controller: _descricao,
+              // RN-354: texto livre, com corretor.
+              spellCheckConfiguration: CampoTexto.livre.correcao,
+              autocorrect: CampoTexto.livre.autocorrige,
+              enableSuggestions: CampoTexto.livre.sugestoes,
+              focusNode: _focoDescricao,
+              onChanged: _descreveu,
+              inputFormatters: [_limite],
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              cursorColor: TatuColors.textPrimary,
+              style: const TextStyle(fontSize: 17, height: 24 / 17),
+              decoration: InputDecoration.collapsed(
+                hintText: _perguntaCaixa,
+                // RN-370: durante o oi, quem desenha a pergunta é a troca.
+                hintStyle: _oi == null
+                    ? TatuTexto.perguntaCaixa
+                    : TatuTexto.perguntaCaixa.copyWith(
+                        color: Colors.transparent,
+                      ),
               ),
             ),
           ),
@@ -1313,7 +1392,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
           rotulo: 'Tirar foto',
           onTap: () => _foto(OrigemFoto.camera),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: TatuMedidas.entreItens),
         _BotaoCaixa(
           icone: TablerIcons.paperclip,
           rotulo: 'Anexar',

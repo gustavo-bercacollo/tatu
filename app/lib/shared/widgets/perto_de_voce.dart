@@ -88,7 +88,7 @@ class _Caixa extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.all(TatuMedidas.margem),
     decoration: BoxDecoration(
       color: TatuColors.surfaceGrouped,
       borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
@@ -188,11 +188,13 @@ class _RegiaoSemAtivos extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                 ],
-                Text(
-                  avisado ? 'Vamos te avisar' : 'Avisar quando chegar',
-                  style: TatuTexto.opcao.copyWith(
-                    fontSize: 15,
-                    color: avisado ? TatuColors.onlineTexto : null,
+                Flexible(
+                  child: Text(
+                    avisado ? 'Vamos te avisar' : 'Avisar quando chegar',
+                    style: TatuTexto.opcao.copyWith(
+                      fontSize: 15,
+                      color: avisado ? TatuColors.onlineTexto : null,
+                    ),
                   ),
                 ),
                 if (!avisado) const Icon(TablerIcons.chevron_right, size: 16),

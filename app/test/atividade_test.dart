@@ -89,6 +89,6 @@ void main() {
     await t.pump();
     await t.tap(find.text('Pedir um serviço'));
     await t.pumpAndSettle();
-    expect(find.text('Oi, Ana'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
   });
 }

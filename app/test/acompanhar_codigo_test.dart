@@ -224,7 +224,6 @@ void main() {
       await _abrir(t, const HomeClientePage());
       expect(find.text('Luiza chega em 12 min'), findsOneWidget);
       expect(find.text('Encanadora · a caminho · ver no mapa'), findsOneWidget);
-      expect(find.text('Do que você precisa?'), findsNothing);
       await t.tap(find.text('Luiza chega em 12 min'));
       await t.pumpAndSettle();
       expect(find.text('Chega em 12 min'), findsOneWidget);

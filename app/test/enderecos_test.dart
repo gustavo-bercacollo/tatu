@@ -80,7 +80,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Confirmar endereço'));
     await t.pumpAndSettle();
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
     expect(enderecos.salvos.length, 3);
     expect(enderecos.atual!.complemento, 'Bloco B');
   });
