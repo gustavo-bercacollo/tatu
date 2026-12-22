@@ -59,10 +59,10 @@ Future<bool> completarCadastroParaChamar(
   String servico,
 ) async {
   if (!login.ativo) return true;
-  var naoBate = false;
   if (conta.cpf != null) {
     // #199: CPF guardado antes da consulta na Receita existir. Confere uma
-    // vez com os dados guardados; não bate, a pessoa corrige no "Quase lá".
+    // vez com os dados guardados; não bate, a pessoa preenche o "Quase lá",
+    // que abre limpo: o erro é só para o que ela digitar ali.
     if (cpfConferidoNaSessao) return true;
     final barra = ScaffoldMessenger.of(context);
     void avisar(String texto) => barra
@@ -88,7 +88,7 @@ Future<bool> completarCadastroParaChamar(
         cpfConferidoNaSessao = true;
         return true;
       case SituacaoCpf.naoBate:
-        naoBate = true;
+        break;
       case SituacaoCpf.limite:
         avisar('Muitas consultas de CPF hoje. Tente amanhã.');
         return false;
@@ -102,7 +102,7 @@ Future<bool> completarCadastroParaChamar(
   }
   final ok = await mostrarFolha<bool>(
     context,
-    builder: (_) => QuaseLa(servico: servico, celular: null, naoBate: naoBate),
+    builder: (_) => QuaseLa(servico: servico, celular: null),
   );
   if (ok == true) cpfConferidoNaSessao = true;
   return ok == true;
@@ -298,17 +298,9 @@ DateTime? lerData(String texto) {
 
 /// Passo 2 "Quase lá" (público para as capturas).
 class QuaseLa extends StatefulWidget {
-  const QuaseLa({
-    super.key,
-    required this.servico,
-    required this.celular,
-    this.naoBate = false,
-  });
+  const QuaseLa({super.key, required this.servico, required this.celular});
 
   final String servico;
-
-  /// C1 já de início: o CPF guardado não bateu com a Receita (#199).
-  final bool naoBate;
 
   /// Nulo = Fase 1 (conta de verdade, entrou pelo e-mail).
   final String? celular;
@@ -325,7 +317,7 @@ class _QuaseLaState extends State<QuaseLa> {
   );
   String? _erro;
   bool _consultando = false;
-  late bool _naoBate = widget.naoBate;
+  bool _naoBate = false;
 
   @override
   void initState() {
