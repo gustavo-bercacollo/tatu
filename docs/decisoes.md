@@ -6,6 +6,11 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 22/12/2026 | **Retorno num card só:** tudo na Atividade, uma página ao tocar, o chat só avisa. O cliente já marca os horários no pedido e o profissional escolhe a hora | Eram 4 idas e vindas até marcar e o mesmo retorno em 4 lugares; era o fluxo mais penoso do app | RN-207, RN-262, RN-362 |
+| 22/12/2026 | **Um pop-up só para escolher horário** (a grade de 7 dias), igual para cliente e profissional, **sem limite de horários** | Padrão único; a tela fica limpa e a pessoa não sai de onde está | RN-213 |
+| 22/12/2026 | **Pop-up em vez de tela nova** sempre que couber | Preferência do Gustavo: parece mais leve e não perde o lugar | `guia-de-design.md` |
+| 22/12/2026 | **Outros horários, mudar até a saída, nova volta uma vez e dinheiro de volta desde o começo** | Cobrir o que acontece na vida real sem criar tela nem vai e volta | RN-214, RN-264, RN-365, RN-366 |
+| 22/12/2026 | **Selo "Voltou e resolveu"** | Transformar o problema em algo bom para quem volta e conserta | RN-217 |
 | 18/12/2026 | **Gorjeta entra junto com o pagamento de verdade**, com cartão e Pix | Não mostrar ao cliente uma gorjeta que ainda não chega ao profissional | #279, RN-141 |
 | 17/12/2026 | **IA das profissões em 3 camadas:** celular lê o catálogo inteiro; texto sem sentido nunca sai do celular; Claude Haiku 5.5 no servidor só quando o celular não sabe | Acerta mais sem custo na maioria dos pedidos; paga só os casos difíceis (cerca de R$ 0,003 cada), com limites e memória | #235, RN-256 |
 | 16/12/2026 | **Painel em projeto próprio (`painel/`) no mesmo repositório, com código comum em `comum/`** | Vai crescer (suporte, denúncias, reembolsos, relatórios) e poderá ir para um repositório próprio depois sem retrabalho | #202, `arquitetura.md` |

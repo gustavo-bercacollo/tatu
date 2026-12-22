@@ -712,21 +712,21 @@ Os casos S-39 a S-45 seguem o fluxo do "Algo errado" (RN-262 a RN-270). **O supo
 
 #### S-39 · O serviço ficou mal feito ou não terminou
 **Quem:** cliente · **P2** · **Chega por:** Um pedido recente
-- **O app já faz:** "Algo errado?" no pedido concluído, com motivo, fotos pela câmera e texto (RN-262). Nas primeiras 24 horas o valor fica retido; depois, os repasses do profissional ficam presos até o valor (RN-46, RN-185). O profissional responde em 48 horas: volto e arrumo, devolvo o dinheiro ou não concordo (RN-263).
+- **O app já faz:** "Algo errado?" no pedido concluído, com motivo, fotos pela câmera e texto (RN-262). Nas primeiras 24 horas o valor fica retido; depois, os repasses do profissional ficam presos até o valor (RN-46, RN-185). No mesmo pedido o cliente marca quando pode, quantos horários quiser, ou pede o dinheiro (RN-262). O profissional responde em 48 horas: escolhe um horário, manda outros, devolve ou diz que o serviço está certo (RN-263).
 - **Analisar:** se está dentro do prazo de retorno (RN-183); se já existe pedido para esse serviço (um por serviço, RN-184).
 - **Sim:** levar a pessoa ao "Algo errado?" do pedido certo. Se ela não consegue (erro do app), o analista abre o pedido por ela, com as fotos que ela tirar pela câmera do app.
 - **Não:** pedido já aberto → mostrar em que etapa está e o prazo. Fora do prazo → S-41.
 - **Resposta:**
-  > Ricardo, sinto que o serviço não ficou bom. Para resolver, abra o pedido em Atividade e toque em "Algo errado?". Escolha o motivo e tire fotos do problema por ali. A Luiza tem até 48 horas para responder se volta e arruma ou devolve o valor. Enquanto isso, o valor do serviço fica guardado e não vai para ela.
+  > Ricardo, sinto que o serviço não ficou bom. Para resolver, abra o pedido em Atividade e toque em "Algo errado?". Escolha o motivo, tire fotos do problema e marque quando você pode. A Luiza tem até 48 horas para escolher um horário ou devolver o valor. Você acompanha tudo em Atividade. Enquanto isso, o valor do serviço fica guardado e não vai para ela.
   > Para saber mais: "Algo errado": seu dinheiro fica guardado.
 - **Ver:** RN-45, RN-46, RN-183 a RN-185, RN-262 a RN-264.
 
 #### S-40 · O problema voltou depois de alguns dias
 **Quem:** cliente · **P2** · **Chega por:** Um pedido recente
-- **O app já faz:** o mesmo "Algo errado?" vale até o fim do prazo de retorno (30 ou 90 dias por profissão, RN-183), aparecendo como "O problema voltou?" (RN-323).
+- **O app já faz:** o mesmo "Algo errado?" vale até o fim do prazo de retorno (30 ou 90 dias por profissão, RN-183), aparecendo como "Algo deu errado?" (RN-323).
 - **Sim e Não:** iguais ao S-39.
 - **Resposta:**
-  > Sueli, seu serviço tem retorno sem custo até 02/02. Abra o pedido em Atividade e toque em "O problema voltou?". O Wellington tem 48 horas para responder e, se for voltar, você escolhe até 3 horários.
+  > Sueli, seu serviço tem retorno sem custo até 02/02. Abra o pedido em Atividade, toque em "Algo deu errado?" e marque todos os horários que servem para você. O Wellington tem 48 horas para escolher um.
   > Para saber mais: Até quando vale a garantia.
 - **Ver:** RN-45, RN-183, RN-323.
 
@@ -743,10 +743,10 @@ Os casos S-39 a S-45 seguem o fluxo do "Algo errado" (RN-262 a RN-270). **O supo
 
 #### S-42 · Em que pé está meu retorno?
 **Quem:** cliente e profissional · **P2** · **Chega por:** Um pedido recente
-- **O app já faz:** devolução automática se o profissional não responde em 48 horas, não consegue nenhum horário, não aparece ou é suspenso (RN-188, RN-235); retorno dado como cumprido se o cliente está ausente (RN-187); "Resolveu?" em 48 horas (RN-265).
+- **O app já faz:** devolução automática se o profissional não responde em 48 horas, não consegue nenhum horário, não aparece ou é suspenso (RN-188, RN-235); retorno dado como cumprido se o cliente está ausente (RN-187, RN-364); "Ficou bom agora?" em 48 horas (RN-265). Os dois veem a etapa, de quem é a vez e o prazo no card e na página do retorno (RN-207, RN-362).
 - **Sim:** mostrar a etapa, quem precisa agir e até quando. Prazo correndo por falha do app → o analista estende uma vez (seção 4).
 - **Não:** o suporte não pula etapas nem decide antes do fluxo terminar.
-- **Ver:** RN-185, RN-187, RN-188, RN-213 a RN-215, RN-263 a RN-265.
+- **Ver:** RN-185, RN-187, RN-188, RN-213 a RN-215, RN-263 a RN-265, RN-362 a RN-369.
 
 #### S-43 · Quero revisão de uma decisão automática
 **Quem:** cliente e profissional · **P2** · **Chega por:** botão "Pedir revisão" (RN-198) ou suporte
@@ -760,7 +760,7 @@ Os casos S-39 a S-45 seguem o fluxo do "Algo errado" (RN-262 a RN-270). **O supo
 - **Ver:** RN-188, RN-198, RN-244, Política 3.3.
 
 #### S-44 · Decisão do Tatu no "Algo errado" (mediação)
-**Quem:** analista · **P2** · **Chega por:** "Não concordo" do profissional (RN-267) ou "Não" em "Resolveu?" (RN-265)
+**Quem:** analista · **P2** · **Chega por:** "O serviço está certo" do profissional (RN-267) ou "Ainda não" em "Ficou bom agora?" (RN-265)
 
 Uma decisão por serviço, por uma pessoa, em até 3 dias úteis, só com provas (RN-190, RN-191, RN-266). A IA monta o resumo e sugere; **quem decide é a pessoa** (RN-199).
 

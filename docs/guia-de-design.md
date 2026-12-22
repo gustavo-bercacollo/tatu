@@ -115,7 +115,10 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 
 - **Botões** (pílula, 56): principal preto; secundário (`tatuBotaoSecundario`), contorno, perigo e vermelho cheio. Texto muda com o contexto ("Chamar encanador", "Aceitar Luiza").
 - **Chip** (`TatuChip`, pílula, 38): cinza; selecionado preto com ✓ ou ✦ (sugerido pela IA; ao ser escolhido, um brilho como o do esqueleto passa uma vez); com ícone da profissão.
-- **Folha** (`mostrarFolha`, `confirmar`, `perguntar`): raio 30 no topo, alça de 36×5.
+- **Folha** (`mostrarFolha`, `confirmar`, `perguntar`): raio 30 no topo, alça de 36×5. **Preferir folha (pop-up) a tela nova:** se a ação cabe numa folha, ela sobe por cima de onde a pessoa está. Uma folha troca de conteúdo no lugar; nunca abrir folha sobre folha.
+- **Pop-up de horário** (RN-213, `design/user/21 - Algo errado e retorno/03` e `12`): grade de 7 dias × Manhã, Tarde e Noite. Coluna do dia 88, células 84×44, raio 10, vão 6. Livre `#EEEEF1`, marcada `#1C1C1E` com check branco, indisponível `#FAFAFB`, oferecida com "Pode". Horas 52×44, raio 12. É o único jeito de escolher horário no app.
+- **Trilha com a bolinha** (RN-363, `design/icone/bolinha-trilha.svg`): linha de 4, `#E5E5EA` e `#1C1C1E` (verde `#34C759` só em Resolvido), pontos de 9, bolinha de 28 no card e 30 na página.
+- **Linha que abre e fecha** ("O que aconteceu"): cartão de 54 com setinha para baixo à direita; fechada por padrão.
 - **Campo de texto** (`TatuField`, `CampoTexto`): fundo `fill`, rótulo cinza dentro; texto livre com sublinhado de correção, dados sem correção (RN-354).
 - **Lista agrupada** (`GrupoLista`/`ItemLista`, `GrupoCartao`): estilo Ajustes do iPhone.
 - **Chat** (`TelaChat`, `BalaoChat`, `BarraMensagem`, `CartaoPedidoChat`).

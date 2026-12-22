@@ -1,6 +1,6 @@
 # Tatu · Perguntas para o advogado
 
-**Atualizado em 09/12/2026** · A J-04 é a mais importante.
+**Atualizado em 22/12/2026** · A J-04 é a mais importante.
 
 Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advogado responder, registre aqui a resposta e ajuste as regras ligadas em `regras-de-negocio.md`.
 
@@ -31,7 +31,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-11 | Advogados e profissionais de saúde podem pagar comissão ao Tatu? (Estatuto da OAB, art. 34, III; conselhos de saúde.) Enquanto não houver resposta, essas profissões ficam fora do lançamento. | RN-156 a RN-160, catálogo | Pendente |
 | J-12 | Podemos exigir antecedentes criminais de babá, cuidador de idosos, técnico de enfermagem e professor particular de criança? Como guardar esse dado? | Decisão em aberto "Antecedentes criminais" | Pendente |
 | J-13 | Como fazer a suspensão na hora por denúncia (RN-56) e a denúncia "não era mulher" (RN-60) sem discriminar e sem punir inocente? Proposta: suspensão na hora só com prova no app, relato de violência física ou 2 denúncias de pessoas diferentes; "não era mulher" nunca suspende sozinho. | RN-56, RN-60 | Pendente |
-| J-14 | No "Algo errado" (RN-262 a RN-270): (1) o profissional pode oferecer voltar e arrumar, mas o cliente pode preferir o dinheiro (CDC, art. 20) — o fluxo está certo? (2) Quando há defeito, a visita precisa voltar junto com o valor do serviço? (3) A decisão "não dá para saber · metade para cada um" é aceitável? (4) A decisão do Tatu encerrar o caso no app, com o aviso de que os direitos no Procon e na Justiça continuam, está ok? | RN-262 a RN-270, Termos 11 | Pendente |
+| J-14 | No "Algo errado" (RN-262 a RN-270): (1) o profissional pode oferecer voltar e arrumar, mas o cliente pode preferir o dinheiro (CDC, art. 20) — o fluxo está certo? (2) Quando há defeito, a visita precisa voltar junto com o valor do serviço? (3) A decisão "não dá para saber · metade para cada um" é aceitável? (4) A decisão do Tatu encerrar o caso no app, com o aviso de que os direitos no Procon e na Justiça continuam, está ok? (5) O cliente agora pode pedir o dinheiro já no pedido, mas o profissional ainda pode dizer que o serviço está certo: basta? (6) Sem saldo do profissional para devolver, o Tatu pode pagar outro profissional até o mesmo valor em vez de devolver em dinheiro? (7) Se o profissional concorda em devolver, mas não tem saldo na hora, quanto tempo o cliente pode esperar? (8) Encerrar o retorno porque o cliente não escolheu horário em 48 horas, com revisão em 7 dias, é aceitável? | RN-188, RN-262 a RN-270, RN-362 a RN-369, Termos 11 | Pendente |
 
 ## Suporte (`suporte/manual-de-suporte.md` · RN-331 a RN-335)
 
@@ -51,6 +51,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 
 | Data | O que mudou |
 | --- | --- |
+| 22/12/2026 | J-14 ampliada, itens 5 a 8 (retorno em uma tela). |
 | 10/12/2026 | J-18 incluída (limites de uso). |
 | 09/12/2026 | J-15 a J-17 incluídas (suporte). |
 | 03/12/2026 | J-14 incluída ("Algo errado" simples). |
