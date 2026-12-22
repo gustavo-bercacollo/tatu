@@ -140,6 +140,35 @@ void main() {
     }
   });
 
+  test('sem saldo, devolveu ou tem defeito: o Tatu paga outro', () {
+    FrasesRetorno f(String tela, [Map<String, Object?> j = const {}]) {
+      final ex = exemplos[tela]!;
+      return frasesDoRetorno(
+        Retorno.de({...ex.json, 'cobre': false, ...j})!,
+        ex.agora,
+      );
+    }
+
+    const pago = {'situacao': 'tatu_paga'};
+    var c = f('45-pagina-ela-devolveu', pago);
+    expect(c.titulo, 'O Tatu paga outro eletricista');
+    expect(
+      c.texto,
+      'A Luiza devolveu. Chame outra pessoa e o Tatu paga até R\$ 150.',
+    );
+    c = f('37-pagina-decisao-tem-defeito');
+    expect(c.titulo, 'O Tatu paga outro eletricista');
+    expect(c.texto, contains('o Tatu paga até R\$ 150'));
+    expect(c.botoes.single.acao, AcaoRetorno.chamarOutro);
+    // O profissional sabe que fica devendo.
+    for (final p in [
+      f('42-pagina-voce-devolveu', pago),
+      f('35-pagina-decisao-tem-defeito'),
+    ]) {
+      expect(p.texto, contains('Você fica devendo até R\$ 150'));
+    }
+  });
+
   test('o código nunca chega ao profissional nem aparece nos textos', () {
     for (final ex in exemplos.values.where((e) => !e.cliente)) {
       expect(Retorno.de(ex.json)!.codigo, isNull);

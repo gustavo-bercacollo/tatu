@@ -784,8 +784,8 @@ FrasesRetorno _cliente(Retorno r, DateTime agora, int? minutos) {
           botoes: chamarOutro,
         );
       }
-      // Devolveu sem saldo: o texto ainda vai ser decidido (#296, dúvida
-      // 3). Até lá, diz o que aconteceu e não promete dinheiro (RN-188).
+      // Caso do fluxo antigo, sem saldo: diz o que aconteceu e não promete
+      // dinheiro (RN-188). Nos novos, vem "tatu_paga".
       if (!r.cobre) {
         return FrasesRetorno(
           titulo: porque.substring(0, porque.length - 1),
@@ -832,13 +832,19 @@ FrasesRetorno _cliente(Retorno r, DateTime agora, int? minutos) {
               'O valor fica com ${p.aoMeio}.',
           legal: _legal,
         ),
-        // Sem saldo: mesma dúvida em aberto (#296).
-        _ when !r.cobre => FrasesRetorno(
+        // RN-188: sem saldo, o Tatu paga outro.
+        DecisaoRetorno.temDefeito when !r.cobre => FrasesRetorno(
+          titulo: 'O Tatu paga outro $prof',
+          texto:
+              'Vimos as fotos e ainda tem defeito. '
+              'Chame outra pessoa e o Tatu paga até $valor.',
+          botoes: chamarOutro,
+          legal: _legal,
+        ),
+        // Metade sem saldo: não promete dinheiro.
+        _ when !r.cobre => const FrasesRetorno(
           titulo: 'O Tatu decidiu',
-          texto: r.decisao == DecisaoRetorno.temDefeito
-              ? 'Vimos as fotos e ainda tem defeito.'
-              : 'As fotos não mostraram com certeza o que aconteceu.',
-          botoes: [if (r.decisao == DecisaoRetorno.temDefeito) ...chamarOutro],
+          texto: 'As fotos não mostraram com certeza o que aconteceu.',
           legal: _legal,
         ),
         DecisaoRetorno.temDefeito => FrasesRetorno(
@@ -879,6 +885,9 @@ FrasesRetorno _profissional(Retorno r, DateTime agora) {
       : quandoVolta(r.marcadoPara!, agora);
   final liberado = '$valor liberados e nenhuma falta.';
   final volta = 'Os $valor voltam para ${p.aoMeio}';
+  final divida =
+      'O Tatu vai pagar outra pessoa para ${p.aoMeio}. '
+      'Você fica devendo até $valor';
   final revisao = [if (r.podePedirRevisao) _revisao];
   final semResposta = r.cobre
       ? 'Sem resposta, os $valor voltam para ${p.aoMeio} e conta 1 falta.'
@@ -1042,13 +1051,12 @@ FrasesRetorno _profissional(Retorno r, DateTime agora) {
       if (r.fim == 'devolveu') {
         return FrasesRetorno(
           titulo: 'Você devolveu $valor',
-          texto: '${p.oNome} já sabe. Você não leva falta.',
+          texto: r.estado == EstadoRetorno.tatuPaga
+              ? '$divida. Você não leva falta.'
+              : '${p.oNome} já sabe. Você não leva falta.',
         );
       }
       final outraPessoa = r.estado == EstadoRetorno.tatuPaga;
-      final divida =
-          'O Tatu vai pagar outra pessoa para ${p.aoMeio}. '
-          'Você fica devendo até $valor';
       return FrasesRetorno(
         titulo: switch (r.fim) {
           'nao_veio' => 'Você não foi ao retorno',
@@ -1085,9 +1093,10 @@ FrasesRetorno _profissional(Retorno r, DateTime agora) {
           legal: _legal,
         ),
         DecisaoRetorno.temDefeito => FrasesRetorno(
-          // Sem saldo: texto em aberto (#296, dúvida 3).
           titulo: r.cobre ? 'Os $valor vão para ${p.aoMeio}' : 'O Tatu decidiu',
-          texto: 'Vimos as fotos e ainda tem defeito. Conta 1 falta.',
+          texto:
+              'Vimos as fotos e ainda tem defeito. '
+              '${r.cobre ? 'Conta 1 falta.' : '$divida e conta 1 falta.'}',
           legal: _legal,
         ),
         _ => FrasesRetorno(
