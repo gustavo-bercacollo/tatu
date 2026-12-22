@@ -118,6 +118,7 @@ class MolduraPainel extends StatelessWidget {
     this.registros = 0,
     this.sugestoes = 0,
     this.profissoes = 0,
+    this.retornos = 0,
   });
   final String nome;
   final VoidCallback sair;
@@ -136,6 +137,9 @@ class MolduraPainel extends StatelessWidget {
 
   /// #231: sugestões novas (não lidas).
   final int sugestoes;
+
+  /// #296: retornos esperando o Tatu.
+  final int retornos;
 
   /// #233: profissões sugeridas esperando decisão.
   final int profissoes;
@@ -178,6 +182,14 @@ class MolduraPainel extends StatelessWidget {
                 ativo: secao == 'suporte',
                 numero: suporte,
                 tocar: irPara == null ? null : () => irPara!('suporte'),
+              ),
+              const SizedBox(height: 6),
+              _ItemMenu(
+                icone: TablerIcons.scale,
+                texto: 'Retornos',
+                ativo: secao == 'retornos',
+                numero: retornos,
+                tocar: irPara == null ? null : () => irPara!('retornos'),
               ),
               const SizedBox(height: 6),
               _ItemMenu(

@@ -1098,6 +1098,27 @@ language sql immutable set search_path = '' as $$
     or (r.revisao_pedida_em is not null and r.revisao_feita_em is null)
 $$;
 
+-- Caso novo na fila: e-mail ao time (o mesmo avisar-time da Revisão).
+create function private.avisar_time_retorno() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  segredo text;
+begin
+  select decrypted_secret into segredo from vault.decrypted_secrets
+    where name = 'avisos_segredo';
+  perform net.http_post(
+    url := 'https://qtnbnzkitctrywskjlcj.supabase.co/functions/v1/avisar-time',
+    body := jsonb_build_object('retorno', new.id, 'pessoa_id', new.cliente_id,
+      'tipo', case when new.situacao = 'tatu_decide' then 'decisao' else 'revisao' end),
+    headers := jsonb_build_object('Content-Type', 'application/json',
+                                  'x-tatu-segredo', coalesce(segredo, '')),
+    timeout_milliseconds := 10000);
+  return new;
+end $$;
+create trigger avisar_time_retorno after update on public.retornos
+  for each row when (private.retorno_na_fila(new) and not private.retorno_na_fila(old))
+  execute function private.avisar_time_retorno();
+
 create function public.painel_retornos() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -1141,7 +1162,8 @@ begin
       'profissao', d.profissao, 'descricao_servico', d.descricao,
       'anexos_servico', coalesce(d.anexos, '[]'::jsonb),
       'concluido_em', d.concluido_em, 'valor_centavos', r.valor_centavos,
-      'cobre', coalesce(r.cobre, private.retorno_cobre(r)),
+      -- Conferido agora: é o que a decisão vai usar.
+      'cobre', private.retorno_cobre(r),
       'motivo', r.motivo, 'descricao', r.descricao, 'fotos', r.fotos,
       'explicacao', r.explicacao, 'fotos_explicacao', r.fotos_explicacao,
       'foto_pronto', r.foto_pronto, 'fotos_agora', r.fotos_agora,
@@ -1400,7 +1422,7 @@ begin
              'conferir_retorno', 'lembrar_retorno', 'vigiar_retornos',
              'retorno_json', 'posso_pedir_revisao', 'retorno_do_suspenso',
              'ao_suspender', 'retorno_na_fila', 'cabe_no_retorno',
-             'time_ve_o_retorno', 'retorno_a_caminho')
+             'time_ve_o_retorno', 'retorno_a_caminho', 'avisar_time_retorno')
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
   end loop;

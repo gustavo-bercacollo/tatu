@@ -14,6 +14,10 @@ abstract final class MedidasPainel {
   /// #181: botão Liberar na linha do registro.
   static const larguraBotaoMenor = 130.0;
 
+  /// #296: fotos e conversa do caso de retorno.
+  static const fotoRetorno = 180.0;
+  static const alturaConversa = 420.0;
+
   /// #268: Dashboard.
   static const larguraDashboardInteira = 900.0; // abaixo disso, metade
   static const alturaBarra = 10.0;

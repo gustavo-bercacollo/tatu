@@ -2,11 +2,13 @@ import 'package:tatu_comum/servidor/login.dart';
 
 import 'dashboard.dart';
 import 'registros.dart';
+import 'retornos.dart';
 import 'sugestoes.dart';
 import 'suporte.dart';
 
 export 'dashboard.dart';
 export 'registros.dart';
+export 'retornos.dart';
 export 'sugestoes.dart';
 export 'suporte.dart';
 
@@ -298,6 +300,17 @@ abstract class ServidorPainel {
   /// [decisao]: aprovada ou recusada (com motivo).
   Future<void> decidirProfissao(String id, String decisao, {String? motivo});
 
+  /// #296: retornos que esperam a decisão do Tatu ou uma revisão.
+  Future<List<LinhaRetorno>> filaRetornos();
+  Future<CasoRetorno> casoRetorno(String id);
+
+  /// [decisao]: tem_defeito, nao_da_para_saber, sem_defeito ou, na revisão,
+  /// manter. [versao] é a do caso aberto na tela (RN-368).
+  Future<void> decidirRetorno(String id, int versao, String decisao);
+
+  /// Link temporário (5 min) de uma foto ou documento do caso.
+  Future<String> linkRetorno(ArquivoRetorno a);
+
   /// #268: os números, só para gestor. [periodo]: hoje, 7d ou 30d.
   Future<Dashboard> dashboard(String periodo, {bool contasTeste = false});
 }
@@ -467,6 +480,33 @@ class ServidorSupabase implements ServidorPainel {
         'p_decisao': decisao,
         'p_motivo': motivo,
       });
+
+  @override
+  Future<List<LinhaRetorno>> filaRetornos() async {
+    final r = await _login.chamarFuncao('painel_retornos');
+    return [
+      for (final j in (r as List? ?? []))
+        LinhaRetorno.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  @override
+  Future<CasoRetorno> casoRetorno(String id) async {
+    final r = await _login.chamarFuncao('painel_retorno', {'p_retorno': id});
+    return CasoRetorno.deJson(Map<String, dynamic>.from(r as Map));
+  }
+
+  @override
+  Future<void> decidirRetorno(String id, int versao, String decisao) =>
+      _login.chamarFuncao('painel_decidir_retorno', {
+        'p_retorno': id,
+        'p_versao': versao,
+        'p_decisao': decisao,
+      });
+
+  @override
+  Future<String> linkRetorno(ArquivoRetorno a) =>
+      _login.linkTemporario(a.bucket, a.caminho);
 
   @override
   Future<CasoSuporte> casoSuporte(String id) async {

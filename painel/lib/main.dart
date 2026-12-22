@@ -8,6 +8,7 @@ import 'telas/dashboard_page.dart';
 import 'telas/entrar_page.dart';
 import 'telas/registros_page.dart';
 import 'telas/profissoes_page.dart';
+import 'telas/retornos_page.dart';
 import 'telas/revisao_page.dart';
 import 'telas/sugestoes_page.dart';
 import 'telas/suporte_page.dart';
@@ -108,6 +109,13 @@ class _PainelAppState extends State<PainelApp> {
           )
         : _secao == 'registros'
         ? RegistrosPage(
+            servidor: widget.servidor,
+            nome: _quem!.nome,
+            sair: _sair,
+            irPara: (s) => setState(() => _secao = s),
+          )
+        : _secao == 'retornos'
+        ? RetornosPage(
             servidor: widget.servidor,
             nome: _quem!.nome,
             sair: _sair,

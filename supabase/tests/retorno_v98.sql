@@ -165,12 +165,13 @@ begin
   perform pg_temp.ok(pg_temp.ver(ucli, j)->>'codigo' is not null, '9 código de novo');
   j := pg_temp.agir(upro, j, 'codigo', jsonb_build_object('codigo', pg_temp.ver(ucli, j)->>'codigo'));
   perform pg_temp.ok(pg_temp.erro(upro, j, 'voltar_outro_dia', jsonb_build_object('horarios', tudo)) = 'etapa_invalida', '9 uma vez só');
-  -- 10. "Ainda não" e as decisões.
+  -- 10. "Ainda não" e as decisões. RN-191: caso na fila, um e-mail ao time.
   j := pg_temp.agir(upro, j, 'terminei', jsonb_build_object('fotos', pg_temp.foto(upro, p)));
   j := pg_temp.agir(ucli, j, 'ainda_nao');
   j := pg_temp.agir(ucli, j, 'foto_agora', jsonb_build_object('fotos', pg_temp.foto(ucli, p)));
   begin perform public.painel_retornos(); t := 'aceitou'; exception when others then t := sqlerrm; end;
   perform pg_temp.ok(t = 'sem_acesso', 'painel só para o time');
+  perform pg_temp.ok((select count(*) = 1 from net.http_request_queue where url like '%/avisar-time' and convert_from(body, 'UTF8')::jsonb @> jsonb_build_object('retorno', j->>'id', 'tipo', 'decisao')), 'RN-191 um e-mail ao time');
   perform pg_temp.sou(utime, 't@teste.invalid');
   perform pg_temp.ok(jsonb_array_length(public.painel_retornos()) >= 1 and public.painel_retorno((j->>'id')::uuid)->>'pode_dividir' = 'false', '10 fila');
   begin perform public.painel_decidir_retorno((j->>'id')::uuid, (j->>'versao')::int, 'nao_da_para_saber'); t := 'aceitou'; exception when others then t := sqlerrm; end;
