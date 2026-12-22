@@ -7,11 +7,12 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../core/theme/tatu_theme.dart';
 import '../../data/plano_fixo.dart' show diaMes;
+import '../../data/conversas_profissional.dart' show conversasProfissional;
 import '../../data/retorno.dart';
 import '../../features/entrada/canal_tatu_page.dart' show AvatarTatu;
 import 'avatar_iniciais.dart';
 import 'botao_tracejado.dart';
-import 'linha_do_tempo.dart' show SeloVerde;
+import 'linha_do_tempo.dart' show SeloPreto, SeloVerde;
 
 /// RN-184: fotos de prova tiradas na hora (quadrado cinza com a data) e o
 /// quadrado tracejado da câmera. Nunca galeria.
@@ -74,7 +75,9 @@ class MiniaturaProva extends StatelessWidget {
         height: lado,
         decoration: BoxDecoration(
           color: TatuColors.fill,
-          borderRadius: BorderRadius.circular(pequena ? 8 : TatuMedidas.raioCampo),
+          borderRadius: BorderRadius.circular(
+            pequena ? 8 : TatuMedidas.raioCampo,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -358,7 +361,9 @@ class CartaoTatuRetorno extends StatelessWidget {
             FilledButton(
               onPressed: onBotao,
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(TatuMedidas.alturaBotaoCartao),
+                minimumSize: const Size.fromHeight(
+                  TatuMedidas.alturaBotaoCartao,
+                ),
               ),
               child: Text(botao!),
             ),
@@ -446,26 +451,32 @@ class PedirRevisao extends StatelessWidget {
   }
 }
 
-/// RN-187: card "Retorno · sem custo" na Atividade dos dois.
+/// RN-187/RN-207: card "Retorno · sem custo" na Atividade do profissional.
+/// Mesmo desenho do card do cliente: foto, estado, quando em destaque, o
+/// que deu errado e o código, que o profissional pede na porta (RN-39:
+/// nunca mostra o número). Rodapé "Retorno · sem custo" e "do serviço de".
 class CartaoRetornoAtividade extends StatelessWidget {
   const CartaoRetornoAtividade({
     super.key,
     required this.retorno,
     required this.onTap,
-    this.profissional = false,
+    this.profissional = true,
   });
 
   final PedidoRetorno retorno;
   final VoidCallback onTap;
 
-  /// Do lado do profissional mostra o cliente; do cliente, o profissional.
+  /// Hoje só o profissional usa este card (o cliente tem o dele).
   final bool profissional;
 
   @override
   Widget build(BuildContext context) {
     final r = retorno;
-    final nome = profissional ? r.cliente : r.profissional;
     final m = r.marcadoPara;
+    final problema = [
+      if (r.motivo case final mo? when mo.isNotEmpty) mo,
+      if (r.descricao.trim().isNotEmpty) '"${r.descricao.trim()}"',
+    ].join(' · ');
     return Material(
       color: TatuColors.bg,
       borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
@@ -474,41 +485,124 @@ class CartaoRetornoAtividade extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AvatarIniciais(nome: nome, tamanho: 44),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nome,
+              Row(
+                children: [
+                  AvatarIniciais(
+                    nome: r.cliente,
+                    tamanho: 44,
+                    foto: conversasProfissional.fotoDe(r.cliente),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          r.cliente,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          r.descricaoServico,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TatuTexto.nota,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // RN-207/RN-215: o estado; urgente em destaque.
+                  if (r.aCaminho)
+                    SeloPreto('${r.minutosParaChegar} min')
+                  else if (r.urgente && m == null)
+                    const SeloPreto('Urgente')
+                  else if (m == null)
+                    const SeloPreto('A marcar', claro: true)
+                  else
+                    const SeloPreto('Agendado', claro: true),
+                ],
+              ),
+              const SizedBox(height: TatuMedidas.entreItens + 4),
+              Row(
+                children: [
+                  const Icon(TablerIcons.calendar, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      m == null
+                          ? 'Marcar até ${diaMes(r.marcarAte)}'
+                          : quandoRetorno(m),
                       style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      m == null
-                          ? r.descricaoServico
-                          : '${quandoRetorno(m)} · ${r.descricaoServico}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TatuTexto.nota,
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              const SeloVerde('Retorno · sem custo', pequeno: true),
+              if (problema.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                _LinhaCartao(icone: TablerIcons.alert_circle, texto: problema),
+              ],
+              const SizedBox(height: 6),
+              _LinhaCartao(
+                icone: TablerIcons.lock,
+                // RN-214: remarcação esperando o outro lado.
+                texto: r.remarcacao != null
+                    ? 'Remarcação pedida · aguardando resposta'
+                    : 'Peça o código ${r.aoCliente} na porta',
+              ),
+              const SizedBox(height: TatuMedidas.entreItens),
+              const Divider(height: 1),
+              const SizedBox(height: TatuMedidas.entreItens),
+              Row(
+                children: [
+                  const SeloVerde('Retorno · sem custo', pequeno: true),
+                  const Spacer(),
+                  Text(
+                    'do serviço de ${r.diaServico}',
+                    style: TatuTexto.legenda,
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class _LinhaCartao extends StatelessWidget {
+  const _LinhaCartao({required this.icone, required this.texto});
+
+  final IconData icone;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icone, size: 16, color: TatuColors.textSecondary),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          texto,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TatuTexto.nota,
+        ),
+      ),
+    ],
+  );
 }
 
 /// RN-191: cartão "Decisão do Tatu" no canal oficial.
