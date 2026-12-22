@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 
 import '../core/localizacao.dart';
 import '../core/localizacao_fundo.dart';
+import '../core/som/som_mensagem.dart';
 import 'arquivos_servidor.dart';
 import 'avaliacoes_servidor.dart' show carregarFase6;
+import 'aviso_mensagem.dart';
 import 'conta.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
@@ -103,7 +105,8 @@ class MeusRetornos extends ChangeNotifier {
     try {
       final j = await login.chamarFuncao('ver_retornos');
       if (antes != _acoes || quem != conta.pessoaId || j is! List) return;
-      aplicar(j);
+      aplicar(j, avisar: _jaLeu);
+      _jaLeu = true;
       guardados.chegou('retornos', j);
     } on ErroLogin {
       // Sem internet: fica o que já está na tela.
@@ -111,10 +114,44 @@ class MeusRetornos extends ChangeNotifier {
   }
 
   /// O JSON de `ver_retornos` (do servidor ou guardado no celular).
-  void aplicar(List j, {bool guardado = false}) {
+  void aplicar(List j, {bool guardado = false, bool avisar = false}) {
     // O guardado traz uma hora velha: só vale a do servidor.
     if (!guardado && j.firstOrNull is Map) _acertarRelogio(j.first as Map);
+    final antes = {for (final r in todos) r.id: r.aviso?.$2};
     _trocar([for (final m in j) ?Retorno.de(m)]);
+    if (avisar) _avisarNoTopo(antes);
+  }
+
+  /// Já leu do servidor desde que o app abriu: o que chegou com ele fechado
+  /// não vira aviso no topo.
+  bool _jaLeu = false;
+
+  /// As telas abertas que já mostram o retorno (card ou página).
+  final naTela = <bool Function(String pedido)>{};
+
+  /// RN-360/RN-367: novidade do retorno com o app aberto em outra tela.
+  void _avisarNoTopo(Map<String, DateTime?> antes) {
+    for (final r in todos) {
+      final aviso = r.aviso;
+      if (aviso == null) continue;
+      final (texto, em) = aviso;
+      if (em == antes[r.id] ||
+          agora.difference(em) > avisoMensagemRecente ||
+          naTela.any((f) => f(r.pedidoId))) {
+        continue;
+      }
+      SomMensagem.tocar();
+      avisoMensagem.chegou(
+        MensagemChegou(
+          nome: r.outroNome,
+          texto: texto,
+          foto: r.outroFoto,
+          pedido: r.pedidoId,
+          doProfissional: !r.souCliente,
+          abreRetorno: true,
+        ),
+      );
+    }
   }
 
   void _acertarRelogio(Map m) {
@@ -373,6 +410,7 @@ class MeusRetornos extends ChangeNotifier {
     _enviando.clear();
     _errados.clear();
     _vistos.clear();
+    _jaLeu = false;
     _diferenca = Duration.zero;
     todos = const [];
     notifyListeners();

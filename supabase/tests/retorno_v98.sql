@@ -105,6 +105,11 @@ begin
   perform pg_temp.ok(not exists (select 1 from public.avisos_push a, public.retornos r
     where r.pedido_id = p and a.dados->>'pedido' = p::text and (a.titulo || a.corpo) like '%' || r.codigo || '%'), '9 código no aviso');
   perform pg_temp.ok(exists (select 1 from public.avisos_push where dados->>'pedido' = p::text and dados->>'tela' = 'retorno' and titulo = 'A Luiza chegou'), 'aviso chegou');
+  -- RN-360: a mesma novidade vai para o aviso no topo, só do lado certo.
+  k := pg_temp.ver(upro, j);
+  perform pg_temp.ok(k->'aviso'->>'titulo' = 'A Ana disse que ficou bom' and k->'aviso'->>'em' is not null, 'RN-360 aviso do profissional');
+  k := pg_temp.ver(ucli, j);
+  perform pg_temp.ok(k->'aviso'->>'titulo' = 'Ficou bom agora?', 'RN-360 aviso do cliente');
 
   -- 2. Marcar todos; a noite do último dia.
   p := pg_temp.servico(cli, pro); perform pg_temp.sou(ucli);

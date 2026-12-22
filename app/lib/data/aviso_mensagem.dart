@@ -13,7 +13,11 @@ class MensagemChegou {
     this.foto,
     this.pedido,
     this.abreAtendimento = false,
+    this.abreRetorno = false,
   });
+
+  /// RN-367: tocar abre a página do retorno, nunca o chat.
+  final bool abreRetorno;
 
   /// Tocar abre o acompanhamento do pedido, não a conversa.
   final bool abreAtendimento;

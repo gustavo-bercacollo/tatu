@@ -47,13 +47,21 @@ class _DoServidorState extends State<_DoServidor> {
   void initState() {
     super.initState();
     _relogio;
+    meusRetornos.naTela.add(_naTela);
   }
 
   @override
   void dispose() {
     _relogio.cancel();
+    meusRetornos.naTela.remove(_naTela);
     super.dispose();
   }
+
+  /// RN-360: aqui a novidade já aparece, sem o aviso do topo.
+  bool _naTela(String pedido) =>
+      mounted &&
+      pedido == widget.pedido &&
+      ModalRoute.of(context)?.isCurrent == true;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

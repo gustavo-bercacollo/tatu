@@ -20,7 +20,6 @@ import 'package:tatu/data/mapas.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/profissional.dart';
-import 'package:tatu/data/retorno.dart';
 import 'package:tatu/data/seguranca.dart';
 import 'package:tatu/features/cliente/atividade/atividade_page.dart';
 import 'package:tatu/features/cliente/avaliacoes/minhas_avaliacoes_page.dart';
@@ -108,7 +107,6 @@ void main() {
     await guardados.cofre!.abrir('p1');
     pedidos.limpar();
     planosFixos.restaurar();
-    retornos.limpar();
     seguranca.limpar();
     canalTatu.cliente.limpar();
     canalTatu.profissional.limpar();

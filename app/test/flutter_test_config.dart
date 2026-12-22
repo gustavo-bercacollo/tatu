@@ -12,7 +12,6 @@ import 'package:tatu/data/raio_busca.dart';
 import 'package:tatu/data/limites_uso.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
-import 'package:tatu/features/cliente/retorno/retorno_cliente.dart';
 import 'package:tatu/features/entrada/camera_prova_page.dart';
 import 'package:tatu/shared/widgets/borda_animada.dart';
 import 'package:tatu/shared/widgets/esqueleto.dart' show Brilho;
@@ -22,8 +21,7 @@ import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/shared/campo_texto.dart';
 
 /// RN-161: o catálogo de serviços vem de docs/ e é carregado antes dos testes.
-/// RN-184: sem câmera de verdade nos testes (a foto de prova sai na hora) e
-/// sem o aceite simulado do retorno (cada teste controla a resposta).
+/// RN-184: sem câmera de verdade nos testes (a foto de prova sai na hora).
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   await catalogoServicos.carregar();
@@ -31,7 +29,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   CameraProvaPage.aoVivo = false;
   CameraProvaPage.semCameraAoVivo = () async =>
       FotoProva(tiradaEm: clock.now());
-  simularAceiteRetorno = null;
   respostaValorPlano = null;
   // A borda da Home gira sem parar: nos testes fica parada.
   BordaAnimada.girar = false;

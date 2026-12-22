@@ -373,13 +373,11 @@ void sairDaConta(BuildContext context) {
   // RN-330: os contatos de confiança também (voltam ao entrar).
   if (SegurancaRepo.aoAdicionar != null) seguranca.doServidor(const []);
   planosFixos.restaurar();
-  // Os retornos também são da conta (#94); sem servidor, volta o exemplo.
-  if (!meusRetornos.ligado) {
-    retornos.restaurar();
-  } else {
-    meusRetornos.limpar();
-    esquecerFotosDoRetorno();
-    retornos.limpar();
+  // Os retornos também são da conta (#94).
+  provasServico.limpar();
+  meusRetornos.limpar();
+  esquecerFotosDoRetorno();
+  if (meusRetornos.ligado) {
     // Issue #95: as conversas também são da conta (voltam ao entrar).
     conversas.limpar();
     conversasProfissional.limpar();

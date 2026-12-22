@@ -515,7 +515,8 @@ class ProfissionalRepo extends ChangeNotifier {
     divida += valor;
     final doc = cpf.replaceAll(RegExp(r'\D'), '');
     if (doc.isNotEmpty) {
-      retornos.dividasPorCpf[doc] = (retornos.dividasPorCpf[doc] ?? 0) + valor;
+      provasServico.dividasPorCpf[doc] =
+          (provasServico.dividasPorCpf[doc] ?? 0) + valor;
     }
     online = false;
     notifyListeners();

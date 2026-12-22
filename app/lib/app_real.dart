@@ -68,7 +68,6 @@ import 'features/cliente/chamar/retomar_pedido.dart';
 import 'features/entrada/boas_vindas_page.dart';
 import 'features/cliente/pagamento/pagar_pix_sheet.dart';
 import 'features/cliente/plano_fixo/plano_fixo.dart';
-import 'features/cliente/retorno/retorno_cliente.dart';
 import 'features/profissional/chamado/chat_profissional_page.dart';
 import 'features/profissional/home/home_profissional_page.dart';
 import 'features/profissional/servico/conclusao_page.dart';
@@ -88,7 +87,7 @@ void comecarSemExemplos() {
   ligarToquesNosAvisos();
 
   // Ninguém inventado: sem conta logada (RN-271), pedidos, conversas,
-  // avaliações, cartões, endereços, contatos nem retornos.
+  // avaliações, cartões, endereços, contatos nem provas.
   conta.limpar();
   pedidos.limpar();
   conversas.limpar();
@@ -100,7 +99,7 @@ void comecarSemExemplos() {
   pagamentos.limpar();
   enderecos.limpar();
   seguranca.limpar();
-  retornos.limpar();
+  provasServico.limpar();
   meusRetornos.limpar();
   canalTatu.cliente.limpar();
   canalTatu.profissional.limpar();
@@ -159,7 +158,6 @@ void comecarSemExemplos() {
   simularPixPago = null;
   simularPagamentoGarantido = null;
   respostaValorPlano = null;
-  simularAceiteRetorno = null;
   Prazos.aceleracao = 1;
 
   // Fase 1: login de verdade por e-mail (RN-02), sessão guardada no

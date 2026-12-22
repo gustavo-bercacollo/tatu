@@ -79,6 +79,9 @@ alter table public.retornos
   add column desfazer_ate timestamptz,
   add column desfazer_por uuid,
   add column aviso_guardado text,                    -- sai quando valer
+  -- RN-360/RN-367: a última novidade de cada lado, para o aviso no topo.
+  add column aviso_cliente jsonb,
+  add column aviso_profissional jsonb,
   add column lembretes text[] not null default '{}'; -- RN-215
 
 -- RN-246: cada etapa, com data, hora e quem fez (nulo = o servidor). Nada
@@ -397,10 +400,16 @@ begin
       return;
   end case;
   if c1 is not null then
+    update public.retornos set aviso_cliente
+        = jsonb_build_object('titulo', c1, 'em', clock_timestamp())
+      where id = r.id;
     perform private.avisar(r.cliente_id, 'cliente', 'retorno', c1, c2,
       jsonb_build_object('tela', 'retorno', 'pedido', r.pedido_id));
   end if;
   if p1 is not null then
+    update public.retornos set aviso_profissional
+        = jsonb_build_object('titulo', p1, 'em', clock_timestamp())
+      where id = r.id;
     perform private.avisar(r.profissional_id, 'profissional', 'retorno', p1, p2,
       jsonb_build_object('tela', 'retorno', 'pedido', r.pedido_id));
   end if;
@@ -661,6 +670,8 @@ language sql stable security definer set search_path = '' as $$
     'foto_pronto', r.foto_pronto,
     'explicacao', r.explicacao, 'fotos_explicacao', r.fotos_explicacao,
     'fotos_agora', r.fotos_agora,
+    'aviso', case when r.cliente_id = eu then r.aviso_cliente
+                  else r.aviso_profissional end,
     'decisao', r.decisao, 'decidido_em', r.decidido_em,
     'desfazer_ate', case when r.desfazer_por = eu and r.desfazer_ate > now()
       then r.desfazer_ate end,

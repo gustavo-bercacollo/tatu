@@ -1,6 +1,5 @@
 import 'plano_fixo/plano_fixo.dart' show PlanoFixoPage;
 import 'chamar/cadastro_chamar_sheet.dart';
-import '../suporte/painel_mediacao_page.dart';
 import '../profissional/cadastro/quanto_ganhar_page.dart';
 import '../entrada/celular_page.dart';
 import '../../shared/widgets/esqueleto.dart';
@@ -731,11 +730,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                                 ),
                               );
                             }
-                            // RN-45: pedido em análise sai da faixa.
-                            final ps = [
-                              for (final a in pedidos.andamentos)
-                                if (!a.emAnalise) a,
-                            ];
+                            final ps = pedidos.andamentos;
                             final pendente = FaixaACaminho.pendente(ps);
                             if (pendente != null || FaixaACaminho.mostra(ps)) {
                               return Padding(
@@ -1143,8 +1138,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
           ),
         // Endereço longo não encosta na foto.
         const SizedBox(width: TatuMedidas.margem),
-        // RN-271: sem conta, "Entrar" no lugar da foto. Protótipo:
-        // segurar abre o painel interno do suporte.
+        // RN-271: sem conta, "Entrar" no lugar da foto.
         if (guardados.esperandoConta && !conta.logada)
           const BlocoEsqueleto(altura: TatuMedidas.avatarTopo, redondo: true)
         else if (!conta.logada)
@@ -1156,9 +1150,6 @@ class _HomeClientePageState extends State<HomeClientePage> {
             ),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const CelularPage.entrar()),
-            ),
-            onLongPress: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PainelMediacaoPage()),
             ),
             child: const Text('Entrar'),
           )
