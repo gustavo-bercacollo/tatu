@@ -37,7 +37,7 @@ void main() {
 
   testWidgets('Home vazia: saudação, iniciais e botão desabilitado', (t) async {
     await _abrir(t);
-    expect(find.text('Oi, Ana'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Perfil')), findsOneWidget);
     expect(find.text('Agora perto de você'), findsOneWidget);
     expect(find.text('Escolha um serviço'), findsOneWidget);
@@ -168,7 +168,7 @@ void main() {
 
       await t.tap(find.text('Início'));
       await t.pumpAndSettle();
-      expect(find.text('Do que você precisa?'), findsOneWidget);
+      expect(find.text('O que está acontecendo?'), findsOneWidget);
 
       // Uma busca em segundo plano da conta (RN-343).
       pedidos.buscarEmSegundoPlano(

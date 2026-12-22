@@ -185,7 +185,7 @@ void main() {
         await t.tap(find.text('Concordo e continuar'));
         await t.pumpAndSettle();
         expect(find.byType(TermosAtualizadosPage), findsNothing);
-        expect(find.text('Do que você precisa?'), findsOneWidget);
+        expect(find.text('O que está acontecendo?'), findsOneWidget);
         final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
         expect(a.versaoTermos, '1.18');
         expect(a.versaoPolitica, '1.10');

@@ -148,7 +148,7 @@ void main() {
     await t.pump();
     expect(find.text('Escolha o endereço'), findsOneWidget);
     expect(find.textContaining('profissionais ativos'), findsNothing);
-    expect(find.text('Oi!'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
     // RN-150: sem conta não há aceite a atualizar.
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Concordo e continuar'), findsNothing);

@@ -74,7 +74,7 @@ void main() {
 
   group('distribuirChips', () {
     test('pula o que não cabe e entra o próximo, menor', () {
-      // Linha de 200: "Aaaaaaaaaa" (100) + 8 + "Bbbbbbbbbbbb" (120) não
+      // Linha de 200: "Aaaaaaaaaa" (100) + 12 + "Bbbbbbbbbbbb" (120) não
       // cabe; "Cc" (20) cabe.
       final (l1, l2) = distribuirChips(
         prioridade: ['Aaaaaaaaaa', 'Bbbbbbbbbbbb', 'Cc', 'Dddd'],
@@ -83,7 +83,7 @@ void main() {
         larguraOutros: 60,
       );
       expect(l1, ['Aaaaaaaaaa', 'Cc', 'Dddd']);
-      // 2ª linha: 120 + 8 + 60 (Outros) = 188 <= 200.
+      // 2ª linha: 120 + 12 + 60 (Outros) = 192 <= 200.
       expect(l2, ['Bbbbbbbbbbbb']);
     });
 
@@ -95,14 +95,14 @@ void main() {
         larguraOutros: 60,
       );
       expect(l1, ['Aaaaaaaaaaaaaaaaaaa']);
-      // "Bbb…" (140) + 8 + 60 = 208 > 200: fica de fora.
+      // "Bbb…" (140) + 12 + 60 = 212 > 200: fica de fora.
       expect(l2, ['Cccc']);
     });
 
     test('escolhido entra no lugar da última da 2ª linha', () {
       final (l1, l2) = distribuirChips(
         prioridade: ['Aaaaa', 'Bbbbb', 'Ccccc', 'Ddddd', 'Eeeee', 'Fffff'],
-        largura: 170,
+        largura: 175,
         medir: _medir,
         larguraOutros: 50,
         escolhido: 'Xxxxx',
@@ -115,7 +115,7 @@ void main() {
     test('escolhido que já aparece não muda nada', () {
       final (_, l2) = distribuirChips(
         prioridade: ['Aaaaa', 'Bbbbb', 'Ccccc', 'Ddddd', 'Eeeee'],
-        largura: 170,
+        largura: 175,
         medir: _medir,
         larguraOutros: 50,
         escolhido: 'Ddddd',

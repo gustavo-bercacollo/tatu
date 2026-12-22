@@ -140,8 +140,7 @@ void main() {
     await tester.tap(find.text('Continuar'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Oi, Ana'), findsOneWidget);
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
   });
 
   testWidgets(

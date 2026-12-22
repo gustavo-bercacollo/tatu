@@ -42,7 +42,7 @@ Fonte: SF Pro no iOS. No Android, embutir **Inter** para manter a mesma aparênc
 
 | Estilo | Tamanho / linha | Peso |
 |---|---|---|
-| Título grande (cadastro, Home) | 30–32 / 36–38, tracking −2% | Bold |
+| Título grande (cadastro) | 30–32 / 36–38, tracking −2% | Bold |
 | Título de folha | 20–22 / 26 | Bold |
 | Título de item | 17 / 22 | Semibold |
 | Corpo | 17 / 24 | Regular |
@@ -57,6 +57,7 @@ Fonte: SF Pro no iOS. No Android, embutir **Inter** para manter a mesma aparênc
 Nunca escrever medida solta na tela: tudo vem de `app/lib/core/theme/tatu_medidas.dart` (`TatuMedidas`) e os textos de `tatu_texto.dart` (`TatuTexto`).
 
 - Margem lateral: **20** (telas internas, Home, Perfil, folhas); cadastro e entrada: **24**. Topo 20, base 24.
+- **Home do cliente, espaços:** topo → caixa 32; caixa 172 de altura, 20 por dentro; caixa → Serviço 32; Serviço → chips 18; entre chips 12; chips → card 32. Sem conta, ou em tela com menos de 700 de altura, os três 32 viram 24.
 - Espaços: entre itens **12**, entre seções **24**.
 - Alturas: botão **56**, campo **62**, busca **48**, chip **38**, linha de lista **52**.
 - Raios: botão e chips **pílula**, cartão **18**, campo **16**, opção **22**, caixinha de dados **14**, folha **30** (só no topo).
@@ -131,7 +132,7 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 
 ## 4. Textos-chave (português)
 
-- Home: "Oi, Ana" / "Do que você precisa?" / "O que está acontecendo?" / "Serviço" / "Escolha um serviço" → "Chamar encanador" / "Profissionais ativos perto de você".
+- Home: "Oi, Ana" → "O que está acontecendo?" (os dois dentro da caixa, RN-370) / "Serviço" / "Escolha um serviço" → "Chamar encanador" / "Profissionais ativos perto de você". Não existe mais "Do que você precisa?".
 - Busca: "Procurando um profissional" / "Expandindo a busca para sua região…" / "Ninguém ativo nesse momento" / "Cancelar pedido".
 - Profissional encontrado: "Aceitar Luiza" / "Ver outro profissional" / "Estimativa na sua região: R$ 80 a R$ 250".
 - Chat: "Você aceitou a Luiza. Combinem os detalhes e o valor por aqui." / "Valor combinado" / "Confirmar valor" / "Pedir outro valor".

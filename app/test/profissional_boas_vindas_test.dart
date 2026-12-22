@@ -35,7 +35,7 @@ void main() {
     await t.tap(find.text('Preciso de um serviço'));
     await t.pumpAndSettle();
     expect(find.byType(HomeClientePage), findsOneWidget);
-    expect(find.text('Do que você precisa?'), findsOneWidget);
+    expect(find.text('O que está acontecendo?'), findsOneWidget);
     expect(find.text('Qual é o seu celular?'), findsNothing);
     // Sem voltar para a escolha.
     expect(find.byType(BoasVindasPage), findsNothing);
