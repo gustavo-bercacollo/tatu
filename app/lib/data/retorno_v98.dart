@@ -136,6 +136,7 @@ class Retorno {
     this.terminadoEm,
     this.contouFalta = false,
     this.cobre = false,
+    this.pix = false,
     this.motivo = '',
     this.descricao = '',
     this.fotos = const [],
@@ -205,6 +206,7 @@ class Retorno {
       terminadoEm: _hora(j['terminado_em']),
       contouFalta: j['contou_falta'] == true,
       cobre: j['cobre'] == true,
+      pix: j['forma_pagamento'] == 'pix',
       motivo: (j['motivo'] as String?) ?? '',
       descricao: (j['descricao'] as String?) ?? '',
       fotos: fotos(j['fotos']),
@@ -293,6 +295,13 @@ class Retorno {
 
   /// RN-188: o dinheiro preso cobre o serviço. Só aí se promete devolver.
   final bool cobre;
+
+  /// RN-36: pagou com Pix, então a devolução volta pelo Pix.
+  final bool pix;
+
+  /// RN-269: por onde o dinheiro volta e em quanto tempo.
+  String get comoVolta =>
+      'O dinheiro volta no ${pix ? 'seu Pix' : 'cartão'} em até 7 dias.';
   final String motivo;
   final String descricao;
   final List<FotoRetorno> fotos;
@@ -837,7 +846,7 @@ FrasesRetorno _cliente(Retorno r, DateTime agora, int? minutos) {
       }
       return FrasesRetorno(
         titulo: '$valor estão voltando',
-        texto: '$porque O dinheiro volta no cartão em até 7 dias.',
+        texto: '$porque ${r.comoVolta}',
         botoes: chamarOutro,
       );
     case EstadoRetorno.ausente:
@@ -894,7 +903,7 @@ FrasesRetorno _cliente(Retorno r, DateTime agora, int? minutos) {
           titulo: '$valor estão voltando',
           texto:
               'Vimos as fotos e ainda tem defeito. '
-              'O dinheiro volta no cartão em até 7 dias.',
+              '${r.comoVolta}',
           botoes: chamarOutro,
           legal: _legal,
         ),

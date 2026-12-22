@@ -199,6 +199,12 @@ begin
   perform pg_temp.passar(j, interval '6 seconds'); perform private.vigiar_retornos();
   perform pg_temp.ok((select fim = 'sem_horario' and not contou_falta and situacao = 'devolvido' from public.retornos where pedido_id = p), '3 sem horário');
 
+  -- RN-36: por onde volta (20261222000003). Só o cliente vê; recusado não conta.
+  perform pg_temp.ok(pg_temp.ver(ucli, j) ? 'forma_pagamento' and pg_temp.ver(ucli, j)->>'forma_pagamento' is null, 'RN-36 sem pagamento');
+  insert into public.pagamentos (pedido_id, cliente_id, profissional_id, metodo, total_centavos, situacao, criado_em)
+    values (p, cli, pro, 'pix', 15000, 'cobrado', now()), (p, cli, pro, 'cartao', 15000, 'recusado', now() + interval '1 minute');
+  perform pg_temp.ok(pg_temp.ver(ucli, j)->>'forma_pagamento' = 'pix' and pg_temp.ver(upro, j)->>'forma_pagamento' is null, 'RN-36 pix');
+
   -- 7 e 12. 48 horas em cada estado, com e sem saldo.
   foreach t in array array['aguardando', 'dinheiro_pedido', 'escolhendo', 'conferindo'] loop
     p := pg_temp.servico(cli, pro, 30); perform pg_temp.sou(ucli);     -- mais de 24 h: não retido
