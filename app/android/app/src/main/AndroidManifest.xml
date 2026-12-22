@@ -41,6 +41,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Ícone pequeno dos avisos que o próprio Android mostra. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_aviso" />
         <!-- Issue #158: chave do Google Maps presa ao app (vem do chaves.json). -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

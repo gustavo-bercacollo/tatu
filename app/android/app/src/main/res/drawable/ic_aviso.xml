@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone pequeno da notificação: o Android usa só a forma, em uma cor. É a
+     bola listrada do ícone (o mesmo desenho de design/icone/bolinha-trilha.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="720"
+    android:viewportHeight="720">
+    <group android:translateX="-152" android:translateY="-152">
+        <clip-path android:pathData="M184,512a328,328 0,1 1,656 0a328,328 0,1 1,-656 0Z"/>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M152,152H872V872H152Z M313,180Q300,480 345,860L397,860Q345,480 367,180Z M471,180Q452,480 506,860L553,860Q498,480 517,180Z M620,180Q615,480 657,860L702,860Q658,480 666,180Z M763,180Q770,480 795,860L850,860Q826,480 811,180Z"/>
+    </group>
+</vector>
