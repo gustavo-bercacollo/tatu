@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Retorno v98 no servidor (#296, PR 2 de 5): estados, prazos, lembretes, "Desfazer", dinheiro, faltas, decisão do Tatu, revisão, fotos em pasta própria e conversão dos retornos abertos. Testado num Postgres local; ainda não aplicado no Supabase.
 - 22/12/2026 · Regras v98, Termos 1.17 e telas novas do retorno em um card só (#296, PR 1 de 5): 44 telas do cliente, 36 do profissional e a bolinha da trilha; saíram as telas antigas. Só documentos e desenhos; o app ainda não mudou.
 - 22/12/2026 · Dashboard no Painel do time (#268, RN-361): números do Tatu só para gestor, barrado no servidor, com filtros, comparação com o período anterior e contas de teste fora da conta. O seletor das abas do painel deixou de sair verde-água.
 - 22/12/2026 · Card do retorno na Atividade do profissional refeito (#292, versão A escolhida com o time de agentes): foto do cliente, estado (Agendado, A marcar, Urgente), dia e hora em destaque, o que deu errado e "Peça o código na porta", sem mostrar o número. Bugs do retorno achados pelo time viraram a #293.
