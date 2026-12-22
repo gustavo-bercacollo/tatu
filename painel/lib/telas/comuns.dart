@@ -89,6 +89,20 @@ class Iniciais extends StatelessWidget {
   }
 }
 
+/// #268 (RN-361): gestor vê a aba Dashboard no menu. Só esconde o botão:
+/// quem barra os números é o servidor.
+class AcessoPainel extends InheritedWidget {
+  const AcessoPainel({super.key, required this.gestor, required super.child});
+  final bool gestor;
+
+  static bool ehGestor(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AcessoPainel>()?.gestor ??
+      false;
+
+  @override
+  bool updateShouldNotify(AcessoPainel antigo) => gestor != antigo.gestor;
+}
+
 /// Moldura com o menu lateral (só "Revisão" por enquanto; outras seções,
 /// como suporte e reembolsos, entram aqui depois).
 class MolduraPainel extends StatelessWidget {
@@ -140,6 +154,16 @@ class MolduraPainel extends StatelessWidget {
             children: [
               const MarcaPainel(),
               const SizedBox(height: TatuMedidas.entreSecoes),
+              if (AcessoPainel.ehGestor(context)) ...[
+                _ItemMenu(
+                  icone: TablerIcons.chart_bar,
+                  texto: 'Dashboard',
+                  ativo: secao == 'dashboard',
+                  numero: 0,
+                  tocar: irPara == null ? null : () => irPara!('dashboard'),
+                ),
+                const SizedBox(height: 6),
+              ],
               _ItemMenu(
                 icone: TablerIcons.face_id,
                 texto: 'Revisão',

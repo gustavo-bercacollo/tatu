@@ -6,8 +6,8 @@ import 'package:tatu_painel/telas/registros_page.dart';
 import 'package:tatu_painel/telas/caso_page.dart';
 
 class Falso implements ServidorPainel {
-  Falso({this.doTime = true});
-  bool doTime;
+  Falso({this.doTime = true, this.gestor = false});
+  bool doTime, gestor;
   bool logado = false;
   final decisoes = <(String, String, String?)>[];
   final agora = DateTime(2026, 12, 16, 12);
@@ -19,7 +19,8 @@ class Falso implements ServidorPainel {
   @override
   Future<bool> retomar() async => logado;
   @override
-  Future<String?> quemSou() async => doTime ? 'Gustavo' : null;
+  Future<QuemSou?> quemSou() async =>
+      doTime ? QuemSou('Gustavo', gestor: gestor) : null;
   @override
   Future<void> sair() async => logado = false;
   @override
@@ -71,6 +72,19 @@ class Falso implements ServidorPainel {
   }) async => decisoes.add((pessoaId, decisao, motivo));
   @override
   Future<String> linkFoto(String caminho) async => '';
+
+  // #268: Dashboard.
+  final pedidosDashboard = <(String, bool)>[];
+  bool dashboardVazio = false, dashboardFalha = false;
+  @override
+  Future<Dashboard> dashboard(
+    String periodo, {
+    bool contasTeste = false,
+  }) async {
+    pedidosDashboard.add((periodo, contasTeste));
+    if (dashboardFalha) throw Exception('sem_acesso');
+    return Dashboard.deJson(jsonDashboard(vazio: dashboardVazio));
+  }
 
   // #225: suporte.
   final respostas = <String>[];
@@ -250,6 +264,67 @@ class Falso implements ServidorPainel {
     );
   }
 }
+
+/// A resposta de `painel_dashboard`, como o servidor manda.
+Map<String, dynamic> jsonDashboard({bool vazio = false}) => {
+  'em': '2026-12-22T15:00:00Z',
+  'atual': vazio
+      ? {'pedidos': 0, 'nota': null, 'cancelados_por': {}}
+      : {
+          'cadastros': 31,
+          'novos_profissionais': 9,
+          'clientes_ativos': 27,
+          'pedidos': 40,
+          'aceitos': 30,
+          'confirmados': 24,
+          'concluidos': 20,
+          'sem_ninguem': 6,
+          'aceite_minutos': 2.4,
+          'cancelados': 8,
+          'cancelados_por': {'cliente': 5, 'profissional': 2, 'tatu': 1},
+          'cancelados_etapa': {'busca': 4, 'conversa': 3, 'a_caminho': 1},
+          'servicos': 21,
+          'valor_centavos': 512350,
+          'comissao_centavos': 51235,
+          'medio_centavos': 24398,
+          'nota': 4.8,
+          'avaliacoes': 15,
+          'servicos_avaliados': 14,
+          'suporte_minutos': 75,
+        },
+  'anterior': vazio ? {} : {'pedidos': 33, 'cadastros': 25, 'sem_ninguem': 8},
+  'agora': vazio
+      ? {}
+      : {
+          'pessoas': 180,
+          'profissionais': 42,
+          'online': 12,
+          'em_andamento': 3,
+          'verificacao': {'em_analise': 4, 'aprovada': 35},
+          'suporte_abertos': 2,
+          'suporte_atrasados': 1,
+        },
+  'volta': {'base': vazio ? 0 : 10, 'voltaram': vazio ? 0 : 4},
+  'por_dia': [
+    for (var i = 0; i < 7; i++)
+      {'dia': '2026-12-${16 + i}', 'pedidos': vazio ? 0 : 3 + i},
+  ],
+  'profissoes': [
+    if (!vazio)
+      {'nome': 'Encanador', 'pedidos': 14, 'sem_ninguem': 5, 'online': 1},
+  ],
+  'bairros': [
+    if (!vazio) {'nome': 'Pinheiros', 'pedidos': 9, 'sem_ninguem': 1},
+  ],
+  'uso': {
+    'rotas': vazio ? 0 : 260,
+    'rotas_limite': 300,
+    'emails_limite': 100,
+    'ia_limite': 2000,
+    'ia_ligada': false,
+  },
+  'dinheiro_teste': true,
+};
 
 Future<void> entrar(WidgetTester t, Falso f) async {
   t.view.physicalSize = const Size(1440, 900);
@@ -472,5 +547,68 @@ void main() {
     expect(abertos.single.toString(), isNot(contains('Bruno')));
     expect(find.text('Nenhuma profissão esperando.'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('#268: suporte não vê a aba Dashboard', (t) async {
+    final f = Falso();
+    await entrar(t, f);
+    expect(find.text('Suporte'), findsOneWidget);
+    expect(find.text('Dashboard'), findsNothing);
+    expect(f.pedidosDashboard, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('#268: gestor vê os números e troca os filtros', (t) async {
+    final f = Falso(gestor: true);
+    await entrar(t, f);
+    t.view.physicalSize = const Size(1440, 2600); // a página inteira
+    await t.tap(find.text('Dashboard'));
+    await t.pumpAndSettle();
+    expect(f.pedidosDashboard, [('7d', false)]);
+    expect(find.text('antes: 33'), findsOneWidget);
+    expect(find.text('6 de 40 · antes: 24%'), findsOneWidget);
+    expect(find.text('30 · 75%'), findsOneWidget); // aceitos
+    expect(find.text('Encanador'), findsOneWidget);
+    expect(find.text('Pinheiros'), findsOneWidget);
+    expect(find.text('R\$ 5.123,50'), findsOneWidget);
+    expect(find.text('Teste'), findsOneWidget); // pagamento simulado
+    expect(find.text('4,8'), findsOneWidget);
+    expect(find.text('1 h 15 min'), findsOneWidget);
+    expect(find.text('260 de 300 · perto do limite'), findsOneWidget);
+    expect(find.byTooltip('22/12 · 9 pedidos'), findsOneWidget);
+
+    await t.tap(find.text('30 dias'));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(Switch));
+    await t.pumpAndSettle();
+    expect(f.pedidosDashboard.skip(1), [('30d', false), ('30d', true)]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('#268: sem dados mostra vazio; falha avisa', (t) async {
+    final f = Falso(gestor: true)..dashboardVazio = true;
+    await entrar(t, f);
+    t.view.physicalSize = const Size(1000, 3200); // janela estreita
+    await t.tap(find.text('Dashboard'));
+    await t.pumpAndSettle();
+    expect(find.text('Sem dados ainda.'), findsNWidgets(4));
+    expect(find.text('Nenhum cancelado.'), findsOneWidget);
+    expect(find.text('—'), findsWidgets);
+    expect(find.textContaining('NaN'), findsNothing);
+
+    f.dashboardFalha = true;
+    await t.tap(find.text('Hoje'));
+    await t.pumpAndSettle();
+    expect(find.text('Não deu para carregar. Tente de novo.'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('#268: contas do Dashboard', () {
+    expect(porcento(0, 0), '—');
+    expect(porcento(1, 3), '33%');
+    expect(reaisDeCentavos(null), '—');
+    expect(reaisDeCentavos(123456705), 'R\$ 1.234.567,05');
+    expect(duracao(0.4), '< 1 min');
+    expect(duracao(120), '2 h');
   });
 }
