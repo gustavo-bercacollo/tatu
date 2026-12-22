@@ -5,6 +5,8 @@
 
 const raizDoApp = new URL('../', self.location).href;
 const icone = new URL('../icons/Icon-192.png', self.location).href;
+// O Android usa só a forma, em uma cor (barra de avisos).
+const iconePequeno = new URL('../icons/aviso-96.png', self.location).href;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -37,7 +39,7 @@ self.addEventListener('push', (e) => {
       tag: a.tag,
       renotify: Boolean(a.tag),
       icon: icone,
-      badge: icone,
+      badge: iconePequeno,
       data: dados,
       // O chamado fica na tela até a pessoa tocar ou dispensar.
       requireInteraction: dados.tela === 'chamado',

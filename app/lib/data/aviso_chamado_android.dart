@@ -195,7 +195,7 @@ Future<void> _iniciar(
 }) async {
   await n.initialize(
     settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('@drawable/ic_aviso'),
     ),
     onDidReceiveNotificationResponse: aoResponder,
     onDidReceiveBackgroundNotificationResponse: respostaDoChamadoNoFundo,
