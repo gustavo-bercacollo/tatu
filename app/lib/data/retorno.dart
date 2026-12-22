@@ -606,6 +606,9 @@ class PedidoRetorno {
       '${profissionalFeminino ? 'a' : 'o'} $primeiroProfissional';
   String get oCliente => '${clienteFeminina ? 'a' : 'o'} $primeiroCliente';
 
+  /// "à Ana", "ao Carlos".
+  String get aoCliente => '${clienteFeminina ? 'à' : 'ao'} $primeiroCliente';
+
   /// RN-186: até quando o profissional responde.
   DateTime get respondaAte => pedidoEm.add(RegrasRetorno.respostaProfissional);
 

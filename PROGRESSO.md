@@ -2,7 +2,7 @@
 
 Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/historico.md`; o plano, em `docs/roteiro.md`; como trabalhamos, em `docs/como-trabalhamos.md`.
 
-## Estado atual (18/12/2026)
+## Estado atual (22/12/2026)
 - **Marco atual:** M1 · Fluxo no local em 2 celulares (até 15/01/2027). Aba "Marco atual" do quadro "Tatu".
 - **Regras:** v97 · Termos 1.16 · Política 1.10.
 - **Rota na tela (#262, RN-37):** **ligada em 18/12/2026** ("Routes API" ativa e liberada nas duas chaves) e testada com rota de verdade dos dois lados; sem resposta do Google, o mapa segue com as duas fotos. Custo zero: o servidor para em 300 rotas por dia (`configuracoes.rotas_dia_total`; 0 desliga). Voz fica para depois.
@@ -18,6 +18,7 @@ Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/hi
 - **A caminho de verdade (#238):** mapa com ruas reais no estilo do desenho (`MapaRuas`), posição do profissional a cada 15 s com o app aberto. Pedido, valor, trajeto, código, serviço, conclusão e avaliação testados com cliente no navegador e profissional no celular virtual. Concluídos e Ganhos do profissional vêm do servidor. Falta: posição com o app em segundo plano (#261), foto do serviço pronto no servidor (#258) e o teste nos 2 celulares. Pagamento: "Pagar como teste" (provisório, `PagamentoTeste`).
 - **Pedir de novo (#270, RN-177):** vai só para a mesma pessoa por 2 min, pelo servidor (`pedidos.so_para_id`).
 - **Conversa depois do serviço (#276 a #278, #280, RN-42/RN-181/RN-360):** mensagens e novo valor chegam dos dois lados; o novo valor confirmado vira outro serviço no servidor. Aviso no topo também para valor, a caminho, chegou, concluiu e cancelou (#285).
+- **Card do retorno do profissional (#292, RN-207/RN-215):** foto, estado, dia e hora em destaque e o que deu errado. Bugs do retorno a corrigir: #293.
 - **Foto e documento (#288, RN-119/RN-139):** PDF e foto vão de verdade no pedido e no chat, nos dois sentidos. Falta: vídeo curto e verificação de vírus/nudez (#101).
 - **Ainda simulado:** pagamento (reserva, cobrança, Pix, repasse, gorjeta, #279), suporte (respostas fixas), SMS dos contatos (fica na fila), aprovação do profissional (automática), consulta do CPF, partes do plano fixo, retorno e à distância (ficam para depois).
 - **App:** link https://gustavo-bercacollo.github.io/tatu/ · APK https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk
