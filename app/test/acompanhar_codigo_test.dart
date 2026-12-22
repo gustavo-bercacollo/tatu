@@ -146,6 +146,18 @@ void main() {
   });
 
   group('Cliente: acompanhar', () {
+    test('o valor combinado no chat vai até Concluídos', () {
+      // No app o pedido nasce sem valor; ele chega na confirmação.
+      pedidos.aceitar(_combinado.copiar(valor: '', visita: 0));
+      pedidos.valorConfirmado(valor: r'R$ 80,00', visita: 30);
+      pedidos.chegou();
+      pedidos.codigoDigitado();
+      pedidos.profissionalConcluiu();
+      final feito = pedidos.confirmarConclusao()!;
+      expect(feito.valor, r'R$ 80,00');
+      expect(feito.valorServico, 50);
+    });
+
     testWidgets('RN-165: vai sair já → a caminho → chegando → chegou', (
       t,
     ) async {

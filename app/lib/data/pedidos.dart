@@ -323,6 +323,8 @@ class PedidoAndamento {
   }
 
   PedidoAndamento copiar({
+    String? valor,
+    num? visita,
     int? etapasFeitas,
     num? sinal,
     bool? aindaNaoSaiu,
@@ -352,7 +354,7 @@ class PedidoAndamento {
     profissional: profissional,
     nota: nota,
     endereco: endereco,
-    valor: valor,
+    valor: valor ?? this.valor,
     pagamento: pagamento,
     etapasFeitas: etapasFeitas ?? this.etapasFeitas,
     chegaEm: chegaEm,
@@ -361,7 +363,7 @@ class PedidoAndamento {
     saiuEm: saiuEm ?? this.saiuEm,
     esperandoAtraso: esperandoAtraso ?? this.esperandoAtraso,
     chegouEm: chegouEm ?? this.chegouEm,
-    visita: visita,
+    visita: visita ?? this.visita,
     codigo: codigo ?? this.codigo,
     distancia: distancia,
     sinal: sinal ?? this.sinal,
@@ -902,8 +904,9 @@ class PedidosRepo extends ChangeNotifier {
 
   /// O cliente confirmou o valor (RN-76). Protótipo: o profissional não
   /// toca em "Estou a caminho", para mostrar o fluxo de quem não aparece.
-  void valorConfirmado({num sinal = 0}) {
-    final p = andamento;
+  /// [valor] e [visita]: o combinado no chat (o pedido nasce sem valor).
+  void valorConfirmado({num sinal = 0, String? valor, num? visita}) {
+    final p = andamento?.copiar(valor: valor, visita: visita);
     if (p == null) return;
     _pararRelogios();
     // RN-95: à distância, confirmado o valor, vai direto para Em
@@ -1115,6 +1118,7 @@ class PedidosRepo extends ChangeNotifier {
       profissao: p.profissao,
       profissional: p.profissional,
       mulher: p.mulher,
+      foto: conversas.fotoDe(p.profissional),
       descricao: p.descricao,
       endereco: p.distancia ? 'À distância' : p.endereco,
       pagamento: pagamento.isEmpty ? p.pagamento : pagamento,
