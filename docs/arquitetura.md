@@ -90,7 +90,7 @@ supabase/ banco, funções e testes do servidor
 
 | Onde | Como |
 |---|---|
-| Painel do time (`painel.apptatu.com.br`) | `cd painel` → `flutter build web --release --no-web-resources-cdn`; copiar `build/web` para o repositório `tatu-painel` (só o site compilado; GitHub Pages pela branch `main`, com o arquivo `CNAME` e `.nojekyll`) e dar push. DNS: CNAME `painel` → `gustavo-bercacollo.github.io` no Registro.br. Usa só a chave pública; quem pode ver e decidir é o servidor (tabela `time_tatu`) |
+| Painel do time (`painel.apptatu.com.br`) | `cd painel` → `flutter build web --release --no-web-resources-cdn`; copiar `build/web` para o repositório `tatu-painel` (só o site compilado; GitHub Pages pela branch `main`, com o arquivo `CNAME` e `.nojekyll`) e dar push. DNS: CNAME `painel` → `gustavo-bercacollo.github.io` no Registro.br. Usa só a chave pública; quem pode ver e decidir é o servidor (tabela `time_tatu`; `papel` = `gestor` vê o Dashboard; contas fora dos números em `contas_teste`) |
 | Link de teste (GitHub Pages) | Build web com `--base-href /tatu/` e `chaves.json`, `tool/versionar_web.py`, copiar para a branch `gh-pages` (detalhes no `CLAUDE.md`). https://gustavo-bercacollo.github.io/tatu/ |
 | Celular na mesma rede | Build web e `tool/serve_web.py` |
 | Android (APK) | `flutter build apk --release --dart-define-from-file=chaves.json` e subir no release `app-android` do GitHub (`gh release upload app-android tatu.apk --clobber`). Link fixo: https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk . O Android SDK já está instalado; o Android Studio não |

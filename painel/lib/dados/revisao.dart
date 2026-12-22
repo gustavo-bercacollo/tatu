@@ -1,9 +1,11 @@
 import 'package:tatu_comum/servidor/login.dart';
 
+import 'dashboard.dart';
 import 'registros.dart';
 import 'sugestoes.dart';
 import 'suporte.dart';
 
+export 'dashboard.dart';
 export 'registros.dart';
 export 'sugestoes.dart';
 export 'suporte.dart';
@@ -255,8 +257,8 @@ abstract class ServidorPainel {
   Future<void> confirmar(String email, String codigo);
   Future<bool> retomar();
 
-  /// Nome de quem entrou, ou nulo se a conta não é do time.
-  Future<String?> quemSou();
+  /// Quem entrou, ou nulo se a conta não é do time.
+  Future<QuemSou?> quemSou();
   Future<void> sair();
   Future<List<CasoFila>> esperando();
   Future<List<Decidido>> decididos();
@@ -295,6 +297,9 @@ abstract class ServidorPainel {
 
   /// [decisao]: aprovada ou recusada (com motivo).
   Future<void> decidirProfissao(String id, String decisao, {String? motivo});
+
+  /// #268: os números, só para gestor. [periodo]: hoje, 7d ou 30d.
+  Future<Dashboard> dashboard(String periodo, {bool contasTeste = false});
 }
 
 /// O servidor de verdade: a mesma chave pública do app; cada função só
@@ -316,9 +321,23 @@ class ServidorSupabase implements ServidorPainel {
   Future<bool> retomar() => _login.retomar();
 
   @override
-  Future<String?> quemSou() async {
+  Future<QuemSou?> quemSou() async {
     final r = await _login.chamarFuncao('painel_quem_sou') as Map?;
-    return r?['time'] == true ? r!['nome'] as String : null;
+    return r?['time'] == true
+        ? QuemSou(r!['nome'] as String, gestor: r['gestor'] == true)
+        : null;
+  }
+
+  @override
+  Future<Dashboard> dashboard(
+    String periodo, {
+    bool contasTeste = false,
+  }) async {
+    final r = await _login.chamarFuncao('painel_dashboard', {
+      'p_periodo': periodo,
+      'p_teste': contasTeste,
+    });
+    return Dashboard.deJson(Map<String, dynamic>.from(r as Map));
   }
 
   @override

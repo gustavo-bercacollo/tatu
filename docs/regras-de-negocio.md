@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 18/12/2026 (v96)
+Atualizado em 22/12/2026 (v97)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -505,6 +505,7 @@ Como o Tatu atende quem pede ajuda. O passo a passo de cada caso fica em `docs/s
 | RN-332 | **O que a IA pode decidir.** A IA explica, mostra prazos, abre fluxos e corrige erros de cobrança provados pelo sistema até R$ 100 por caso (exemplo). Recusa definitiva de pedido de dinheiro, retorno ou revisão, qualquer penalidade, casos de segurança e pedidos de dados pessoais são sempre de uma pessoa. |
 | RN-333 | **Contexto e respeito.** O caso chega ao suporte com a conta, o pedido, o chat, a linha do tempo (RN-246) e os pagamentos: o suporte nunca pede o que o app já sabe. Nunca pede código de acesso, CPF completo ou foto de documento por e-mail. Da outra parte, só o primeiro nome. Toda resposta diz a decisão, o porquê, o que acontece e quando, e o que fazer se discordar; termina com "Resolveu? Sim · Não". |
 | RN-334 | **Prioridades** (exemplos): P0 emergência (risco à vida, alerta silencioso, abuso infantil), resposta imediata, 24 horas; P1 urgente (atendimento travado, cobrança errada agora, conta invadida), até 15 minutos; P2 normal, até 2 horas no horário de atendimento e solução em até 1 dia útil ou no prazo da regra; P3 dúvidas e sugestões, até 1 dia útil. Pedidos da LGPD seguem a RN-72. |
+| RN-361 | **Números do Tatu (Dashboard do Painel do time).** Cada pessoa do time é **suporte** ou **gestor**; só o gestor vê a aba Dashboard, e quem barra é o servidor. Mostra só somas e médias, sem nome, CPF, contato nem conversa de ninguém: pessoas, pedidos, dinheiro, qualidade e uso do dia. Filtros Hoje, 7 e 30 dias, comparados com o período anterior do mesmo tamanho. As contas do time e as marcadas como teste ficam fora, salvo se o gestor pedir. "Sem ninguém para atender" = ninguém aceitou e o pedido foi cancelado na busca ou procura há mais de 5 minutos. Sem dados, aparece vazio, nunca um número inventado. Enquanto o pagamento for simulado, o dinheiro aparece como "Teste". |
 | RN-335 | **Revisão.** Quem discorda de uma decisão tomada por uma pessoa do suporte pode pedir uma revisão por outra pessoa, uma vez. A decisão da mediação (RN-191) não tem nova revisão no app. Erro material (valor errado, decisão aplicada no pedido ou na pessoa errada) é sempre corrigido, sem ser uma nova análise. |
 
 ## 9. Privacidade e dados (LGPD)

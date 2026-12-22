@@ -12,7 +12,7 @@ import 'comuns.dart';
 class EntrarPage extends StatefulWidget {
   const EntrarPage({super.key, required this.servidor, required this.entrou});
   final ServidorPainel servidor;
-  final ValueChanged<String> entrou;
+  final ValueChanged<QuemSou> entrou;
 
   @override
   State<EntrarPage> createState() => _EntrarPageState();
@@ -41,8 +41,8 @@ class _EntrarPageState extends State<EntrarPage> {
         setState(() => _pediuCodigo = true);
       } else {
         await widget.servidor.confirmar(email, _codigo.text.trim());
-        final nome = await widget.servidor.quemSou();
-        if (nome == null) {
+        final quem = await widget.servidor.quemSou();
+        if (quem == null) {
           await widget.servidor.sair();
           setState(() {
             _erro = 'Esta conta não tem acesso ao painel.';
@@ -50,7 +50,7 @@ class _EntrarPageState extends State<EntrarPage> {
             _codigo.clear();
           });
         } else {
-          widget.entrou(nome);
+          widget.entrou(quem);
         }
       }
     } on ErroLogin catch (e) {
