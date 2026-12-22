@@ -132,6 +132,21 @@ class TatuMedidas {
   static const cartaoEsqueleto = 112.0; // card "Agora perto de você"
   static const avatarTopo = 36.0; // foto do topo da Home (AvatarUsuario)
 
+  // Retorno em um card só (RN-207, RN-213, RN-362, RN-363)
+  static const larguraDiaPopup = 88.0; // coluna do dia no pop-up de horário
+  static const alturaCelula = 44.0; // quadradinho e hora do pop-up
+  static const vaoCelula = 6.0;
+  static const larguraHora = 52.0; // "9h" no pop-up
+  static const raioBolinha = 14.0; // bolinha da trilha no card
+  static const raioBolinhaPagina = 15.0; // na página
+  static const alturaBotaoRetorno = 50.0; // botão no card
+  static const alturaBotaoPagina = 52.0; // botão na página
+  static const larguraCodigo = 58.0; // caixinha do código no card
+  static const alturaCodigo = 60.0;
+  static const fotoProblema = 56.0; // foto do problema
+  static const alturaFotoPronto = 150.0; // foto que o profissional tirou
+  static const alturaFotoAntes = 112.0; // "Antes" e "Agora"
+
   /// #287: ida (ou volta) do pulso dos anéis do mapa do profissional.
   static const duracaoPulsoMapa = Duration(milliseconds: 1800);
 }

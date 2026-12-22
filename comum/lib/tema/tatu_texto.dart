@@ -42,6 +42,36 @@ class TatuTexto {
     color: TatuColors.textSecondary,
   );
 
+  /// Retorno (RN-207, RN-362): a frase do estado e o texto embaixo dela, no
+  /// card e na página.
+  static const frase = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    height: 1.2,
+  );
+  static const frasePagina = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.5,
+    height: 1.2,
+  );
+  static const apoio = TextStyle(
+    fontSize: 15,
+    height: 1.4,
+    color: TatuColors.textoApoio,
+  );
+  static const apoioPagina = TextStyle(
+    fontSize: 16,
+    height: 1.375,
+    color: TatuColors.textoApoio,
+  );
+  static const apoioMenor = TextStyle(
+    fontSize: 13,
+    height: 1.4,
+    color: TatuColors.textoApoio,
+  );
+
   /// Linha cinza de detalhe (ex.: "Vence 08/28", "Oi, Ana", "4,8 · 23 pedidos").
   static const detalhe = TextStyle(
     fontSize: 15,
