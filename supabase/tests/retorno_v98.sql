@@ -249,6 +249,18 @@ begin
   k := pg_temp.agir(upro, j, 'servico_certo', '{"texto": "Certo"}');
   perform pg_temp.ok(pg_temp.erro(ucli, j, 'desfazer') = 'retorno_mudou', '6/13 os dois ao mesmo tempo');
 
+  -- RN-207: "Algo errado" antes de confirmar: o serviço só vira concluído
+  -- quando o retorno acaba (e não pelo "Desfazer").
+  p := pg_temp.servico(cli, pro);
+  update public.pedidos set situacao = 'aguardando_confirmacao', concluido_em = null where id = p;
+  perform pg_temp.sou(ucli);
+  j := public.pedir_retorno(p, 'Ficou mal feito', null, null, dois, false);
+  perform pg_temp.ok((select situacao from public.pedidos where id = p) = 'aguardando_confirmacao', 'RN-207 ainda não concluiu');
+  j := pg_temp.agir(upro, j, 'devolver');
+  perform pg_temp.passar(j, interval '10 seconds');
+  perform private.vigiar_retornos();
+  perform pg_temp.ok((select situacao = 'concluido' and concluido_em is not null from public.pedidos where id = p), 'RN-207 concluiu no fim');
+
   -- 11 e RLS: nomes iguais; cada um só vê o seu.
   p := pg_temp.servico(cli2, pro); perform pg_temp.sou(ucli2);
   j := public.pedir_retorno(p, 'Ficou mal feito', null, null, dois, false);

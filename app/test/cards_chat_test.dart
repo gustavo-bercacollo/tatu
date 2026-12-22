@@ -1,4 +1,3 @@
-import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
@@ -144,58 +143,6 @@ void main() {
       expect(find.textContaining('Confirmar R\$'), findsOneWidget);
       await t.pump();
       expect(find.textContaining('Valor pendente · '), findsNothing);
-    });
-
-    testWidgets('C250/C252: um card só do retorno, que muda de estado', (
-      t,
-    ) async {
-      final c = _luiza;
-      final r = retornos.pedir(
-        PedidoRetorno(
-          servico: '#TT-5',
-          servicoNome: 'Encanador',
-          descricaoServico: 'Vazamento na pia',
-          diaServico: '04 nov',
-          profissional: c.nome,
-          profissionalFeminino: true,
-          cliente: conta.nomeCompleto,
-          clienteFeminina: true,
-          valorServico: 150,
-          descricao: 'A pia voltou a vazar no mesmo cano.',
-          fotos: [],
-          pedidoEm: clock.now(),
-          retido: false,
-          horarios: [
-            OpcaoHorario(
-              clock.now().add(const Duration(days: 2)),
-              PeriodoDia.manha,
-            ),
-          ],
-        ),
-      )!;
-      await _abrir(t, c, altura: 1600);
-      expect(find.text('Algo errado'), findsOneWidget);
-      expect(find.text('Encanadora · serviço de 04 nov'), findsOneWidget);
-      expect(find.text('Aguardando'), findsOneWidget);
-      expect(
-        find.text('“A pia voltou a vazar no mesmo cano.”'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('A Luiza responde até'), findsOneWidget);
-
-      final quando = r.horarios.first.as(9);
-      retornos.aceitar(r, quando);
-      await t.pump();
-      expect(find.text('Volta aceita'), findsOneWidget);
-      expect(find.text(quandoRetorno(quando)), findsOneWidget);
-      expect(find.text('Sem custo'), findsOneWidget);
-      expect(find.text('Remarcar'), findsOneWidget);
-      // Sem o bloco verde solto; a aceitação vira um aviso pequeno.
-      expect(find.text('Retorno aceito · sem custo'), findsNothing);
-      expect(
-        find.text('A Luiza aceitou · ${quandoCurto(quando)}'),
-        findsOneWidget,
-      );
     });
   });
 }

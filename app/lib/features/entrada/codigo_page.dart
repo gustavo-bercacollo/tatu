@@ -15,7 +15,7 @@ import '../../data/enderecos_servidor.dart';
 import '../../data/notificacoes_servidor.dart';
 import '../../data/contatos_servidor.dart';
 import '../../data/planos_servidor.dart';
-import '../../data/retornos_servidor.dart';
+import '../../data/meus_retornos.dart';
 import '../../data/conversas_servidor.dart';
 import '../../data/conta.dart';
 import '../../data/fotos_servidor.dart';
@@ -226,7 +226,7 @@ class _CodigoPageState extends State<CodigoPage> {
         carregarContatos().ignore();
         // #92: planos fixos (sem esperar).
         carregarPlanos().ignore();
-        carregarRetornos().ignore();
+        meusRetornos.carregar().ignore();
         carregarConversas().ignore();
         // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
         carregarCanalTatu(

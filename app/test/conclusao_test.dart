@@ -5,7 +5,7 @@ import 'package:tatu/data/codigo_porta.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
 import 'package:tatu/features/cliente/atividade/avaliar_page.dart';
-import 'package:tatu/features/cliente/atividade/contestar_page.dart';
+import 'package:tatu/features/cliente/retorno/o_que_deu_errado_page.dart';
 import 'package:tatu/features/cliente/atividade/pedido_andamento_page.dart';
 import 'package:tatu/features/cliente/home_page.dart';
 import 'package:tatu/shared/formatadores.dart';
@@ -60,7 +60,10 @@ void main() {
     await _abrir(t, const PedidoAndamentoPage());
     expect(find.text('Em andamento'), findsOneWidget);
     expect(find.text('A Luiza está trabalhando'), findsOneWidget);
-    expect(find.text('Visa 4242 · cobrado quando você confirmar'), findsOneWidget);
+    expect(
+      find.text('Visa 4242 · cobrado quando você confirmar'),
+      findsOneWidget,
+    );
     expect(find.text('Novo valor?'), findsOneWidget);
     expect(find.text('Cancelar pedido'), findsNothing);
     await t.pump(const Duration(minutes: 25));
@@ -84,8 +87,12 @@ void main() {
     final p = pedidos.andamento!;
     expect(p.aguardandoConfirmacao, isTrue);
     // Nada foi para "Concluídos" (não cobrou).
-    expect(pedidos.concluidos.where((c) => c.profissional == 'Luiza Souza'
-        && c.dia != '04 nov'), isEmpty);
+    expect(
+      pedidos.concluidos.where(
+        (c) => c.profissional == 'Luiza Souza' && c.dia != '04 nov',
+      ),
+      isEmpty,
+    );
     expect(pedidos.avisos, contains('A Luiza concluiu o serviço'));
   });
 
@@ -125,9 +132,7 @@ void main() {
     expect(find.byType(AvaliarPage), findsOneWidget);
   });
 
-  testWidgets('RN-31/RN-45: "Algo errado" retém o valor e contesta', (
-    t,
-  ) async {
+  testWidgets('RN-31/RN-45: "Algo errado" abre "O que deu errado?"', (t) async {
     _trabalhando();
     final antes = pedidos.concluidos.length;
     await _abrir(t, const PedidoAndamentoPage());
@@ -135,24 +140,17 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Algo errado'));
     await t.pumpAndSettle();
-    expect(find.byType(ContestarServicoPage), findsOneWidget);
+    expect(find.byType(OQueDeuErradoPage), findsOneWidget);
     // RN-172: voltar sem enviar mantém a pendência.
     expect(pedidos.andamento?.aguardandoConfirmacao, isTrue);
     await t.tap(find.bySemanticsLabel('Voltar').first);
     await t.pumpAndSettle();
     expect(find.text('A Luiza concluiu o serviço'), findsOneWidget);
     expect(pedidos.andamento?.valorRetido, isFalse);
-    // Enviar a contestação: aí o valor fica retido.
-    await t.tap(find.text('Algo errado'));
+    // Enviou: sai de "Em andamento"; quem segue é o card do retorno.
+    pedidos.foiParaRetorno(pedidos.andamento!);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Enviar para a Luiza'));
-    await t.tap(find.text('Enviar para a Luiza'));
-    await t.pumpAndSettle();
-    expect(pedidos.andamento?.valorRetido, isTrue);
-    expect(pedidos.andamento?.aguardandoConfirmacao, isFalse);
-    // RN-262: a tela vira "Enviado para a Luiza" (não "trabalhando").
-    expect(find.text('Enviado para a Luiza'), findsOneWidget);
-    expect(find.text('A Luiza está trabalhando'), findsNothing);
+    expect(pedidos.andamento, isNull);
     // Não cobrou, nem depois das 2 horas.
     await t.pump(Prazos.confirmarConclusao);
     expect(pedidos.concluidos, hasLength(antes));
@@ -171,9 +169,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('A Luiza concluiu o serviço'), findsOneWidget);
     // Voltar não descarta nada.
-    await t.tap(find.byTooltip('Voltar').evaluate().isNotEmpty
-        ? find.byTooltip('Voltar')
-        : find.bySemanticsLabel('Voltar').first);
+    await t.tap(
+      find.byTooltip('Voltar').evaluate().isNotEmpty
+          ? find.byTooltip('Voltar')
+          : find.bySemanticsLabel('Voltar').first,
+    );
     await t.pumpAndSettle();
     expect(find.text('Confirme o serviço da Luiza'), findsOneWidget);
     expect(pedidos.andamento?.aguardandoConfirmacao, isTrue);
@@ -183,7 +183,8 @@ void main() {
     expect(find.text('Aguardando sua confirmação'), findsOneWidget);
     await t.tap(find.text('Aguardando sua confirmação'));
     await t.pumpAndSettle();
-    expect(find.text('A Luiza concluiu o serviço'), findsOneWidget);    pedidos.restaurar(); // para o relógio das 2 horas
+    expect(find.text('A Luiza concluiu o serviço'), findsOneWidget);
+    pedidos.restaurar(); // para o relógio das 2 horas
   });
 
   testWidgets('RN-172: "Algo errado" sem enviar não tira a pendência', (
@@ -211,23 +212,18 @@ void main() {
     pedidos.restaurar(); // para o relógio das 2 horas
   });
 
-  testWidgets('RN-45: contestação enviada tira a faixa e mostra a análise', (
+  testWidgets('RN-45: pediu o retorno, some a faixa e o serviço em andamento', (
     t,
   ) async {
     _trabalhando();
-    pedidos
-      ..profissionalConcluiu()
-      ..algoErrado();
+    pedidos.profissionalConcluiu();
+    pedidos.foiParaRetorno(pedidos.andamento!);
     await _abrir(t, const HomeClientePage());
     expect(find.text('Confirme o serviço da Luiza'), findsNothing);
     expect(find.text('Luiza está trabalhando'), findsNothing);
     expect(find.text('Do que você precisa?'), findsOneWidget);
     await t.tap(find.text('Atividade'));
     await t.pumpAndSettle();
-    expect(
-      find.text('Aguardando a resposta do profissional'),
-      findsOneWidget,
-    );
     expect(find.text('Aguardando sua confirmação'), findsNothing);
     pedidos.restaurar();
   });
@@ -250,10 +246,7 @@ void main() {
     pedidos.aceitar(_marcos);
     await _abrir(t, const HomeClientePage());
     expect(find.text('2 profissionais com você'), findsOneWidget);
-    expect(
-      find.text('Marcos combinando · Luiza trabalhando'),
-      findsOneWidget,
-    );
+    expect(find.text('Marcos combinando · Luiza trabalhando'), findsOneWidget);
     await t.tap(find.text('2 profissionais com você'));
     await t.pumpAndSettle();
     expect(find.text('Atividade'), findsWidgets);

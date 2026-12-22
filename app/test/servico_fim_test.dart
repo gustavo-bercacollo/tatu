@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tatu/data/retorno.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/avaliacoes_de_clientes.dart';
@@ -158,7 +157,6 @@ void main() {
   });
 
   testWidgets('Cliente: serviço concluído e contestação', (t) async {
-    retornos.restaurar();
     await _abrir(
       t,
       ServicoFinalizadoPage(pedido: PedidosRepo().concluidos.first),
@@ -172,14 +170,7 @@ void main() {
     expect(find.text('O que deu errado?'), findsOneWidget);
     await t.tap(find.text('Cobrou diferente do combinado'));
     await t.pump();
-    await t.ensureVisible(find.text('Enviar para a Luiza'));
-    await t.tap(find.text('Enviar para a Luiza'));
-    await t.pumpAndSettle();
-    // RN-262: fluxo único: vai para a profissional.
-    expect(find.text('Enviado para a Luiza'), findsOneWidget);
-    final r = retornos.comProfissional('Luiza Souza')!;
-    expect(r.motivo, 'Cobrou diferente do combinado');
-    expect(r.situacao, SituacaoRetorno.aguardando);
+    expect(find.text('Pedir dinheiro de volta'), findsOneWidget);
   });
 
   testWidgets('Cliente: serviço não realizado cobra só a visita', (t) async {

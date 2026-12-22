@@ -31,7 +31,9 @@ import '../../data/plano_fixo.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/foto_perfil.dart';
+import '../../data/meus_retornos.dart';
 import '../../data/retorno.dart';
+import '../../shared/widgets/cartao_retorno.dart' show esquecerFotosDoRetorno;
 import '../../data/notificacoes.dart';
 import '../../data/notificacoes_profissional.dart';
 import '../../data/pagamentos.dart';
@@ -372,9 +374,11 @@ void sairDaConta(BuildContext context) {
   if (SegurancaRepo.aoAdicionar != null) seguranca.doServidor(const []);
   planosFixos.restaurar();
   // Os retornos também são da conta (#94); sem servidor, volta o exemplo.
-  if (RetornosRepo.aoMudar == null) {
+  if (!meusRetornos.ligado) {
     retornos.restaurar();
   } else {
+    meusRetornos.limpar();
+    esquecerFotosDoRetorno();
     retornos.limpar();
     // Issue #95: as conversas também são da conta (voltam ao entrar).
     conversas.limpar();

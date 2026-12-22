@@ -38,9 +38,10 @@ import '../pagamento/pagar_pix_sheet.dart';
 
 import 'package:clock/clock.dart';
 
-import '../../../data/retorno.dart';
-import '../../../data/retorno_acoes.dart';
-import '../retorno/retorno_cliente.dart';
+import '../../../data/meus_retornos.dart';
+import '../../../data/retorno.dart' show diaDoPedido;
+import '../../../data/retorno_v98.dart';
+import '../../entrada/retorno_ligado.dart' show abrirRetorno;
 
 import '../../../data/arquivos_seguros.dart';
 import '../../../data/regras_distancia.dart';
@@ -217,9 +218,6 @@ class _ChatPageState extends State<ChatPage> {
       conversas.aprovarSozinhas();
       // RN-155: abriu, leu; o contador da aba diminui na hora.
       conversas.marcarLida(_c);
-      // RN-187/RN-188: confere os prazos do retorno e, se ele foi feito,
-      // pergunta "Resolveu?".
-      conferirPrazosRetorno();
       // RN-225: visita suspensa sem resolver no prazo não acontece.
       planosFixos
         ..conferirSuspensas()
@@ -227,10 +225,6 @@ class _ChatPageState extends State<ChatPage> {
       // RN-223: o prazo para pagar pode ter vencido com o chat fechado.
       conversas.conferirPagamento(_c);
       _contarPrazoPagamento();
-      final r = _retorno;
-      if (r != null && r.situacao == SituacaoRetorno.feito && mounted) {
-        perguntarResolveu(context, r);
-      }
     });
   }
 
@@ -241,9 +235,6 @@ class _ChatPageState extends State<ChatPage> {
     final t = avisoLimiteChat.pegarDevolvido();
     if (t != null && _campo.text.isEmpty) _campo.text = t;
   }
-
-  /// RN-184: o pedido de retorno com este profissional (nulo = nenhum).
-  PedidoRetorno? get _retorno => retornos.comProfissional(_c.nome);
 
   @override
   void dispose() {
@@ -728,8 +719,8 @@ class _ChatPageState extends State<ChatPage> {
   int _ancora(String chave) =>
       _c.ancoras.putIfAbsent(chave, () => _c.mensagens.length);
 
-  /// RN-230: cards de valor, plano e retorno no lugar em que foram
-  /// enviados (chave = antes de qual mensagem).
+  /// RN-230: cards de valor e plano (e os avisos do retorno, RN-231) no
+  /// lugar em que foram enviados (chave = antes de qual mensagem).
   Map<int, List<Widget>> _cartoesNoLugar() {
     final n = _c.mensagens.length;
     final m = <int, List<Widget>>{};
@@ -738,20 +729,16 @@ class _ChatPageState extends State<ChatPage> {
       (m[ancora.clamp(0, n)] ??= []).addAll(ws);
     }
 
-    // RN-183 a RN-191 / RN-231: o pedido de retorno e o que veio depois.
-    if (_retorno case final r?) {
-      por(
-        _ancora('retorno:${r.servico}'),
-        secaoRetornoCliente(context, r, endereco: _c.rua),
-      );
-      // RN-231: a aceitação vira um aviso pequeno no lugar em que veio.
-      final m0 = r.marcadoPara;
-      if (r.situacao == SituacaoRetorno.aceito && m0 != null) {
-        por(_ancora('retorno-aceito:${r.servico}'), [
-          const SizedBox(height: 18),
-          NotaChat(
-            '${r.oProfissional[0].toUpperCase()}${r.oProfissional.substring(1)}'
-            ' aceitou · ${quandoCurto(m0)}',
+    // RN-231: do retorno, só uma linha de aviso com "Ver".
+    if (meusRetornos.doPedido(_c.idPedido) case final r?) {
+      final agora = meusRetornos.agora;
+      for (final (i, (texto, em)) in avisosDoRetornoNoChat(r, agora).indexed) {
+        final depois = _c.mensagens.indexWhere((x) => x.em.isAfter(em));
+        por(depois < 0 ? n : depois, [
+          AvisoRetornoChat(
+            texto,
+            hora: i == 0 ? quandoFoi(em, agora) : null,
+            onVer: () => abrirRetorno(context, r.pedidoId),
           ),
         ]);
       }
@@ -1466,7 +1453,7 @@ class _ChatPageState extends State<ChatPage> {
         conversas,
         pagamentos,
         planosFixos,
-        retornos,
+        meusRetornos,
         guardados,
       ]),
       builder: (context, _) {

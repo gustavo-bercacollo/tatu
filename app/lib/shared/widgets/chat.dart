@@ -190,6 +190,65 @@ class NotaChat extends StatelessWidget {
       Text(texto, textAlign: TextAlign.center, style: TatuTexto.nota);
 }
 
+/// RN-231: o retorno no chat só avisa: linha cinza centralizada com "Ver"
+/// em azul, que abre a página do retorno.
+class AvisoRetornoChat extends StatelessWidget {
+  const AvisoRetornoChat(
+    this.texto, {
+    super.key,
+    required this.onVer,
+    this.hora,
+  });
+
+  final String texto;
+  final VoidCallback onVer;
+
+  /// "Hoje, 14:30", em cima (só no primeiro aviso).
+  final String? hora;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Column(
+      children: [
+        if (hora != null)
+          Text(
+            hora!,
+            style: TatuTexto.legenda.copyWith(fontWeight: FontWeight.w500),
+          ),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onVer,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text.rich(
+                TextSpan(
+                  text: '$texto  ',
+                  style: TatuTexto.apoioMenor.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                  children: const [
+                    TextSpan(
+                      text: 'Ver',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: TatuColors.verified,
+                      ),
+                    ),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Cartão cinza com o pedido no topo da conversa.
 class CartaoPedidoChat extends StatelessWidget {
   const CartaoPedidoChat({

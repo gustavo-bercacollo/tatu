@@ -7,6 +7,7 @@ import '../../data/avisos_push.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/conversas_servidor.dart';
+import '../../data/meus_retornos.dart';
 import '../../data/modo_app.dart';
 import '../../data/pedidos.dart';
 import '../../data/profissional.dart';
@@ -19,6 +20,7 @@ import '../cliente/mensagens/mensagens_page.dart';
 import '../profissional/chamado/chat_profissional_page.dart';
 import '../profissional/home/home_profissional_page.dart';
 import '../profissional/mensagens/mensagens_profissional_page.dart';
+import 'retorno_ligado.dart';
 
 /// O Navigator do app (para abrir a tela de um aviso de fora de uma tela).
 final chaveNavegacao = GlobalKey<NavigatorState>();
@@ -55,12 +57,38 @@ Future<void> abrirAviso(Map<String, String> dados) async {
     return;
   }
   final pedido = dados['pedido'];
+  if (tela == 'retorno' && pedido != null) {
+    return _abrirRetorno(pedido, dados['modo'] == 'profissional');
+  }
   if (pedido == null || (tela != 'chat' && tela != 'pedido')) return;
   final doProfissional = dados['modo'] == 'profissional';
   for (var i = 0; i < tentativasAviso; i++) {
     final nav = chaveNavegacao.currentState;
     if (nav != null && await _abrir(nav, pedido, doProfissional)) return;
     await carregarConversas();
+    await Future<void>.delayed(intervaloAviso);
+  }
+}
+
+/// RN-367: aviso do retorno: abre a página dele, no modo certo, pelo
+/// número do pedido. O que o aviso conta pode ainda não ter chegado.
+Future<void> _abrirRetorno(String pedido, bool doProfissional) async {
+  for (var i = 0; i < tentativasAviso; i++) {
+    await meusRetornos.carregar();
+    final r = meusRetornos.doPedido(pedido);
+    final nav = chaveNavegacao.currentState;
+    if (nav != null && r != null && r.souCliente != doProfissional) {
+      await _noModo(
+        nav,
+        doProfissional ? ModoApp.profissional : ModoApp.cliente,
+      );
+      final n = chaveNavegacao.currentState;
+      if (n == null || !n.mounted || _retornoNaFrente(n.context, pedido)) {
+        return;
+      }
+      await n.push(rotaDoRetorno(pedido));
+      return;
+    }
     await Future<void>.delayed(intervaloAviso);
   }
 }
@@ -147,13 +175,19 @@ Future<void> _noModo(NavigatorState nav, ModoApp modo) async {
 }
 
 /// Há um chat (cliente ou profissional) na frente agora?
-bool _chatNaFrente(BuildContext raiz) {
+bool _chatNaFrente(BuildContext raiz) =>
+    _naFrente(raiz, (w) => w is ChatPage || w is ChatProfissionalPage);
+
+/// A página deste retorno já está aberta? (não abre outra por cima)
+bool _retornoNaFrente(BuildContext raiz, String pedido) =>
+    _naFrente(raiz, (w) => w is RetornoLigadoPage && w.pedido == pedido);
+
+bool _naFrente(BuildContext raiz, bool Function(Widget w) eh) {
   var achou = false;
   void ver(Element e) {
     if (achou) return;
     final w = e.widget;
-    if ((w is ChatPage || w is ChatProfissionalPage) &&
-        ModalRoute.of(e)?.isCurrent == true) {
+    if (eh(w) && ModalRoute.of(e)?.isCurrent == true) {
       achou = true;
       return;
     }

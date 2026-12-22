@@ -55,13 +55,16 @@ enum DecisaoRetorno {
 /// Uma linha de "O que aconteceu".
 @immutable
 class EventoRetorno {
-  const EventoRetorno(this.tipo, this.em, {this.meu = false});
+  const EventoRetorno(this.tipo, this.em, {this.meu = false, this.quando});
 
   final String tipo;
   final DateTime em;
 
   /// Quem está olhando foi quem fez.
   final bool meu;
+
+  /// O horário marcado ('marcou' e 'mudou').
+  final DateTime? quando;
 }
 
 /// Foto de prova guardada na pasta do retorno.
@@ -158,6 +161,8 @@ class Retorno {
     this.nota,
     this.seloVoltou = false,
     this.eventos = const [],
+    this.descricaoServico = '',
+    this.anexosServico = const [],
   });
 
   /// Nulo se faltar o essencial ou vier um estado que este app não conhece.
@@ -225,12 +230,30 @@ class Retorno {
       notaAte: _hora(j['nota_ate']),
       nota: (j['nota'] as num?)?.toInt(),
       seloVoltou: j['selo_voltou'] == true,
+      descricaoServico: (j['descricao_servico'] as String?) ?? '',
+      anexosServico: [
+        if (j['anexos_servico'] case final List l)
+          for (final a in l)
+            if (a is Map)
+              if ((a['nome'], a['caminho']) case (
+                final String nome,
+                final String caminho,
+              ))
+                (nome, caminho),
+      ],
       eventos: [
         if (j['eventos'] case final List l)
           for (final v in l)
             if (v is Map)
               if (_hora(v['em']) case final em?)
-                EventoRetorno('${v['tipo']}', em, meu: v['meu'] == true),
+                EventoRetorno(
+                  '${v['tipo']}',
+                  em,
+                  meu: v['meu'] == true,
+                  quando: v['dados'] is Map
+                      ? _hora((v['dados'] as Map)['quando'])
+                      : null,
+                ),
       ],
     );
   }
@@ -285,6 +308,11 @@ class Retorno {
   final int? nota;
   final bool seloVoltou;
   final List<EventoRetorno> eventos;
+
+  /// Para "Chamar outro …" (RN-366): a descrição e as fotos do pedido
+  /// (nome e caminho; só o cliente recebe).
+  final String descricaoServico;
+  final List<(String, String)> anexosServico;
 
   bool aconteceu(String tipo) => eventos.any((e) => e.tipo == tipo);
 
@@ -426,6 +454,9 @@ class PessoaRetorno {
       : _ele
       ? 'o $nome'
       : nome;
+
+  /// "da Ana".
+  String get doMeio => _ela || _ele ? 'd$aoMeio' : 'de $nome';
 
   /// "Ela" / "ela" (sem gênero: o nome).
   String get ela => _ela
@@ -1151,4 +1182,79 @@ List<(String, DateTime)> historicoDoRetorno(Retorno r) {
     for (final e in r.eventos.reversed)
       if (texto(e) case final t?) (t, e.em),
   ];
+}
+
+// -------------------------------------------------------------------- chat
+
+/// RN-231: as linhas cinzas do chat, no lugar em que aconteceram.
+List<(String, DateTime)> avisosDoRetornoNoChat(Retorno r, DateTime agora) {
+  final p = PessoaRetorno(r.outroNome, r.outroGenero);
+  final linhas = <(String, DateTime)>[];
+  for (final e in r.eventos) {
+    final quando = e.quando == null ? '' : quandoVolta(e.quando!, agora);
+    final texto = switch (e.tipo) {
+      'pediu' => '${e.meu ? 'Você' : p.oNome} pediu um retorno',
+      'pediu_dinheiro' when linhas.isEmpty =>
+        '${e.meu ? 'Você' : p.oNome} pediu o dinheiro',
+      'marcou' when quando.isNotEmpty => 'Retorno marcado: $quando',
+      'marcou' => 'Retorno marcado',
+      'mudou' when quando.isNotEmpty => 'Horário mudou para $quando',
+      'saiu' => '${e.meu ? 'Você' : p.oNome} está a caminho',
+      _ => null,
+    };
+    if (texto != null) linhas.add((texto, e.em));
+  }
+  if (r.estado.terminou && r.terminadoEm != null) {
+    linhas.add((_acabou(r), r.terminadoEm!));
+  }
+  return linhas;
+}
+
+String _acabou(Retorno r) => r.estado == EstadoRetorno.resolvido
+    ? 'Retorno resolvido'
+    : 'Retorno encerrado';
+
+/// RN-322/RN-323: "Retorno resolvido em 11 nov".
+String retornoAcabouEm(Retorno r) =>
+    '${_acabou(r)} em ${diaMes(r.terminadoEm ?? r.pedidoEm)}';
+
+// ------------------------------------------------------------------ pop-ups
+
+/// RN-369: os textos dos pop-ups do retorno, para quem responde.
+class TextosPopup {
+  TextosPopup(this.r, this.agora)
+    : _p = PessoaRetorno(r.outroNome, r.outroGenero);
+
+  final Retorno r;
+  final DateTime agora;
+  final PessoaRetorno _p;
+
+  String get _valor => reaisInteiros(r.valor);
+  String get _quando =>
+      r.marcadoPara == null ? '' : quandoVolta(r.marcadoPara!, agora);
+
+  String get podeNestes => '${_p.oNome} pode nestes horários.';
+  String get pediuParaMudar =>
+      '${_p.oNome} pediu para mudar. ${_p.elaInicio} pode nestes horários.';
+  String get marqueQuantos => 'Marque quantos quiser. ${_p.oNome} escolhe um.';
+  String get exemploCerto =>
+      'Ex.: a tomada ficou firme, ${_p.aoMeio} mexeu depois…';
+  String get enviar => 'Enviar para ${_p.aoMeio}';
+  String get manter => 'Manter $_quando';
+  String get ateResponder => 'Até ${_p.aoMeio} responder, vale $_quando.';
+  String get prefiroDevolver => 'Prefiro devolver os $_valor';
+
+  // RN-188: só diz que o dinheiro volta quando ele cobre.
+  String get _devendo => 'você fica devendo até $_valor';
+  String get seNenhum => r.cobre
+      ? 'Se nenhum servir, os $_valor voltam para ${_p.aoMeio} '
+            'e você não leva falta.'
+      : 'Se nenhum servir, $_devendo e não leva falta.';
+  String get oQueVolta => r.cobre
+      ? 'Os $_valor voltam para ${_p.aoMeio}'
+      : 'Você fica devendo até $_valor';
+  String get seAcharmos => r.cobre
+      ? 'Se acharmos defeito, os $_valor voltam para ${_p.aoMeio} '
+            'e conta 1 falta.'
+      : 'Se acharmos defeito, $_devendo e conta 1 falta.';
 }

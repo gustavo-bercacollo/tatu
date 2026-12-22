@@ -67,8 +67,10 @@ import '../../../data/ligacao.dart';
 
 import 'package:clock/clock.dart';
 
-import '../../../data/retorno.dart';
-import '../retorno/retorno_profissional.dart';
+import '../../../data/meus_retornos.dart';
+import '../../../data/retorno.dart' show diaDoPedido;
+import '../../../data/retorno_v98.dart';
+import '../../entrada/retorno_ligado.dart' show abrirRetorno;
 import '../servico/conclusao_page.dart';
 
 import '../../../data/plano_fixo.dart';
@@ -551,8 +553,6 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     _marcoDeAntes = _textoMarco;
     _verNovoValor();
     _reabrirNoServidor();
-    // RN-188: confere os prazos do retorno ao abrir.
-    WidgetsBinding.instance.addPostFrameCallback((_) => conferirRetornos());
     // RN-155: abriu, leu; o contador da aba diminui na hora.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       for (final c in conversasProfissional.conversas) {
@@ -1492,10 +1492,37 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     listenable: Listenable.merge([
       atendimentoProfissional,
       planosFixos,
-      retornos,
+      meusRetornos,
     ]),
     builder: (context, _) => _tela(context),
   );
+
+  /// Onde cada aviso do retorno ficou: não anda depois que apareceu.
+  final _ancorasRetorno = <DateTime, int>{};
+
+  /// RN-231: do retorno, só uma linha de aviso com "Ver", antes da mensagem
+  /// [i] (as que vieram depois dele contam do fim da conversa).
+  List<Widget> _avisosDoRetorno(int i) {
+    final daLista = _daLista;
+    final r = meusRetornos.doPedido(daLista?.idPedido);
+    if (r == null || r.souCliente) return const [];
+    final agora = meusRetornos.agora;
+    int lugar(DateTime em) => _ancorasRetorno.putIfAbsent(em, () {
+      final depois =
+          daLista?.servidor?.mensagens.where((m) => m.$3.isAfter(em)).length ??
+          0;
+      return (_mensagens.length - depois).clamp(0, _mensagens.length);
+    });
+    return [
+      for (final (k, (texto, em)) in avisosDoRetornoNoChat(r, agora).indexed)
+        if (lugar(em) == i)
+          AvisoRetornoChat(
+            texto,
+            hora: k == 0 ? quandoFoi(em, agora) : null,
+            onVer: () => abrirRetorno(context, r.pedidoId),
+          ),
+    ];
+  }
 
   /// #276: mensagens de antes do pedido de agora.
   int get _antesDoPedido => widget.conversa?.antesDoPedido ?? 0;
@@ -1732,6 +1759,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             ..._novoPedido(),
           ],
           if (_concluida && i == _antes) ..._marco(),
+          if (fim == null) ..._avisosDoRetorno(i),
           if (cartaoNoMeio && i == ancora) ...[
             const SizedBox(height: TatuMedidas.entreSecoes),
             ...cartao,
@@ -1766,9 +1794,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ],
         if (_concluida && _mensagens.length == _antes) ..._marco(),
         if (fim == null) ..._planoNoChat(),
-        // P152 a P155 · RN-186: pedido de retorno deste cliente.
-        if (fim == null ? retornos.doCliente(c.cliente) : null case final r?)
-          ...secaoRetornoProfissional(context, r),
+        if (fim == null) ..._avisosDoRetorno(_mensagens.length),
         const SizedBox(height: TatuMedidas.entreSecoes),
         if (fim != null) ...[
           // RN-131: o Tatu avisa o que o profissional recebe.

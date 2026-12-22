@@ -7,9 +7,9 @@ import '../plano_fixo/plano_fixo_profissional.dart'
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
 import '../../../data/profissional.dart';
-import '../../../data/retorno.dart';
-import '../../../shared/widgets/retorno.dart' show CartaoRetornoAtividade;
-import '../retorno/retorno_profissional.dart' show abrirChatRetornoProfissional;
+import '../../../data/meus_retornos.dart';
+import '../../../data/retorno_v98.dart' show Retorno;
+import '../../entrada/retorno_ligado.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -78,18 +78,18 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                         ListenableBuilder(
                           listenable: Listenable.merge([
                             atendimentoProfissional,
-                            retornos,
+                            meusRetornos,
                             planosFixos,
                             guardados,
                           ]),
                           builder: (_, _) =>
-                              atendimentoProfissional.ativo ||
-                                  _retornosMarcados.isNotEmpty ||
+                              _temAtendimento ||
+                                  _retornos.isNotEmpty ||
                                   _planos.isNotEmpty
                               ? ListView(
                                   padding: const EdgeInsets.only(top: 16),
                                   children: [
-                                    if (atendimentoProfissional.ativo)
+                                    if (_temAtendimento)
                                       // Sem const: refaz a cada etapa.
                                       // ignore: prefer_const_constructors
                                       _CartaoAtendimento(),
@@ -113,19 +113,16 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                                           onTap: () => _verPlano(context, p),
                                         ),
                                       ],
-                                    // RN-187: retorno aceito, sem custo.
-                                    for (final r in _retornosMarcados) ...[
-                                      const SizedBox(
-                                        height: TatuMedidas.entreItens,
-                                      ),
-                                      CartaoRetornoAtividade(
-                                        retorno: r,
-                                        profissional: true,
-                                        onTap: () =>
-                                            abrirChatRetornoProfissional(
-                                              context,
-                                              r,
-                                            ),
+                                    // RN-207: um card por retorno, do
+                                    // pedido até o fim.
+                                    for (final (i, r) in _retornos.indexed) ...[
+                                      if (i > 0 || _temAtendimento)
+                                        const SizedBox(
+                                          height: TatuMedidas.entreItens,
+                                        ),
+                                      CartaoRetornoLigado(
+                                        key: ValueKey(r.id),
+                                        pedido: r.pedidoId,
                                       ),
                                     ],
                                     // RN-204: "Próximas visitas do plano".
@@ -201,13 +198,21 @@ void _verPlano(BuildContext context, PlanoFixo p) => Navigator.of(
   context,
 ).push(MaterialPageRoute(builder: (_) => PlanoFixoProfissionalPage(plano: p)));
 
-/// RN-187: retornos aceitos deste profissional.
-List<PedidoRetorno> get _retornosMarcados => [
-  for (final r in retornos.retornos)
-    if (r.profissional == profissional.nome &&
-        r.situacao == SituacaoRetorno.aceito)
-      r,
-];
+/// RN-207: os retornos deste profissional.
+List<Retorno> get _retornos => meusRetornos.emAndamento(cliente: false);
+
+/// Há um atendimento acontecendo. O que o cliente trocou por um retorno
+/// aparece só no card do retorno.
+bool get _temAtendimento {
+  final a = atendimentoProfissional;
+  if (!a.ativo) return false;
+  // Dois clientes de mesmo nome: na dúvida, o atendimento aparece.
+  final ids = {
+    for (final c in conversasProfissional.conversas)
+      if (c.chamado.cliente == a.chamado?.cliente) ?c.idPedido,
+  };
+  return ids.length != 1 || meusRetornos.doPedido(ids.single) == null;
+}
 
 /// Abre a tela da etapa do atendimento em curso (Atividade e "Ver
 /// atendimento" do Início, #245). Reabriu o app e o valor ainda não veio

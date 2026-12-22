@@ -12,7 +12,6 @@ import 'package:tatu/data/recibo.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/data/retorno_acoes.dart';
 import 'package:tatu/features/cliente/atividade/recibo_page.dart';
-import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 
 /// Ajustes legais do retorno (RN-191, RN-192, RN-197 a RN-199).
 
@@ -51,9 +50,6 @@ PedidoRetorno _pedido({
   retido: false,
 );
 
-Finder get _lista => find
-    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
-    .first;
 
 void main() {
   setUpAll(_carregarInter);
@@ -74,15 +70,20 @@ void main() {
   group('RN-197: termo de garantia no recibo', () {
     test('mesmo bloco no PDF e no e-mail', () {
       final p = pedidos.concluidos.first;
-      expect(garantiaDe(p).linhaRetorno,
-          'Retorno sem custo até 02 fev (90 dias)');
-      final pdf = recibos.gerarPdf(p);
-      expect(pdf, containsAll([
-        'Garantia',
+      expect(
+        garantiaDe(p).linhaRetorno,
         'Retorno sem custo até 02 fev (90 dias)',
-        'Como pedir: Atividade → serviço → Algo errado?',
-        'Seus direitos pelo Código do Consumidor continuam.',
-      ]));
+      );
+      final pdf = recibos.gerarPdf(p);
+      expect(
+        pdf,
+        containsAll([
+          'Garantia',
+          'Retorno sem custo até 02 fev (90 dias)',
+          'Como pedir: Atividade → serviço → Algo errado?',
+          'Seus direitos pelo Código do Consumidor continuam.',
+        ]),
+      );
       recibos.enviarEmail(p, 'ana@exemplo.com');
       expect(recibos.emails.single.$2, pdf);
     });
@@ -98,8 +99,10 @@ void main() {
       await t.ensureVisible(find.text('Ver termo de garantia'));
       await t.tap(find.text('Ver termo de garantia'));
       await t.pumpAndSettle();
-      expect(find.textContaining('11. Algo errado, retorno e garantia'),
-          findsWidgets);
+      expect(
+        find.textContaining('11. Algo errado, retorno e garantia'),
+        findsWidgets,
+      );
     });
   });
 
@@ -137,7 +140,6 @@ void main() {
       );
     });
 
-
     test('P157: resolvido sozinho chega ao profissional pelo canal', () {
       retornos.pedir(_pedido());
       conferirPrazosRetorno();
@@ -147,27 +149,6 @@ void main() {
       expect(m.decisao!.rodape, '1 falta registrada');
       expect(m.texto, contains('não respondeu em 48 horas'));
       expect(m.textoDepois, contains('Peça revisão em até 7 dias'));
-    });
-
-    testWidgets('C231: "Não foi isso? Pedir revisão" no cumprido', (t) async {
-      final r = _pedido(profissional: 'Luiza Souza');
-      retornos.pedir(r);
-      retornos.aceitar(r, DateTime.now().add(const Duration(days: 1)));
-      retornos.clienteAusente(r);
-      final c = conversas.conversas.firstWhere((c) => c.nome == 'Luiza Souza');
-      await _abrir(t, ChatPage(conversa: c));
-      await t.scrollUntilVisible(
-        find.text('Não foi isso? Pedir revisão'),
-        200,
-        scrollable: _lista,
-      );
-      expect(find.text('Você não estava no retorno'), findsOneWidget);
-      await t.drag(_lista, const Offset(0, -300));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Não foi isso? Pedir revisão'));
-      await t.pumpAndSettle();
-      expect(retornos.revisoes.single.decisao, DecisaoAutomatica.cumpridoAusente);
-      expect(find.textContaining('Revisão pedida'), findsOneWidget);
     });
   });
 

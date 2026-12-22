@@ -243,7 +243,11 @@ class CartaoAcao extends StatelessWidget {
     required this.onTap,
     this.corTitulo = TatuColors.textPrimary,
     this.fundo = TatuColors.bg,
+    this.seta = true,
   });
+
+  /// Falso quando o toque não abre outra parte (ex.: tirar a foto).
+  final bool seta;
 
   /// Normalmente um círculo de 40 px com o ícone.
   final Widget icone;
@@ -290,11 +294,12 @@ class CartaoAcao extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                TablerIcons.chevron_right,
-                size: 18,
-                color: TatuColors.chevron,
-              ),
+              if (seta)
+                const Icon(
+                  TablerIcons.chevron_right,
+                  size: 18,
+                  color: TatuColors.chevron,
+                ),
             ],
           ),
         ),
@@ -478,14 +483,14 @@ class CartaoAvisoLinha extends StatelessWidget {
     super.key,
     required this.icone,
     required this.titulo,
-    required this.detalhe,
+    this.detalhe,
     required this.onTap,
     this.verde = false,
   });
 
   final IconData icone;
   final String titulo;
-  final String detalhe;
+  final String? detalhe;
   final VoidCallback onTap;
   final bool verde;
 
@@ -516,13 +521,15 @@ class CartaoAvisoLinha extends StatelessWidget {
                         color: cor,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detalhe,
-                      style: verde
-                          ? TatuTexto.nota.copyWith(color: cor)
-                          : TatuTexto.nota,
-                    ),
+                    if (detalhe != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        detalhe!,
+                        style: verde
+                            ? TatuTexto.nota.copyWith(color: cor)
+                            : TatuTexto.nota,
+                      ),
+                    ],
                   ],
                 ),
               ),

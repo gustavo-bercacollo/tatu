@@ -1,6 +1,6 @@
 import '../../cliente/chamar/confirmar_celular_sheet.dart';
 import '../../../data/conexao.dart';
-import '../../../data/retorno.dart';
+import '../../../data/meus_retornos.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -219,7 +219,7 @@ class EncerrarPerfilPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // RN-185/RN-192: com retorno aberto ou dívida, não encerra.
-    final abertos = retornos.abertosDe(profissional.nome).length;
+    final abertos = meusRetornos.abertosDoProfissional.length;
     final bloqueio = profissional.comDivida
         ? 'Você tem uma dívida ligada à sua conta no Tatu '
               '(${reais(profissional.divida)}). Quite antes de encerrar.'

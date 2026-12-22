@@ -11,7 +11,7 @@ import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../ajuda/chat_suporte_page.dart';
 import '../mensagens/cartao_valor.dart' show horaMinuto;
-import '../retorno/retorno_cliente.dart';
+import '../retorno/o_que_deu_errado_page.dart' show CartaoAlgoErrado;
 import 'pedir_de_novo_sheet.dart';
 
 /// "O que aconteceu" com as horas ("09:41").
@@ -43,7 +43,7 @@ class PedidoConcluidoPage extends StatelessWidget {
             detalhe: '${p.profissao} · ${p.dia}, ${p.hora}',
             avaliacao: p.avaliacao,
           ),
-          // RN-45/RN-183: "Pagamento protegido" ou "O problema voltou?".
+          // RN-45/RN-323: "Pagamento protegido" ou "Algo deu errado?".
           CartaoAlgoErrado(pedido: p),
           SecaoOQueAconteceu(etapas: _etapas(p), fim: FimHistorico.pago),
           const SizedBox(height: TatuMedidas.entreItens + 4),
