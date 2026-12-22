@@ -1,7 +1,5 @@
 import '../../../data/aviso_mensagem.dart';
-import '../retorno/retorno_cliente.dart' show casoDoAndamento;
-import '../retorno/caso_page.dart';
-import '../../../data/retorno.dart';
+import '../retorno/o_que_deu_errado_page.dart';
 
 import 'dart:async';
 
@@ -25,7 +23,6 @@ import '../chamar/procurando_page.dart';
 import '../mensagens/chat_page.dart';
 import 'acompanhar.dart';
 import 'avaliar_page.dart';
-import 'contestar_page.dart';
 import 'servico_em_andamento.dart';
 import 'na_porta_page.dart' show mostrarAusencia;
 import 'pedido_cancelado_page.dart';
@@ -82,17 +79,14 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
     if (feito != null) _avaliar(feito);
   }
 
-  /// RN-31/RN-45: "Algo errado" abre a contestação. RN-172: só ao
+  /// RN-31/RN-45: "Algo errado" abre "O que deu errado?". RN-172: só ao
   /// enviar o valor fica retido; voltar sem enviar mantém a pendência.
   void _algoErrado() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ContestarServicoPage(
-          aoEnviar: pedidos.algoErrado,
-          andamento: pedidos.andamento,
-        ),
-      ),
-    );
+    final p = pedidos.andamento;
+    if (p == null) return;
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => OQueDeuErradoPage.andamento(p)));
   }
 
   /// RN-31: 2 horas sem resposta: confirmou sozinho.
@@ -226,24 +220,6 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
         final etapa = p?.acompanhar();
         final tela = p != null && etapa != null
             ? _acompanhar(context, p, etapa)
-            // C2 · RN-262: enviado ao profissional.
-            : p != null && p.emAnalise
-            ? ListenableBuilder(
-                listenable: retornos,
-                builder: (context, _) {
-                  final r = retornos.doServico(casoDoAndamento(p));
-                  return r == null
-                      ? _tela(context, p)
-                      : TelaInterna(
-                          titulo: 'Serviço concluído',
-                          fundoCinza: true,
-                          corpo: CasoClienteCorpo(
-                            retorno: r,
-                            onMensagem: _mensagem,
-                          ),
-                        );
-                },
-              )
             // RN-172: concluído pelo profissional: a tela de confirmar.
             : p != null && p.aguardandoConfirmacao
             ? ConfirmarConclusao(

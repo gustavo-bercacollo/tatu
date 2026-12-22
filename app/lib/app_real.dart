@@ -34,7 +34,7 @@ import 'data/enderecos_servidor.dart';
 import 'data/notificacoes_servidor.dart';
 import 'data/contatos_servidor.dart';
 import 'data/planos_servidor.dart';
-import 'data/retornos_servidor.dart';
+import 'data/meus_retornos.dart';
 import 'data/conversas_servidor.dart';
 import 'data/espera_cliente.dart';
 import 'data/exemplos.dart';
@@ -101,6 +101,7 @@ void comecarSemExemplos() {
   enderecos.limpar();
   seguranca.limpar();
   retornos.limpar();
+  meusRetornos.limpar();
   canalTatu.cliente.limpar();
   canalTatu.profissional.limpar();
   aceites.restaurar(comDemo: false);
@@ -140,7 +141,9 @@ void comecarSemExemplos() {
       icone: TablerIcons.calendar_repeat,
     ).ignore();
   };
-  ligarRetornosNoServidor();
+  meusRetornos
+    ..addListener(conversas.tirarOsDeRetorno)
+    ..ligar();
   ligarConversasNoServidor();
 
   // Nada acontece sozinho: ninguém aceita, sai, chega, digita o código,
@@ -239,7 +242,7 @@ Future<void> _lerDeNovo() async {
     carregarEnderecos,
     carregarConversas,
     carregarPlanos,
-    carregarRetornos,
+    meusRetornos.carregar,
     carregarFase6,
     carregarContatos,
   ]) {
@@ -325,7 +328,7 @@ Future<bool> _retomarSessao({required bool primeira}) async {
     carregarContatos().ignore();
     // #92: planos fixos (sem esperar).
     carregarPlanos().ignore();
-    carregarRetornos().ignore();
+    meusRetornos.carregar().ignore();
     carregarConversas().ignore();
     // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
     carregarCanalTatu(

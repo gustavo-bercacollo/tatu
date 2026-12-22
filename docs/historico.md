@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Retorno v98 nas telas (#296, PR 4 de 5): cliente e profissional usam o card, a página e os pop-ups novos, ligados ao servidor; "O que deu errado?" numa tela só; ponto vermelho em Atividade; chat só avisa; "Desfazer" de 5 s. No servidor, o serviço contestado antes de confirmar só vai para Concluídos quando o retorno acaba. Testado aqui com servidor de mentira; falta aplicar a migração e testar em 2 celulares.
 - 22/12/2026 · Peças comuns do retorno v98 (#296, PR 3 de 5): estados e textos num arquivo só, card, página, pop-up de horário e trilha com a bolinha. Um teste compara os textos do app com os das telas aprovadas. Ainda não aparecem no app.
 - 22/12/2026 · Retorno v98 no servidor (#296, PR 2 de 5): estados, prazos, lembretes, "Desfazer", dinheiro, faltas, decisão do Tatu, revisão, fotos em pasta própria e conversão dos retornos abertos. Testado num Postgres local; ainda não aplicado no Supabase.
 - 22/12/2026 · Regras v98, Termos 1.17 e telas novas do retorno em um card só (#296, PR 1 de 5): 44 telas do cliente, 36 do profissional e a bolinha da trilha; saíram as telas antigas. Só documentos e desenhos; o app ainda não mudou.

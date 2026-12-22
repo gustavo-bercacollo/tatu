@@ -12,7 +12,7 @@ import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../abas.dart';
 import 'avaliar_page.dart';
-import 'contestar_page.dart';
+import '../retorno/o_que_deu_errado_page.dart';
 
 /// Fim do serviço para o cliente. Concluído: cobra visita + serviço e
 /// abre a avaliação. Não realizado (o profissional encerrou sem fazer):
@@ -155,7 +155,7 @@ class ServicoFinalizadoPage extends StatelessWidget {
                     'Algo errado? Avise o Tatu',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => ContestarServicoPage(pedido: pedido),
+                        builder: (_) => OQueDeuErradoPage.concluido(pedido),
                       ),
                     ),
                   ),

@@ -12,6 +12,7 @@ import '../../../shared/widgets/detalhe_pedido.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/tela_interna.dart';
+import '../../entrada/retorno_ligado.dart' show LinhaRetornoAcabou;
 import '../../cliente/ajuda/ajuda_page.dart';
 import '../../cliente/mensagens/cartao_valor.dart' show horaMinuto;
 import '../servico/avaliar_cliente_page.dart';
@@ -80,6 +81,8 @@ class DetalhesChamadoPage extends StatelessWidget {
             foto: s.foto ?? conversasProfissional.fotoDe(s.cliente),
             detalhe: '${s.profissao} · ${s.quando}',
           ),
+          // RN-324: "Retorno resolvido em 11 nov ›".
+          LinhaRetornoAcabou(pedido: s.id, cartao: true),
           SecaoOQueAconteceu(
             etapas: [for (final e in s.etapas) (e.texto, horaMinuto(e.em))],
             fim: s.cancelado ? FimHistorico.cancelado : FimHistorico.pago,

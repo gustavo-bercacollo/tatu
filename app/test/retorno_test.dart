@@ -12,9 +12,12 @@ import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/plano_fixo.dart' show diaMes;
 import 'package:tatu/data/profissional.dart';
+import 'package:tatu/data/meus_retornos.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/atividade/pedido_concluido_page.dart';
 import 'package:tatu/features/profissional/atividade/ganhos_page.dart';
+
+import 'retorno_v98_exemplos.dart';
 
 /// Algo errado e retorno (RN-40, RN-45 a RN-49, RN-107, RN-108,
 /// RN-183 a RN-196).
@@ -91,7 +94,10 @@ void main() {
 
     test('RN-45: 24 horas de pagamento protegido', () {
       final c = DateTime(2026, 11, 24, 14, 20);
-      expect(RegrasRetorno.protegidoAgora(c, DateTime(2026, 11, 25, 14)), isTrue);
+      expect(
+        RegrasRetorno.protegidoAgora(c, DateTime(2026, 11, 25, 14)),
+        isTrue,
+      );
       expect(
         RegrasRetorno.protegidoAgora(c, DateTime(2026, 11, 25, 14, 21)),
         isFalse,
@@ -105,28 +111,36 @@ void main() {
       expect(retornos.pedir(_pedido()), isNull);
     });
 
-
-
-
     test('RN-188: marcado e não veio (sem código) resolve sozinho', () {
       final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(r, DateTime(2026, 11, 28, 14), agora: DateTime(2026, 11, 24));
+      retornos.aceitar(
+        r,
+        DateTime(2026, 11, 28, 14),
+        agora: DateTime(2026, 11, 24),
+      );
       retornos.conferirPrazos(agora: DateTime(2026, 11, 28, 17));
       expect(r.falha, FalhaProfissional.naoVeio);
     });
 
     test('RN-187: sem "Resolveu?" em 48 h, resolvido', () {
       final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(r, DateTime(2026, 11, 28, 14), agora: DateTime(2026, 11, 24));
+      retornos.aceitar(
+        r,
+        DateTime(2026, 11, 28, 14),
+        agora: DateTime(2026, 11, 24),
+      );
       retornos.feito(r, agora: DateTime(2026, 11, 28, 15));
       retornos.conferirPrazos(agora: DateTime(2026, 11, 30, 16));
       expect(r.situacao, SituacaoRetorno.encerrado);
     });
 
-
     test('RN-187: cliente ausente: dado como cumprido', () {
       final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(r, DateTime(2026, 11, 28, 14), agora: DateTime(2026, 11, 24));
+      retornos.aceitar(
+        r,
+        DateTime(2026, 11, 28, 14),
+        agora: DateTime(2026, 11, 24),
+      );
       retornos.clienteAusente(r);
       expect(r.situacao, SituacaoRetorno.cumpridoAusente);
       expect(r.aberto, isFalse);
@@ -134,7 +148,6 @@ void main() {
   });
 
   group('RN-190 a RN-193: mediação, dinheiro e abuso', () {
-
     test('RN-192: só o serviço volta; o Tatu devolve a comissão', () {
       final d = RegrasRetorno.devolucao(150);
       expect(d.total, 150);
@@ -160,7 +173,6 @@ void main() {
       );
     });
 
-
     test('RN-191: prazo de 3 dias úteis pula o fim de semana', () {
       // Sexta, 27 nov → quarta, 2 dez.
       expect(
@@ -168,9 +180,6 @@ void main() {
         DateTime(2026, 12, 2),
       );
     });
-
-
-
   });
 
   test('RN-194: pacote de provas guardado ao confirmar a conclusão', () {
@@ -183,7 +192,6 @@ void main() {
     expect(p.fotos, hasLength(1));
     expect(p.chat, isNotEmpty);
   });
-
 
   testWidgets('C223 · RN-45: nas primeiras 24 h, "Pagamento protegido"', (
     t,
@@ -201,6 +209,7 @@ void main() {
       hora: '14:20',
       mes: 'Novembro',
       numero: '#TT-9',
+      idServidor: 'p1',
       concluidoEm: agora,
     );
     await _abrir(t, PedidoConcluidoPage(pedido: p));
@@ -208,23 +217,31 @@ void main() {
     await t.tap(find.text('Pagamento protegido por 24h'));
     await t.pumpAndSettle();
     expect(find.text('O que deu errado?'), findsOneWidget);
-    expect(
-      find.textContaining('Vai primeiro para a Luiza.'),
-      findsOneWidget,
-    );
-    await t.ensureVisible(find.text('Enviar para a Luiza'));
-    await t.tap(find.text('Enviar para a Luiza'));
+    // RN-323: com o retorno pedido, o mesmo card leva a ele.
+    Navigator.of(t.element(find.text('O que deu errado?'))).pop();
+    meusRetornos.aplicar([exemplos['10-atividade-avisamos']!.json]);
+    addTearDown(meusRetornos.limpar);
     await t.pumpAndSettle();
-    // RN-46: pedido nas primeiras 24 horas: valor retido.
-    expect(retornos.doServico('#TT-9')!.retido, isTrue);
+    expect(find.text('Pagamento protegido por 24h'), findsNothing);
+    expect(find.text('Retorno em andamento'), findsOneWidget);
   });
 
-
   testWidgets('P158 · RN-185: Ganhos mostra o repasse preso', (t) async {
+    addTearDown(meusRetornos.limpar);
+    final j = exemplos['01-atividade-pediram-retorno']!.json;
+    meusRetornos.aplicar([j]);
     await _abrir(t, const GanhosPage());
-    expect(find.text('R\$ 120,00 presos'), findsOneWidget);
+    expect(find.text('R\$ 150,00 presos'), findsOneWidget);
+    // RN-188: sem saldo que cubra, não diz que o dinheiro está preso.
+    meusRetornos.aplicar([
+      {...j, 'cobre': false},
+    ]);
+    await t.pump();
+    expect(find.textContaining('presos'), findsNothing);
+    meusRetornos.aplicar([j]);
+    await t.pump();
     expect(
-      find.text('Retorno da Júlia aberto · solta ao resolver'),
+      find.text('Retorno da Ana aberto · solta ao resolver'),
       findsOneWidget,
     );
   });

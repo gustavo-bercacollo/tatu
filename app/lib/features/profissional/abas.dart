@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/widgets/esqueleto.dart';
+import '../../data/meus_retornos.dart';
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
 import 'home/espera_cliente_painel.dart';
@@ -48,15 +49,19 @@ class AbasDoProfissional extends StatelessWidget {
     children: [
       // RN-355 (4): guardado vencido esperando o servidor.
       const CarregandoDiscreto(),
-      AbasCliente(
-        ativa: ativa,
-        // RN-155: contador de não lidas na aba Mensagens.
-        lado: LadoMensagens.profissional,
-        comGanhos: true,
-        onTrocar: (a) {
-          if (a == ativa) return;
-          irParaAbaProfissional(context, a);
-        },
+      ListenableBuilder(
+        listenable: meusRetornos,
+        builder: (context, _) => AbasCliente(
+          ativa: ativa,
+          atividadeEspera: meusRetornos.minhaVez(cliente: false),
+          // RN-155: contador de não lidas na aba Mensagens.
+          lado: LadoMensagens.profissional,
+          comGanhos: true,
+          onTrocar: (a) {
+            if (a == ativa) return;
+            irParaAbaProfissional(context, a);
+          },
+        ),
       ),
     ],
   );

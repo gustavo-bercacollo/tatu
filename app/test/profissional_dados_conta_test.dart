@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/profissional.dart';
-import 'package:tatu/data/retorno.dart';
+import 'package:tatu/data/meus_retornos.dart';
 import 'package:tatu/features/profissional/cadastro/verificacao_page.dart';
 import 'package:tatu/features/profissional/perfil/perfil_profissional_page.dart';
+
+import 'retorno_v98_exemplos.dart';
 
 Future<void> _dados(WidgetTester t) async {
   t.view.physicalSize = const Size(430, 1100);
@@ -53,7 +55,8 @@ void main() {
   });
 
   testWidgets('RN-185: com retorno aberto, não encerra o perfil', (t) async {
-    retornos.restaurar(); // a demo tem um retorno aberto da Júlia
+    addTearDown(meusRetornos.limpar);
+    meusRetornos.aplicar([exemplos['01-atividade-pediram-retorno']!.json]);
     await _dados(t);
     await t.tap(find.text('Encerrar perfil profissional'));
     await t.pumpAndSettle();
@@ -65,7 +68,6 @@ void main() {
   });
 
   testWidgets('Encerrar perfil profissional volta ao modo cliente', (t) async {
-    retornos.retornos.clear();
     await _dados(t);
     await t.tap(find.text('Encerrar perfil profissional'));
     await t.pumpAndSettle();

@@ -115,7 +115,11 @@ class PedidoAndamento {
     this.onde,
     this.rota,
     this.mulher,
+    this.idServidor,
   });
+
+  /// O número do pedido no servidor (nulo = ainda não sabemos).
+  final String? idServidor;
 
   /// Gênero do cadastro (nulo = pela profissão, "Encanadora"). Antes o
   /// artigo vinha sempre da profissão: "Eletricista" virava "A koko".
@@ -350,6 +354,7 @@ class PedidoAndamento {
     rota: rota ?? this.rota,
     minutosReais: minutosReais ?? this.minutosReais,
     kmReal: kmReal ?? this.kmReal,
+    idServidor: idServidor,
     mulher: mulher,
     lugar: lugar ?? this.lugar,
     onde: onde ?? this.onde,
@@ -1235,6 +1240,18 @@ class PedidosRepo extends ChangeNotifier {
     _tirarAtual();
     notifyListeners();
     return feito;
+  }
+
+  /// RN-172/RN-262: o serviço que esperava confirmação virou um retorno:
+  /// sai de "Em andamento" e não confirma mais sozinho.
+  void foiParaRetorno(PedidoAndamento p) {
+    if (andamento?.id == p.id) {
+      _pararRelogios();
+      _tirarAtual();
+    } else {
+      _outros.removeWhere((o) => o.id == p.id);
+    }
+    notifyListeners();
   }
 
   /// RN-31/RN-45: "Algo errado": o valor fica retido e abre a

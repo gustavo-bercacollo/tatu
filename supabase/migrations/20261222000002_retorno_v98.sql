@@ -475,6 +475,12 @@ begin
       values (r.id, r.profissional_id, r.fim)
       on conflict (retorno_id) do nothing;
   end if;
+  -- RN-31/RN-207: "Algo errado" antes de confirmar: o serviço só vai para
+  -- Concluídos quando o retorno termina.
+  if r.terminado_em is not null then
+    update public.pedidos set situacao = 'concluido', concluido_em = now()
+      where id = r.pedido_id and situacao = 'aguardando_confirmacao';
+  end if;
   if r.aviso_guardado is not null then
     update public.retornos set aviso_guardado = null where id = r.id;
     perform private.avisar_retorno(r, r.aviso_guardado);

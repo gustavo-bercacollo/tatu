@@ -1,4 +1,4 @@
-import '../retorno/retorno_profissional.dart' show CartaoRepassePreso;
+import '../../entrada/retorno_ligado.dart' show CartaoPresoPorRetorno;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -129,7 +129,7 @@ class _GanhosPageState extends State<GanhosPage> {
                 ],
                 const SizedBox(height: TatuMedidas.entreSecoes),
                 // P158 · RN-185: repasses presos por retorno aberto.
-                CartaoRepassePreso(profissional: profissional.nome),
+                const CartaoPresoPorRetorno(),
                 // RN-35: quando o dinheiro cai (sem repasse, não aparece).
                 if (pix != null)
                   _Caixa(

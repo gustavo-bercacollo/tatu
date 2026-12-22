@@ -144,6 +144,7 @@ class TatuMedidas {
   static const larguraCodigo = 58.0; // caixinha do código no card
   static const alturaCodigo = 60.0;
   static const fotoProblema = 56.0; // foto do problema
+  static const fotoPedidoRetorno = 60.0; // fotos em "O que deu errado?"
   static const alturaFotoPronto = 150.0; // foto que o profissional tirou
   static const alturaFotoAntes = 112.0; // "Antes" e "Agora"
 

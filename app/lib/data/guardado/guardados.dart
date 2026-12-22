@@ -11,6 +11,7 @@ import '../conversas_servidor.dart' show aplicarConversas;
 import '../enderecos.dart';
 import '../enderecos_servidor.dart' show aplicarEnderecos;
 import '../login.dart';
+import '../meus_retornos.dart';
 import '../perfil.dart';
 import '../profissional.dart';
 import 'cache_fotos.dart';
@@ -25,6 +26,7 @@ import 'fila_mensagens.dart';
 /// - `profissional`: situação do cadastro, profissões e se estava online;
 /// - `conversas`: a lista e as últimas [mensagensPorConversa] de cada uma;
 /// - `concluidos`: os cards de Atividade → Concluídos;
+/// - `retornos` e `retornos_vistos`: os cards do retorno (RN-207);
 /// - `canal`: as mensagens do Tatu (RN-115), de cada modo;
 /// - `rascunhos`: mensagem não enviada (por conversa) e descrição do
 ///   pedido não enviado;
@@ -213,6 +215,11 @@ class Guardados extends ChangeNotifier {
     await usar('conversas', (v) => aplicarConversas(v as List));
     await usar('concluidos', (v) => aplicarHistorico(v as List));
     await usar('servicos', (v) => aplicarServicos(v as List));
+    await usar('retornos_vistos', meusRetornos.lerVistos);
+    await usar(
+      'retornos',
+      (v) => meusRetornos.aplicar(v as List, guardado: true),
+    );
     await usar('canal', (v) {
       for (final c in [canalTatu.cliente, canalTatu.profissional]) {
         if ((v as Map)[c.perfil] case final Map j) aplicarCanalTatu(c, j);

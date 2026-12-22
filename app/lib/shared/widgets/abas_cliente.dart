@@ -18,7 +18,11 @@ class AbasCliente extends StatelessWidget {
     this.comPerfil = false,
     this.comGanhos = false,
     this.lado,
+    this.atividadeEspera = false,
   });
+
+  /// RN-367: há um retorno esperando a pessoa: ponto vermelho em Atividade.
+  final bool atividadeEspera;
 
   /// Profissional: aba Ganhos entre Atividade e Mensagens.
   final bool comGanhos;
@@ -78,6 +82,8 @@ class AbasCliente extends StatelessWidget {
                 texto: 'Atividade',
                 ativa: ativa == AbaCliente.atividade,
                 onTap: ir(AbaCliente.atividade),
+                ponto: atividadeEspera,
+                leitura: atividadeEspera ? 'Atividade, esperando você' : null,
               ),
               if (comGanhos)
                 _Aba(
@@ -117,7 +123,11 @@ class _Aba extends StatelessWidget {
     this.onTap,
     this.contador,
     this.leitura,
+    this.ponto = false,
   });
+
+  /// RN-367: ponto vermelho sem número.
+  final bool ponto;
 
   final IconData icone;
   final String texto;
@@ -148,6 +158,8 @@ class _Aba extends StatelessWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Icon(icone, size: 24, color: cor),
+                  if (ponto)
+                    const Positioned(right: -4, top: -3, child: _Ponto()),
                   if (contador != null)
                     Positioned(
                       left: 15,
@@ -174,6 +186,21 @@ class _Aba extends StatelessWidget {
       ),
     );
   }
+}
+
+class _Ponto extends StatelessWidget {
+  const _Ponto();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 12,
+    height: 12,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: TatuColors.danger,
+      border: Border.all(color: TatuColors.tabBar, width: 1.5),
+    ),
+  );
 }
 
 /// RN-155: bolinha vermelha com o número de não lidas ("9+" no máximo).

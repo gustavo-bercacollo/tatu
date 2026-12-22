@@ -1,3 +1,4 @@
+import 'meus_retornos.dart';
 import 'conexao.dart';
 import '../core/som/som_mensagem.dart';
 
@@ -56,7 +57,11 @@ class MensagemChat {
     this.link,
     this.divisor,
     this.divisorNota,
-  });
+    DateTime? em,
+  }) : em = em ?? clock.now();
+
+  /// Quando foi mandada (a hora do servidor, ou a de agora).
+  final DateTime em;
 
   /// RN-179/RN-181: começa um atendimento novo na mesma conversa (pílula
   /// preta: "Novo pedido · 24 nov · Vazamento no banheiro").
@@ -77,7 +82,8 @@ class MensagemChat {
 
   /// RN-42: marco "Serviço concluído · R$ 190,00 · 04 nov" no meio da
   /// conversa, que continua aberta depois dele.
-  MensagemChat.concluido(String concluido) : this(concluido: concluido);
+  MensagemChat.concluido(String concluido, {DateTime? em})
+    : this(concluido: concluido, em: em);
 
   /// Separador de dia ("12 nov").
   MensagemChat.dia(String dia) : this(dia: dia);
@@ -1271,7 +1277,9 @@ class ConversasRepo extends ChangeNotifier {
         (c.vistosServidor - s.pulou).clamp(0, s.mensagens.length),
       )) {
         if (m.$2 || (ate != null && !m.$3.isAfter(ate))) continue;
-        c.mensagens.add(MensagemChat(texto: m.$1, hora: horaDe(m.$3)));
+        c.mensagens.add(
+          MensagemChat(texto: m.$1, hora: horaDe(m.$3), em: m.$3),
+        );
         if (vendo != c) {
           c.naoLidas++;
           if (clock.now().difference(m.$3) < avisoMensagemRecente) {
@@ -1430,6 +1438,8 @@ class ConversasRepo extends ChangeNotifier {
   /// mostrava "Confirmar" de novo e o pedido sumia do andamento.
   bool _restaurarPedido(Conversa c, ConversaServidor s) {
     if (!s.souCliente || s.distancia) return false;
+    // RN-207: virou retorno: quem aparece na Atividade é o card dele.
+    if (meusRetornos.doPedido(s.pedido) != null) return false;
     final etapa = _etapaDe[s.situacao];
     final total = s.valor;
     if (etapa == null || total == null) return false;
@@ -1453,6 +1463,7 @@ class ConversasRepo extends ChangeNotifier {
           servico: s.profissao,
           profissao: s.profissao,
           profissional: c.nome,
+          idServidor: s.pedido,
           mulher: s.feminino,
           nota: '',
           endereco: s.bairro,
@@ -1474,6 +1485,30 @@ class ConversasRepo extends ChangeNotifier {
       mudou = true;
     }
     return mudou;
+  }
+
+  /// O número no servidor do serviço [p]. Sem ele guardado, vale a conversa
+  /// com a pessoa; com duas de mesmo nome, só a que está aberta. Na dúvida,
+  /// nulo: nunca o pedido de outra pessoa.
+  String? numeroDoPedido(PedidoAndamento p) {
+    if (p.idServidor case final id?) return id;
+    final ids = {
+      for (final c in conversas)
+        if (c.nome == p.profissional) ?c.idPedido,
+    };
+    if (ids.length == 1) return ids.single;
+    return ids.contains(pedidoEmConversa) ? pedidoEmConversa : null;
+  }
+
+  /// RN-207: o serviço que esperava confirmação e virou retorno sai de "Em
+  /// andamento" (o retorno pode chegar depois da conversa).
+  void tirarOsDeRetorno() {
+    for (final p in [...pedidos.andamentos]) {
+      if (p.aguardandoConfirmacao &&
+          meusRetornos.doPedido(numeroDoPedido(p))?.souCliente == true) {
+        pedidos.foiParaRetorno(p);
+      }
+    }
   }
 
   /// Volta a acompanhar o pedido em andamento, mesmo sem abrir o chat: "a
@@ -1519,7 +1554,9 @@ class ConversasRepo extends ChangeNotifier {
         mensagens.add(_marcaConcluido(s, concluido));
         marcou = true;
       }
-      mensagens.add(MensagemChat(texto: m.$1, minha: m.$2, hora: horaDe(m.$3)));
+      mensagens.add(
+        MensagemChat(texto: m.$1, minha: m.$2, hora: horaDe(m.$3), em: m.$3),
+      );
     }
     if (!marcou && concluido != null) {
       mensagens.add(_marcaConcluido(s, concluido));
@@ -1552,6 +1589,7 @@ class ConversasRepo extends ChangeNotifier {
         s.valor == null
             ? 'Serviço concluído · ${diaMes(em)}'
             : 'Serviço concluído · ${reais(s.valor!)} · ${diaMes(em)}',
+        em: em,
       );
 
   void marcarLida(Conversa c) {

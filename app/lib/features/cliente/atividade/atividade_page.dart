@@ -4,10 +4,10 @@ import '../../../shared/widgets/esqueleto.dart';
 import '../../../shared/widgets/ponto_buscando.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
-import '../../../data/retorno.dart';
+import '../../../data/meus_retornos.dart';
 import '../../../data/conta.dart';
 import '../../../data/conversas.dart';
-import '../mensagens/chat_page.dart';
+import '../../entrada/retorno_ligado.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -17,7 +17,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
-import '../../../data/profissional.dart' show profissaoNoGenero;
+import '../../../data/retorno.dart' show dataCurta;
 import '../../../shared/widgets/abas_cliente.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/estado_vazio.dart';
@@ -97,7 +97,12 @@ class _EmAndamento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([pedidos, retornos, planosFixos, guardados]),
+    listenable: Listenable.merge([
+      pedidos,
+      meusRetornos,
+      planosFixos,
+      guardados,
+    ]),
     builder: (context, _) => _lista(context),
   );
 
@@ -108,20 +113,11 @@ class _EmAndamento extends StatelessWidget {
         if (p.visitaDeHoje() case final v?) (p, v),
   ];
 
-  /// RN-187: retornos aceitos do cliente (card "Retorno · sem custo").
-  List<PedidoRetorno> get _retornos => [
-    for (final r in retornos.retornos)
-      if (r.cliente == conta.nomeCompleto &&
-          r.situacao == SituacaoRetorno.aceito)
-        r,
-  ];
-
   Widget _lista(BuildContext context) {
-    final retornosMarcados = _retornos;
+    // RN-207: um card por retorno, do pedido até o fim.
+    final abertos = meusRetornos.emAndamento(cliente: true);
     final visitas = _visitasHoje;
-    if (pedidos.semNadaEmAndamento &&
-        retornosMarcados.isEmpty &&
-        visitas.isEmpty) {
+    if (pedidos.semNadaEmAndamento && abertos.isEmpty && visitas.isEmpty) {
       // RN-355: 1ª vez, ainda sem nada: o esqueleto, nunca vazio.
       if (!guardados.pronto('andamento')) {
         return const AindaNaoChegou(
@@ -185,21 +181,10 @@ class _EmAndamento extends StatelessWidget {
             ),
           _LinhaBuscando(busca: b),
         ],
-        for (final r in retornosMarcados) ...[
-          const SizedBox(height: TatuMedidas.entreItens),
-          // C234/C235 · RN-207: mesmo formato dos outros cards.
-          _CartaoRetornoCliente(
-            retorno: r,
-            onTap: () {
-              final c = conversas.conversas
-                  .where((c) => c.nome == r.profissional)
-                  .firstOrNull;
-              if (c == null) return;
-              Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
-            },
-          ),
+        for (final (i, r) in abertos.indexed) ...[
+          if (i > 0 || lista.isNotEmpty || buscas.isNotEmpty)
+            const SizedBox(height: TatuMedidas.entreItens),
+          CartaoRetornoLigado(key: ValueKey(r.id), pedido: r.pedidoId),
         ],
       ],
     );
@@ -308,140 +293,6 @@ class _CartaoVisitaPlano extends StatelessWidget {
   }
 }
 
-/// C253/C255 · RN-207: card do retorno (cliente). Subtítulo só com a
-/// profissão. Agendado: pílula clara "Agendado", data e hora com
-/// calendário e o código com cadeado. A caminho em diante: pílula escura
-/// com o tempo e as etapas Agendado → A caminho → Retorno → Feito. Nos dois
-/// estados, o rodapé "Retorno · sem custo" e "do serviço de [data]". O
-/// meio tem a mesma altura.
-class _CartaoRetornoCliente extends StatelessWidget {
-  const _CartaoRetornoCliente({required this.retorno, required this.onTap});
-
-  final PedidoRetorno retorno;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = retorno;
-    final caminho = r.aCaminho;
-    final m = r.marcadoPara;
-    return _Cartao(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              AvatarIniciais(
-                nome: r.profissional,
-                tamanho: 44,
-                foto: conversas.fotoDe(r.profissional),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      r.profissional,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      profissaoNoGenero(
-                        r.servicoNome,
-                        feminino: r.profissionalFeminino,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TatuTexto.nota,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (caminho)
-                SeloPreto('${r.minutosParaChegar} min')
-              else
-                const SeloPreto('Agendado', claro: true),
-            ],
-          ),
-          const SizedBox(height: TatuMedidas.entreItens + 4),
-          SizedBox(
-            height: TatuMedidas.progressoRetorno,
-            child: caminho
-                ? Center(
-                    child: LinhaDoTempoHorizontal(
-                      etapas: etapasRetorno,
-                      feitas: 2,
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(TablerIcons.calendar, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              m == null ? 'Dia a combinar' : quandoRetorno(m),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(
-                            TablerIcons.lock,
-                            size: 16,
-                            color: TatuColors.textSecondary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              // RN-214: remarcação esperando o outro lado.
-                              r.remarcacao != null
-                                  ? 'Remarcação pedida · aguardando '
-                                        '${r.oProfissional}'
-                                  : 'Código ${r.codigo} · passe para '
-                                        '${r.oProfissional} na hora',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TatuTexto.nota,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-          ),
-          // RN-207: rodapé nos dois estados.
-          const SizedBox(height: TatuMedidas.entreItens),
-          const Divider(height: 1),
-          const SizedBox(height: TatuMedidas.entreItens),
-          Row(
-            children: [
-              const SeloVerde('Retorno · sem custo', pequeno: true),
-              const Spacer(),
-              Text('do serviço de ${r.diaServico}', style: TatuTexto.legenda),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CartaoAndamento extends StatelessWidget {
   const _CartaoAndamento({required this.pedido});
 
@@ -505,31 +356,6 @@ class _CartaoAndamento extends StatelessWidget {
             etapas: pedido.etapasCurtasDoPedido,
             feitas: pedido.etapasFeitas,
           ),
-          // RN-45: contestação enviada: o problema está em análise.
-          if (pedido.emAnalise) ...[
-            const SizedBox(height: TatuMedidas.entreItens + 4),
-            const Row(
-              children: [
-                Icon(
-                  TablerIcons.clock,
-                  size: 18,
-                  color: TatuColors.warningTexto,
-                ),
-                SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    'Aguardando a resposta do profissional',
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: TatuColors.warningTexto,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
           // RN-172: a conclusão espera o cliente; o toque abre a tela.
           if (pedido.aguardandoConfirmacao) ...[
             const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -924,6 +750,8 @@ class _CartaoConcluido extends StatelessWidget {
           const SizedBox(height: TatuMedidas.entreItens),
           const Divider(height: 0.5),
           const SizedBox(height: TatuMedidas.entreItens),
+          // RN-322: "Retorno resolvido em 11 nov ›".
+          LinhaRetornoAcabou(pedido: p.idServidor),
           Row(
             children: [
               // Uma linha só; em telas estreitas os botões encolhem um pouco.

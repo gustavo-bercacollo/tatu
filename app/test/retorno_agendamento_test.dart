@@ -12,7 +12,6 @@ import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/data/retorno_acoes.dart';
-import 'package:tatu/features/cliente/atividade/atividade_page.dart';
 import 'package:tatu/features/cliente/retorno/retorno_cliente.dart';
 
 /// Agendar o retorno (RN-186, RN-213 a RN-215).
@@ -67,9 +66,6 @@ PedidoRetorno _pedido({
   urgente: urgente,
 );
 
-Finder get _lista => find
-    .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
-    .first;
 
 void main() {
   setUpAll(_carregarInter);
@@ -114,12 +110,6 @@ void main() {
         isFalse,
       );
     });
-
-
-
-
-
-
 
     test('remarcar: uma vez cada lado, até 12 horas antes', () {
       final r = retornos.pedir(_pedido())!;
@@ -257,49 +247,5 @@ void main() {
         expect(volta!.$2, isTrue);
       });
     });
-
-
-
-    testWidgets('C244: remarcar pelo chat aberto no card da Atividade', (
-      t,
-    ) async {
-      final r = retornos.pedir(_pedido(em: DateTime.now()))!;
-      final daqui3 = DateTime.now().add(const Duration(days: 3));
-      retornos.aceitar(r, DateTime(daqui3.year, daqui3.month, daqui3.day, 14));
-      // O prazo conta do pedido: hoje.
-      await _abrir(t, const AtividadePage());
-      // C253 · RN-207: o card da Atividade não tem "Remarcar"; abre o chat.
-      expect(find.text('Remarcar'), findsNothing);
-      await t.scrollUntilVisible(
-        find.text('Retorno · sem custo'),
-        200,
-        scrollable: _lista,
-      );
-      await t.tap(find.text('Retorno · sem custo'));
-      await t.pumpAndSettle();
-      await t.scrollUntilVisible(
-        find.text('Remarcar'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await t.tap(find.text('Remarcar'));
-      await t.pumpAndSettle();
-      expect(find.text('Remarcar retorno'), findsOneWidget);
-      expect(
-        find.textContaining('Dá para remarcar uma vez, até 12 horas antes.'),
-        findsOneWidget,
-      );
-      expect(find.text('A Luiza escolhe a hora e confirma.'), findsOneWidget);
-      await t.tap(find.text('${_amanha().day}').first);
-      await t.tap(find.text('Manhã'));
-      await t.pump();
-      await t.tap(find.text('Pedir para remarcar'));
-      await t.pumpAndSettle();
-      expect(r.remarcacao, isNotNull);
-      expect(r.remarcouCliente, isTrue);
-      expect(find.text('Remarcar'), findsNothing);
-    });
   });
 }
-
-DateTime _amanha() => DateTime.now().add(const Duration(days: 1));

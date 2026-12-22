@@ -28,6 +28,13 @@ class TatuTexto {
     letterSpacing: -0.8,
   );
 
+  /// Título das telas do retorno ("O que deu errado?").
+  static const tituloPagina = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.7,
+  );
+
   /// Título de folha e de estado vazio.
   static const tituloFolha = TextStyle(
     fontSize: 22,

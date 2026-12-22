@@ -98,6 +98,12 @@ const mensagensDoServidor = {
   'ja_contestada': 'Esta avaliação já foi contestada.',
   // Fase 5: fotos.
   'anexos_invalidos': 'Não deu para enviar a foto. Tente de novo.',
+  // RN-368: o retorno mudou enquanto a pessoa olhava.
+  'retorno_mudou': 'Isso mudou agora há pouco.',
+  'retorno_nao_encontrado': 'Isso mudou agora há pouco.',
+  'horario_invalido': 'Isso mudou agora há pouco.',
+  'tempo_passou': 'Isso mudou agora há pouco.',
+  'so_no_local': 'Neste serviço, fale com a gente pela Ajuda.',
   // RN-329/RN-330: contatos de confiança.
   'celular_invalido': 'Confira o número',
   'proprio_numero': 'Use o celular de outra pessoa',

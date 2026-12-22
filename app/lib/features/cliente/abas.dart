@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../entrada/celular_page.dart';
 import '../../shared/widgets/esqueleto.dart';
 import '../../data/conta.dart';
+import '../../data/meus_retornos.dart';
 import '../../data/nao_lidas.dart';
 import '../../shared/widgets/abas_cliente.dart';
 import '../../data/regiao.dart';
@@ -64,9 +65,10 @@ class AbasDoCliente extends StatelessWidget {
       // A Home abre antes de a conta voltar do servidor: refaz a barra
       // quando a conta entra, senão o contador não aparece na Home (#214).
       ListenableBuilder(
-        listenable: conta,
+        listenable: Listenable.merge([conta, meusRetornos]),
         builder: (context, _) => AbasCliente(
           ativa: ativa,
+          atividadeEspera: conta.logada && meusRetornos.minhaVez(cliente: true),
           // RN-155: contador de não lidas na aba Mensagens.
           // RN-271: sem conta não há mensagens.
           lado: conta.logada ? LadoMensagens.cliente : null,
