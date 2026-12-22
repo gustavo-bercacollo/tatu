@@ -207,6 +207,18 @@ begin
     perform pg_temp.ok(not exists (select 1 from public.avisos_push where pessoa_id = cli and dados->>'pedido' = p::text
       and titulo || corpo ~ '(voltam para você|estão voltando|dinheiro volta)'), '12 promessa no aviso ' || t);
   end loop;
+  -- RN-188: devolveu, ou o Tatu decidiu "tem defeito", sem saldo.
+  p := pg_temp.servico(cli, pro, 30); perform pg_temp.sou(ucli);
+  k := pg_temp.agir(upro, public.pedir_retorno(p, 'Ficou mal feito', null, null, dois, false), 'devolver');
+  perform pg_temp.ok(k->>'situacao' = 'tatu_paga' and k->>'fim' = 'devolveu' and k->>'dinheiro_para' = 'tatu_paga'
+    and not (k->>'contou_falta')::boolean, '12 devolveu sem saldo');
+  p := pg_temp.servico(cli, pro, 30); perform pg_temp.sou(ucli);
+  k := pg_temp.agir(upro, public.pedir_retorno(p, 'Ficou mal feito', null, null, dois, false), 'servico_certo', '{"texto": "Certo"}');
+  perform pg_temp.sou(utime, 't@teste.invalid');
+  perform public.painel_decidir_retorno((k->>'id')::uuid, (k->>'versao')::int, 'tem_defeito');
+  perform pg_temp.ok((select situacao = 'decidido' and dinheiro_para = 'tatu_paga' and contou_falta from public.retornos where pedido_id = p)
+    and exists (select 1 from public.avisos_push where pessoa_id = cli and dados->>'pedido' = p::text
+      and titulo = 'O Tatu paga outro eletricista'), '12 tem defeito sem saldo');
   -- RN-198: o time mantém a revisão.
   k := pg_temp.agir(ucli, pg_temp.ver(ucli, j), 'pedir_revisao', '{"texto": "Não vi"}');
   perform pg_temp.sou(utime, 't@teste.invalid');

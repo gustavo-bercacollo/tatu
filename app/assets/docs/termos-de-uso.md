@@ -135,7 +135,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 8.10. **Reembolso** volta pelo mesmo meio do pagamento (estorno no cartão ou devolução do Pix), nos prazos da operadora.
 
-8.11. O Tatu **nunca adianta dinheiro** ao Profissional. Valores devolvidos ao Cliente saem do valor retido do Profissional. O Tatu só paga um serviço do próprio bolso no caso do item 11.5 (refazer com outro profissional).
+8.11. O Tatu **nunca adianta dinheiro** ao Profissional. Valores devolvidos ao Cliente saem do valor retido do Profissional. O Tatu só paga um serviço do próprio bolso no caso do item 11.6 (refazer com outro profissional).
 
 ## 9. Atendimento no local
 
@@ -185,7 +185,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 11.5. **Decisão do Tatu.** Quando o Profissional não concorda, ou quando o problema continua depois da volta, o Tatu decide uma única vez, em até 3 dias úteis, com base nas fotos, no chat e no valor combinado: **tem defeito** (o valor do serviço volta ao Cliente); **não tem defeito** (o valor vai para o Profissional); ou **não dá para saber** (metade para cada um). A decisão vale para o valor retido no app e encerra o caso no app. Ela não impede o Cliente nem o Profissional de procurar os órgãos de defesa do consumidor ou o Judiciário. Se a Justiça decidir de outra forma, o Tatu cumpre, e o valor é cobrado de quem a decisão indicar. [Revisar com advogado: J-04 e J-14.]
 
-11.6. **Sem resposta ou ausência do Profissional.** Se o Profissional não responder no prazo, não comparecer ou tiver a conta suspensa, o valor do serviço é devolvido ao Cliente sem análise. Quando o valor já tiver sido repassado e não houver repasses que o cubram, o Tatu paga outro profissional para o serviço, até o mesmo valor. [Revisar com advogado: J-14.]
+11.6. **Sem resposta ou ausência do Profissional.** Se o Profissional não responder no prazo, não comparecer ou tiver a conta suspensa, o valor do serviço é devolvido ao Cliente sem análise. Quando o valor já tiver sido repassado e não houver repasses que o cubram, o Tatu paga outro profissional para o serviço, até o mesmo valor. A mesma regra vale quando o Profissional escolhe devolver (11.4) ou quando a decisão é "tem defeito" (11.5). [Revisar com advogado: J-14.]
 
 11.7. **Abuso.** Duas decisões "não tem defeito" em 6 meses suspendem a decisão do Tatu para o Cliente por 6 meses, sem prejuízo dos direitos legais do Cliente, que pode reclamar pela Ajuda. Profissionais que não respondem, não comparecem ou perdem a decisão do Tatu recebem faltas e podem ter a conta pausada (seção 15).
 

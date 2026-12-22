@@ -11,6 +11,12 @@ class TatuColors {
   static const textPrimary = Color(0xFF000000);
   static const textSecondary = Color(0xFF8E8E93);
   static const chevron = Color(0xFFC7C7CC);
+  static const textoApoio = Color(
+    0xFF6C6C70,
+  ); // textos do retorno: mais escuro, para ler fácil (RN-369)
+  static const celula = Color(0xFFEEEEF1); // horário livre (RN-213)
+  static const celulaApagada = Color(0xFFFAFAFB); // horário que não dá
+  static const etiquetaFoto = Color(0x8C000000); // "Antes" / "Agora" (RN-362)
   static const textoTerciario = Color(
     0xFFAEAEB2,
   ); // linha de baixo das propostas encolhidas (RN-212)

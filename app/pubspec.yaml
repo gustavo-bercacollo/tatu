@@ -107,6 +107,8 @@ flutter:
     - assets/selos/
     # RN-227: ícones das profissões (de design/icones-profissoes/).
     - assets/icones-profissoes/
+    # RN-363: bolinha da trilha do retorno (de design/icone/).
+    - assets/icone/
     # RN-150: Termos, Política, profissões reguladas e catálogo. A fonte
     # única é docs/; assets/docs/ é cópia (o Android não empacota
     # arquivos de fora de app/). Atualizar: py tool/copiar_docs.py

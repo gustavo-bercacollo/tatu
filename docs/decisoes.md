@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 22/12/2026 | **Devolução sem saldo: o Tatu paga outro profissional,** até o valor do serviço, também quando o profissional devolve ou o Tatu decide "tem defeito". O valor vira dívida do profissional | O cliente não fica sem solução e o app só promete o que vai acontecer | RN-188, #296 |
 | 22/12/2026 | **Retorno num card só:** tudo na Atividade, uma página ao tocar, o chat só avisa. O cliente já marca os horários no pedido e o profissional escolhe a hora | Eram 4 idas e vindas até marcar e o mesmo retorno em 4 lugares; era o fluxo mais penoso do app | RN-207, RN-262, RN-362 |
 | 22/12/2026 | **Um pop-up só para escolher horário** (a grade de 7 dias), igual para cliente e profissional, **sem limite de horários** | Padrão único; a tela fica limpa e a pessoa não sai de onde está | RN-213 |
 | 22/12/2026 | **Pop-up em vez de tela nova** sempre que couber | Preferência do Gustavo: parece mais leve e não perde o lugar | `guia-de-design.md` |

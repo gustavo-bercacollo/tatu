@@ -372,7 +372,7 @@ begin
         c1 := valor || ' estão voltando';
         c2 := 'O dinheiro volta em até 7 dias.';
       else
-        -- A decidir (#296): devolução sem saldo. Não promete nada.
+        -- Metade sem saldo, ou caso do fluxo antigo: não promete nada.
         c1 := 'Novidade no seu retorno'; c2 := 'Toque para ver.';
       end if;
       if p_evento = 'nao_respondeu' then
@@ -905,7 +905,8 @@ begin
 
   elsif p_acao = 'devolver' and not cliente
         and st in ('aguardando', 'dinheiro_pedido', 'marcado') then
-    r := private.terminar_retorno(r, 'devolvido', 'devolveu', 'cliente');
+    -- Sem saldo, o Tatu paga outro (RN-188).
+    r := private.terminar_retorno(r, 'devolvido', 'devolveu', 'cliente', false, true);
     evento := 'devolveu'; aviso := evento; desfaz := true;
 
   elsif p_acao = 'servico_certo' and not cliente
@@ -1192,6 +1193,9 @@ begin
     case p_decisao when 'tem_defeito' then 'cliente'
                    when 'sem_defeito' then 'profissional' else 'metade' end,
     p_decisao = 'tem_defeito');
+  if p_decisao = 'tem_defeito' and not r.cobre then
+    r.dinheiro_para := 'tatu_paga';                            -- RN-188
+  end if;
   r.decisao := p_decisao; r.decidido_em := now();
   r.decidido_por := lower(auth.jwt() ->> 'email');
   r.dinheiro_em := null;
