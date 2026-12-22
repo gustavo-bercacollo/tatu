@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/conversas_profissional.dart';
+import 'package:tatu/data/foto_perfil.dart';
+import 'package:tatu/data/perfil.dart' show avataresProntos;
 import 'package:tatu/data/retorno.dart';
+import 'package:tatu/data/servico_profissional.dart';
+import 'package:tatu/shared/widgets/avatar_iniciais.dart';
 import 'package:tatu/shared/widgets/retorno.dart';
 
 /// RN-187/RN-207/RN-215: card do retorno na Atividade do profissional.
@@ -63,5 +68,16 @@ void main() {
     expect(find.text('"A tomada ficou solta"'), findsOneWidget);
     await _mostrar(t, _ana(urgente: true));
     expect(find.text('Urgente'), findsOneWidget);
+  });
+
+  testWidgets('mostra a foto do cliente da conversa com ele', (t) async {
+    addTearDown(conversasProfissional.restaurar);
+    final foto = FotoPerfil(avatar: avataresProntos.first);
+    conversasProfissional.comecarAoVivo(
+      ChamadoNovo(cliente: 'Ana Souza', fotoCliente: foto),
+    );
+    await _mostrar(t, _ana()..marcadoPara = DateTime(2026, 12, 20, 11));
+    final avatar = t.widget<AvatarIniciais>(find.byType(AvatarIniciais));
+    expect(avatar.foto, foto);
   });
 }

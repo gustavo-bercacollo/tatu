@@ -145,9 +145,9 @@ class ConversasProfissionalRepo extends ChangeNotifier {
 
   /// Foto do cliente (os cartões da Atividade mostravam só as iniciais).
   FotoPerfil? fotoDe(String cliente) => conversas
-      .where((c) => c.chamado.cliente == cliente && c.fotoServidor != null)
+      .where((c) => c.chamado.cliente == cliente && c.foto != null)
       .firstOrNull
-      ?.fotoServidor;
+      ?.foto;
 
   /// A conversa do servidor com [cliente].
   ConversaProfissional? doCliente(String? cliente) => conversas
