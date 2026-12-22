@@ -38,31 +38,10 @@ Future<void> _abrir(WidgetTester t, Widget tela) async {
   await t.pumpAndSettle();
 }
 
-PedidoRetorno _pedido({
-  String servico = '#TT-1',
-  String profissional = 'Luiza Vilela',
-  DateTime? em,
-  double valor = 150,
-}) => PedidoRetorno(
-  servico: servico,
-  servicoNome: 'Encanador',
-  descricaoServico: 'Vazamento na pia',
-  diaServico: '04 nov',
-  profissional: profissional,
-  profissionalFeminino: true,
-  cliente: 'Ana Martins',
-  clienteFeminina: true,
-  valorServico: valor,
-  descricao: 'A pia voltou a vazar no mesmo cano.',
-  fotos: [FotoProva(tiradaEm: em ?? DateTime(2026, 11, 24))],
-  pedidoEm: em ?? DateTime(2026, 11, 24, 21),
-  retido: false,
-);
-
 void main() {
   setUpAll(_carregarInter);
   setUp(() {
-    retornos.restaurar();
+    provasServico.limpar();
     pedidos.restaurar();
     conversas.restaurar();
     conversasProfissional.restaurar();
@@ -105,57 +84,7 @@ void main() {
     });
   });
 
-  group('RN-184 a RN-189: pedido e resposta', () {
-    test('um pedido por serviço', () {
-      expect(retornos.pedir(_pedido()), isNotNull);
-      expect(retornos.pedir(_pedido()), isNull);
-    });
-
-    test('RN-188: marcado e não veio (sem código) resolve sozinho', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(
-        r,
-        DateTime(2026, 11, 28, 14),
-        agora: DateTime(2026, 11, 24),
-      );
-      retornos.conferirPrazos(agora: DateTime(2026, 11, 28, 17));
-      expect(r.falha, FalhaProfissional.naoVeio);
-    });
-
-    test('RN-187: sem "Resolveu?" em 48 h, resolvido', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(
-        r,
-        DateTime(2026, 11, 28, 14),
-        agora: DateTime(2026, 11, 24),
-      );
-      retornos.feito(r, agora: DateTime(2026, 11, 28, 15));
-      retornos.conferirPrazos(agora: DateTime(2026, 11, 30, 16));
-      expect(r.situacao, SituacaoRetorno.encerrado);
-    });
-
-    test('RN-187: cliente ausente: dado como cumprido', () {
-      final r = retornos.pedir(_pedido())!;
-      retornos.aceitar(
-        r,
-        DateTime(2026, 11, 28, 14),
-        agora: DateTime(2026, 11, 24),
-      );
-      retornos.clienteAusente(r);
-      expect(r.situacao, SituacaoRetorno.cumpridoAusente);
-      expect(r.aberto, isFalse);
-    });
-  });
-
   group('RN-190 a RN-193: mediação, dinheiro e abuso', () {
-    test('RN-192: só o serviço volta; o Tatu devolve a comissão', () {
-      final d = RegrasRetorno.devolucao(150);
-      expect(d.total, 150);
-      expect(d.doTatu, closeTo(15, 0.001));
-      expect(d.doProfissional, closeTo(135, 0.001));
-      expect(RegrasRetorno.devolucao(150, fracao: 0.5).total, 75);
-    });
-
     test('RN-193: 3 faltas em 90 dias pausam a conta', () {
       final hoje = DateTime(2026, 11, 24);
       final f = [
@@ -172,22 +101,14 @@ void main() {
         isFalse,
       );
     });
-
-    test('RN-191: prazo de 3 dias úteis pula o fim de semana', () {
-      // Sexta, 27 nov → quarta, 2 dez.
-      expect(
-        RegrasRetorno.prazoMediacao(DateTime(2026, 11, 27)),
-        DateTime(2026, 12, 2),
-      );
-    });
   });
 
   test('RN-194: pacote de provas guardado ao confirmar a conclusão', () {
-    retornos.fotoServicoPronto = FotoProva(tiradaEm: clock.now());
+    provasServico.fotoServicoPronto = FotoProva(tiradaEm: clock.now());
     pedidos.codigoDigitado();
     pedidos.profissionalConcluiu();
     final feito = pedidos.confirmarConclusao()!;
-    final p = retornos.provas[feito.numero]!;
+    final p = provasServico.provas[feito.numero]!;
     expect(p.codigoPorta, isNotNull);
     expect(p.fotos, hasLength(1));
     expect(p.chat, isNotEmpty);

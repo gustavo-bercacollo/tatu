@@ -10,7 +10,6 @@ import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/recibo.dart';
 import 'package:tatu/data/retorno.dart';
-import 'package:tatu/data/retorno_acoes.dart';
 import 'package:tatu/features/cliente/atividade/recibo_page.dart';
 
 /// Ajustes legais do retorno (RN-191, RN-192, RN-197 a RN-199).
@@ -31,31 +30,10 @@ Future<void> _abrir(WidgetTester t, Widget tela) async {
   await t.pumpAndSettle();
 }
 
-PedidoRetorno _pedido({
-  String profissional = 'Luiza Vilela',
-  String cliente = 'Ana Martins',
-}) => PedidoRetorno(
-  servico: '#TT-7',
-  servicoNome: 'Encanador',
-  descricaoServico: 'Vazamento na pia',
-  diaServico: '04 nov',
-  profissional: profissional,
-  profissionalFeminino: true,
-  cliente: cliente,
-  clienteFeminina: true,
-  valorServico: 150,
-  descricao: 'A pia voltou a vazar.',
-  fotos: [FotoProva(tiradaEm: DateTime.now())],
-  pedidoEm: DateTime.now().subtract(const Duration(hours: 49)),
-  retido: false,
-);
-
-
 void main() {
   setUpAll(_carregarInter);
   setUp(() {
-    retornos.restaurar();
-    retornos.retornos.clear();
+    provasServico.limpar();
     pedidos.restaurar();
     conversas.restaurar();
     pagamentos.restaurar();
@@ -110,8 +88,8 @@ void main() {
     test('vale por 7 dias e uma vez por decisão', () {
       final em = DateTime(2026, 11, 20);
       expect(
-        retornos.pedirRevisao(
-          decisao: DecisaoAutomatica.falta,
+        provasServico.pedirRevisao(
+          decisao: DecisaoAutomatica.pausaPorFaltas,
           quem: 'Luiza Vilela',
           decididoEm: em,
           servico: '#TT-7',
@@ -119,8 +97,8 @@ void main() {
         ),
         isNull,
       );
-      final p = retornos.pedirRevisao(
-        decisao: DecisaoAutomatica.falta,
+      final p = provasServico.pedirRevisao(
+        decisao: DecisaoAutomatica.pausaPorFaltas,
         quem: 'Luiza Vilela',
         decididoEm: em,
         servico: '#TT-7',
@@ -129,8 +107,8 @@ void main() {
       // 3 dias úteis: sexta, segunda e terça, 1º dez.
       expect(p.respostaAte, DateTime(2026, 12, 1));
       expect(
-        retornos.pedirRevisao(
-          decisao: DecisaoAutomatica.falta,
+        provasServico.pedirRevisao(
+          decisao: DecisaoAutomatica.pausaPorFaltas,
           quem: 'Luiza Vilela',
           decididoEm: em,
           servico: '#TT-7',
@@ -139,39 +117,11 @@ void main() {
         isNull,
       );
     });
-
-    test('P157: resolvido sozinho chega ao profissional pelo canal', () {
-      retornos.pedir(_pedido());
-      conferirPrazosRetorno();
-      final m = canalTatu.profissional.mensagens.last;
-      expect(m.decisao!.automatica, isTrue);
-      expect(m.decisao!.titulo, 'Devolução de R\$ 150,00');
-      expect(m.decisao!.rodape, '1 falta registrada');
-      expect(m.texto, contains('não respondeu em 48 horas'));
-      expect(m.textoDepois, contains('Peça revisão em até 7 dias'));
-    });
-  });
-
-  test('RN-199: fotos apagadas depois do prazo de guarda', () {
-    final velha = FotoProva(
-      tiradaEm: DateTime.now().subtract(
-        RegrasRetorno.guardaFotos + const Duration(days: 1),
-      ),
-    );
-    final nova = FotoProva(tiradaEm: DateTime.now());
-    final r = _pedido();
-    r.fotos
-      ..clear()
-      ..addAll([velha, nova]);
-    retornos.pedir(r);
-    retornos.apagarFotosAntigas();
-    expect(r.fotos, [nova]);
-    expect(RegrasRetorno.guardaFotos.inDays ~/ 365, 5);
   });
 
   test('RN-192: a dívida é da conta no Tatu', () {
     profissional.registrarDivida(50);
     expect(profissional.comDivida, isTrue);
-    expect(retornos.cpfComDivida(profissional.cpf), isTrue);
+    expect(provasServico.cpfComDivida(profissional.cpf), isTrue);
   });
 }

@@ -11,7 +11,6 @@ import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/profissional.dart';
-import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/atividade/atividade_page.dart';
 import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 import 'package:tatu/features/cliente/mensagens/mensagens_page.dart';
@@ -61,7 +60,6 @@ void main() {
     pedidos.restaurar();
     pagamentos.restaurar();
     conta.restaurar();
-    retornos.restaurar();
     profissional
       ..restaurar()
       ..demo();

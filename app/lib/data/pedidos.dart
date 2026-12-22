@@ -107,7 +107,6 @@ class PedidoAndamento {
     this.id = 0,
     this.iniciadoEm,
     this.concluidoEm,
-    this.valorRetido = false,
     this.anexos = const [],
     this.minutosReais,
     this.kmReal,
@@ -160,27 +159,18 @@ class PedidoAndamento {
   /// cliente confirmar (nulo antes).
   final DateTime? concluidoEm;
 
-  /// RN-31/RN-45: "Algo errado": o valor fica retido até o suporte
-  /// resolver (nada é cobrado).
-  final bool valorRetido;
-
   /// RN-31: concluído pelo profissional, esperando o cliente confirmar.
-  bool get aguardandoConfirmacao => concluidoEm != null && !valorRetido;
+  bool get aguardandoConfirmacao => concluidoEm != null;
 
   /// RN-169: serviço no local em andamento (depois do código e antes de
   /// o profissional concluir).
   bool get trabalhando =>
       !distancia && etapasFeitas == 4 && concluidoEm == null;
 
-  /// RN-45: o cliente contestou ("Algo errado" enviado): o problema está
-  /// em análise e o valor fica retido.
-  bool get emAnalise => valorRetido;
-
   /// RN-170: situação curta para a faixa da Home ("trabalhando",
   /// "em 8 min"…).
   String get situacaoCurta {
     if (distancia) return 'à distância';
-    if (emAnalise) return 'em análise';
     if (aguardandoConfirmacao) return 'concluiu';
     if (trabalhando) return 'trabalhando';
     return switch (acompanhar()) {
@@ -344,7 +334,6 @@ class PedidoAndamento {
     int? id,
     DateTime? iniciadoEm,
     DateTime? concluidoEm,
-    bool? valorRetido,
     int? minutosReais,
     double? kmReal,
     Posicao? lugar,
@@ -381,7 +370,6 @@ class PedidoAndamento {
     id: id ?? this.id,
     iniciadoEm: iniciadoEm ?? this.iniciadoEm,
     concluidoEm: concluidoEm ?? this.concluidoEm,
-    valorRetido: valorRetido ?? this.valorRetido,
     anexos: anexos,
   );
 
@@ -1219,13 +1207,13 @@ class PedidosRepo extends ChangeNotifier {
     if (automatico) confirmadoSozinho = feito;
     // RN-194: guarda sozinho o pacote de provas (chargeback).
     final agora = clock.now();
-    retornos.guardarProvas(
+    provasServico.guardarProvas(
       PacoteProvas(
         servico: feito.numero,
         valorConfirmado: lerReais(p.valor),
         confirmadoEm: p.confirmadoEm ?? agora,
         codigoPorta: p.distancia ? null : p.codigo,
-        fotos: [?retornos.fotoServicoPronto],
+        fotos: [?provasServico.fotoServicoPronto],
         chat: [
           for (final m
               in conversas.conversas
@@ -1251,16 +1239,6 @@ class PedidosRepo extends ChangeNotifier {
     } else {
       _outros.removeWhere((o) => o.id == p.id);
     }
-    notifyListeners();
-  }
-
-  /// RN-31/RN-45: "Algo errado": o valor fica retido e abre a
-  /// contestação. Nada é cobrado até o suporte resolver.
-  void algoErrado() {
-    final p = andamento;
-    if (p == null || !p.aguardandoConfirmacao) return;
-    _pararRelogios();
-    andamento = p.copiar(valorRetido: true);
     notifyListeners();
   }
 

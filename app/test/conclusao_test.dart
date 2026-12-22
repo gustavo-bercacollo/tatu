@@ -146,7 +146,6 @@ void main() {
     await t.tap(find.bySemanticsLabel('Voltar').first);
     await t.pumpAndSettle();
     expect(find.text('A Luiza concluiu o serviço'), findsOneWidget);
-    expect(pedidos.andamento?.valorRetido, isFalse);
     // Enviou: sai de "Em andamento"; quem segue é o card do retorno.
     pedidos.foiParaRetorno(pedidos.andamento!);
     await t.pumpAndSettle();

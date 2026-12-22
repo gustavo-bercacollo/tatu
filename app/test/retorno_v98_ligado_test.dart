@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/som/som_mensagem.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/aviso_mensagem.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/login.dart';
@@ -345,6 +347,69 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(CartaoDoRetorno), findsOneWidget);
     await _fechar(t);
+  });
+
+  group('RN-360: aviso no topo com o app aberto', () {
+    const tela = '01-atividade-pediram-retorno';
+    Map<String, Object?> com(String titulo, Duration atras) => _json(tela, {
+      'aviso': {
+        'titulo': titulo,
+        'em': exemplos[tela]!.agora.toUtc().subtract(atras).toIso8601String(),
+      },
+    });
+    final pedido = exemplos[tela]!.json['pedido_id']! as String;
+
+    setUp(() {
+      SomMensagem.tocar = () {};
+      avisoMensagem.fechar();
+    });
+    tearDown(avisoMensagem.fechar);
+
+    test('novidade avisa uma vez e abre a página do retorno', () async {
+      // O que chegou com o app fechado não vira aviso.
+      _s.retornos = [com('Ana pediu um retorno', const Duration(minutes: 1))];
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual, isNull);
+
+      _s.retornos = [com('A Ana marcou', const Duration(seconds: 3))];
+      await meusRetornos.carregar();
+      final m = avisoMensagem.atual!;
+      expect(m.texto, 'A Ana marcou');
+      expect(m.pedido, pedido);
+      expect(m.abreRetorno, isTrue);
+      expect(m.doProfissional, isTrue);
+
+      avisoMensagem.fechar();
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual, isNull);
+    });
+
+    test('retorno que acabou de ser pedido também avisa', () async {
+      await meusRetornos.carregar();
+      _s.retornos = [com('Ana pediu um retorno', const Duration(seconds: 3))];
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual?.texto, 'Ana pediu um retorno');
+    });
+
+    test('novidade velha não avisa', () async {
+      await meusRetornos.carregar();
+      _s.retornos = [com('A Ana marcou', const Duration(minutes: 5))];
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual, isNull);
+    });
+
+    testWidgets('com o card na tela, não avisa', (t) async {
+      await _card(t, _json(tela));
+      await meusRetornos.carregar();
+      _s.retornos = [com('A Ana marcou', const Duration(seconds: 3))];
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual, isNull);
+      await _fechar(t);
+      // Fechou a tela: a próxima avisa.
+      _s.retornos = [com('A Ana cancelou', const Duration(seconds: 1))];
+      await meusRetornos.carregar();
+      expect(avisoMensagem.atual?.texto, 'A Ana cancelou');
+    });
   });
 
   testWidgets('RN-231: o chat só avisa, com "Ver"', (t) async {

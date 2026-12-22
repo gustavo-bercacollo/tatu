@@ -1,7 +1,5 @@
 import '../../data/guardado/guardados.dart';
 import '../../shared/widgets/esqueleto.dart';
-import '../../data/retorno.dart' show DecisaoAutomatica;
-import '../../shared/widgets/retorno.dart' show CartaoDecisaoTatu, PedirRevisao;
 
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
@@ -380,30 +378,6 @@ class _CanalTatuPageState extends State<CanalTatuPage> {
           _CartaoDicas(
             cartao: c,
             onTap: () => widget.onDestino(context, c.link),
-          ),
-        );
-      }
-      // RN-191: a decisão do Tatu sobre um retorno.
-      if (m.decisao case final d?) {
-        partes.add(
-          CartaoDecisaoTatu(
-            titulo: d.titulo,
-            texto: d.texto,
-            rodape: d.rodape,
-            rodapeAviso: d.rodapeAviso,
-            cabecalho: d.automatica
-                ? 'Resolvido automaticamente'
-                : 'Decisão do Tatu',
-            // P157 · RN-198: só a decisão automática pode ser revista.
-            revisao: d.automatica && d.revisaoEm != null
-                ? PedirRevisao(
-                    decisao: DecisaoAutomatica.falta,
-                    quem: d.revisaoQuem ?? '',
-                    decididoEm: d.revisaoEm!,
-                    servico: d.revisaoServico,
-                    texto: 'Pedir revisão',
-                  )
-                : null,
           ),
         );
       }

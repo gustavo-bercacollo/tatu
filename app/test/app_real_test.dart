@@ -25,7 +25,7 @@ import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
 import 'package:tatu/data/regiao.dart';
-import 'package:tatu/data/retorno.dart';
+import 'package:tatu/data/meus_retornos.dart';
 import 'package:tatu/data/seguranca.dart';
 import 'package:tatu/features/cliente/chamar/procurando_page.dart';
 import 'package:tatu/features/cliente/home_page.dart';
@@ -63,7 +63,6 @@ void main() {
       pagamentos.restaurar,
       enderecos.restaurar,
       seguranca.restaurar,
-      retornos.restaurar,
       canalTatu.restaurar,
     ]) {
       r();
@@ -84,7 +83,7 @@ void main() {
     expect(enderecos.atual, isNull);
     expect(enderecos.salvos, isEmpty);
     expect(seguranca.contatos, isEmpty);
-    expect(retornos.retornos, isEmpty);
+    expect(meusRetornos.todos, isEmpty);
     expect(canalTatu.cliente.mensagens, isEmpty);
     expect(ganhos.servicos, isEmpty);
     expect(ganhos.proximoPix, isNull);

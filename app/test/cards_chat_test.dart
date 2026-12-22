@@ -6,7 +6,6 @@ import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/regras_valor.dart';
-import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/mensagens/cartao_valor.dart';
 import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 
@@ -32,7 +31,6 @@ void main() {
     conversas.restaurar();
     pagamentos.restaurar();
     pedidos.restaurar();
-    retornos.restaurar();
     conta.restaurar();
   });
   tearDown(pedidos.restaurar);

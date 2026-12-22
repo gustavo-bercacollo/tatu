@@ -163,7 +163,12 @@ class Retorno {
     this.eventos = const [],
     this.descricaoServico = '',
     this.anexosServico = const [],
+    this.aviso,
   });
+
+  /// RN-360: a última novidade para mim e quando foi (o mesmo título da
+  /// notificação do celular).
+  final (String, DateTime)? aviso;
 
   /// Nulo se faltar o essencial ou vier um estado que este app não conhece.
   static Retorno? de(Object? j) {
@@ -231,6 +236,13 @@ class Retorno {
       nota: (j['nota'] as num?)?.toInt(),
       seloVoltou: j['selo_voltou'] == true,
       descricaoServico: (j['descricao_servico'] as String?) ?? '',
+      aviso: switch (j['aviso']) {
+        {'titulo': final String t, 'em': final em} => switch (_hora(em)) {
+          final h? => (t, h),
+          null => null,
+        },
+        _ => null,
+      },
       anexosServico: [
         if (j['anexos_servico'] case final List l)
           for (final a in l)

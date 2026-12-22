@@ -127,7 +127,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   bool get _nomeOk => _nome.text.trim().contains(' ');
 
   /// RN-192: CPF com dívida de retorno não abre outra conta.
-  bool get _cpfComDivida => retornos.cpfComDivida(_cpf.text);
+  bool get _cpfComDivida => provasServico.cpfComDivida(_cpf.text);
   bool get _cpfOk => cpfValido(_cpf.text) && !_cpfComDivida;
   bool get _celularOk => soDigitos(_celular.text).length == 11;
 

@@ -99,6 +99,7 @@ Future<void> abrirMensagem(MensagemChegou m) async {
   final nav = chaveNavegacao.currentState;
   final pedido = m.pedido;
   if (nav == null || pedido == null) return;
+  if (m.abreRetorno) return _abrirRetorno(pedido, m.doProfissional);
   // #285: "Está a caminho", "Chegou"…: o acompanhamento do pedido.
   final p = m.abreAtendimento ? pedidos.doProfissional(m.nome) : null;
   if (p != null) {

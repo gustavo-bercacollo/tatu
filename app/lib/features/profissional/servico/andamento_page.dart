@@ -790,7 +790,7 @@ class EmAndamentoPage extends StatelessWidget {
             '${s.cliente.split(' ').first} reclamar depois.',
       );
       if (foto == null || !context.mounted) return;
-      retornos.fotoServicoPronto = foto;
+      provasServico.fotoServicoPronto = foto;
     }
     profissional.registrarVisita(semServico: false);
     atendimentoProfissional.encerrar();
