@@ -176,8 +176,13 @@ Deno.serve(async (req) => {
   };
   if (p.ja_aprovado) return responder({ situacao: "aprovado", ja_conferido: true });
   if (pedido.guardado) {
-    const { data: eu } = await servidor.from("pessoas")
+    const { data: eu, error: semLer } = await servidor.from("pessoas")
       .select("cpf, nascimento").eq("id", p.pessoa_id).single();
+    // Não conseguiu ler: é falha nossa, nunca "não bate".
+    if (semLer) {
+      console.error("pessoas:", semLer.message);
+      return responder({ situacao: "erro", mensagem: MSG_ERRO }, 503);
+    }
     cpf = eu?.cpf ?? "";
     nascimento = eu?.nascimento ?? "";
     // Sem a data guardada não dá para conferir: o app pede no "Quase lá".
@@ -186,8 +191,12 @@ Deno.serve(async (req) => {
     }
   }
   // RN-01: um CPF, uma conta. Confere antes de pagar a consulta.
-  const { data: outro } = await servidor.from("pessoas")
+  const { data: outro, error: semConferir } = await servidor.from("pessoas")
     .select("id").eq("cpf", cpf).neq("id", p.pessoa_id).limit(1);
+  if (semConferir) {
+    console.error("pessoas:", semConferir.message);
+    return responder({ situacao: "erro", mensagem: MSG_ERRO }, 503);
+  }
   if (outro && outro.length > 0) return responder({ erro: "cpf_em_uso" }, 409);
   if (p.limite_atingido) {
     return responder({ erro: "limite", mensagem: "Muitas consultas de CPF hoje. Tente amanhã." }, 429);
@@ -232,27 +241,35 @@ Deno.serve(async (req) => {
     resultado = { falha: String(e).slice(0, 120) };
   }
 
-  const gravou = await servidor.from("verificacoes").insert({
-    pessoa_id: p.pessoa_id,
-    tipo,
-    situacao,
-    resultado,
-    sessao_didit: sessao,
-    custo_centavos_usd: custo,
-  });
-  if (gravou.error) console.error("verificacoes:", gravou.error.message);
-
   // Aprovado: o servidor guarda CPF, data e nome da Receita na conta (o app
   // não escolhe outro CPF depois; RN-09).
-  if (situacao === "aprovado") {
+  // Menor de 18 (RN-110): o app mostra o aviso, nada é guardado na conta e a
+  // consulta não vale como CPF conferido.
+  const menor = situacao === "aprovado" && paraApp.menor_18 === true;
+  if (situacao === "aprovado" && !menor) {
     const nome = (paraApp.nome as string | null) ?? null;
     const salvou = await servidor.from("pessoas").update({
       cpf,
       nascimento,
       ...(nome ? { nome } : {}),
     }).eq("id", p.pessoa_id);
-    if (salvou.error) console.error("pessoas:", salvou.error.message);
+    // Sem guardar, não vale: aprovar aqui travaria a conta com o CPF antigo.
+    if (salvou.error) {
+      console.error("pessoas:", salvou.error.message);
+      situacao = "erro";
+      resultado = { ...resultado, falha: "nao_guardou" };
+    }
   }
+
+  const gravou = await servidor.from("verificacoes").insert({
+    pessoa_id: p.pessoa_id,
+    tipo,
+    situacao: menor ? "recusado" : situacao,
+    resultado,
+    sessao_didit: sessao,
+    custo_centavos_usd: custo,
+  });
+  if (gravou.error) console.error("verificacoes:", gravou.error.message);
 
   if (situacao === "erro") return responder({ situacao, mensagem: MSG_ERRO }, 503);
   return responder({ situacao, ...paraApp });
@@ -289,8 +306,12 @@ async function selfie(daPessoa: any, base64: string): Promise<Response> {
   if (p.limite_atingido) {
     return responder({ erro: "limite", mensagem: "Muitas tentativas hoje. Tente amanhã." }, 429);
   }
-  const { data: eu } = await servidor.from("pessoas")
+  const { data: eu, error: semLer } = await servidor.from("pessoas")
     .select("cpf, nascimento").eq("id", p.pessoa_id).single();
+  if (semLer) {
+    console.error("pessoas:", semLer.message);
+    return responder({ situacao: "erro", mensagem: MSG_ERRO }, 503);
+  }
   const cpf = eu?.cpf ?? "";
   const nascimento = eu?.nascimento ?? "";
   if (!/^\d{11}$/.test(cpf) || !/^\d{4}-\d{2}-\d{2}$/.test(nascimento)) {
@@ -462,8 +483,12 @@ async function documento(daPessoa: any, frente64: string, verso64: string, selfi
   if (p.limite_atingido) {
     return responder({ erro: "limite", mensagem: "Muitas tentativas hoje. Tente amanhã." }, 429);
   }
-  const { data: eu } = await servidor.from("pessoas")
+  const { data: eu, error: semLer } = await servidor.from("pessoas")
     .select("cpf, nascimento").eq("id", p.pessoa_id).single();
+  if (semLer) {
+    console.error("pessoas:", semLer.message);
+    return responder({ situacao: "erro", mensagem: MSG_ERRO }, 503);
+  }
   const cpf = eu?.cpf ?? "";
   const nascimento = eu?.nascimento ?? "";
 

@@ -218,8 +218,13 @@ void main() {
   ) async {
     await chamarComCpfGuardado(t, const ResultadoCpf(SituacaoCpf.naoBate));
     expect(find.byType(QuaseLa), findsOneWidget);
+    // Abre sem erro: a pessoa ainda não digitou nada.
     expect(
       find.text('CPF e data de nascimento não batem com a Receita.'),
+      findsNothing,
+    );
+    expect(
+      find.text('Seu nome e sua idade vêm do CPF, direto da Receita.'),
       findsOneWidget,
     );
     expect(seguiu, isNull);
