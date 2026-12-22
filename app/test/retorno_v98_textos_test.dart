@@ -140,6 +140,27 @@ void main() {
     }
   });
 
+  // RN-36: volta pelo mesmo meio do pagamento.
+  test('quem pagou com Pix recebe no Pix', () {
+    const cartao = 'O dinheiro volta no cartão em até 7 dias.';
+    var telas = 0;
+    for (final MapEntry(key: tela, value: ex) in exemplos.entries) {
+      String texto(String? forma) => frasesDoRetorno(
+        Retorno.de({...ex.json, 'forma_pagamento': forma})!,
+        ex.agora,
+      ).texto;
+      final antes = texto('cartao');
+      expect(texto(null), antes, reason: tela);
+      if (antes.contains(cartao)) telas++;
+      expect(
+        texto('pix'),
+        antes.replaceAll(cartao, 'O dinheiro volta no seu Pix em até 7 dias.'),
+        reason: tela,
+      );
+    }
+    expect(telas, greaterThan(1));
+  });
+
   test('sem saldo, devolveu ou tem defeito: o Tatu paga outro', () {
     FrasesRetorno f(String tela, [Map<String, Object?> j = const {}]) {
       final ex = exemplos[tela]!;
