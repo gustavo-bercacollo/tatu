@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.16 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.17 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -135,7 +135,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 8.10. **Reembolso** volta pelo mesmo meio do pagamento (estorno no cartão ou devolução do Pix), nos prazos da operadora.
 
-8.11. O Tatu **nunca adianta dinheiro** ao Profissional. Valores devolvidos ao Cliente saem do valor retido do Profissional. O Tatu só paga um serviço do próprio bolso no caso do item 11.5 (refazer com outro profissional).
+8.11. O Tatu **nunca adianta dinheiro** ao Profissional. Valores devolvidos ao Cliente saem do valor retido do Profissional. O Tatu só paga um serviço do próprio bolso no caso do item 11.6 (refazer com outro profissional).
 
 ## 9. Atendimento no local
 
@@ -173,13 +173,19 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 11.2. **Extras do Tatu.** Além da garantia legal, o Tatu oferece, nos termos do art. 50 do CDC: (a) **pagamento protegido por 24 horas**; e (b) **retorno e decisão pelo app** durante o prazo de retorno de cada serviço. O prazo (30 ou 90 dias) é definido por profissão e aparece no app como uma data ("retorno sem custo até [data]").
 
-11.3. **Como pedir.** Em "Algo errado?", o Cliente escolhe o motivo e envia fotos tiradas na hora pela câmera do app. Fotos da galeria não são aceitas. Há um pedido por serviço. Nas primeiras 24 horas, o valor do serviço fica retido até o caso terminar; depois, os próximos repasses do Profissional ficam retidos até esse valor. A Visita e a gorjeta não entram.
+11.3. **Como pedir.** Em "Algo errado?", o Cliente escolhe o motivo e envia fotos tiradas na hora pela câmera do app. Fotos da galeria não são aceitas. Há um pedido por serviço. No mesmo pedido, o Cliente marca os horários em que pode receber o Profissional nos próximos 7 dias, sem limite de quantidade, ou pede o dinheiro de volta. Nas primeiras 24 horas, o valor do serviço fica retido até o caso terminar; depois, os próximos repasses do Profissional ficam retidos até esse valor. A Visita e a gorjeta não entram.
 
-11.4. **Resposta do Profissional.** O Profissional tem **48 horas** para escolher: voltar e arrumar sem custo; devolver o valor do serviço; ou não concordar. Sem resposta, o valor é devolvido ao Cliente. Para voltar, o Cliente indica até 3 horários nos próximos 7 dias e o Profissional escolhe um; se nenhum servir, o valor é devolvido. Se o Cliente não indicar horários em 48 horas ou não estiver no local, o caso termina e o valor vai para o Profissional. O Cliente pode preferir o dinheiro de volta em vez da volta; nesse caso, o Profissional devolve ou não concorda. Depois da volta, se o Cliente não responder em 48 horas se o problema foi resolvido, o caso termina.
+11.4. **Resposta do Profissional.** O Profissional tem **48 horas** para: escolher um dos horários do Cliente e voltar para arrumar, sem custo; informar os horários em que pode, se nenhum dos do Cliente servir; devolver o valor do serviço; ou explicar por que o serviço está certo. Sem resposta, vale o item 11.6. Quando o Profissional informa outros horários, o Cliente tem 48 horas para escolher um ou pedir o dinheiro de volta; sem resposta do Cliente, o caso termina e o valor vai para o Profissional.
+
+11.4.1. **Mudança de horário e nova volta.** Cada um pode pedir para mudar o horário uma vez, até o Profissional sair para o local; o horário anterior vale até a resposta. Se não der para terminar o conserto no dia, o Profissional pode pedir uma nova volta, uma única vez, sem custo, e o Cliente escolhe o horário ou pede o dinheiro de volta.
+
+11.4.2. **Fim do retorno.** Depois da volta, o Cliente confirma se ficou bom. Sem resposta em 48 horas, o caso termina como resolvido. Se o Cliente não estiver no local e não atender em 10 minutos, ou se cancelar o retorno, o caso termina e o valor vai para o Profissional.
+
+11.4.3. **Dinheiro de volta.** O Cliente pode preferir o dinheiro no pedido ou depois, até o Profissional sair para o local. Nesse caso, o Profissional devolve ou explica por que o serviço está certo, em 48 horas. [Revisar com advogado: J-14.]
 
 11.5. **Decisão do Tatu.** Quando o Profissional não concorda, ou quando o problema continua depois da volta, o Tatu decide uma única vez, em até 3 dias úteis, com base nas fotos, no chat e no valor combinado: **tem defeito** (o valor do serviço volta ao Cliente); **não tem defeito** (o valor vai para o Profissional); ou **não dá para saber** (metade para cada um). A decisão vale para o valor retido no app e encerra o caso no app. Ela não impede o Cliente nem o Profissional de procurar os órgãos de defesa do consumidor ou o Judiciário. Se a Justiça decidir de outra forma, o Tatu cumpre, e o valor é cobrado de quem a decisão indicar. [Revisar com advogado: J-04 e J-14.]
 
-11.6. Se o Profissional não comparecer ou tiver a conta suspensa, o valor é devolvido ao Cliente sem análise.
+11.6. **Sem resposta ou ausência do Profissional.** Se o Profissional não responder no prazo, não comparecer ou tiver a conta suspensa, o valor do serviço é devolvido ao Cliente sem análise. Quando o valor já tiver sido repassado e não houver repasses que o cubram, o Tatu paga outro profissional para o serviço, até o mesmo valor. A mesma regra vale quando o Profissional escolhe devolver (11.4) ou quando a decisão é "tem defeito" (11.5). [Revisar com advogado: J-14.]
 
 11.7. **Abuso.** Duas decisões "não tem defeito" em 6 meses suspendem a decisão do Tatu para o Cliente por 6 meses, sem prejuízo dos direitos legais do Cliente, que pode reclamar pela Ajuda. Profissionais que não respondem, não comparecem ou perdem a decisão do Tatu recebem faltas e podem ter a conta pausada (seção 15).
 
@@ -340,8 +346,11 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Pagamento protegido ("Algo errado?" com valor retido) | 24 horas | RN-45, RN-46 |
 | Prazo de retorno | 30 dias (não durável) ou 90 dias (durável), por profissão | RN-183 |
 | Resposta do Profissional ao retorno | 48 horas | RN-263 |
-| Horários do retorno | Cliente indica até 3 horários nos próximos 7 dias, em até 48 horas | RN-264 |
-| Resposta do Cliente ("Resolveu?") | 48 horas | RN-265 |
+| Horários do retorno | Cliente marca quantos quiser, nos próximos 7 dias, no próprio pedido | RN-213, RN-262 |
+| Cliente escolhe entre os horários do Profissional | 48 horas | RN-264 |
+| Mudar o horário do retorno | 1 vez cada, até o Profissional sair para o local | RN-214 |
+| Atraso no retorno | aviso ao Cliente em 30 minutos; em 2 horas, conta como não comparecimento | RN-364 |
+| Resposta do Cliente ("Ficou bom agora?") | 48 horas | RN-265 |
 | Mediação do Tatu | até 3 dias úteis | RN-191 |
 | Pedido de revisão de decisão automática | até 7 dias para pedir; resposta em até 3 dias úteis | RN-198 |
 | Pausa por faltas no retorno (Profissional) | 3 em 90 dias | RN-193 |
@@ -392,6 +401,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.17 | 22/12/2026 (rascunho) | Retorno em uma tela (11.3, 11.4 a 11.4.3, 11.6 e Anexo I): horários sem limite no pedido, outros horários do Profissional, mudança até a saída, nova volta uma vez, dinheiro de volta desde o começo e quando o Tatu paga outro profissional (RN-187, RN-188, RN-213, RN-214, RN-262 a RN-267, RN-362 a RN-369). |
 | 1.16 | 18/12/2026 (rascunho) | Rota na tela do Tatu (9.1; RN-37). |
 | 1.15 | 17/12/2026 (rascunho) | Remover e adicionar profissões pelo Perfil, até 3 mudanças a cada 30 dias (6.2; RN-359). |
 | 1.14 | 15/12/2026 (rascunho) | Verificação do Profissional por selfie comparada com a base oficial, com documento só como plano B, e recusa definitiva só depois de revisão por uma pessoa (4.1, 5.1, 6.1; RN-06, RN-357). Antecedentes criminais da Polícia Federal, ainda desligados, sem recusa automática e só federais (6.1.1; RN-358). Atendimento entre mulheres com CPF e selfie (15.2; RN-59). |
