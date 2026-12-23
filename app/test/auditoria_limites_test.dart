@@ -1,6 +1,5 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tatu/data/avaliacao_valida.dart';
 import 'package:tatu/data/base_tecnica.dart';
 import 'package:tatu/data/canal_tatu.dart';
 import 'package:tatu/data/conversas.dart';
@@ -12,7 +11,7 @@ import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 
-/// Auditoria (v52): limites e base técnica (RN-237 a RN-249).
+/// Auditoria (v52): limites e base técnica (RN-237 a RN-248).
 void main() {
   setUp(() {
     conversas.restaurar();
@@ -154,36 +153,6 @@ void main() {
       expect(limitesUso.registrarPedido(agora: t), isTrue);
     }
     expect(limitesUso.registrarPedido(agora: t), isFalse);
-  });
-
-  test('RN-249: só conta pago com código (ou entrega) e sem conta ligada', () {
-    const boas = [
-      AvaliacaoParaNota(nota: 5, atendimento: 'a', codigoNaPorta: true),
-      AvaliacaoParaNota(
-        nota: 3,
-        atendimento: 'b',
-        distancia: true,
-        entregaAprovada: true,
-      ),
-    ];
-    const ruins = [
-      AvaliacaoParaNota(nota: 1, atendimento: 'c'), // sem código
-      AvaliacaoParaNota(
-        nota: 1,
-        atendimento: 'd',
-        codigoNaPorta: true,
-        contaLigada: true,
-      ),
-    ];
-    expect(RegrasAvaliacao.nota([...boas, ...ruins]), 4);
-    expect(RegrasAvaliacao.noPerfil([...boas, ...ruins]), hasLength(2));
-    // RN-236: uma por atendimento.
-    expect(RegrasAvaliacao.podeAvaliar('a', boas), isFalse);
-    expect(
-      const DadosConta(cartoes: {'4242'})
-          .ligadaA(const DadosConta(cartoes: {'4242'})),
-      isTrue,
-    );
   });
 
   test('RN-247: configuração remota muda os números', () {

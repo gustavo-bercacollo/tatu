@@ -331,7 +331,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                   builder: (_, _) => seguranca.alertaCliente
                       ? const Padding(
                           padding: EdgeInsets.only(bottom: 14),
-                          child: Center(child: SeloAlertaAtivo()),
+                          child: Center(child: SeloAlertaAtivo(cliente: true)),
                         )
                       : const SizedBox.shrink(),
                 ),

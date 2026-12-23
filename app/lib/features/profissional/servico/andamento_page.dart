@@ -143,7 +143,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
     }
     // Atendimento novo: o alerta do anterior não continua.
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => seguranca.encerrarAlerta(cliente: false),
+      (_) => seguranca.atendimentoNovo(outro: widget.servico.cliente),
     );
     // #242: pede só se a localização do aparelho está mesmo desligada.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -880,7 +880,9 @@ class EmAndamentoPage extends StatelessWidget {
                     builder: (_, _) => seguranca.alertaProfissional
                         ? const Padding(
                             padding: EdgeInsets.only(top: 10),
-                            child: Center(child: SeloAlertaAtivo()),
+                            child: Center(
+                              child: SeloAlertaAtivo(cliente: false),
+                            ),
                           )
                         : const SizedBox(height: 10),
                   ),

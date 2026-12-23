@@ -149,7 +149,9 @@ class _AcompanharPedidoState extends State<AcompanharPedido> {
                     builder: (_, _) => seguranca.alertaCliente
                         ? const Padding(
                             padding: EdgeInsets.only(top: 10),
-                            child: Center(child: SeloAlertaAtivo()),
+                            child: Center(
+                              child: SeloAlertaAtivo(cliente: true),
+                            ),
                           )
                         : const SizedBox.shrink(),
                   ),

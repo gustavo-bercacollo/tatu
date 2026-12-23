@@ -8,6 +8,7 @@ import 'package:tatu_comum/tema/tatu_texto.dart';
 
 import '../dados/revisao.dart';
 import '../medidas_painel.dart';
+import 'alertas_caixa.dart';
 import 'comuns.dart';
 
 /// #225 (RN-331 a RN-334): Suporte no painel. Fila por prioridade e prazo;
@@ -36,6 +37,10 @@ class _SuportePageState extends State<SuportePage> {
   String _aba = 'esperando';
   List<LinhaSuporte>? _linhas;
   int _esperando = 0;
+
+  /// #333: alertas silenciosos sem tratar, sempre em cima da fila.
+  List<AlertaPainel> _alertas = const [];
+  bool _alertasFalharam = false;
   String? _erro;
   String? _aberto;
   Timer? _relogio;
@@ -48,7 +53,7 @@ class _SuportePageState extends State<SuportePage> {
     _carregar();
     // Casos novos aparecem sozinhos.
     _relogio = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_aberto == null) _carregar();
+      _aberto == null ? _carregar() : _carregarAlertas();
     });
   }
 
@@ -58,7 +63,57 @@ class _SuportePageState extends State<SuportePage> {
     super.dispose();
   }
 
+  /// À parte da fila: uma falha aqui aparece, nunca vira "nenhum alerta".
+  Future<void> _carregarAlertas() async {
+    try {
+      final a = await widget.servidor.alertas();
+      if (mounted) {
+        setState(() {
+          _alertas = a;
+          _alertasFalharam = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _alertasFalharam = true);
+    }
+  }
+
+  Future<void> _tratar(AlertaPainel a) async {
+    final sim = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Alerta de ${a.nome} tratado?'),
+        content: const Text(
+          'Ele sai da lista e a posição para de chegar. Só marque depois de '
+          'falar com a pessoa ou com a polícia.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Voltar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Já tratei'),
+          ),
+        ],
+      ),
+    );
+    if (sim != true) return;
+    try {
+      await widget.servidor.tratarAlerta(a.id);
+      await _carregarAlertas();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Não deu para salvar. Tente de novo.')),
+        );
+      }
+    }
+  }
+
   Future<void> _carregar() async {
+    _carregarAlertas().ignore();
     try {
       final l = await widget.servidor.filaSuporte(_aba);
       final e = _aba == 'esperando'
@@ -84,7 +139,7 @@ class _SuportePageState extends State<SuportePage> {
     sair: widget.sair,
     esperando: 0,
     secao: 'suporte',
-    suporte: _esperando,
+    suporte: _esperando + _alertas.length,
     irPara: widget.irPara,
     filho: _aberto != null
         ? ConversaSuporte(
@@ -102,6 +157,14 @@ class _SuportePageState extends State<SuportePage> {
   Widget _fila() => ListView(
     padding: const EdgeInsets.all(MedidasPainel.margemConteudo),
     children: [
+      if (_alertasFalharam) ...[
+        const CaixaErro('Não deu para conferir os alertas de segurança.'),
+        const SizedBox(height: TatuMedidas.entreItens),
+      ],
+      for (final a in _alertas) ...[
+        CaixaAlerta(alerta: a, agora: _agora, tratar: () => _tratar(a)),
+        const SizedBox(height: TatuMedidas.entreItens),
+      ],
       Text('Suporte', style: TatuTexto.tituloGrande),
       const SizedBox(height: 4),
       Text(

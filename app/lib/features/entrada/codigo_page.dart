@@ -10,6 +10,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../data/alerta_servidor.dart';
 import '../../data/guardado/guardados.dart';
 import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
@@ -481,6 +482,7 @@ class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
     // #87: avisos com o app fechado (quem já permitiu neste aparelho).
     avisosPush.ativar().ignore();
     carregarContatos().ignore();
+    AlertaServidor.carregar().ignore();
     // #92: planos fixos (sem esperar).
     carregarPlanos().ignore();
     meusRetornos.carregar().ignore();

@@ -89,7 +89,7 @@ class _BotaoEscudoState extends State<BotaoEscudo> {
     _segurando = Timer(BotaoEscudo.segurarPor, () {
       _disparou = true;
       HapticFeedback.heavyImpact();
-      _acionarAlerta(context, widget.servico);
+      _acionarAlerta(context, widget.servico).ignore();
     });
   }
 
@@ -272,13 +272,32 @@ class SeloPreferencia extends StatelessWidget {
   );
 }
 
-/// Pílula "Alerta ativo · 2 contatos" embaixo do título.
+/// Pílula embaixo do título: "Alerta ativo" só quando o Tatu recebeu
+/// (#333).
 class SeloAlertaAtivo extends StatelessWidget {
-  const SeloAlertaAtivo({super.key});
+  const SeloAlertaAtivo({super.key, required this.cliente});
+
+  final bool cliente;
+
+  String get _texto {
+    switch (seguranca.estadoAlerta(cliente: cliente)) {
+      case EstadoAlerta.enviando:
+        return 'Enviando alerta…';
+      case EstadoAlerta.naoSaiu:
+        return 'O alerta não saiu · ligue 190';
+      case EstadoAlerta.enviado || EstadoAlerta.nenhum:
+    }
+    final n = seguranca.contatos.length;
+    // Issue #168: "0 contatos" só depois de conferir.
+    if (!SegurancaRepo.contatosRecebem ||
+        (n == 0 && !guardados.pronto('contatos'))) {
+      return 'Alerta ativo';
+    }
+    return 'Alerta ativo · $n ${n == 1 ? 'contato' : 'contatos'}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final n = seguranca.contatos.length;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: const ShapeDecoration(
@@ -301,10 +320,7 @@ class SeloAlertaAtivo extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              // Issue #168: "0 contatos" só depois de conferir.
-              n == 0 && !guardados.pronto('contatos')
-                  ? 'Alerta ativo'
-                  : 'Alerta ativo · $n ${n == 1 ? 'contato' : 'contatos'}',
+              _texto,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -320,14 +336,25 @@ class SeloAlertaAtivo extends StatelessWidget {
   }
 }
 
-void _acionarAlerta(BuildContext context, Atendimento a) {
-  seguranca.acionarAlerta(cliente: a.doCliente);
-  final n = seguranca.contatos.length;
+/// #333: só diz "enviado" depois que o servidor confirma.
+Future<void> _acionarAlerta(BuildContext context, Atendimento a) async {
+  final saiu = await seguranca.acionarAlerta(
+    cliente: a.doCliente,
+    pedido: a.idServidor,
+    outro: a.outro,
+  );
+  // Encerrado enquanto saía: nada a dizer.
+  if (!context.mounted || !seguranca.alertaAtivoPara(cliente: a.doCliente)) {
+    return;
+  }
+  final n = SegurancaRepo.contatosRecebem ? seguranca.contatos.length : 0;
   mostrarAvisoTopo(
     context,
-    titulo: 'Alerta enviado',
-    texto: n == 0
-        ? 'O Tatu já está acompanhando.'
+    titulo: saiu ? 'Alerta enviado' : 'O alerta ainda não saiu',
+    texto: !saiu
+        ? 'Continuamos tentando. Em perigo, ligue 190.'
+        : n == 0
+        ? 'O Tatu foi avisado. Em perigo, ligue 190.'
         : 'Seus $n contatos e o Tatu foram avisados.',
   );
 }
@@ -393,7 +420,9 @@ Future<void> abrirSeguranca(BuildContext context, Atendimento s) async {
                   _LinhaSeguranca(
                     icone: TablerIcons.bell,
                     titulo: 'Alerta silencioso',
-                    detalhe: 'Avisa seus contatos e o Tatu',
+                    detalhe: SegurancaRepo.contatosRecebem
+                        ? 'Avisa seus contatos e o Tatu'
+                        : 'Avisa o Tatu',
                     onTap: () => Navigator.of(ctx).pop('alerta'),
                   ),
                   const _Divisor(),
@@ -430,7 +459,7 @@ Future<void> abrirSeguranca(BuildContext context, Atendimento s) async {
     case '180':
       await ligar('180');
     case 'alerta':
-      _acionarAlerta(context, s);
+      await _acionarAlerta(context, s);
     case 'sair':
       await sairDoAtendimento(context, s);
   }
@@ -616,7 +645,13 @@ class _Ligar190PageState extends State<Ligar190Page> {
     final cliente = widget.servico.doCliente;
     if (!seguranca.alertaAtivoPara(cliente: cliente)) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => seguranca.acionarAlerta(cliente: cliente),
+        (_) => seguranca
+            .acionarAlerta(
+              cliente: cliente,
+              pedido: widget.servico.idServidor,
+              outro: widget.servico.outro,
+            )
+            .ignore(),
       );
     }
   }
@@ -635,19 +670,19 @@ class _Ligar190PageState extends State<Ligar190Page> {
               color: TatuColors.dangerSoft,
               borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(
+                const Icon(
                   TablerIcons.shield_check,
                   size: 22,
                   color: TatuColors.danger,
                 ),
-                SizedBox(width: 14),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      const Text(
                         'Se puder, vá para um lugar seguro.',
                         style: TextStyle(
                           fontSize: 15,
@@ -655,12 +690,25 @@ class _Ligar190PageState extends State<Ligar190Page> {
                           color: TatuColors.danger,
                         ),
                       ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Seus contatos já foram avisados.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: TatuColors.danger,
+                      const SizedBox(height: 2),
+                      ListenableBuilder(
+                        listenable: seguranca,
+                        builder: (_, _) => Text(
+                          switch (seguranca.estadoAlerta(
+                            cliente: s.doCliente,
+                          )) {
+                            EstadoAlerta.enviado =>
+                              SegurancaRepo.contatosRecebem
+                                  ? 'Seus contatos já foram avisados.'
+                                  : 'O Tatu já foi avisado.',
+                            EstadoAlerta.enviando => 'Avisando o Tatu…',
+                            EstadoAlerta.naoSaiu || EstadoAlerta.nenhum =>
+                              'Ninguém foi avisado ainda. Ligue agora.',
+                          },
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: TatuColors.danger,
+                          ),
                         ),
                       ),
                     ],
@@ -887,11 +935,15 @@ class ContatosConfiancaPage extends StatelessWidget {
           final cheio = contatos.length >= SegurancaRepo.maxContatos;
           return ListView(
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 12, 16, 18),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
                 child: Text(
-                  'Recebem seu alerta silencioso e podem acompanhar seus '
-                  'atendimentos ao vivo.',
+                  SegurancaRepo.contatosRecebem
+                      ? 'Recebem seu alerta silencioso e podem acompanhar seus '
+                            'atendimentos ao vivo.'
+                      // #333: a verdade até o SMS (#134) existir.
+                      : 'Eles ainda não recebem seu alerta: por enquanto, só '
+                            'o Tatu é avisado. Em perigo, ligue 190.',
                   style: TatuTexto.detalhe,
                 ),
               ),
@@ -956,34 +1008,37 @@ class ContatosConfiancaPage extends StatelessWidget {
                   style: TatuTexto.nota,
                 ),
               ),
-              const SizedBox(height: TatuMedidas.entreSecoes),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-                decoration: BoxDecoration(
-                  color: TatuColors.bg,
-                  borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
-                ),
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Compartilhar todo atendimento',
-                        style: TextStyle(fontSize: 17),
+              // #333: compartilhar volta junto com o SMS (#134).
+              if (SegurancaRepo.contatosRecebem) ...[
+                const SizedBox(height: TatuMedidas.entreSecoes),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                  decoration: BoxDecoration(
+                    color: TatuColors.bg,
+                    borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+                  ),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Compartilhar todo atendimento',
+                          style: TextStyle(fontSize: 17),
+                        ),
                       ),
-                    ),
-                    Semantics(
-                      label: 'Compartilhar todo atendimento',
-                      toggled: seguranca.compartilharTudo,
-                      child: CupertinoSwitch(
-                        value: seguranca.compartilharTudo,
-                        activeTrackColor: TatuColors.online,
-                        inactiveTrackColor: TatuColors.trilho,
-                        onChanged: seguranca.definirCompartilhar,
+                      Semantics(
+                        label: 'Compartilhar todo atendimento',
+                        toggled: seguranca.compartilharTudo,
+                        child: CupertinoSwitch(
+                          value: seguranca.compartilharTudo,
+                          activeTrackColor: TatuColors.online,
+                          inactiveTrackColor: TatuColors.trilho,
+                          onChanged: seguranca.definirCompartilhar,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ],
           );
         },
