@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 23/12/2026 · Limpeza, 1º passo (#115): saem dois arquivos que nenhuma tela usava (`avaliacao_valida.dart`, `servico_finalizado_page.dart`), só os testes deles, e o pacote `cupertino_icons`. Nada muda no app.
 - 23/12/2026 · A causa de verdade do offline que voltava (#330): a consulta de chamados (`meus_chamados`) ligava o profissional ao reabrir o app. Ela não liga mais (migração `20261223000002`, falta aplicar; teste em `supabase/tests/consulta_nao_liga.sql`), o app só consulta com o online confirmado e o guardado acompanha "Ficar offline". O #331 (posição) está no ar, mas sozinho não resolvia.
 - 23/12/2026 · Lista de Mensagens sem o selo de verificado nas pessoas (pedido do Gustavo: repetitivo). Continua no topo da conversa e nos outros lugares; na lista, só o Tatu tem (RN-115). No ar em 23/12/2026.
 - 23/12/2026 · Quem tocou em "Ficar offline" não volta mais online sozinho (#330, RN-10): mandar a posição não liga ninguém (função `mandar_posicao`, migração `20261223000001`; teste em `supabase/tests/mandar_posicao.sql`). Se ficou offline em outro aparelho, este também mostra. No ar em 23/12/2026.
