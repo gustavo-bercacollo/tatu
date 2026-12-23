@@ -5,6 +5,8 @@ import '../../../data/plano_fixo.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../data/ao_vivo.dart';
+
 import '../../entrada/dicas/dicas_page.dart';
 
 import '../../../core/theme/tatu_medidas.dart';
@@ -83,6 +85,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
                 guardados,
                 conversasProfissional,
                 planosFixos,
+                aoVivo,
               ]),
               builder: (context, _) => _conteudo(),
             ),
@@ -153,6 +156,8 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
       avatar: encerrada(c) ? const AvatarIndisponivel(tamanho: 48) : null,
       foto: c.foto,
       ultima: c.ultima,
+      digitando: !encerrada(c) && aoVivo.digitando(c.canal),
+      estado: encerrada(c) ? null : c.estadoDaUltima,
       quando: c.quando,
       naoLidas: c.naoLidas,
       selo: encerrada(c)

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../conexao.dart';
 import '../aviso_limite_chat.dart';
 import '../conversas.dart';
+import '../conversas_servidor.dart' show mensagemGravada;
 import '../login.dart';
 import 'guardados.dart';
 
@@ -68,16 +69,12 @@ class FilaMensagens extends ChangeNotifier {
       while (_itens.isNotEmpty) {
         final i = _itens.first;
         try {
-          await login.chamarFuncao('enviar_mensagem', {
+          final r = await login.chamarFuncao('enviar_mensagem', {
             'p_pedido': i['pedido'],
             'p_texto': i['texto'],
             'p_chave': i['chave'],
           });
-          conversas.marcarEnvio(
-            i['texto']!,
-            EnvioMensagem.enviada,
-            pedido: i['pedido'],
-          );
+          mensagemGravada(i['pedido']!, i['texto']!, r);
           avisoLimiteChat.limpar();
         } on ErroSemConexao {
           return;

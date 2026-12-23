@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../data/ao_vivo.dart';
+
 import '../../data/anexo_chat.dart';
 import '../../data/anexos.dart';
 import '../../data/arquivos_seguros.dart';
@@ -42,11 +44,13 @@ class BalaoAnexo extends StatefulWidget {
     super.key,
     required this.anexo,
     this.minha = false,
-    this.legenda,
+    this.hora,
+    this.estado,
   });
 
-  /// Linha pequena embaixo da foto ("Enviada · 14:32").
-  final String? legenda;
+  /// RN-372: a hora e o risquinho da minha mensagem.
+  final String? hora;
+  final EstadoEnvio? estado;
 
   final AnexoChat anexo;
   final bool minha;
@@ -111,12 +115,15 @@ class _BalaoAnexoState extends State<BalaoAnexo> {
                   imagem: _bytes,
                   minha: widget.minha,
                   enviando: enviando,
-                  legenda: enviando ? null : widget.legenda,
+                  hora: widget.hora,
+                  estado: enviando ? null : widget.estado,
                 )
               : BalaoArquivo(
                   nome: a.nome,
                   detalhe: enviando ? 'Enviando…' : 'PDF · Toque para abrir',
                   minha: widget.minha,
+                  hora: widget.hora,
+                  estado: enviando ? null : widget.estado,
                 ),
         ),
       );

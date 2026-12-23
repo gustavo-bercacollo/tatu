@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'arquivos_servidor.dart';
 import 'arquivos_seguros.dart';
+import 'conversas_servidor.dart' show mensagemGravada;
 import 'login.dart';
 
 /// RN-119 (#288): foto ou documento do chat. Na conversa, é uma mensagem
@@ -81,10 +82,11 @@ Future<void> enviarAnexoNoChat(
   try {
     if (guarda == null) return;
     await guarda.enviar('chat', a.caminho, bytes, tipo: tipoDoArquivo(bytes));
-    await login.chamarFuncao('enviar_foto', {
+    final r = await login.chamarFuncao('enviar_foto', {
       'p_pedido': pedido,
       'p_caminho': a.caminho,
     });
+    mensagemGravada(pedido, a.texto, r);
   } finally {
     anexosSubindo.value = {...anexosSubindo.value}..remove(a.caminho);
   }

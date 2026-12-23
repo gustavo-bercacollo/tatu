@@ -77,7 +77,7 @@ void main() {
     setUp(() {
       repo = ConversasRepo()..limpar();
       lidas.clear();
-      ConversasRepo.aoLer = lidas.add;
+      ConversasRepo.aoLer = (id, _) => lidas.add(id);
     });
     tearDown(() => ConversasRepo.aoLer = null);
 

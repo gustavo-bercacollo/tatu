@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/shared/widgets/ao_vivo_chat.dart';
+import 'package:tatu/shared/widgets/chat.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/aviso_limite_chat.dart';
 import 'package:tatu/data/conversa_servidor.dart';
@@ -123,7 +125,7 @@ void main() {
     );
   });
 
-  testWidgets('Foto da galeria aparece como enviada', (t) async {
+  testWidgets('Foto da galeria aparece com a hora (RN-372)', (t) async {
     final bytes = File('assets/avatares/avatar-2.png').readAsBytesSync();
     perfil.escolherImagem = (_) async => bytes;
     await _abrirLuiza(t);
@@ -131,7 +133,15 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Escolher da galeria'));
     await t.pumpAndSettle();
-    expect(find.textContaining('Enviada · '), findsOneWidget);
+    expect(find.byType(BalaoChat), findsWidgets);
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate((w) => w is BalaoChat && w.foto),
+        matching: find.byType(HoraDaMensagem),
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Enviada · '), findsNothing);
   });
 
   testWidgets('Menu → Denunciar → Denúncia enviada → volta', (t) async {

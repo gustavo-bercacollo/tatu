@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'ao_vivo.dart';
 import 'conexao.dart';
 import 'conta.dart';
 import 'anexo_chat.dart';
@@ -26,11 +27,22 @@ Timer? _consulta;
 
 /// Liga a consulta e o aviso de lida (app de verdade).
 void ligarConversasNoServidor() {
-  void ler(String id) {
+  final lidas = <String, String>{};
+  void ler(String id, DateTime? ate) {
     if (!_noServidor) return;
+    final em = ate?.toUtc().toIso8601String();
+    final chave = '${conta.pessoaId}$id';
+    // A mesma leitura não vai duas vezes.
+    if (em != null && lidas[chave] == em) return;
+    if (em != null) lidas[chave] = em;
     login
-        .chamarFuncao('ler_conversa', {'p_conversa': id})
-        .then((_) {}, onError: (_) {});
+        .chamarFuncao('ler_conversa', {'p_conversa': id, 'p_ate': em})
+        .then(
+          (_) {},
+          onError: (_) {
+            lidas.remove(chave);
+          },
+        );
   }
 
   ConversasRepo.aoLer = ler;
@@ -43,6 +55,43 @@ void ligarConversasNoServidor() {
 
 String? _ultimo;
 
+/// RN-372: até onde este app já avisou que recebeu, por conversa.
+final _avisadas = <String, DateTime>{};
+
+/// "Chegou": o app recebeu as mensagens do outro lado até a hora de cada
+/// conversa. Não marca nada como lido.
+Future<void> avisarRecebidas(Map<String, DateTime> ate) async {
+  String chave(String id) => '${conta.pessoaId}$id';
+  final novas = {
+    for (final MapEntry(key: id, value: em) in ate.entries)
+      if (_avisadas[chave(id)] case final antes
+          when antes == null || em.isAfter(antes))
+        id: em,
+  };
+  if (!_noServidor || novas.isEmpty) return;
+  novas.forEach((id, em) => _avisadas[chave(id)] = em);
+  try {
+    await login.chamarFuncao('recebi_mensagens', {
+      'p_ate': {
+        for (final MapEntry(key: id, value: em) in novas.entries)
+          id: em.toUtc().toIso8601String(),
+      },
+    });
+  } on ErroLogin {
+    // Sem internet: vai de novo na próxima leitura.
+    for (final id in novas.keys) {
+      _avisadas.remove(chave(id));
+    }
+  }
+}
+
+/// O servidor gravou a minha mensagem [texto] do [pedido] na hora [em].
+void mensagemGravada(String pedido, String texto, Object? em) {
+  final d = _quando(em);
+  conversas.marcarEnvio(texto, EnvioMensagem.enviada, pedido: pedido, em: d);
+  if (d != null) conversasProfissional.gravou(pedido, texto, d);
+}
+
 /// Ao entrar, ao abrir o app e a cada [intervaloConversas].
 Future<void> carregarConversas() async {
   if (!_noServidor) return;
@@ -52,6 +101,11 @@ Future<void> carregarConversas() async {
     // #168: o servidor disse quais pedidos a pessoa tem.
     if (j is List) guardados.chegou('andamento');
     if (j is! List) return;
+    avisarRecebidas({
+      for (final m in j)
+        if (m is Map && m['id'] is String)
+          m['id'] as String: ?_ultimaDoOutro(m['mensagens']),
+    }).ignore();
     final assinatura = '${conta.pessoaId}$j';
     if (assinatura == _ultimo) return guardados.chegou('conversas');
     _ultimo = assinatura;
@@ -83,6 +137,18 @@ void aplicarConversas(List j) {
     for (final m in j)
       if (m is Map) ?conversaDoServidor(m),
   ];
+  for (final m in j) {
+    if (m is! Map || m['id'] is! String) continue;
+    aoVivo.atualizar(
+      m['id'] as String,
+      pedido: switch (m['pedido']) {
+        {'id': final String p} => p,
+        _ => null,
+      },
+      recebida: _quando(m['outro_recebida_ate']),
+      lida: _quando(m['outro_lida_ate']),
+    );
+  }
   conversas.doServidor([
     for (final c in lista)
       if (c.souCliente) c,
@@ -92,6 +158,15 @@ void aplicarConversas(List j) {
       if (!c.souCliente) c,
   ], pedidoAoVivo: pedidoAcompanhado);
 }
+
+DateTime? _ultimaDoOutro(Object? mensagens) => mensagens is! List
+    ? null
+    : _quando(
+        mensagens
+            .whereType<Map>()
+            .where((m) => m['minha'] != true)
+            .lastOrNull?['criada_em'],
+      );
 
 DateTime? _quando(Object? v) =>
     v is String ? DateTime.tryParse(v)?.toLocal() : null;

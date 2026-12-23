@@ -125,7 +125,7 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 - **Linha que abre e fecha** ("O que aconteceu"): cartão de 54 com setinha para baixo à direita; fechada por padrão.
 - **Campo de texto** (`TatuField`, `CampoTexto`): fundo `fill`, rótulo cinza dentro; texto livre com sublinhado de correção, dados sem correção (RN-354).
 - **Lista agrupada** (`GrupoLista`/`ItemLista`, `GrupoCartao`): estilo Ajustes do iPhone.
-- **Chat** (`TelaChat`, `BalaoChat`, `BarraMensagem`, `CartaoPedidoChat`).
+- **Chat** (`TelaChat`, `BalaoChat`, `BarraMensagem`, `CartaoPedidoChat`). Hora dentro do balão (11,5) e risquinhos nas minhas mensagens; balão de três pontinhos e "digitando…" em verde (`onlineTexto`) (RN-372, `design/user/15 - Mensagens/170` a `172`, `design/worker/08 - Mensagens/110` a `112`).
 - **Selo de verificado**: selo azul recortado com ✓, o mesmo ao lado do nome do Tatu, dos profissionais e dos clientes (`SeloVerificado`; com o nome, `NomeVerificado`). Nunca uma bolinha lisa.
 - **Avatar** (`AvatarUsuario`): foto (câmera ou galeria) ou avatar 3D pronto (`assets/avatares/`); sem nenhum, iniciais.
 - **Esqueleto** (`BlocoEsqueleto`, `EsqueletoLista`, `EsqueletoChat`): blocos cinza no formato da tela na 1ª vez (RN-355).

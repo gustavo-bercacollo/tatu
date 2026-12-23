@@ -33,7 +33,10 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] A escolhe B e os dois vão para o chat.
 
 ## 4. Chat e valor (Fase 4)
-- [ ] Mensagens vão e voltam (cerca de 3 s).
+- [ ] Mensagens vão e voltam na hora.
+- [ ] A escreve: B vê "digitando…" na lista, no topo e nos pontinhos. A para: some em 5 s.
+- [ ] B está com o app aberto em outra tela: a mensagem de A mostra dois risquinhos. B abre a conversa: ficam azuis.
+- [ ] B sem internet: um risquinho só. A internet volta: dois.
 - [ ] Mensagem com telefone ou link é bloqueada.
 - [ ] B manda o valor; A pede outro; B aceita ou manda outro (até 3).
 - [ ] A confirma. B só vê o endereço exato depois disso.

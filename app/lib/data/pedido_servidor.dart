@@ -6,6 +6,7 @@ import 'pedidos.dart' show pedidos;
 import 'aviso_chamado.dart';
 import 'anexo_chat.dart';
 import 'anexos.dart';
+import 'ao_vivo.dart';
 import 'arquivos_seguros.dart';
 import 'arquivos_servidor.dart';
 import 'aviso_limite_chat.dart';
@@ -14,7 +15,8 @@ import 'guardado/fila_mensagens.dart';
 import 'avisos_push.dart';
 import 'atendimento_profissional.dart';
 import 'codigo_porta.dart';
-import 'conversas.dart' show conversas, EnvioMensagem;
+import 'conversas.dart' show conversas;
+import 'conversas_servidor.dart' show avisarRecebidas, mensagemGravada;
 import 'duas_telas/ponte.dart';
 import 'encontrados.dart';
 import 'enderecos.dart';
@@ -695,6 +697,7 @@ class PonteServidor implements Ponte {
   int _etapa = -1;
   Timer? _conversa;
   bool _lendoConversa = false;
+  bool _lerDeNovo = false;
 
   /// Reaberta: a 1ª leitura traz o que já tinha acontecido ('antigo'); as
   /// telas se acertam, mas isso não vira aviso no topo (#285).
@@ -720,6 +723,7 @@ class PonteServidor implements Ponte {
     _codigoAvisado = false;
     _etapa = -1;
     _conversa?.cancel();
+    lerPedidoAgora = _lerConversa;
     _conversa = Timer.periodic(intervaloCliente, (_) => _lerConversa());
     _lerConversa();
   }
@@ -946,15 +950,11 @@ class PonteServidor implements Ponte {
       return;
     }
     try {
-      await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});
+      final r = await login.chamarFuncao(funcao, {'p_pedido': p, ...dados});
       if (funcao == 'enviar_mensagem') {
         avisoLimiteChat.limpar();
         // Escrita com a faixa de sem internet na tela, mas chegou.
-        conversas.marcarEnvio(
-          dados['p_texto'] as String? ?? '',
-          EnvioMensagem.enviada,
-          pedido: p,
-        );
+        mensagemGravada(p, dados['p_texto'] as String? ?? '', r);
       }
     } on ErroSemConexao catch (e) {
       // RN-355 (5): sem internet, a mensagem fica "Enviando…" e sai
@@ -1000,7 +1000,11 @@ class PonteServidor implements Ponte {
 
   Future<void> _lerConversa() async {
     final p = pedidoEmConversa;
-    if (p == null || _lendoConversa) return;
+    if (p == null) return;
+    if (_lendoConversa) {
+      _lerDeNovo = true;
+      return;
+    }
     _lendoConversa = true;
     try {
       final j = await login.chamarFuncao('conversa_do_pedido', {
@@ -1013,9 +1017,25 @@ class PonteServidor implements Ponte {
     } finally {
       _lendoConversa = false;
     }
+    // Chegou novidade no meio da leitura: lê mais uma vez.
+    if (_lerDeNovo) {
+      _lerDeNovo = false;
+      await _lerConversa();
+    }
   }
 
   void _novidades(Map j) {
+    // RN-372: até onde o outro lado recebeu e leu.
+    final conversa = j['conversa'];
+    DateTime? hora(Object? v) => v is String ? DateTime.tryParse(v) : null;
+    if (conversa is String) {
+      aoVivo.atualizar(
+        conversa,
+        pedido: pedidoEmConversa,
+        recebida: hora(j['outro_recebida_ate'])?.toLocal(),
+        lida: hora(j['outro_lida_ate'])?.toLocal(),
+      );
+    }
     // RN-28: o endereço exato chega antes do aviso de valor confirmado.
     if (j['endereco'] case final Map e) {
       enderecoLiberado = (
@@ -1033,6 +1053,12 @@ class PonteServidor implements Ponte {
         'em': ?_desde,
         'pedido': ?pedidoEmConversa,
       });
+    }
+    if (conversa is String &&
+        (j['mensagens'] as List? ?? const []).isNotEmpty) {
+      if (hora(_desde)?.toLocal() case final em?) {
+        avisarRecebidas({conversa: em}).ignore();
+      }
     }
     for (final v in j['propostas'] as List? ?? const []) {
       if (v is Map) _proposta(v);
@@ -1259,6 +1285,10 @@ Future<String?> Function(String valor)? confirmarNovoValor;
 /// card do valor e as etapas voltam (antes a conversa perdia o pedido de
 /// hoje e não dava mais para confirmar nem pagar).
 void Function(String pedido, {String? desde})? reabrirConversaCliente;
+
+/// RN-372: lê agora o pedido que está acontecendo, sem esperar a próxima
+/// consulta.
+void Function()? lerPedidoAgora;
 
 /// #238: o profissional reabriu o app a caminho: volta a mandar onde está,
 /// mesmo sem abrir o chat.

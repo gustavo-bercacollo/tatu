@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 import '../core/som/som_mensagem.dart';
 import 'atendimento_profissional.dart';
 import 'anexo_chat.dart';
+import 'ao_vivo.dart';
 import 'aviso_mensagem.dart';
 import 'conversa_servidor.dart';
 import 'guardado/fila_mensagens.dart';
@@ -105,6 +106,86 @@ class ConversaProfissional {
   void recebeuEm(Object? em) {
     final d = em is String ? DateTime.tryParse(em)?.toLocal() : null;
     if (d != null) ultimaEm = d;
+  }
+
+  /// RN-372: a hora de cada mensagem (a lista do chat só tem texto e lado).
+  final registro = <MensagemComHora>[];
+
+  /// O número da conversa no servidor, por onde vai o ao vivo.
+  String? get canal =>
+      idServidor ??
+      aoVivoAgora.conversaDo(
+        idPedido ?? (aoVivo != null && !concluida ? pedidoEmConversa : null),
+      );
+
+  /// Escrevi [texto] agora; vira "enviada" quando o servidor aceitar.
+  void mandei(String texto) =>
+      registro.add(MensagemComHora(texto, true, clock.now(), gravada: false));
+
+  /// Chegou [texto] do cliente.
+  void chegou(String texto, Object? em) {
+    final d = em is String ? DateTime.tryParse(em)?.toLocal() : null;
+    registro.add(MensagemComHora(texto, false, d ?? clock.now()));
+    recebeuEm(em);
+    aoVivoAgora.chegouMensagem(canal);
+  }
+
+  /// O servidor gravou a minha mensagem [texto] em [em].
+  void gravou(String texto, DateTime em) {
+    final m = registro
+        .where((m) => m.minha && !m.gravada && m.texto == texto)
+        .firstOrNull;
+    if (m == null) {
+      if (registro.any((m) => m.minha && m.texto == texto && m.em == em)) {
+        return;
+      }
+      registro.add(MensagemComHora(texto, true, em));
+    } else {
+      m
+        ..em = em
+        ..gravada = true;
+    }
+  }
+
+  /// A lista do servidor é a referência; o que ela ainda não tem continua.
+  void registrarDoServidor(List<(String, bool, DateTime)> lista) {
+    final ultima = lista.isEmpty ? null : lista.last.$3;
+    final tinha = {
+      for (final m in registro)
+        if (m.gravada) m.em,
+    };
+    // Gravadas cuja resposta se perdeu: a de cá é a mesma.
+    final novas = [
+      for (final m in lista)
+        if (m.$2 && !tinha.contains(m.$3)) m.$1,
+    ];
+    final ficam = [
+      for (final m in registro)
+        if (m.gravada
+            ? ultima == null || m.em.isAfter(ultima)
+            : !novas.remove(m.texto))
+          m,
+    ];
+    registro
+      ..clear()
+      ..addAll([for (final m in lista) MensagemComHora(m.$1, m.$2, m.$3)])
+      ..addAll(ficam);
+  }
+
+  /// O risquinho de uma mensagem do [registro] (nulo = sem risquinho).
+  EstadoEnvio? estadoDe(MensagemComHora? m) => m == null || !m.minha
+      ? null
+      : aoVivoAgora.estado(canal, m.gravada ? m.em : null);
+
+  /// O risquinho da lista, quando a última mensagem é minha.
+  EstadoEnvio? get estadoDaUltima {
+    final lista = aoVivo ?? historico ?? const <(String, bool)>[];
+    for (var i = lista.length - 1; i >= 0; i--) {
+      final (texto, minha) = lista[i];
+      if (AnexoChat.de(texto) == null && texto.startsWith('\u0001')) continue;
+      return minha ? estadoDe(comHoras(lista, registro)[i]) : null;
+    }
+    return null;
   }
 
   int vistosServidor = 0;
@@ -256,7 +337,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         ..idServidor = antiga.idServidor
         ..fotoServidor = antiga.fotoServidor
         ..vistosServidor = antiga.vistosServidor
-        ..ultimaEm = antiga.ultimaEm;
+        ..ultimaEm = antiga.ultimaEm
+        ..registro.addAll(antiga.registro);
     }
     conversas.insert(0, c);
     notifyListeners();
@@ -288,7 +370,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         return;
       case 'msg':
         lista.add((r['texto'] as String, false));
-        c.recebeuEm(r['em']);
+        c.chegou(r['texto'] as String, r['em']);
         c.naoLidas++;
         c.quando = 'agora';
       case 'contraproposta' || 'confirmado' || 'recusado':
@@ -305,7 +387,26 @@ class ConversasProfissionalRepo extends ChangeNotifier {
 
   /// App de verdade (issue #95): abriu a conversa, avisa o servidor que
   /// leu. Nulo nos testes e no modo com exemplos.
-  static void Function(String conversa)? aoLer;
+  static void Function(String conversa, DateTime? ate)? aoLer;
+
+  /// RN-372: só é "lida" com a conversa na tela e o app aberto na frente.
+  void _lerNaTela(ConversaProfissional c) {
+    if (aoVivoAgora.segundoPlano) return;
+    if (c.canal case final id?) aoLer?.call(id, c.ultimaEm);
+  }
+
+  /// O servidor gravou a minha mensagem [texto] do [pedido].
+  void gravou(String pedido, String texto, DateTime em) {
+    final c =
+        conversas.where((c) => c.idPedido == pedido).firstOrNull ??
+        conversas
+            .where((c) => c.idPedido == null && c.aoVivo != null)
+            .firstOrNull;
+    final lista = c?.aoVivo ?? c?.historico;
+    if (c == null || !(lista?.contains((texto, true)) ?? false)) return;
+    c.gravou(texto, em);
+    notifyListeners();
+  }
 
   /// A conversa que está na tela agora (nula = nenhuma).
   ConversaProfissional? Function()? conversaNaTela;
@@ -384,6 +485,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         ..iniciadoEm = s.iniciadoEm;
       if (c.servidor?.novoValor?.id != s.novoValor?.id) mudou = true;
       c.servidor = s;
+      c.registrarDoServidor(s.mensagens);
       if (novoServico) _comecouPeloChat(c, s);
       // #276: até onde já chegou (pelo chat do pedido ou pela lista).
       final ate = c.ultimaEm;
@@ -399,9 +501,10 @@ class ConversasProfissionalRepo extends ChangeNotifier {
       )) {
         if (m.$2 || (ate != null && !m.$3.isAfter(ate))) continue;
         h.add((m.$1, false));
+        aoVivoAgora.chegouMensagem(s.id);
         c.quando = 'agora';
         if (conversaNaTela?.call() == c) {
-          aoLer?.call(s.id);
+          _lerNaTela(c);
         } else {
           c.naoLidas++;
           if (clock.now().difference(m.$3) < avisoMensagemRecente) {
@@ -547,6 +650,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
           ? null
           : s.mensagens.where((m) => !m.$3.isAfter(concluido)).length
       ..historico = [for (final m in s.mensagens) (m.$1, m.$2)]
+      ..registrarDoServidor(s.mensagens)
       ..fotoServidor = s.foto
       ..vistosServidor = s.totalMensagens;
   }
@@ -560,7 +664,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   }
 
   void marcarLida(ConversaProfissional c) {
-    if (c.idServidor case final id?) aoLer?.call(id);
+    _lerNaTela(c);
     c.naoLidas = 0;
     notifyListeners();
   }

@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Chat ao vivo, app (#323, PR 3 de 3; RN-372, regras v102): "digitando…" na lista, no topo e em três pontinhos, hora dentro do balão e risquinhos de enviada, chegou e lida, dos dois lados. Mensagem que chega com a conversa aberta durante o pedido agora também vira "lida". Sem o ao vivo, tudo chega como antes. Falta publicar, depois da migração.
 - 22/12/2026 · Chat ao vivo, servidor (#323, PR 2 de 3): canal privado por conversa, "chegou" e "lida" com hora, e a hora gravada ao enviar (migração `20261222000008`, falta aplicar; teste em `supabase/tests/chat_ao_vivo.sql`). APK antigo continua funcionando.
 - 22/12/2026 · Dois ajustes do online (#322, RN-337, regras v102): sai do painel o texto "Sem localização com o app fechado" (a localização continua igual) e os avisos fixos do Android passam a mostrar o ícone do Tatu, não um quadrado preto. Falta publicar.
 - 22/12/2026 · Tela "Digite o código" sem botão (#318, RN-371, regras v101): o último número envia; certo, o brilho passa e o app entra; errado, as caixas ficam vermelhas, tremem e limpam sozinhas. Colar ao segurar as caixas ou ao voltar com algo copiado; lápis para trocar o e-mail; uma linha só de texto. Falta publicar.

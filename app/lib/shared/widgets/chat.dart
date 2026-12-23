@@ -7,10 +7,12 @@ import '../contato_oculto.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import 'ao_vivo_chat.dart';
 import 'avatar_iniciais.dart';
 
 import 'dart:async';
 
+import '../../data/ao_vivo.dart';
 import '../../data/conexao.dart';
 import '../../data/ditado.dart';
 import '../../data/foto_perfil.dart';
@@ -326,7 +328,8 @@ class BalaoChat extends StatelessWidget {
     this.minha = false,
     this.foto = false,
     this.imagem,
-    this.legenda,
+    this.hora,
+    this.estado,
     this.falhou = false,
     this.enviando = false,
     this.onTentarDeNovo,
@@ -345,13 +348,25 @@ class BalaoChat extends StatelessWidget {
   final bool foto;
   final Uint8List? imagem;
 
-  /// Linha pequena embaixo (ex.: "Enviada · 14:32").
-  final String? legenda;
+  /// RN-372: "14:32", dentro do balão (nula = sem hora).
+  final String? hora;
+
+  /// O risquinho da minha mensagem (nulo = sem risquinho).
+  final EstadoEnvio? estado;
   final bool falhou;
 
   /// RN-355 (5): escrita sem internet; sai sozinha quando a internet volta.
   final bool enviando;
   final VoidCallback? onTentarDeNovo;
+
+  /// Para o leitor de tela: o contato continua escondido.
+  String _falado(List<TrechoContato> oculto) {
+    var t = texto ?? '';
+    for (final c in oculto.reversed) {
+      t = t.replaceRange(c.inicio, c.fim, 'contato oculto');
+    }
+    return t;
+  }
 
   /// O texto com cada contato trocado pela pílula "contato oculto".
   TextSpan _textoComContato(List<TrechoContato> oculto) {
@@ -381,9 +396,18 @@ class BalaoChat extends StatelessWidget {
     final oculto = !minha && !foto && ocultarContato && texto != null
         ? acharContatos(texto!)
         : const <TrechoContato>[];
+    final escrito = Text.rich(
+      _textoComContato(oculto),
+      style: TextStyle(
+        fontSize: 17,
+        height: 1.3,
+        color: minha ? TatuColors.onAction : TatuColors.textPrimary,
+      ),
+    );
     final Widget balao = foto
-        ? ClipRRect(
-            borderRadius: raio,
+        ? _ComHoraNaFoto(
+            hora: hora,
+            estado: estado,
             child: Container(
               width: largura * 0.46,
               height: largura * 0.33,
@@ -400,19 +424,32 @@ class BalaoChat extends StatelessWidget {
         : ConstrainedBox(
             constraints: BoxConstraints(maxWidth: largura * 0.86),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+              padding: EdgeInsets.fromLTRB(16, 11, hora == null ? 16 : 14, 11),
               decoration: BoxDecoration(
                 color: minha ? TatuColors.action : TatuColors.fill,
                 borderRadius: raio,
               ),
-              child: Text.rich(
-                _textoComContato(oculto),
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.3,
-                  color: minha ? TatuColors.onAction : TatuColors.textPrimary,
-                ),
-              ),
+              child: hora == null
+                  ? escrito
+                  : Semantics(
+                      // "Consegue vir hoje?, 14:31, lida".
+                      label: [
+                        _falado(oculto),
+                        hora!,
+                        ?estado?.falado,
+                      ].join(', '),
+                      excludeSemantics: true,
+                      child: TextoComHora(
+                        texto: escrito,
+                        hora: HoraDaMensagem(
+                          hora!,
+                          estado: estado,
+                          cor: minha
+                              ? TatuColors.horaNoPreto
+                              : TatuColors.textoApoio,
+                        ),
+                      ),
+                    ),
             ),
           );
     return Column(
@@ -453,11 +490,6 @@ class BalaoChat extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text('Enviando…', style: TatuTexto.nota),
-          )
-        else if (legenda != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(legenda!, style: TatuTexto.nota),
           ),
         if (oculto.isNotEmpty)
           Padding(
@@ -1193,6 +1225,58 @@ class BalaoPrevia extends StatelessWidget {
   }
 }
 
+/// RN-372: a hora e o risquinho numa pílula escura no canto da foto.
+class _ComHoraNaFoto extends StatelessWidget {
+  const _ComHoraNaFoto({
+    required this.hora,
+    required this.estado,
+    required this.child,
+  });
+
+  final String? hora;
+  final EstadoEnvio? estado;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(TatuMedidas.raioOpcao),
+    child: Stack(
+      children: [
+        child,
+        if (hora != null)
+          Positioned(
+            right: 10,
+            bottom: 8,
+            child: Semantics(
+              label: [hora!, ?estado?.falado].join(', '),
+              excludeSemantics: true,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: TatuMedidas.alturaHoraFoto,
+                ),
+                padding: EdgeInsets.only(
+                  left: 8,
+                  right: estado == null ? 8 : 6,
+                ),
+                decoration: BoxDecoration(
+                  color: TatuColors.fundoHoraFoto,
+                  borderRadius: BorderRadius.circular(
+                    TatuMedidas.alturaHoraFoto / 2,
+                  ),
+                ),
+                child: HoraDaMensagem(
+                  hora!,
+                  estado: estado,
+                  cor: TatuColors.onAction,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 /// RN-96: arquivo enviado no chat (entrega à distância).
 class BalaoArquivo extends StatelessWidget {
   const BalaoArquivo({
@@ -1200,6 +1284,8 @@ class BalaoArquivo extends StatelessWidget {
     required this.nome,
     required this.detalhe,
     this.minha = false,
+    this.hora,
+    this.estado,
   });
 
   final String nome;
@@ -1207,6 +1293,10 @@ class BalaoArquivo extends StatelessWidget {
   /// "PDF · 2,4 MB".
   final String detalhe;
   final bool minha;
+
+  /// RN-372: a hora e o risquinho, na linha do [detalhe].
+  final String? hora;
+  final EstadoEnvio? estado;
 
   @override
   Widget build(BuildContext context) {
@@ -1244,7 +1334,25 @@ class BalaoArquivo extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    Text(detalhe, style: TatuTexto.nota),
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Text(detalhe, style: TatuTexto.nota),
+                        if (hora != null)
+                          Semantics(
+                            label: [hora!, ?estado?.falado].join(', '),
+                            excludeSemantics: true,
+                            child: HoraDaMensagem(
+                              hora!,
+                              estado: estado,
+                              cor: TatuColors.textoApoio,
+                              corLida: TatuColors.risquinhoLidaClaro,
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -1274,7 +1382,15 @@ class LinhaConversa extends StatelessWidget {
     this.titulo,
     this.onLongPress,
     this.verificado = false,
+    this.digitando = false,
+    this.estado,
   });
+
+  /// RN-372: "digitando…" no lugar da última mensagem.
+  final bool digitando;
+
+  /// O risquinho antes da última mensagem, quando ela é minha.
+  final EstadoEnvio? estado;
 
   /// Selo de verificado ao lado do [nome].
   final bool verificado;
@@ -1373,16 +1489,43 @@ class LinhaConversa extends StatelessWidget {
                                 ],
                               ),
                           const SizedBox(height: 2),
-                          Text(
-                            ultima,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TatuTexto.detalhe.copyWith(
-                              color: naoLida
-                                  ? TatuColors.textPrimary
-                                  : TatuColors.textSecondary,
+                          if (digitando)
+                            Text(
+                              'digitando…',
+                              style: TatuTexto.detalhe.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: TatuColors.onlineTexto,
+                              ),
+                            )
+                          else
+                            Row(
+                              children: [
+                                if (estado case final e?) ...[
+                                  Semantics(
+                                    label: e.falado,
+                                    child: Risquinho(
+                                      e,
+                                      cor: TatuColors.textSecondary,
+                                      corLida: TatuColors.risquinhoLidaClaro,
+                                      tamanho: TatuMedidas.risquinhoLista,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    ultima,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TatuTexto.detalhe.copyWith(
+                                      color: naoLida
+                                          ? TatuColors.textPrimary
+                                          : TatuColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
                           if (selo != null) ...[
                             const SizedBox(height: 6),
                             selo!,

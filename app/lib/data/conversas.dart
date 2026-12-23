@@ -8,6 +8,7 @@ import '../shared/formatadores.dart';
 
 import 'package:flutter/foundation.dart';
 
+import 'ao_vivo.dart';
 import 'conta.dart';
 import 'guardado/fila_mensagens.dart';
 import 'conversa_servidor.dart';
@@ -157,6 +158,10 @@ class MensagemChat {
   final Uint8List? imagem;
   final String? hora;
   EnvioMensagem envio;
+
+  /// RN-372: a hora em que o servidor gravou a minha mensagem (nulo = ainda
+  /// não aceitou, ou não é minha): é ela que diz se chegou e se foi lida.
+  DateTime? gravadaEm;
 
   /// RN-134: denunciada por quem está vendo; some só da conversa dele
   /// e vira "Mensagem denunciada · em análise".
@@ -466,15 +471,33 @@ class Conversa {
   /// voltar a acompanhar o pedido ao reabrir o app sem repetir mensagens).
   String? situacaoServidor;
   DateTime? ultimaEmServidor;
+
+  /// RN-372: o número da conversa no servidor, por onde vai o ao vivo.
+  String? get canal =>
+      idServidor ??
+      aoVivo.conversaDo(idPedido ?? (emAndamento ? pedidoEmConversa : null));
+
+  /// O risquinho da minha mensagem [m] (nulo = sem risquinho).
+  EstadoEnvio? estadoDe(MensagemChat m) =>
+      !m.minha || m.bloqueada || m.envio != EnvioMensagem.enviada
+      ? null
+      : aoVivo.estado(canal, m.gravadaEm);
+
+  /// O risquinho da lista, quando a última mensagem é minha.
+  EstadoEnvio? get estadoDaUltima =>
+      mensagens.isEmpty ? null : estadoDe(_ultimaMensagem);
+
+  MensagemChat get _ultimaMensagem => mensagens.lastWhere(
+    (m) => m.concluido == null && m.dia == null && m.divisor == null,
+    orElse: () => mensagens.last,
+  );
+
   String get artigo => feminino ? 'a' : 'o';
 
   String get ultima {
     // Pedido cancelado antes de qualquer mensagem: mostra o que foi pedido.
     if (mensagens.isEmpty) return descricao;
-    final m = mensagens.lastWhere(
-      (m) => m.concluido == null && m.dia == null && m.divisor == null,
-      orElse: () => mensagens.last,
-    );
+    final m = _ultimaMensagem;
     return m.foto ? 'Foto' : resumoDaMensagem(m.texto ?? m.concluido ?? '');
   }
 }
@@ -1047,10 +1070,13 @@ class ConversasRepo extends ChangeNotifier {
   void receberMensagem(Conversa c, String texto, {DateTime? em}) {
     c.mensagens.add(MensagemChat(texto: texto, hora: horaAgora()));
     if (em != null) c.ultimaEmServidor = em;
+    aoVivo.chegouMensagem(c.canal);
     // Fora desta conversa: conta como não lida (RN-155) e toca o som.
     if (vendo != c) {
       c.naoLidas++;
       avisarNoTopo(c, texto);
+    } else {
+      _lerNaTela(c);
     }
     notifyListeners();
   }
@@ -1199,7 +1225,13 @@ class ConversasRepo extends ChangeNotifier {
 
   /// App de verdade (issue #95): abriu a conversa, avisa o servidor que
   /// leu. Nulo nos testes e no modo com exemplos.
-  static void Function(String conversa)? aoLer;
+  static void Function(String conversa, DateTime? ate)? aoLer;
+
+  /// RN-372: só é "lida" com a conversa na tela e o app aberto na frente.
+  void _lerNaTela(Conversa c) {
+    if (aoVivo.segundoPlano) return;
+    if (c.canal case final id?) aoLer?.call(id, c.ultimaEmServidor);
+  }
 
   /// Issue #95: as conversas guardadas no servidor (ao abrir o app, ao
   /// entrar e a cada consulta). A conversa do pedido acontecendo agora
@@ -1266,6 +1298,7 @@ class ConversasRepo extends ChangeNotifier {
         c.ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
       }
       if (_restaurarPedido(c, s)) mudou = true;
+      if (_completarHoras(c, s)) mudou = true;
       // Já estava aqui (chat deste aparelho) ou o pedido está acontecendo
       // agora: as mensagens chegam pelo chat do pedido.
       if (nova || s.pedido == pedidoAoVivo) {
@@ -1280,13 +1313,14 @@ class ConversasRepo extends ChangeNotifier {
         c.mensagens.add(
           MensagemChat(texto: m.$1, hora: horaDe(m.$3), em: m.$3),
         );
+        aoVivo.chegouMensagem(s.id);
         if (vendo != c) {
           c.naoLidas++;
           if (clock.now().difference(m.$3) < avisoMensagemRecente) {
             avisarNoTopo(c, m.$1);
           }
         } else {
-          aoLer?.call(s.id);
+          _lerNaTela(c);
         }
         mudou = true;
       }
@@ -1296,6 +1330,30 @@ class ConversasRepo extends ChangeNotifier {
     _acompanharAndamento(lista);
     if (mudou) notifyListeners();
     mostrarFila();
+  }
+
+  /// RN-372: a resposta do envio se perdeu (ou o app fechou antes dela): a
+  /// hora em que o servidor gravou vem pela lista.
+  bool _completarHoras(Conversa c, ConversaServidor s) {
+    final faltam = [
+      for (final m in c.mensagens)
+        if (m.minha &&
+            m.texto != null &&
+            m.gravadaEm == null &&
+            m.envio == EnvioMensagem.enviada)
+          m,
+    ];
+    if (faltam.isEmpty) return false;
+    final usadas = {for (final m in c.mensagens) ?m.gravadaEm};
+    var mudou = false;
+    for (final (texto, minha, em) in s.mensagens.reversed) {
+      if (!minha || usadas.contains(em)) continue;
+      final i = faltam.lastIndexWhere((m) => m.texto == texto);
+      if (i < 0) continue;
+      faltam.removeAt(i).gravadaEm = em;
+      mudou = true;
+    }
+    return mudou;
   }
 
   /// RN-87/RN-181: novo valor na conversa de um serviço concluído.
@@ -1555,7 +1613,8 @@ class ConversasRepo extends ChangeNotifier {
         marcou = true;
       }
       mensagens.add(
-        MensagemChat(texto: m.$1, minha: m.$2, hora: horaDe(m.$3), em: m.$3),
+        MensagemChat(texto: m.$1, minha: m.$2, hora: horaDe(m.$3), em: m.$3)
+          ..gravadaEm = m.$2 ? m.$3 : null,
       );
     }
     if (!marcou && concluido != null) {
@@ -1593,7 +1652,7 @@ class ConversasRepo extends ChangeNotifier {
       );
 
   void marcarLida(Conversa c) {
-    if (c.idServidor case final id?) aoLer?.call(id);
+    _lerNaTela(c);
     if (c.naoLidas == 0) return;
     c.naoLidas = 0;
     notifyListeners();
@@ -1633,7 +1692,13 @@ class ConversasRepo extends ChangeNotifier {
   /// A minha mensagem com o texto [texto] passa para [envio], na conversa
   /// do [pedido] (a que nasceu aqui pode ainda não saber o pedido). Com
   /// textos iguais, a resposta é da mais antiga que está "Enviando…".
-  void marcarEnvio(String texto, EnvioMensagem envio, {String? pedido}) {
+  /// [em]: a hora em que o servidor gravou (RN-372).
+  void marcarEnvio(
+    String texto,
+    EnvioMensagem envio, {
+    String? pedido,
+    DateTime? em,
+  }) {
     for (final c in conversas) {
       if (pedido != null && c.idPedido != null && c.idPedido != pedido) {
         continue;
@@ -1645,8 +1710,11 @@ class ConversasRepo extends ChangeNotifier {
           : minhas
                     .where((m) => m.envio == EnvioMensagem.enviando)
                     .firstOrNull ??
+                minhas.where((m) => m.gravadaEm == null).firstOrNull ??
                 minhas.last;
-      if (m.envio == envio) return;
+      final gravou = em != null && m.gravadaEm == null;
+      if (m.envio == envio && !gravou) return;
+      if (gravou) m.gravadaEm = em;
       m.envio = envio;
       notifyListeners();
       return;
@@ -1671,6 +1739,7 @@ class ConversasRepo extends ChangeNotifier {
   void limpar() {
     conversas = [];
     cobrancaPendente = false;
+    aoVivo.limpar();
     notifyListeners();
   }
 }

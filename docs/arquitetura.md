@@ -67,7 +67,7 @@ supabase/ banco, funções e testes do servidor
 - Regras de acesso (RLS) em todas as tabelas. O app só chama funções (`rpc`) e lê o que a regra permite.
 - Funções que o app não pode chamar ficam no esquema `private` ou sem permissão para `anon` e `authenticated`.
 - Números ajustáveis em `configuracoes` / `private.config` (RN-247).
-- **Chat ao vivo (#323):** o chat usa o Realtime do Supabase (Broadcast), num canal privado por conversa (`conversa:<id>`): só os dois da conversa entram. O canal só avisa que há novidade e leva o "digitando…"; o texto da mensagem nunca passa por ele. A consulta de tempos em tempos continua de reserva.
+- **Chat ao vivo (#323):** o chat usa o Realtime do Supabase (Broadcast), num canal privado por conversa (`conversa:<id>`): só os dois da conversa entram. O canal só avisa que há novidade e leva o "digitando…"; o texto da mensagem nunca passa por ele. A consulta de tempos em tempos continua de reserva. O app só conecta logado e na tela (até 10 conversas: a aberta e as em andamento), renova a sessão antes de vencer e, ao voltar, busca uma vez (`app/lib/data/ao_vivo_servidor.dart`, pacote `realtime_client`).
 
 ## 5. Segredos (o que nunca vai para o app nem para conversas)
 

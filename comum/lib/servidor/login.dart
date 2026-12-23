@@ -294,6 +294,34 @@ class LoginEmailSupabase implements Login {
     if (token == null) throw const ErroLogin('Não deu para entrar.');
   }
 
+  /// RN-372: o canal ao vivo (Realtime) usa a mesma chave e a mesma sessão.
+  static const enderecoAoVivo =
+      'wss://qtnbnzkitctrywskjlcj.supabase.co/realtime/v1';
+  static const chavePublica = _chave;
+
+  /// A sessão para o canal ao vivo, renovada quando está para vencer. Nulo
+  /// sem sessão; sem internet lança [ErroSemConexao].
+  Future<String?> tokenAoVivo() async {
+    final t = token;
+    if (t != null && !_venceLogo(t)) return t;
+    _renovacao ??= await _guarda.ler();
+    return await _renovar() ? token : null;
+  }
+
+  static bool _venceLogo(String t) {
+    try {
+      final corpo = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(t.split('.')[1]))),
+      );
+      final vence = DateTime.fromMillisecondsSinceEpoch(
+        ((corpo as Map)['exp'] as num).toInt() * 1000,
+      );
+      return vence.difference(DateTime.now()) < const Duration(minutes: 2);
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Issue #166: o servidor responde? Qualquer resposta dele vale, menos
   /// fora do ar.
   Future<bool> responde() async {
