@@ -1,4 +1,3 @@
-import '../../cliente/chamar/confirmar_celular_sheet.dart';
 import '../../../data/conexao.dart';
 import '../../../data/meus_retornos.dart';
 
@@ -57,27 +56,13 @@ class DadosContaProfissionalPage extends StatelessWidget {
   }
 
   Future<void> _trocarCelular(BuildContext context) async {
-    final novo = await Navigator.of(
-      context,
-    ).push<String>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
-    if (novo == null || !context.mounted) return;
-    if (!await guardarCelular(context, novo) || !context.mounted) return;
+    final salvou = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
+    if (salvou != true || !context.mounted) return;
     mostrarAvisoTopo(
       context,
       titulo: 'Celular atualizado',
-      texto: 'Use o novo número para entrar.',
-    );
-  }
-
-  Future<void> _trocarEmail(BuildContext context) async {
-    final novo = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const NovoEmailPage()));
-    if (novo == null || !context.mounted) return;
-    conta.definirEmail(novo);
-    mostrarAvisoTopo(
-      context,
-      titulo: 'E-mail atualizado',
-      texto: 'Seus recibos vão para o novo e-mail.',
+      texto: conta.celularFormatado ?? '',
     );
   }
 
@@ -138,14 +123,13 @@ class DadosContaProfissionalPage extends StatelessWidget {
                   LinhaDado(
                     rotulo: 'Celular',
                     valor: conta.celularFormatado ?? 'Adicionar',
-                    confirmado: conta.celular != null,
                     onTap: () => _trocarCelular(context),
                   ),
                   LinhaDado(
                     rotulo: 'E-mail',
                     valor: conta.email ?? 'Adicionar',
                     confirmado: conta.email != null,
-                    onTap: () => _trocarEmail(context),
+                    onTap: () => trocarEmail(context),
                   ),
                 ],
               ),

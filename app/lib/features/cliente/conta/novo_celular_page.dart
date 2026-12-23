@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/campo_celular.dart';
-import '../../entrada/codigo_page.dart';
+import '../chamar/confirmar_celular_sheet.dart';
 
-/// Novo celular: digita o número, confirma o código por SMS e devolve os
-/// dígitos do número novo (ou null se desistir).
+/// Novo celular: digita o número e salva. Devolve `true` se salvou.
+///
+/// #337 (RN-373): sem SMS (#88) não há código, então o número não aparece
+/// como confirmado. Quando houver, a tela do código volta aqui.
 class NovoCelularPage extends StatefulWidget {
   const NovoCelularPage({super.key});
 
@@ -15,6 +17,7 @@ class NovoCelularPage extends StatefulWidget {
 
 class _NovoCelularPageState extends State<NovoCelularPage> {
   final _controller = TextEditingController();
+  bool _salvando = false;
 
   bool get _valido => CampoCelular.completo(_controller.text);
 
@@ -24,37 +27,28 @@ class _NovoCelularPageState extends State<NovoCelularPage> {
     super.dispose();
   }
 
-  Future<void> _enviar() async {
-    if (!_valido) return;
-    final nav = Navigator.of(context);
-    final confirmado = await nav.push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CodigoPage(
-          destino: _controller.text,
-          onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
-        ),
-      ),
-    );
-    if (confirmado == true) nav.pop(_controller.text);
+  Future<void> _salvar() async {
+    if (!_valido || _salvando) return;
+    setState(() => _salvando = true);
+    final salvou = await guardarCelular(context, _controller.text);
+    if (!mounted) return;
+    setState(() => _salvando = false);
+    if (salvou) Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
     return CadastroScaffold(
       titulo: 'Novo celular',
-      subtitulo: 'Enviamos um código por SMS\npara confirmar o número.',
-      botao: 'Enviar código',
-      onBotao: _valido ? _enviar : null,
+      subtitulo: 'Usamos para falar com você\nsobre os seus pedidos.',
+      botao: 'Salvar',
+      onBotao: _valido && !_salvando ? _salvar : null,
       children: [
         CampoCelular(
           controller: _controller,
           label: 'Novo celular',
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => _enviar(),
-        ),
-        const SizedBox(height: 14),
-        const CadastroNota(
-          'Seu número atual continua valendo até você confirmar.',
+          onSubmitted: (_) => _salvar(),
         ),
       ],
     );

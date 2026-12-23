@@ -294,6 +294,71 @@ class LoginEmailSupabase implements Login {
     if (token == null) throw const ErroLogin('Não deu para entrar.');
   }
 
+  /// #337 (RN-373): pede para trocar o e-mail da conta. O servidor manda
+  /// um código para o e-mail atual e outro para o novo; nada muda até os
+  /// dois serem conferidos ([confirmarTrocaDeEmail]). Chamar de novo manda
+  /// dois códigos novos.
+  Future<void> pedirTrocaDeEmail(String novo) async {
+    if (token == null) {
+      _renovacao ??= await _guarda.ler();
+      if (!await _renovar()) {
+        throw ErroLogin(mensagensDoServidor['sem_conta']!);
+      }
+    }
+    for (var tentativa = 0; tentativa < 2; tentativa++) {
+      final http.Response r;
+      try {
+        r = await _cliente
+            .put(
+              Uri.parse('$_url/auth/v1/user'),
+              headers: {
+                'apikey': _chave,
+                'Authorization': 'Bearer $token',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode({'email': novo}),
+            )
+            .timeout(const Duration(seconds: 15));
+      } catch (_) {
+        throw const ErroSemConexao();
+      }
+      if (r.statusCode == 401 && tentativa == 0 && await _renovar()) {
+        continue;
+      }
+      if (r.statusCode == 429) throw _muitosCodigos(r.body);
+      if (r.statusCode >= 500) {
+        throw const ErroServidor('Não deu para enviar o código.');
+      }
+      if (r.statusCode >= 400) {
+        throw ErroLogin(
+          r.body.contains('email_exists')
+              ? 'Este e-mail já é de outra conta.'
+              : 'Não deu para enviar o código.',
+        );
+      }
+      return;
+    }
+  }
+
+  /// Confere o código que chegou em [email] (o atual ou o novo).
+  /// Verdadeiro = os dois já foram conferidos e o e-mail da conta mudou;
+  /// falso = falta o código do outro.
+  Future<bool> confirmarTrocaDeEmail(String email, String codigo) async {
+    final resposta = await _post('verify', {
+      'type': 'email_change',
+      'email': email,
+      'token': codigo,
+    });
+    final corpo = jsonDecode(resposta.body);
+    if (corpo is! Map || corpo['access_token'] == null) return false;
+    // O servidor abre uma sessão nova, já com o e-mail novo; a antiga deste
+    // aparelho é encerrada.
+    final antiga = token;
+    await _guardar(resposta);
+    if (antiga != null) _encerrar(antiga).ignore();
+    return true;
+  }
+
   /// RN-372: o canal ao vivo (Realtime) usa a mesma chave e a mesma sessão.
   static const enderecoAoVivo =
       'wss://qtnbnzkitctrywskjlcj.supabase.co/realtime/v1';
@@ -366,7 +431,10 @@ class LoginEmailSupabase implements Login {
     token = null;
     _renovacao = null;
     await _guarda.apagar();
-    if (t == null) return;
+    if (t != null) await _encerrar(t);
+  }
+
+  Future<void> _encerrar(String t) async {
     try {
       await _cliente
           .post(
@@ -670,6 +738,17 @@ class LoginEmailSupabase implements Login {
     if (_renovacao != null) await _guarda.gravar(_renovacao!);
   }
 
+  /// RN-345: o gancho do e-mail manda `muitos_codigos <hora>`.
+  static ErroLimite _muitosCodigos(String corpo) {
+    final hora = RegExp(r'\d{4}-\d{2}-\d{2}T[\d:.+\-Z]+')
+        .firstMatch(corpo)
+        ?.group(0);
+    return ErroLimite(
+      'muitos_codigos',
+      hora == null ? null : DateTime.tryParse(hora),
+    );
+  }
+
   Future<http.Response> _post(String caminho, Map<String, Object> corpo) async {
     final http.Response resposta;
     try {
@@ -683,16 +762,7 @@ class LoginEmailSupabase implements Login {
     } catch (_) {
       throw const ErroSemConexao();
     }
-    if (resposta.statusCode == 429) {
-      // RN-345: o gancho do e-mail manda "muitos_codigos <hora>".
-      final hora = RegExp(r'\d{4}-\d{2}-\d{2}T[\d:.+\-Z]+')
-          .firstMatch(resposta.body)
-          ?.group(0);
-      throw ErroLimite(
-        'muitos_codigos',
-        hora == null ? null : DateTime.tryParse(hora),
-      );
-    }
+    if (resposta.statusCode == 429) throw _muitosCodigos(resposta.body);
     // Falha do servidor não é código errado (#319).
     if (resposta.statusCode >= 500) {
       throw ErroServidor(

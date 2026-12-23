@@ -7,7 +7,8 @@
 // 2. Conta os envios por e-mail no banco (`contar_codigo_email`: 3 a cada
 //    15 min e 10 por dia). Passou: 429 com a hora de liberar; o app mostra
 //    "Muitos códigos pedidos · Peça outro às [hora]".
-// 3. Manda o e-mail com o modelo docs/email/codigo-de-acesso.html.
+// 3. Manda o e-mail com o modelo docs/email/codigo-de-acesso.html. Na troca
+//    de e-mail (#337) são dois: o atual e o novo, cada um com o seu código.
 //
 // Segredos (Edge Functions → Secrets): SEND_EMAIL_HOOK_SECRET (o painel
 // mostra ao ligar o gancho), RESEND_API_KEY, EMAIL_REMETENTE
@@ -15,21 +16,13 @@
 
 import { Webhook } from "npm:standardwebhooks@1.0.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { enviosDoGancho, type Gancho, textoDoMotivo } from "./envios.ts";
 import { modeloCodigo } from "./modelo.ts";
 
 const banco = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
-
-type Gancho = {
-  user: { email: string };
-  email_data: {
-    token: string;
-    email_action_type: string;
-    token_new?: string;
-  };
-};
 
 function erro(status: number, mensagem: string) {
   return Response.json(
@@ -60,36 +53,42 @@ Deno.serve(async (req) => {
     return erro(401, "não autorizado");
   }
 
-  const email = dados.user.email;
-  const codigo = dados.email_data.token;
+  const envios = enviosDoGancho(dados);
 
-  // RN-345: o limite vale aqui, antes de mandar.
-  const { data: conta, error: erroConta } = await banco.rpc(
-    "contar_codigo_email",
-    { p_email: email },
-  );
-  if (erroConta) return erro(500, "erro_limite");
-  if (!conta.ok) {
-    return erro(429, `muitos_codigos ${conta.libera_em ?? ""}`.trim());
+  // RN-345: o limite vale aqui, antes de mandar, para cada endereço.
+  for (const e of envios) {
+    const { data: conta, error: erroConta } = await banco.rpc(
+      "contar_codigo_email",
+      { p_email: e.para },
+    );
+    if (erroConta) return erro(500, "erro_limite");
+    if (!conta.ok) {
+      return erro(429, `muitos_codigos ${conta.libera_em ?? ""}`.trim());
+    }
   }
 
-  const html = modeloCodigo
-    .replaceAll("{{ .Token }}", escapar(codigo))
-    .replaceAll("{{ .Email }}", escapar(email));
+  const mensagens = envios.map((e) => ({
+    from: Deno.env.get("EMAIL_REMETENTE"),
+    to: [e.para],
+    subject: `Seu código do Tatu: ${e.codigo}`,
+    html: textoDoMotivo(modeloCodigo, e.motivo)
+      .replaceAll("{{ .Token }}", escapar(e.codigo))
+      .replaceAll("{{ .Email }}", escapar(e.para)),
+  }));
 
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
-      "Content-Type": "application/json",
+  // Dois e-mails vão num pedido só: ou saem os dois, ou nenhum.
+  const varios = mensagens.length > 1;
+  const r = await fetch(
+    `https://api.resend.com/emails${varios ? "/batch" : ""}`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(varios ? mensagens : mensagens[0]),
     },
-    body: JSON.stringify({
-      from: Deno.env.get("EMAIL_REMETENTE"),
-      to: [email],
-      subject: `Seu código do Tatu: ${codigo}`,
-      html,
-    }),
-  });
+  );
   if (!r.ok) {
     console.error("resend", r.status, await r.text());
     return erro(502, "falha_no_envio");

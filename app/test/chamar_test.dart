@@ -138,24 +138,24 @@ void main() {
     await t.pumpAndSettle();
   });
 
-  testWidgets('Cadastro pelo e-mail: confirma o celular antes', (t) async {
+  testWidgets('Cadastro pelo e-mail: pede o celular antes, sem código (#337)', (
+    t,
+  ) async {
     conta.cadastrou(email: 'ana@email.com');
     pedidos.limpar();
     await _homePronta(t);
     await _chamar(t);
-    expect(find.text('Confirme seu celular'), findsOneWidget);
+    expect(find.text('Qual é o seu celular?'), findsOneWidget);
     // #266: 11 números que não são celular não passam (o servidor recusa).
     await t.enterText(find.byType(TextField).last, '11111111111');
     await t.pump();
     expect(find.text('Confira o número: DDD + 9 dígitos.'), findsOneWidget);
-    await t.tap(find.text('Enviar código'));
+    await t.tap(find.text('Salvar'));
     await t.pumpAndSettle();
-    expect(find.text('Confirme seu celular'), findsOneWidget);
+    expect(find.text('Qual é o seu celular?'), findsOneWidget);
     await t.enterText(find.byType(TextField).last, '11977776666');
     await t.pump();
-    await t.tap(find.text('Enviar código'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).last, '482719');
+    await t.tap(find.text('Salvar'));
     // Sem pumpAndSettle: a busca anima sem parar.
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));

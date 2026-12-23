@@ -34,7 +34,6 @@ class ReciboPage extends StatelessWidget {
         context,
       ).push<String>(MaterialPageRoute(builder: (_) => const NovoEmailPage()));
       if (email == null) return;
-      conta.definirEmail(email);
     }
     if (!context.mounted) return;
     // RN-197: o e-mail leva o termo de garantia.

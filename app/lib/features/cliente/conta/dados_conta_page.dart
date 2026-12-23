@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../chamar/confirmar_celular_sheet.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/conta.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -12,33 +11,19 @@ import 'excluir_conta_page.dart';
 import 'novo_celular_page.dart';
 import 'novo_email_page.dart';
 
-/// Dados da conta: nome, celular e e-mail (com ✓ de confirmado) e
-/// "Excluir conta".
+/// Dados da conta: nome, celular, e-mail (com ✓ de confirmado; o celular
+/// não tem enquanto não houver SMS, #88) e "Excluir conta".
 class DadosContaPage extends StatelessWidget {
   const DadosContaPage({super.key});
 
   Future<void> _trocarCelular(BuildContext context) async {
-    final novo = await Navigator.of(
-      context,
-    ).push<String>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
-    if (novo == null || !context.mounted) return;
-    if (!await guardarCelular(context, novo) || !context.mounted) return;
+    final salvou = await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const NovoCelularPage()));
+    if (salvou != true || !context.mounted) return;
     mostrarAvisoTopo(
       context,
       titulo: 'Celular atualizado',
-      texto: 'Use o novo número para entrar.',
-    );
-  }
-
-  Future<void> _trocarEmail(BuildContext context) async {
-    final novo = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const NovoEmailPage()));
-    if (novo == null || !context.mounted) return;
-    conta.definirEmail(novo);
-    mostrarAvisoTopo(
-      context,
-      titulo: 'E-mail atualizado',
-      texto: 'Seus recibos vão para o novo e-mail.',
+      texto: conta.celularFormatado ?? '',
     );
   }
 
@@ -61,7 +46,7 @@ class DadosContaPage extends StatelessWidget {
           padding: const EdgeInsets.only(top: TatuMedidas.topo * 2),
           children: [
             GrupoCartao(
-              nota: 'Usamos o celular para entrar e avisar dos pedidos.',
+              nota: 'Você entra pelo e-mail. O celular é para falar com você.',
               linhas: [
                 LinhaDado(
                   rotulo: 'Nome',
@@ -73,14 +58,13 @@ class DadosContaPage extends StatelessWidget {
                 LinhaDado(
                   rotulo: 'Celular',
                   valor: conta.celularFormatado ?? 'Adicionar',
-                  confirmado: conta.celular != null,
                   onTap: () => _trocarCelular(context),
                 ),
                 LinhaDado(
                   rotulo: 'E-mail',
                   valor: conta.email ?? 'Adicionar',
                   confirmado: conta.email != null,
-                  onTap: () => _trocarEmail(context),
+                  onTap: () => trocarEmail(context),
                 ),
               ],
             ),

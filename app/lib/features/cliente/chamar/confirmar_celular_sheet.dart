@@ -7,14 +7,14 @@ import '../../../data/conta.dart';
 import '../../../data/login.dart';
 import '../../../shared/widgets/campo_celular.dart';
 import '../../../shared/widgets/folha.dart';
-import '../../entrada/codigo_page.dart';
 
-/// Folha "Confirme seu celular" (quem se cadastrou pelo e-mail): manda o
-/// código por SMS e guarda o número. Devolve `true` se confirmou.
+/// Folha "Qual é o seu celular?" (quem se cadastrou pelo e-mail): guarda o
+/// número, sem código enquanto não houver SMS (#88, RN-373). Devolve `true`
+/// se guardou.
 Future<bool?> confirmarCelular(BuildContext context) =>
     mostrarFolha<bool>(context, builder: (_) => const _FolhaCelular());
 
-/// Guarda na conta o celular confirmado (#266). Falso = não foi salvo, e a
+/// Guarda na conta o celular (#266). Falso = não foi salvo, e a
 /// pessoa já viu o aviso.
 Future<bool> guardarCelular(BuildContext context, String numero) async {
   if (login.ativo) {
@@ -37,6 +37,7 @@ class _FolhaCelular extends StatefulWidget {
 
 class _FolhaCelularState extends State<_FolhaCelular> {
   final _controller = TextEditingController();
+  bool _salvando = false;
 
   bool get _valido => CampoCelular.completo(_controller.text);
 
@@ -46,23 +47,14 @@ class _FolhaCelularState extends State<_FolhaCelular> {
     super.dispose();
   }
 
-  Future<void> _enviar() async {
-    if (!_valido) return;
-    final nav = Navigator.of(context);
-    final ok = await nav.push<bool>(
-      MaterialPageRoute(
-        builder: (_) => CodigoPage(
-          destino: _controller.text,
-          onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
-        ),
-      ),
-    );
-    if (ok != true) return;
-    if (!mounted) return;
+  Future<void> _salvar() async {
+    if (!_valido || _salvando) return;
+    setState(() => _salvando = true);
     // Fica na conta: senão a folha volta toda vez que o app reabre.
-    if (!await guardarCelular(context, _controller.text)) return;
+    final salvou = await guardarCelular(context, _controller.text);
     if (!mounted) return;
-    nav.pop(true);
+    setState(() => _salvando = false);
+    if (salvou) Navigator.of(context).pop(true);
   }
 
   @override
@@ -85,7 +77,7 @@ class _FolhaCelularState extends State<_FolhaCelular> {
               const AlcaFolha(),
               const SizedBox(height: TatuMedidas.entreSecoes),
               const Text(
-                'Confirme seu celular',
+                'Qual é o seu celular?',
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w700,
@@ -101,12 +93,12 @@ class _FolhaCelularState extends State<_FolhaCelular> {
               CampoCelular(
                 controller: _controller,
                 onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _enviar(),
+                onSubmitted: (_) => _salvar(),
               ),
               const SizedBox(height: TatuMedidas.entreSecoes),
               FilledButton(
-                onPressed: _valido ? _enviar : null,
-                child: const Text('Enviar código'),
+                onPressed: _valido && !_salvando ? _salvar : null,
+                child: const Text('Salvar'),
               ),
             ],
           ),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/features/cliente/perfil_page.dart';
+import 'package:tatu/shared/widgets/grupo_cartao.dart';
 
 Future<void> _abrirDados(WidgetTester t) async {
   t.view.physicalSize = const Size(1179, 2556); // 393×852
@@ -48,21 +49,25 @@ void main() {
     expect(find.text('Aninha Martins'), findsOneWidget); // Perfil
   });
 
-  testWidgets('Troca o celular com código e mostra o aviso', (t) async {
+  // #337: sem SMS não há código, nem ✓ de confirmado.
+  testWidgets('Troca o celular sem fingir confirmação e mostra o aviso', (
+    t,
+  ) async {
     await _abrirDados(t);
     await t.tap(find.text('+55 (11) 98888-7777'));
     await t.pumpAndSettle();
     expect(find.text('Novo celular'), findsWidgets);
     await t.enterText(find.byType(TextField), '11977776666');
     await t.pump();
-    await t.tap(find.text('Enviar código'));
+    await t.tap(find.text('Salvar'));
     await t.pumpAndSettle();
-    expect(find.text('Digite o código'), findsOneWidget);
-    expect(find.text('Confirmar'), findsNothing); // sem botão (RN-371)
-
-    await _codigo(t);
+    expect(find.text('Digite o código'), findsNothing);
     expect(find.text('Dados da conta'), findsOneWidget);
-    expect(find.text('+55 (11) 97777-6666'), findsOneWidget);
+    // Na linha e no aviso.
+    expect(find.text('+55 (11) 97777-6666'), findsNWidgets(2));
+    final linhas = t.widgetList<LinhaDado>(find.byType(LinhaDado));
+    expect(linhas.firstWhere((l) => l.rotulo == 'Celular').confirmado, isFalse);
+    expect(linhas.firstWhere((l) => l.rotulo == 'E-mail').confirmado, isTrue);
     expect(find.text('Celular atualizado'), findsOneWidget);
     await _fecharAviso(t);
   });
