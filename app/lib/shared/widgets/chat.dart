@@ -275,31 +275,42 @@ class CartaoPedidoChat extends StatelessWidget {
         color: TatuColors.surfaceGrouped,
         borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$rotulo · $servico',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+      child: LayoutBuilder(
+        builder: (context, limite) => Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$rotulo · $servico',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  descricao,
-                  overflow: TextOverflow.ellipsis,
-                  style: TatuTexto.detalhe,
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    descricao,
+                    overflow: TextOverflow.ellipsis,
+                    style: TatuTexto.detalhe,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Text(lado, style: TatuTexto.nota),
-        ],
+            const SizedBox(width: 8),
+            // Endereço comprido não espreme o serviço (#316).
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: limite.maxWidth * 0.4),
+              child: Text(
+                lado,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TatuTexto.nota,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
