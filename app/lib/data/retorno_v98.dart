@@ -155,6 +155,7 @@ class Retorno {
     this.codigoBloqueado = false,
     this.rua,
     this.fotoPronto,
+    this.fotosAgora = const [],
     this.decisao,
     this.desfazerAte,
     this.podePedirRevisao = false,
@@ -231,6 +232,11 @@ class Retorno {
       codigoBloqueado: j['codigo_bloqueado'] == true,
       rua: e is Map ? e['rua'] as String? : null,
       fotoPronto: FotoRetorno.de(j['foto_pronto']),
+      fotosAgora: fotos([
+        if (j['fotos_agora'] case final List l)
+          for (final f in l)
+            if (f is Map && f['do_cliente'] == (j['sou_cliente'] == true)) f,
+      ]),
       decisao: DecisaoRetorno.de(j['decisao']),
       desfazerAte: _hora(j['desfazer_ate']),
       podePedirRevisao: j['pode_pedir_revisao'] == true,
@@ -322,6 +328,10 @@ class Retorno {
   final bool codigoBloqueado;
   final String? rua;
   final FotoRetorno? fotoPronto;
+
+  /// RN-265: as fotos de agora que **eu** mandei (o servidor não manda as
+  /// do outro).
+  final List<FotoRetorno> fotosAgora;
   final DecisaoRetorno? decisao;
   final DateTime? desfazerAte;
   final bool podePedirRevisao;

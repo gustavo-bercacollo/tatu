@@ -162,6 +162,8 @@ class _RetornoLigadoPageState extends State<RetornoLigadoPage> {
             ? null
             : (c) => digitarCodigoRetorno(context, r, c),
         onNota: _nota,
+        fotosIndo: meusRetornos.fotosIndo(r),
+        onTentarFoto: (f) => meusRetornos.tentarFotoDeNovo(r, f),
       ),
     ),
   );

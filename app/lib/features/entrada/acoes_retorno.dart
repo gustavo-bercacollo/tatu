@@ -75,9 +75,9 @@ Future<void> agirNoRetorno(
       if (foto == null || !context.mounted) return;
       return _mandar(context, r, _Resposta('terminei', fotos: [foto]));
     case AcaoRetorno.mandarFoto:
-      final foto = await tirarFotoProva(context);
-      if (foto == null || !context.mounted) return;
-      return _mandar(context, r, _Resposta('foto_agora', fotos: [foto]));
+      final foto = (await tirarFotoProva(context))?.imagem;
+      if (foto == null) return;
+      return meusRetornos.mandarFotoDeAgora(r, foto);
     case AcaoRetorno.ficou:
       return _mandar(context, r, const _Resposta('ficou'));
     case AcaoRetorno.aindaNao:

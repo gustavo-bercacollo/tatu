@@ -9,6 +9,9 @@ import 'plano_fixo.dart' show diaMes, diaLongo;
 /// Todos os números marcados como exemplo nas regras ficam aqui. Mudou um
 /// número, muda só aqui (ver "Números do retorno" em Decisões em aberto).
 abstract final class RegrasRetorno {
+  /// RN-265: fotos de agora por pessoa, enquanto o Tatu decide.
+  static const maxFotosAgora = 5;
+
   /// RN-45/RN-46: pagamento protegido (valor ainda retido).
   static const protegido = Duration(hours: 24);
 

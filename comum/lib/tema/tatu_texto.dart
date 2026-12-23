@@ -94,6 +94,13 @@ class TatuTexto {
     color: TatuColors.textoApoio,
   );
 
+  /// Embaixo das fotos de agora (RN-265).
+  static const legendaFoto = TextStyle(
+    fontSize: 12.5,
+    letterSpacing: 0,
+    color: TatuColors.textoApoio,
+  );
+
   /// "O que deu errado?" e pop-ups do retorno.
   static const frase = TextStyle(
     fontSize: 20,

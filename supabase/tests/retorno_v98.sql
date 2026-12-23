@@ -1,5 +1,5 @@
 -- Testes da #296 (retorno, regras v98). Rodar DEPOIS da migração
--- 20261222000005. Cria as próprias pessoas e pedidos e termina com erro de
+-- 20261222000006. Cria as próprias pessoas e pedidos e termina com erro de
 -- propósito ("RESULTADO: tudo certo"), então nada fica gravado.
 -- O tempo passa empurrando as datas do retorno para trás.
 do $teste$
@@ -9,7 +9,7 @@ declare
   utime uuid := gen_random_uuid();
   hoje date := (now() at time zone 'America/Sao_Paulo')::date;
   tudo jsonb; dois jsonb; amanha9 timestamptz; j jsonb; k jsonb; p uuid; x uuid;
-  n int := 0; v int; ult timestamptz; t text;
+  n int := 0; v int; ult timestamptz; t text; uma jsonb; outra jsonb;
 begin
   create function pg_temp.sou(u uuid, e text default null) returns void language sql as
     $f$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated', 'email', e)::text, true) $f$;
@@ -44,6 +44,14 @@ begin
     declare c text := p || '/' || gen_random_uuid() || '.jpg'; begin
       insert into storage.objects (bucket_id, name, owner_id) values ('retornos', c, u::text);
       return jsonb_build_array(c); end $f$;
+  -- A pessoa consegue abrir (ou listar) o arquivo? Passa pelas permissões.
+  create function pg_temp.abre(u uuid, c text, e text default null) returns boolean language plpgsql as $f$
+    declare b boolean; begin
+      perform pg_temp.sou(u, e);
+      set local role authenticated;
+      select exists (select 1 from storage.objects where bucket_id = 'retornos' and name = c) into b;
+      reset role;
+      return b; end $f$;
   -- Como o APK de 22/12/2026 manda: {"caminho", "em"}.
   create function pg_temp.foto_apk(u uuid, p uuid) returns jsonb language sql as
     $f$ select jsonb_build_array(jsonb_build_object('caminho', pg_temp.foto(u, p)->>0, 'em', '2020-01-01T00:00:00Z')) $f$;
@@ -171,7 +179,31 @@ begin
   -- 10. "Ainda não" e as decisões. RN-191: caso na fila, um e-mail ao time.
   j := pg_temp.agir(upro, j, 'terminei', jsonb_build_object('fotos', pg_temp.foto(upro, p)));
   j := pg_temp.agir(ucli, j, 'ainda_nao');
-  j := pg_temp.agir(ucli, j, 'foto_agora', jsonb_build_object('fotos', pg_temp.foto(ucli, p)));
+  -- RN-265: foto de agora. Cada um recebe e abre só as próprias, até 5.
+  uma := pg_temp.foto(upro, p);
+  perform pg_temp.ok(pg_temp.abre(upro, uma->>0) and not pg_temp.abre(ucli, uma->>0), 'agora: enviada e ainda não registrada é só do dono');
+  j := pg_temp.agir(upro, j, 'foto_agora', jsonb_build_object('fotos', uma));
+  perform pg_temp.ok(jsonb_array_length(j->'fotos_agora') = 1 and j->'fotos_agora'->0->>'caminho' = uma->>0, 'agora: quem mandou recebe');
+  perform pg_temp.ok(strpos(pg_temp.ver(ucli, j)::text, uma->>0) = 0, 'agora: o caminho não vai para o outro');
+  perform pg_temp.ok(pg_temp.abre(upro, uma->>0) and not pg_temp.abre(ucli, uma->>0) and not pg_temp.abre(ucli2, uma->>0), 'agora: só o dono abre');
+  k := pg_temp.agir(upro, j, 'foto_agora', jsonb_build_object('fotos', uma));
+  k := pg_temp.agir(upro, j, 'foto_agora', jsonb_build_object('fotos', jsonb_build_array(jsonb_build_object('caminho', uma->>0))));
+  perform pg_temp.ok(jsonb_array_length(k->'fotos_agora') = 1, 'agora: repetida não duplica');
+  for v in 1..5 loop
+    outra := pg_temp.foto(ucli, p);
+    j := pg_temp.agir(ucli, j, 'foto_agora', jsonb_build_object('fotos', outra));
+  end loop;
+  perform pg_temp.ok(jsonb_array_length(j->'fotos_agora') = 5, 'agora: 5 do cliente, sem contar a do outro');
+  perform pg_temp.ok(pg_temp.erro(ucli, j, 'foto_agora', jsonb_build_object('fotos', pg_temp.foto(ucli, p))) = 'fotos_invalidas', 'agora: a 6ª não entra');
+  perform pg_temp.ok(jsonb_array_length(pg_temp.agir(ucli, j, 'foto_agora', jsonb_build_object('fotos', outra))->'fotos_agora') = 5, 'agora: repetir a 5ª não dá erro');
+  perform pg_temp.ok(pg_temp.abre(ucli, outra->>0) and not pg_temp.abre(upro, outra->>0), 'agora: a do cliente o profissional não abre');
+  perform pg_temp.ok(strpos(pg_temp.ver(upro, j)::text, outra->>0) = 0, 'agora: nem recebe o caminho');
+  -- As outras fotos continuam para os dois, e o time vê todas.
+  perform pg_temp.ok(pg_temp.abre(ucli, j->'foto_pronto'->>'caminho') and pg_temp.abre(upro, j->'foto_pronto'->>'caminho'), 'foto do serviço pronto: os dois abrem');
+  perform pg_temp.ok(pg_temp.abre(utime, uma->>0, 't@teste.invalid') and pg_temp.abre(utime, outra->>0, 't@teste.invalid'), 'agora: o time abre as dos dois');
+  perform pg_temp.sou(utime, 't@teste.invalid');
+  perform pg_temp.ok(jsonb_array_length(public.painel_retorno((j->>'id')::uuid)->'fotos_agora') = 6, 'agora: o painel recebe as 6');
+  perform pg_temp.sou(ucli);
   begin perform public.painel_retornos(); t := 'aceitou'; exception when others then t := sqlerrm; end;
   perform pg_temp.ok(t = 'sem_acesso', 'painel só para o time');
   perform pg_temp.ok((select count(*) = 1 from net.http_request_queue where url like '%/avisar-time' and convert_from(body, 'UTF8')::jsonb @> jsonb_build_object('retorno', j->>'id', 'tipo', 'decisao')), 'RN-191 um e-mail ao time');
