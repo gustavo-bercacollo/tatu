@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:clock/clock.dart';
@@ -20,6 +21,9 @@ class _Servidor implements Login {
   final chamadas = <(String, Map<String, Object?>)>[];
   Map<String, Object?>? cadastro;
 
+  /// O que `mandar_posicao` responde (#330: falso = está offline).
+  bool aceitaPosicao = true;
+
   @override
   bool get ativo => true;
 
@@ -30,6 +34,7 @@ class _Servidor implements Login {
   ]) async {
     chamadas.add((nome, dados));
     if (nome == 'meu_cadastro_profissional') return cadastro;
+    if (nome == 'mandar_posicao') return aceitaPosicao;
     return null;
   }
 
@@ -53,6 +58,11 @@ class _Servidor implements Login {
 
   @override
   Future<void> sair() async {}
+
+  List<Map<String, Object?>> get posicoes => [
+    for (final c in chamadas)
+      if (c.$1 == 'mandar_posicao') c.$2,
+  ];
 
   List<Map<String, Object?>> get online => [
     for (final c in chamadas)
@@ -142,9 +152,9 @@ void main() {
       };
       await profissional.carregarDoServidor();
       expect(profissional.online, isTrue);
-      expect(servidor.online.single['p_online'], isTrue);
-      // Nada manda ficar offline sozinho.
-      expect(servidor.online.where((d) => d['p_online'] == false), isEmpty);
+      expect(servidor.posicoes, hasLength(1));
+      // Nada muda o online sozinho.
+      expect(servidor.online, isEmpty);
     });
 
     test('saiu offline: abre offline', () async {
@@ -172,6 +182,34 @@ void main() {
       expect(profissional.pausada, isTrue);
       await profissional.retomarOnline();
       expect(profissional.online, isFalse);
+    });
+
+    test('#330: "Ficar offline" com o GPS ainda buscando não religa', () async {
+      final gps = Completer<Posicao?>();
+      pegarPosicao = () => gps.future;
+      final abrindo = profissional.retomarOnline();
+      profissional.ficarOnline(false);
+      gps.complete(const Posicao(-23.55, -46.63));
+      await abrindo;
+      expect(profissional.online, isFalse);
+      expect(servidor.online, [
+        {'p_online': false},
+      ]);
+      expect(servidor.posicoes, isEmpty);
+      expect(fundo.ligado, isNull);
+    });
+
+    test('#330: ficou offline em outro aparelho: este também mostra', () async {
+      fundo.sempre = true;
+      await profissional.entrarOnline();
+      final mandar = fundo.ligado!;
+      servidor.aceitaPosicao = false;
+      mandar(const Posicao(-23.6, -46.7));
+      await pumpEventQueue();
+      expect(profissional.online, isFalse);
+      expect(fundo.ligado, isNull);
+      // Sem religar e sem repetir o offline.
+      expect(servidor.online, hasLength(1));
     });
 
     test('"Ficar offline" avisa o servidor e para a localização', () async {
@@ -211,11 +249,8 @@ void main() {
       expect(profissional.localizacaoSempre, isTrue);
       fundo.ligado!(const Posicao(-23.6, -46.7));
       await Future<void>.delayed(Duration.zero);
-      expect(servidor.online.last, {
-        'p_online': true,
-        'p_lat': -23.6,
-        'p_lng': -46.7,
-      });
+      expect(servidor.posicoes.last, {'p_lat': -23.6, 'p_lng': -46.7});
+      expect(servidor.online, hasLength(1));
     });
 
     test(

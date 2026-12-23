@@ -3,6 +3,8 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 23/12/2026 · Lista de Mensagens sem o selo de verificado nas pessoas (pedido do Gustavo: repetitivo). Continua no topo da conversa e nos outros lugares; na lista, só o Tatu tem (RN-115). Falta publicar.
+- 23/12/2026 · Quem tocou em "Ficar offline" não volta mais online sozinho (#330, RN-10): mandar a posição não liga ninguém (função `mandar_posicao`, migração `20261223000001`, falta aplicar; teste em `supabase/tests/mandar_posicao.sql`). Se ficou offline em outro aparelho, este também mostra. Falta publicar.
 - 23/12/2026 · A folha de documento novo dizia "Atualizamos os Política de privacidade" (#328, RN-151): agora diz "Atualizamos a". Falta publicar.
 - 23/12/2026 · Política 1.11 e pergunta J-22 ao advogado: a outra pessoa da conversa vê quando você digita e se a mensagem chegou e foi lida (RN-372).
 - 22/12/2026 · Chat ao vivo, app (#323, PR 3 de 3; RN-372, regras v102): "digitando…" na lista, no topo e em três pontinhos, hora dentro do balão e risquinhos de enviada, chegou e lida, dos dois lados. Mensagem que chega com a conversa aberta durante o pedido agora também vira "lida". Sem o ao vivo, tudo chega como antes. No ar em 23/12/2026.

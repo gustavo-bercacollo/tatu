@@ -19,7 +19,6 @@ import '../../data/foto_perfil.dart';
 import 'ditado.dart';
 import 'esqueleto.dart';
 import '../campo_texto.dart';
-import 'selo_verificado.dart';
 
 /// Esqueleto das telas de chat: topo, lista de mensagens e rodapé
 /// (barra de mensagem e botões).
@@ -1381,7 +1380,6 @@ class LinhaConversa extends StatelessWidget {
     this.foto,
     this.titulo,
     this.onLongPress,
-    this.verificado = false,
     this.digitando = false,
     this.estado,
   });
@@ -1391,9 +1389,6 @@ class LinhaConversa extends StatelessWidget {
 
   /// O risquinho antes da última mensagem, quando ela é minha.
   final EstadoEnvio? estado;
-
-  /// Selo de verificado ao lado do [nome].
-  final bool verificado;
 
   /// RN-05: foto ou avatar da outra pessoa; nulo = as iniciais.
   final FotoPerfil? foto;
@@ -1471,22 +1466,14 @@ class LinhaConversa extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           titulo ??
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      nome,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                  if (verificado) ...[
-                                    const SizedBox(width: 4),
-                                    const SeloVerificado(),
-                                  ],
-                                ],
+                              // Sem selo de verificado: na lista, só o
+                              // Tatu tem (RN-115).
+                              Text(
+                                nome,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                           const SizedBox(height: 2),
                           if (digitando)

@@ -1055,7 +1055,7 @@ class ProfissionalRepo extends ChangeNotifier {
     if (!online) return;
     if (localizacaoSempre) {
       localizacaoFundo.ligar((p) {
-        if (online) _enviarPosicao(p).ignore();
+        if (online) _atualizarPosicao(p).ignore();
       });
       return;
     }
@@ -1065,10 +1065,30 @@ class ProfissionalRepo extends ChangeNotifier {
     });
   }
 
-  Future<String?> _mandarPosicao() async {
+  Future<void> _mandarPosicao() async {
     final p = await pegarPosicao();
-    if (p == null) return mensagensDoServidor['sem_localizacao'];
-    return _enviarPosicao(p);
+    if (p != null && online) await _atualizarPosicao(p);
+  }
+
+  /// #330: a posição de quem já está online. Nunca liga ninguém: só "Ficar
+  /// online" ([_enviarPosicao]) faz isso. Falso do servidor = ficou offline
+  /// em outro aparelho.
+  Future<void> _atualizarPosicao(Posicao p) async {
+    final vez = _vezOnline;
+    final Object? r;
+    try {
+      r = await login.chamarFuncao('mandar_posicao', {
+        'p_lat': p.lat,
+        'p_lng': p.lng,
+      });
+    } on ErroLogin {
+      return;
+    }
+    if (r == false && online && vez == _vezOnline) {
+      online = false;
+      _pararPosicao();
+    }
+    notifyListeners();
   }
 
   Future<String?> _enviarPosicao(Posicao p) async {
