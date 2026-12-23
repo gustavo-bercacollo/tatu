@@ -14,6 +14,11 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 ## 1. Entrar (Fase 1)
 - [ ] O código chega por e-mail nas duas contas e a pessoa entra.
 - [ ] Fechar e abrir o app: continua logado.
+- [ ] Digitar o último número já envia: o brilho passa e o app entra, sem tocar em nada.
+- [ ] Código errado: fica vermelho, treme, vibra e limpa sozinho.
+- [ ] Sem internet: não fica vermelho; "Tentar de novo" funciona quando a internet volta.
+- [ ] Copiar o código no e-mail e voltar ao app: aparece "Colar código". Segurar as caixas mostra "Colar".
+- [ ] Errar 5 vezes: cartão vermelho "Muitas tentativas erradas".
 
 ## 2. Profissional (Fase 2 e 3a)
 - [ ] B termina o cadastro e vê "Cadastro aprovado!".
@@ -148,7 +153,7 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 ## Limites de uso (RN-344 a RN-353, 10/12/2026)
 - [ ] Tocar duas vezes rápido em "Chamar": só um pedido aparece na Atividade.
 - [ ] Com 3 pedidos abertos, o 4º mostra a folha "Você já tem 3 pedidos abertos"; "Ver pedidos" abre a Atividade.
-- [ ] Pedir o código 4 vezes em 15 minutos: no lugar de "Reenviar código" aparece o cartão laranja "Muitos códigos pedidos · Peça outro às [hora]" (só depois do gancho do e-mail ligado).
+- [ ] Pedir o código 4 vezes em 15 minutos: no lugar da linha de reenviar aparece o cartão laranja "Muitos códigos pedidos · Peça outro às [hora]" (só depois do gancho do e-mail ligado).
 - [ ] Mandar 21 mensagens em 1 minuto na mesma conversa: a 21ª não vai e aparece "Muitas mensagens seguidas".
 - [ ] Mandar várias mensagens seguidas: o outro recebe um aviso só, "[nome] mandou N mensagens".
 - [ ] Os avisos no celular continuam chegando normalmente (a função de avisos agora exige o segredo do banco).

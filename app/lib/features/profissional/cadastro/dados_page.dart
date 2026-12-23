@@ -96,7 +96,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     }
     if (!c.mounted) return;
     Navigator.of(c).pushReplacement(
-      MaterialPageRoute(builder: (_) => const ServicosProfissionalPage()),
+      rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()),
     );
   }
 
@@ -162,9 +162,8 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     if (login.ativo) return _continuarNoServidor();
     // RN-328: o celular da conta já foi confirmado: sem outro código.
     if (conta.logada && soDigitos(_celular.text) == conta.celular) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ServicosProfissionalPage()),
-      );
+      Navigator.of(context)
+          .push(rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()));
       return;
     }
     Navigator.of(context).push(
@@ -172,7 +171,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
         builder: (_) => CodigoPage(
           destino: formatarCelular(_celular.text),
           onConfirmado: (ctx) => Navigator.of(ctx).pushReplacement(
-            MaterialPageRoute(builder: (_) => const ServicosProfissionalPage()),
+            rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()),
           ),
         ),
       ),

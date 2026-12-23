@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:clock/clock.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -26,19 +28,21 @@ import '../../data/limites_uso.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
 import '../../shared/widgets/cadastro_scaffold.dart';
+import '../../shared/widgets/caixas_codigo.dart';
+import '../../shared/widgets/esqueleto.dart' show Brilho;
 import '../../shared/widgets/nota_icone.dart';
 import '../cliente/home_page.dart';
 import 'dados_cliente_page.dart';
 import '../../shared/campo_texto.dart';
 
-/// Cadastro · código de 6 dígitos, enviado por SMS ou por e-mail.
+/// Código de 6 dígitos, enviado por SMS ou por e-mail (RN-371). O último
+/// número já envia: a tela não tem botão.
 class CodigoPage extends StatefulWidget {
   /// Código por SMS. [destino] é o número formatado, ex.: (11) 98888-7777.
   const CodigoPage({
     super.key,
     required this.destino,
     this.entrar = false,
-    this.botao = 'Continuar',
     this.onConfirmado,
   }) : porEmail = false,
        entrarNoServidor = false,
@@ -49,7 +53,6 @@ class CodigoPage extends StatefulWidget {
     super.key,
     required this.destino,
     this.entrar = false,
-    this.botao = 'Continuar',
     this.onConfirmado,
     this.entrarNoServidor = false,
     this.envio,
@@ -61,12 +64,9 @@ class CodigoPage extends StatefulWidget {
   /// Veio da tela Entrar (conta que já existe), não do cadastro.
   final bool entrar;
 
-  /// Texto do botão (ex.: "Confirmar" ao trocar celular ou e-mail).
-  final String botao;
-
   /// Fora do cadastro (trocar celular/e-mail): o que fazer com o código
   /// confirmado, em vez de seguir para o Nome ou a Home.
-  final void Function(BuildContext context)? onConfirmado;
+  final FutureOr<void> Function(BuildContext context)? onConfirmado;
 
   /// Com [onConfirmado]: confere o código no servidor e entra na conta
   /// antes (1º "Chamar", RN-274). Sem ele, [onConfirmado] é simulado
@@ -82,67 +82,104 @@ class CodigoPage extends StatefulWidget {
   State<CodigoPage> createState() => _CodigoPageState();
 }
 
-class _CodigoPageState extends State<CodigoPage> {
-  static const _tamanho = 6;
+/// O que a linha embaixo das caixas diz, além da contagem.
+enum _Aviso { nenhum, errado, semConexao, servidor, semCodigo }
+
+class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
+  static const _tamanho = CaixasCodigo.tamanho;
   static const _espera = 60;
 
   final _controller = TextEditingController();
   final _focus = FocusNode();
   Timer? _timer;
   int _segundos = _espera;
-  bool _conferindo = false;
+
+  EstadoCaixas _estado = EstadoCaixas.digitando;
+  _Aviso _aviso = _Aviso.nenhum;
+
+  /// O que "Tentar de novo" refaz.
+  late VoidCallback _tentarDeNovo = _enviar;
+
+  /// Conferindo, brilhando, tremendo ou colando: o que for digitado não
+  /// entra. Sem `readOnly`, que fecharia o teclado.
+  bool _ocupado = false;
+  bool _pulsar = false;
+  bool _sumindo = false;
+  bool _subindo = false;
+  bool _reenviando = false;
 
   /// O servidor já aceitou o código (cada um só vale uma vez): se algo
   /// falhar depois, tentar de novo só refaz o carregamento (#319).
   bool _aceito = false;
 
-  /// Sem internet ou servidor fora do ar: texto antes de "Tentar de novo".
-  /// Não é código errado e não conta como erro.
-  String? _falha;
+  /// RN-345 (tela L1): passou do limite de códigos pedidos.
+  String? _limite;
 
   /// RN-345 (tela L2): bloqueado depois de 5 códigos errados.
   DateTime? _bloqueado;
-  Timer? _desbloqueio;
 
-  void _conferirBloqueio() {
-    _desbloqueio?.cancel();
-    _bloqueado = limitesUso.codigoBloqueadoAte(widget.destino);
-    if (_bloqueado == null) return;
-    _focus.unfocus();
-    _desbloqueio = Timer(_bloqueado!.difference(clock.now()), () {
-      if (!mounted) return;
-      _controller.clear();
-      setState(_conferirBloqueio);
+  /// Segurou as caixas: balão "Colar".
+  bool _balao = false;
+
+  /// Voltou ao app com algo copiado: pílula "Colar código".
+  bool _pilula = false;
+  bool _saiuDoApp = false;
+
+  final _esperas = <Timer>{};
+
+  /// Depois de [ms], se a tela ainda existir.
+  Timer _depois(int ms, VoidCallback fazer) {
+    late final Timer t;
+    t = Timer(Duration(milliseconds: ms), () {
+      _esperas.remove(t);
+      if (mounted) fazer();
     });
+    _esperas.add(t);
+    return t;
   }
 
+  Future<void> _pausa(int ms) {
+    final c = Completer<void>();
+    _depois(ms, c.complete);
+    return c.future;
+  }
+
+  bool get _anima => CaixasCodigo.anima(context);
+
   /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. Trocar
-  /// e-mail no Perfil ([onConfirmado]) e o SMS ainda são simulados.
+  /// e-mail no Perfil ([CodigoPage.onConfirmado]) e o SMS ainda são
+  /// simulados.
   bool get _real =>
       login.ativo &&
       widget.porEmail &&
       (widget.onConfirmado == null || widget.entrarNoServidor);
 
-  void _avisar(String texto) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(texto)));
-  }
-
-  bool get _completo => _controller.text.length == _tamanho;
-
-  /// RN-345 (tela L1): passou do limite de códigos pedidos.
-  String? _limite;
-
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // RN-248: o envio que trouxe a pessoa até aqui conta no limite.
     limitesUso.enviarCodigo(widget.destino);
     _iniciarContagem();
     _conferirBloqueio();
+    _focus.addListener(_redesenhar);
     widget.envio?.then((_) {}, onError: _envioFalhou);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    for (final t in _esperas) {
+      t.cancel();
+    }
+    _controller.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _redesenhar() {
+    if (mounted) setState(() {});
   }
 
   void _envioFalhou(Object e) {
@@ -161,29 +198,97 @@ class _CodigoPageState extends State<CodigoPage> {
       ..showSnackBar(SnackBar(content: Text(texto)));
   }
 
-  /// Cola o código copiado (do e-mail). Aceita o código com espaços ou no
-  /// meio de um texto; seguem só os 6 dígitos, e a tela confere sozinha.
-  Future<void> _colar() async {
-    if (_bloqueado != null) return;
-    final dados = await Clipboard.getData(Clipboard.kTextPlain);
-    final codigo = codigoDoTexto(dados?.text ?? '');
-    if (!mounted) return;
-    if (codigo == null) {
-      return _avisar('Copie o código do e-mail e toque em Colar.');
-    }
-    _controller.text = codigo;
-    setState(() {});
-    _continuar();
+  void _conferirBloqueio() {
+    _bloqueado = limitesUso.codigoBloqueadoAte(widget.destino);
+    if (_bloqueado == null) return;
+    _estado = EstadoCaixas.apagado;
+    _aviso = _Aviso.nenhum;
+    _balao = _pilula = false;
+    _focus.unfocus();
+    _depois(_bloqueado!.difference(clock.now()).inMilliseconds + 1, () {
+      setState(() {
+        _bloqueado = null;
+        _estado = EstadoCaixas.digitando;
+        _controller.clear();
+        _conferirBloqueio();
+      });
+      if (_bloqueado == null) _abrirTeclado();
+    });
   }
 
+  // ---- Colar
+
   @override
-  void dispose() {
-    _timer?.cancel();
-    _desbloqueio?.cancel();
-    _controller.dispose();
-    _focus.dispose();
-    super.dispose();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _saiuDoApp = true;
+    if (state != AppLifecycleState.resumed || !_saiuDoApp) return;
+    _saiuDoApp = false;
+    // No navegador, perguntar já pediria licença à pessoa.
+    if (!kIsWeb) _oferecerColar();
   }
+
+  bool get _vazioEDigitando =>
+      _estado == EstadoCaixas.digitando &&
+      !_ocupado &&
+      _controller.text.isEmpty;
+
+  /// Só pergunta se há algo copiado; ler, só depois do toque (senão o
+  /// celular avisa que o app leu).
+  Future<void> _oferecerColar() async {
+    if (!mounted || !_vazioEDigitando) return;
+    var tem = await Clipboard.hasStrings();
+    if (!tem && mounted) {
+      // O Android às vezes só responde certo um instante depois de voltar.
+      await _pausa(300);
+      tem = await Clipboard.hasStrings();
+    }
+    if (tem && mounted && _vazioEDigitando) setState(() => _pilula = true);
+  }
+
+  Future<void> _segurou() async {
+    if (_ocupado || _aceito || _bloqueado != null) return;
+    final tem = await Clipboard.hasStrings();
+    if (tem && mounted && !_ocupado) setState(() => _balao = true);
+  }
+
+  /// Aceita o código com espaços ou no meio de um texto. Entra um número
+  /// por vez e envia no fim.
+  Future<void> _colar() async {
+    if (_ocupado || _aceito || _bloqueado != null) return;
+    setState(() => _balao = _pilula = false);
+    final dados = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted || _ocupado) return;
+    final codigo = codigoDoTexto(dados?.text ?? '');
+    if (codigo == null) return setState(() => _aviso = _Aviso.semCodigo);
+    _ocupado = true;
+    _aviso = _Aviso.nenhum;
+    if (_anima) {
+      for (var i = 0; i < _tamanho; i++) {
+        setState(() => _escrever(codigo.substring(0, i + 1)));
+        await _pausa(35);
+      }
+    } else {
+      setState(() => _escrever(codigo));
+    }
+    _enviar();
+  }
+
+  void _escrever(String texto) => _controller.value = TextEditingValue(
+    text: texto,
+    selection: TextSelection.collapsed(offset: texto.length),
+  );
+
+  void _abrirTeclado() {
+    if (_estado == EstadoCaixas.certo || _bloqueado != null) return;
+    if (_focus.hasFocus) {
+      // Teclado fechado pelo "voltar" do Android: o foco continua aqui.
+      SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
+  // ---- Reenviar
 
   void _iniciarContagem() {
     _timer?.cancel();
@@ -195,224 +300,629 @@ class _CodigoPageState extends State<CodigoPage> {
   }
 
   Future<void> _reenviar() async {
+    if (_reenviando) return;
     // RN-248: até 3 envios a cada 15 min e 10 por dia (número e aparelho).
     final libera = limitesUso.codigoLiberadoEm(widget.destino);
     if (libera != null) {
-      // RN-345 (tela L1): cartão laranja no lugar de "Reenviar código".
-      setState(() => _limite = textoLimite('muitos_codigos', libera));
+      // RN-345 (tela L1): cartão laranja no lugar da linha.
+      setState(() {
+        _aviso = _Aviso.nenhum;
+        _limite = textoLimite('muitos_codigos', libera);
+      });
       return;
     }
     limitesUso.enviarCodigo(widget.destino);
     if (_real) {
+      _reenviando = true;
       try {
         await login.enviarCodigo(widget.destino);
       } on ErroLimite catch (e) {
-        if (mounted) setState(() => _limite = e.mensagem);
-        return;
-      } on ErroLogin catch (e) {
-        return _avisar(e.mensagem);
-      }
-      if (!mounted) return;
-    }
-    _iniciarContagem();
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Código reenviado')));
-  }
-
-  Future<void> _continuar() async {
-    if (!_completo || _conferindo || _bloqueado != null) return;
-    if (_real) {
-      setState(() {
-        _conferindo = true;
-        _falha = null;
-      });
-      try {
-        if (!_aceito) {
-          await login.confirmar(widget.destino, _controller.text);
-          _aceito = true;
-          limitesUso.codigoCerto(widget.destino);
-        }
-        // A conta vem do servidor (criada no 1º código, RN-01).
-        final pessoa = await login.minhaPessoa();
-        if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
-        // RN-355: abre o cofre desta conta já no login. Antes só abria ao
-        // reabrir o app com internet: quem entrava pelo código e ficava sem
-        // internet via a conta sumir (pedia para entrar de novo) e o Pix
-        // ser pedido de novo no modo profissional.
-        await guardados.conferirConta(pessoa.id);
-        conta.entrouPeloServidor(pessoa);
-        // Fase 5: a foto do perfil (sem esperar).
-        carregarFotoDoPerfil(pessoa).ignore();
-        // Fase 2: quem já é profissional volta com o cadastro. Falhou?
-        // Entra mesmo assim; o cadastro volta ao abrir o app de novo.
-        try {
-          await profissional.carregarDoServidor();
-        } on ErroLogin {
-          // segue
-        }
-        // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
-        await carregarAceites();
-        // Endereços salvos e o em uso (sem esperar).
-        carregarEnderecos().ignore();
-        // #82: escolhas de notificação (sem esperar).
-        carregarNotificacoes().ignore();
-        // #87: avisos com o app fechado (quem já permitiu neste aparelho).
-        avisosPush.ativar().ignore();
-        carregarContatos().ignore();
-        // #92: planos fixos (sem esperar).
-        carregarPlanos().ignore();
-        meusRetornos.carregar().ignore();
-        carregarConversas().ignore();
-        // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
-        carregarCanalTatu(
-          cliente: conta.nome,
-          profissional: profissional.verificacao == Verificacao.naoEnviada
-              ? null
-              : profissional.primeiroNome,
-        ).ignore();
-        // Fase 6: avaliações e histórico (sem esperar).
-        carregarFase6().ignore();
-      } on ErroCodigo catch (e) {
-        limitesUso.codigoErrado(widget.destino);
         if (!mounted) return;
-        setState(_conferirBloqueio);
-        if (_bloqueado == null) _avisar(e.mensagem);
-        return;
-      } on ErroLimite catch (e) {
-        return _avisar(e.mensagem);
+        return setState(() {
+          _aviso = _Aviso.nenhum;
+          _limite = e.mensagem;
+        });
       } on ErroSemConexao {
-        _falha = 'Sem conexão.';
-        return;
-      } on Exception {
-        _falha = 'Não deu para entrar.';
+        return _falhou(_Aviso.semConexao, _reenviar);
+      } on ErroLogin catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.mensagem)));
         return;
       } finally {
-        if (mounted) setState(() => _conferindo = false);
+        _reenviando = false;
       }
       if (!mounted) return;
-      if (widget.onConfirmado != null) return widget.onConfirmado!(context);
-      // Conta que já tem nome (CPF, RN-111) não refaz o cadastro.
-      if (widget.entrar || conta.nome.isNotEmpty || conta.cpf != null) {
-        return _irParaHome();
-      }
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const DadosClientePage()),
-      );
-      return;
     }
-    // Testes: qualquer código de 6 dígitos é aceito.
-    if (widget.onConfirmado != null) {
-      widget.onConfirmado!(context);
-      return;
-    }
-    if (widget.entrar) {
-      // Conta que já existe: vai direto para a Home (nome de exemplo).
-      conta.entrar();
-      return _irParaHome();
-    }
-    conta.cadastrou(
-      celular: widget.porEmail ? null : widget.destino,
-      email: widget.porEmail ? widget.destino : null,
-    );
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const DadosClientePage()),
-    );
+    _aviso = _Aviso.nenhum;
+    _iniciarContagem();
   }
 
-  void _irParaHome() => Navigator.of(context).pushAndRemoveUntil(
-    MaterialPageRoute(builder: (_) => const HomeClientePage()),
-    (_) => false,
-  );
+  // ---- Enviar
 
-  String get _tempo =>
-      '${_segundos ~/ 60}:${(_segundos % 60).toString().padLeft(2, '0')}';
+  void _digitou(String texto) {
+    setState(() {
+      _aviso = _Aviso.nenhum;
+      _balao = _pilula = false;
+      _estado = EstadoCaixas.digitando;
+    });
+    if (texto.length == _tamanho) _enviar();
+  }
+
+  void _falhou(_Aviso aviso, VoidCallback deNovo) {
+    if (!mounted) return;
+    setState(() {
+      _ocupado = _pulsar = false;
+      _aviso = aviso;
+      _tentarDeNovo = deNovo;
+      if (_controller.text.length == _tamanho) _estado = EstadoCaixas.parado;
+    });
+  }
+
+  /// Confere o código e entra. Também é o "Tentar de novo": depois de
+  /// aceito, só refaz o carregamento.
+  Future<void> _enviar() async {
+    if (_controller.text.length != _tamanho || _bloqueado != null) return;
+    final jaBrilhou = _aceito;
+    setState(() {
+      _ocupado = true;
+      _aviso = _Aviso.nenhum;
+      _balao = _pilula = false;
+      _estado = EstadoCaixas.parado;
+    });
+    // Resposta rápida não muda nada na tela; só a demora pulsa.
+    var demora = _depois(350, () => setState(() => _pulsar = true));
+    try {
+      if (!_aceito) {
+        if (_real) await login.confirmar(widget.destino, _controller.text);
+        _aceito = true;
+        limitesUso.codigoCerto(widget.destino);
+      }
+      if (!mounted) return;
+      // O carregamento corre junto com o brilho.
+      final carga = _real ? _carregarConta() : Future<void>.value();
+      if (!jaBrilhou) {
+        demora.cancel();
+        HapticFeedback.lightImpact().ignore();
+        setState(() {
+          _pulsar = false;
+          _estado = EstadoCaixas.certo;
+        });
+        if (_anima) {
+          carga.ignore(); // a falha aparece no await de baixo
+          _depois(120, _focus.unfocus);
+          demora = _depois(710, () => setState(() => _pulsar = true));
+          await _pausa(640);
+        } else {
+          _focus.unfocus();
+        }
+      }
+      await carga;
+      if (!mounted) return;
+      await _seguir();
+      // Quem abriu a tela não conseguiu seguir (ex.: cadastro do
+      // profissional): continua aqui e dá para tentar de novo.
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        _falhou(_Aviso.servidor, _enviar);
+      }
+    } on ErroCodigo {
+      _errado();
+    } on ErroLimite catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _ocupado = _pulsar = false;
+        _limite = e.mensagem;
+      });
+    } on ErroSemConexao {
+      _falhou(_Aviso.semConexao, _enviar);
+    } on Exception {
+      _falhou(_Aviso.servidor, _enviar);
+    } finally {
+      demora.cancel();
+    }
+  }
+
+  /// Vermelho, tremida e vibração; as caixas limpam sozinhas.
+  void _errado() {
+    limitesUso.codigoErrado(widget.destino);
+    if (!mounted) return;
+    HapticFeedback.errorNotification().ignore();
+    setState(() {
+      _pulsar = false;
+      _aviso = _Aviso.errado;
+      _estado = EstadoCaixas.errado;
+    });
+    _depois(950, () {
+      // RN-345: no 5º erro, os números ficam apagados com o cartão.
+      if (limitesUso.codigoBloqueadoAte(widget.destino) != null) {
+        return setState(() {
+          _ocupado = false;
+          _conferirBloqueio();
+        });
+      }
+      setState(() => _sumindo = true);
+      _depois(170, () {
+        setState(() {
+          _controller.clear();
+          _sumindo = _ocupado = false;
+          _estado = EstadoCaixas.digitando;
+        });
+        if (!_focus.hasFocus) _focus.requestFocus();
+      });
+    });
+  }
+
+  Future<void> _carregarConta() async {
+    // A conta vem do servidor (criada no 1º código, RN-01).
+    final pessoa = await login.minhaPessoa();
+    if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
+    // RN-355: abre o cofre desta conta já no login. Antes só abria ao
+    // reabrir o app com internet: quem entrava pelo código e ficava sem
+    // internet via a conta sumir (pedia para entrar de novo) e o Pix
+    // ser pedido de novo no modo profissional.
+    await guardados.conferirConta(pessoa.id);
+    conta.entrouPeloServidor(pessoa);
+    // Fase 5: a foto do perfil (sem esperar).
+    carregarFotoDoPerfil(pessoa).ignore();
+    // Fase 2: quem já é profissional volta com o cadastro. Falhou?
+    // Entra mesmo assim; o cadastro volta ao abrir o app de novo.
+    try {
+      await profissional.carregarDoServidor();
+    } on ErroLogin {
+      // segue
+    }
+    // RN-151: o aceite dos Termos já feito (antes de abrir a Home).
+    await carregarAceites();
+    // Endereços salvos e o em uso (sem esperar).
+    carregarEnderecos().ignore();
+    // #82: escolhas de notificação (sem esperar).
+    carregarNotificacoes().ignore();
+    // #87: avisos com o app fechado (quem já permitiu neste aparelho).
+    avisosPush.ativar().ignore();
+    carregarContatos().ignore();
+    // #92: planos fixos (sem esperar).
+    carregarPlanos().ignore();
+    meusRetornos.carregar().ignore();
+    carregarConversas().ignore();
+    // RN-115 a RN-117: o canal do Tatu e as boas-vindas (sem esperar).
+    carregarCanalTatu(
+      cliente: conta.nome,
+      profissional: profissional.verificacao == Verificacao.naoEnviada
+          ? null
+          : profissional.primeiroNome,
+    ).ignore();
+    // Fase 6: avaliações e histórico (sem esperar).
+    carregarFase6().ignore();
+  }
+
+  Future<void> _seguir() async {
+    if (widget.onConfirmado != null) {
+      await widget.onConfirmado!(context);
+      return;
+    }
+    // Conta que já tem nome (CPF, RN-111) não refaz o cadastro.
+    final paraHome = _real
+        ? widget.entrar || conta.nome.isNotEmpty || conta.cpf != null
+        : widget.entrar;
+    if (!_real) {
+      // Testes: qualquer código de 6 dígitos é aceito.
+      if (widget.entrar) {
+        conta.entrar();
+      } else {
+        conta.cadastrou(
+          celular: widget.porEmail ? null : widget.destino,
+          email: widget.porEmail ? widget.destino : null,
+        );
+      }
+    }
+    final nav = Navigator.of(context);
+    setState(() => _subindo = _anima);
+    if (paraHome) {
+      nav.pushAndRemoveUntil(
+        rotaDepoisDoCodigo((_) => const HomeClientePage()),
+        (_) => false,
+      );
+    } else {
+      nav.pushReplacement(rotaDepoisDoCodigo((_) => const DadosClientePage()));
+    }
+  }
+
+  // ---- Tela
 
   @override
   Widget build(BuildContext context) {
-    return CadastroScaffold(
-      titulo: 'Digite o código',
-      subtitulo: widget.porEmail
-          ? 'Enviamos um e-mail para\n${widget.destino}'
-          : 'Enviamos um SMS para\n+55 ${widget.destino}',
-      botao: widget.botao,
-      onBotao: _completo && !_conferindo && _bloqueado == null
-          ? _continuar
-          : null,
+    final teclado = MediaQuery.viewInsetsOf(context).bottom;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: _subindo ? -10 : 0),
+      duration: _duracaoTroca,
+      curve: Curves.easeOutCubic,
+      builder: (context, y, filho) =>
+          Transform.translate(offset: Offset(0, y), child: filho),
+      child: Stack(
+        children: [
+          CadastroScaffold(
+            titulo: 'Digite o código',
+            subtituloConteudo: _Destino(
+              porEmail: widget.porEmail,
+              destino: widget.destino,
+              onTrocar: () => Navigator.of(context).maybePop(),
+            ),
+            children: [_campo(), _embaixo()],
+          ),
+          if (_pilula)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom:
+                  math.max(teclado, MediaQuery.paddingOf(context).bottom) +
+                  TatuMedidas.acimaTeclado,
+              child: Center(child: _PilulaColar(onTap: _colar)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// As caixas; um campo invisível por trás recebe o teclado.
+  Widget _campo() => SizedBox(
+    height: TatuMedidas.alturaCampo,
+    child: Stack(
       children: [
-        const SizedBox(height: 18),
-        _CaixasCodigo(
-          controller: _controller,
-          focus: _focus,
-          tamanho: _tamanho,
-          bloqueado: _bloqueado != null,
-          onChanged: () => setState(() => _falha = null),
-          onCompleto: _continuar,
+        Positioned.fill(
+          child: Opacity(
+            opacity: 0,
+            // Sem isto o leitor de tela não acharia o campo.
+            alwaysIncludeSemantics: true,
+            child: Semantics(
+              label: 'Código de 6 números',
+              child: TextField(
+                controller: _controller,
+                enabled: _bloqueado == null,
+                // RN-354: dado, sem correção.
+                spellCheckConfiguration: CampoTexto.dado.correcao,
+                autocorrect: CampoTexto.dado.autocorrige,
+                enableSuggestions: CampoTexto.dado.sugestoes,
+                focusNode: _focus,
+                autofocus: _bloqueado == null,
+                keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                showCursor: false,
+                enableInteractiveSelection: false,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(_tamanho),
+                  TextInputFormatter.withFunction(
+                    (antes, novo) => _ocupado || _aceito ? antes : novo,
+                  ),
+                ],
+                onChanged: _digitou,
+                onEditingComplete: () {}, // "OK" do teclado não o fecha
+                decoration: const InputDecoration.collapsed(hintText: ''),
+              ),
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
-        if (_falha != null) ...[
-          Semantics(
-            liveRegion: true,
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 4,
+        Positioned.fill(
+          child: TextFieldTapRegion(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              excludeFromSemantics: true,
+              onTap: _abrirTeclado,
+              onLongPress: _segurou,
+              child: ExcludeSemantics(
+                child: CaixasCodigo(
+                  texto: _controller.text,
+                  estado: _estado,
+                  comFoco: _focus.hasFocus,
+                  pulsar: _pulsar,
+                  sumindo: _sumindo,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _embaixo() {
+    if (_balao) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: TapRegion(
+            onTapOutside: (_) => setState(() => _balao = false),
+            child: _BalaoColar(onTap: _colar),
+          ),
+        ),
+      );
+    }
+    if (_bloqueado != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: TatuMedidas.ateLinhaCodigo),
+        child: CaixaAviso(
+          'Por segurança, tente de novo às ${horaBrasilia(_bloqueado!)}. '
+          'Pedir outro código não libera antes.',
+          titulo: 'Muitas tentativas erradas',
+          icone: TablerIcons.lock,
+          perigo: true,
+        ),
+      );
+    }
+    if (_limite != null && _aviso == _Aviso.nenhum) {
+      const titulo = 'Muitos códigos pedidos';
+      final comTitulo = _limite!.startsWith('$titulo. ');
+      return Padding(
+        padding: const EdgeInsets.only(top: TatuMedidas.ateLinhaCodigo),
+        child: CaixaAviso(
+          comTitulo ? _limite!.substring(titulo.length + 2) : _limite!,
+          titulo: comTitulo ? titulo : null,
+          icone: TablerIcons.clock,
+        ),
+      );
+    }
+    final acabou = _segundos <= 0;
+    return switch (_aviso) {
+      _Aviso.errado when !acabou => const _Linha(
+        'Código errado. Confira e tente de novo.',
+        erro: true,
+      ),
+      _Aviso.errado => _Linha(
+        'Código errado ou vencido. Tente de novo ou ',
+        acao: 'reenvie o código',
+        onTap: _reenviar,
+        erro: true,
+      ),
+      _Aviso.semConexao => _Linha(
+        'Sem conexão. ',
+        acao: 'Tentar de novo',
+        onTap: _tentarDeNovo,
+      ),
+      _Aviso.servidor => _Linha(
+        'Não deu para entrar. ',
+        acao: 'Tentar de novo',
+        onTap: _tentarDeNovo,
+      ),
+      _Aviso.semCodigo => const _Linha(
+        'Não achei um código no que você copiou.',
+      ),
+      _Aviso.nenhum when !acabou => _Linha(
+        'Reenviar em ${_segundos ~/ 60}:'
+        '${(_segundos % 60).toString().padLeft(2, '0')}',
+        fala: false, // senão o leitor de tela contaria cada segundo
+      ),
+      _Aviso.nenhum => _Linha(
+        widget.porEmail ? 'Não chegou? Veja o spam ou ' : 'Não chegou? ',
+        acao: widget.porEmail ? 'reenvie o código' : 'Reenvie o código',
+        onTap: _reenviar,
+      ),
+    };
+  }
+}
+
+const _duracaoTroca = Duration(milliseconds: 320);
+
+/// A tela depois do código aparece por cima, de transparente a cheia.
+Route<T> rotaDepoisDoCodigo<T>(WidgetBuilder tela) => PageRouteBuilder<T>(
+  transitionDuration: Brilho.animar ? _duracaoTroca : Duration.zero,
+  pageBuilder: (context, _, _) => tela(context),
+  transitionsBuilder: (context, entrada, _, filho) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? filho
+      : FadeTransition(
+          opacity: CurvedAnimation(parent: entrada, curve: Curves.easeOutCubic),
+          child: filho,
+        ),
+);
+
+/// "Enviamos para" e o e-mail ou número com o lápis (volta e troca).
+class _Destino extends StatelessWidget {
+  const _Destino({
+    required this.porEmail,
+    required this.destino,
+    required this.onTrocar,
+  });
+
+  final bool porEmail;
+  final String destino;
+  final VoidCallback onTrocar;
+
+  /// O toque passa um pouco do texto, para ter altura de dedo.
+  static const _sobra = 4.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(
+      bottom: TatuMedidas.ateCaixasCodigo - _sobra,
+    ),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: _sobra),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_falha!, style: TatuTexto.detalhe),
-                _Link('Tentar de novo', onTap: _continuar),
+                Text(
+                  porEmail ? 'Enviamos para' : 'Enviamos um SMS para',
+                  style: TatuTexto.apoioCodigo,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        porEmail ? destino : '+55 $destino',
+                        style: TatuTexto.destinoCodigo,
+                      ),
+                    ),
+                    const SizedBox(width: 7),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 3),
+                      child: Icon(
+                        TablerIcons.pencil,
+                        size: 16,
+                        color: TatuColors.textoApoio,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-        ],
-        if (_bloqueado == null) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _Link('Colar código', onTap: _colar),
+          Positioned.fill(
+            child: Semantics(
+              button: true,
+              label: porEmail ? 'Trocar e-mail' : 'Trocar número',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTrocar,
+              ),
+            ),
           ),
-          const SizedBox(height: 12),
         ],
-        if (_bloqueado != null)
-          CaixaAviso(
-            'Por segurança, tente de novo às ${horaBrasilia(_bloqueado!)}. '
-            'Pedir outro código não libera antes.',
-            titulo: 'Muitas tentativas erradas',
-            icone: TablerIcons.lock,
-            perigo: true,
-          )
-        else if (_limite != null)
-          CaixaAviso(_limite!, icone: TablerIcons.clock)
-        else
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _segundos > 0
-                ? Text(
-                    'Reenviar código em $_tempo',
-                    style: const TextStyle(
-                      fontSize: 14,
+      ),
+    ),
+  );
+}
+
+/// A linha embaixo das caixas: uma por vez, com o que se toca em azul.
+class _Linha extends StatelessWidget {
+  const _Linha(
+    this.texto, {
+    this.acao,
+    this.onTap,
+    this.erro = false,
+    this.fala = true,
+  });
+
+  final String texto;
+  final String? acao;
+  final VoidCallback? onTap;
+  final bool erro;
+
+  /// O leitor de tela lê quando ela muda.
+  final bool fala;
+
+  /// Aumenta a área do toque sem mudar o desenho.
+  static const _toque = 14.0;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Semantics(
+      liveRegion: fala,
+      button: onTap != null,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            0,
+            TatuMedidas.ateLinhaCodigo,
+            _toque,
+            _toque,
+          ),
+          child: Text.rich(
+            TextSpan(
+              text: texto,
+              style: erro
+                  ? const TextStyle(
+                      color: TatuColors.dangerTexto,
                       fontWeight: FontWeight.w500,
-                      color: TatuColors.textSecondary,
+                    )
+                  : null,
+              children: [
+                if (acao != null)
+                  TextSpan(
+                    text: acao,
+                    style: const TextStyle(
+                      color: TatuColors.verified,
+                      fontWeight: FontWeight.w600,
                     ),
-                  )
-                : _Link('Reenviar código', onTap: _reenviar),
-          ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _Link(
-            widget.porEmail ? 'Trocar e-mail' : 'Trocar número',
-            onTap: () => Navigator.of(context).maybePop(),
+                  ),
+              ],
+            ),
+            style: TatuTexto.linhaCodigo,
           ),
         ),
-        if (widget.porEmail) ...[
-          const SizedBox(height: 12),
-          const Text(
-            'Não chegou? Veja a caixa de spam.',
-            style: TextStyle(fontSize: 13, color: TatuColors.textSecondary),
+      ),
+    ),
+  );
+}
+
+/// Balão preto "Colar", igual nos dois sistemas.
+class _BalaoColar extends StatelessWidget {
+  const _BalaoColar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: TatuMedidas.alturaColar),
+        padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+        decoration: BoxDecoration(
+          color: TatuColors.action,
+          borderRadius: BorderRadius.circular(TatuMedidas.raioBalao),
+        ),
+        child: Text(
+          'Colar',
+          style: TatuTexto.linhaCodigo.copyWith(
+            letterSpacing: 0,
+            fontWeight: FontWeight.w600,
+            color: TatuColors.onAction,
           ),
-        ],
-      ],
-    );
-  }
+        ),
+      ),
+    ),
+  );
+}
+
+/// "Colar código", acima do teclado, para quem voltou com algo copiado.
+class _PilulaColar extends StatelessWidget {
+  const _PilulaColar({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: TatuColors.bg,
+    shape: const StadiumBorder(),
+    clipBehavior: Clip.antiAlias,
+    child: Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: TatuMedidas.alturaPilulaColar,
+          ),
+          padding: const EdgeInsets.fromLTRB(18, 8, 16, 8),
+          color: TatuColors.fill,
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                TablerIcons.clipboard,
+                size: 18,
+                color: TatuColors.textPrimary,
+              ),
+              SizedBox(width: 8),
+              Text('Colar código', style: TatuTexto.destinoCodigo),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// O código de 6 dígitos dentro de [texto] (com ou sem espaços); nulo se
@@ -422,154 +932,4 @@ String? codigoDoTexto(String texto) {
   if (junto != null) return junto.group(0);
   final digitos = texto.replaceAll(RegExp(r'\D'), '');
   return digitos.length == 6 ? digitos : null;
-}
-
-/// Seis caixinhas; um campo invisível por trás recebe o teclado.
-class _CaixasCodigo extends StatelessWidget {
-  const _CaixasCodigo({
-    required this.controller,
-    required this.focus,
-    required this.tamanho,
-    required this.bloqueado,
-    required this.onChanged,
-    required this.onCompleto,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focus;
-  final int tamanho;
-
-  /// RN-345 (tela L2): caixas apagadas, sem digitar.
-  final bool bloqueado;
-  final VoidCallback onChanged;
-  final VoidCallback onCompleto;
-
-  @override
-  Widget build(BuildContext context) {
-    final texto = controller.text;
-    return SizedBox(
-      height: 58,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Opacity(
-              opacity: 0,
-              child: TextField(
-                controller: controller,
-                enabled: !bloqueado,
-                // RN-354: dado, sem correção.
-                spellCheckConfiguration: CampoTexto.dado.correcao,
-                autocorrect: CampoTexto.dado.autocorrige,
-                enableSuggestions: CampoTexto.dado.sugestoes,
-                focusNode: focus,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                showCursor: false,
-                enableInteractiveSelection: false,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(tamanho),
-                ],
-                onChanged: (_) => onChanged(),
-                onSubmitted: (_) => onCompleto(),
-                decoration: const InputDecoration.collapsed(hintText: ''),
-              ),
-            ),
-          ),
-          IgnorePointer(
-            child: ListenableBuilder(
-              listenable: focus,
-              builder: (context, _) => LayoutBuilder(
-                builder: (context, c) {
-                  const gap = 10.0;
-                  final largura = ((c.maxWidth - gap * (tamanho - 1)) / tamanho)
-                      .clamp(0.0, 48.0);
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < tamanho; i++) ...[
-                        if (i > 0) const SizedBox(width: gap),
-                        _Caixa(
-                          largura: largura,
-                          digito: i < texto.length ? texto[i] : '',
-                          atual: focus.hasFocus && i == texto.length,
-                          apagada: bloqueado,
-                        ),
-                      ],
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Caixa extends StatelessWidget {
-  const _Caixa({
-    required this.largura,
-    required this.digito,
-    required this.atual,
-    required this.apagada,
-  });
-
-  final double largura;
-  final String digito;
-  final bool atual;
-  final bool apagada;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: largura,
-      height: 58,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: apagada ? TatuColors.celulaApagada : TatuColors.fill,
-        borderRadius: BorderRadius.circular(TatuMedidas.raioCodigo),
-        border: Border.all(
-          color: atual ? TatuColors.textPrimary : Colors.transparent,
-          width: 1.5,
-        ),
-      ),
-      child: Text(
-        digito,
-        style: TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w600,
-          color: apagada ? TatuColors.textDisabled : TatuColors.textPrimary,
-        ),
-      ),
-    );
-  }
-}
-
-class _Link extends StatelessWidget {
-  const _Link(this.texto, {required this.onTap});
-
-  final String texto;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Text(
-          texto,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: TatuColors.verified,
-          ),
-        ),
-      ),
-    );
-  }
 }

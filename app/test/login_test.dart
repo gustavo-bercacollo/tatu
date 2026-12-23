@@ -254,17 +254,16 @@ void main() {
 
       // Código errado: fica na tela, com o aviso.
       await t.enterText(find.byType(TextField), '000000');
-      await t.pump();
-      await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
-      expect(find.text('Código errado ou vencido.'), findsOneWidget);
+      expect(
+        find.text('Código errado. Confira e tente de novo.'),
+        findsOneWidget,
+      );
       expect(conta.logada, isFalse);
-      await t.pump(const Duration(seconds: 5)); // o aviso some
+      await t.pump(const Duration(seconds: 2)); // as caixas limpam
       await t.pumpAndSettle();
 
       await t.enterText(find.byType(TextField), '123456');
-      await t.pump();
-      await t.tap(find.text('Continuar'));
       await t.pumpAndSettle();
       expect(conta.logada, isTrue);
       expect(conta.pessoaId, 'p1');
@@ -296,8 +295,6 @@ void main() {
       await t.tap(find.text('Enviar código por e-mail'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), '123456');
-      await t.pump();
-      await t.tap(find.text('Confirmar'));
       await t.pumpAndSettle();
       return criou;
     }

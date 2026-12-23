@@ -35,7 +35,6 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
       MaterialPageRoute(
         builder: (_) => CodigoPage.email(
           destino: email,
-          botao: 'Confirmar',
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
         ),
       ),

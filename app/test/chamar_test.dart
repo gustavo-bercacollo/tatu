@@ -156,8 +156,6 @@ void main() {
     await t.tap(find.text('Enviar código'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, '482719');
-    await t.pump();
-    await t.tap(find.text('Confirmar'));
     // Sem pumpAndSettle: a busca anima sem parar.
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));

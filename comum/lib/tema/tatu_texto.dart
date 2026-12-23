@@ -125,6 +125,33 @@ class TatuTexto {
     color: TatuColors.textSecondary,
   );
 
+  /// Tela do código (RN-371).
+  static const apoioCodigo = TextStyle(
+    fontSize: 15,
+    height: 22 / 15,
+    letterSpacing: -0.1,
+    color: TatuColors.textoApoio,
+  );
+  static const destinoCodigo = TextStyle(
+    fontSize: 15,
+    height: 22 / 15,
+    letterSpacing: -0.1,
+    fontWeight: FontWeight.w600,
+    color: TatuColors.textPrimary,
+  );
+  static const linhaCodigo = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    letterSpacing: -0.1,
+    color: TatuColors.textoApoio,
+  );
+  static const numeroCodigo = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w600,
+    color: TatuColors.textPrimary,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   /// Comentário de avaliação nos cartões.
   static const comentario = TextStyle(fontSize: 16, height: 1.35);
 

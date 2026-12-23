@@ -59,8 +59,7 @@ void main() {
 
     // Código por SMS.
     await t.enterText(find.byType(TextField).last, '482719');
-    await t.pump();
-    await _tocar(t, 'Continuar');
+    await t.pumpAndSettle();
 
     // Passo 2: dois serviços, especialidades de cada um.
     expect(find.text('Quais serviços você faz?'), findsOneWidget);

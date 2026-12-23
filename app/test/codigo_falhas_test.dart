@@ -79,8 +79,10 @@ void main() {
 
   Future<void> digitar(WidgetTester t, String codigo) async {
     await t.enterText(find.byType(TextField), codigo);
-    await t.pump();
-    await t.tap(find.text('Continuar'));
+    await t.pumpAndSettle();
+    // Errado: tremida e as caixas limpam sozinhas.
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 200));
     await t.pumpAndSettle();
   }
 
@@ -133,17 +135,17 @@ void main() {
       await digitar(t, '482135');
       // Mais de 5 vezes: não pode bloquear.
       for (var i = 0; i < 6; i++) {
-        expect(find.text(texto), findsOneWidget);
+        expect(find.textContaining(texto), findsOneWidget);
         expect(find.textContaining('Código errado'), findsNothing);
         numerosNaTela('482135');
-        await t.tap(find.text('Tentar de novo'));
+        await t.tapOnText(find.textRange.ofSubstring('Tentar de novo'));
         await t.pumpAndSettle();
       }
       expect(find.text('Muitas tentativas erradas'), findsNothing);
       expect(limitesUso.codigoBloqueadoAte(email), isNull);
 
       verify = 200;
-      await t.tap(find.text('Tentar de novo'));
+      await t.tapOnText(find.textRange.ofSubstring('Tentar de novo'));
       await t.pumpAndSettle();
       expect(confirmou, 1);
     });
@@ -153,18 +155,18 @@ void main() {
     pessoas = 500;
     await abrir(t);
     await digitar(t, '482135');
-    expect(find.text('Não deu para entrar.'), findsOneWidget);
+    expect(find.textContaining('Não deu para entrar.'), findsOneWidget);
     expect(conferidos, 1);
     expect(confirmou, 0);
 
     // O servidor recusaria o mesmo código na 2ª vez.
     verify = 403;
-    await t.tap(find.text('Tentar de novo'));
+    await t.tapOnText(find.textRange.ofSubstring('Tentar de novo'));
     await t.pumpAndSettle();
-    expect(find.text('Não deu para entrar.'), findsOneWidget);
+    expect(find.textContaining('Não deu para entrar.'), findsOneWidget);
 
     pessoas = 200;
-    await t.tap(find.text('Tentar de novo'));
+    await t.tapOnText(find.textRange.ofSubstring('Tentar de novo'));
     await t.pumpAndSettle();
     expect(confirmou, 1);
     expect(conferidos, 1);
@@ -176,8 +178,6 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await digitar(t, '482715');
       expect(find.text('Muitas tentativas erradas'), findsNothing);
-      await t.pump(const Duration(seconds: 5)); // o aviso some
-      await t.pumpAndSettle();
     }
     await digitar(t, '482715');
     expect(find.text('Muitas tentativas erradas'), findsOneWidget);
@@ -188,9 +188,7 @@ void main() {
     expect(t.widget<TextField>(find.byType(TextField)).enabled, isFalse);
     expect(find.text('Colar código'), findsNothing);
     expect(conferidos, 5);
-    await t.tap(find.text('Continuar'), warnIfMissed: false);
-    await t.pump();
-    expect(conferidos, 5);
+    numerosNaTela('482715'); // apagados, na tela
 
     // Sair e abrir de novo não libera antes.
     await t.pump(const Duration(minutes: 14));
@@ -210,8 +208,6 @@ void main() {
     await abrir(t);
     for (var i = 0; i < 4; i++) {
       await digitar(t, '482715');
-      await t.pump(const Duration(seconds: 5));
-      await t.pumpAndSettle();
     }
     verify = 200;
     await digitar(t, '482135');

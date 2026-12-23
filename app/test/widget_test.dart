@@ -60,7 +60,7 @@ void main() {
     expect(botao().onPressed, isNotNull);
   });
 
-  testWidgets('Código: mostra o número, conta 60 s e libera com 6 dígitos', (
+  testWidgets('Código: mostra o número, conta 60 s e envia no 6º', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -73,26 +73,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Digite o código'), findsOneWidget);
-    expect(
-      find.text('Enviamos um SMS para\n+55 (11) 98888-7777'),
-      findsOneWidget,
-    );
-    expect(find.text('Reenviar código em 1:00'), findsOneWidget);
+    expect(find.text('Enviamos um SMS para'), findsOneWidget);
+    expect(find.text('+55 (11) 98888-7777'), findsOneWidget);
+    expect(find.text('Reenviar em 1:00'), findsOneWidget);
     await tester.pump(const Duration(seconds: 18));
-    expect(find.text('Reenviar código em 0:42'), findsOneWidget);
+    expect(find.text('Reenviar em 0:42'), findsOneWidget);
     await tester.pump(const Duration(seconds: 42));
-    expect(find.text('Reenviar código'), findsOneWidget);
+    expect(find.text('Não chegou? Reenvie o código'), findsOneWidget);
 
-    FilledButton botao() =>
-        tester.widget(find.widgetWithText(FilledButton, 'Continuar'));
+    expect(find.byType(FilledButton), findsNothing);
     await tester.enterText(find.byType(TextField), '48271');
-    await tester.pump();
-    expect(botao().onPressed, isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('Digite o código'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '482719');
-    await tester.pump();
-    expect(botao().onPressed, isNotNull);
-
-    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
     expect(find.text('Seus dados'), findsOneWidget);
   });
@@ -110,8 +103,6 @@ void main() {
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '482719');
-    await tester.pump();
-    await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
 
     expect(find.text('Seus dados'), findsOneWidget);
@@ -168,7 +159,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Digite o código'), findsOneWidget);
 
-      await tester.tap(find.text('Trocar número'));
+      await tester.tap(find.bySemanticsLabel('Trocar número'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Usar e-mail'));
       await tester.pumpAndSettle();
@@ -203,11 +194,12 @@ void main() {
 
     await tester.tap(find.text('Continuar'));
     await tester.pumpAndSettle();
-    expect(find.text('Enviamos um e-mail para\nana@email.com'), findsOneWidget);
-    expect(find.text('Trocar e-mail'), findsOneWidget);
-    expect(find.text('Não chegou? Veja a caixa de spam.'), findsOneWidget);
+    expect(find.text('Enviamos para'), findsOneWidget);
+    expect(find.text('ana@email.com'), findsOneWidget);
+    // O spam só aparece quando já dá para reenviar.
+    expect(find.textContaining('spam'), findsNothing);
 
-    await tester.tap(find.text('Trocar e-mail'));
+    await tester.tap(find.bySemanticsLabel('Trocar e-mail'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Usar celular'));
     await tester.pumpAndSettle();

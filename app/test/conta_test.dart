@@ -15,13 +15,9 @@ Future<void> _abrirDados(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-/// Digita o código de 6 dígitos e confirma.
+/// Digita o código de 6 dígitos: o último já envia (RN-371).
 Future<void> _codigo(WidgetTester t) async {
   await t.enterText(find.byType(TextField), '482719');
-  await t.pump();
-  if (find.text('Confirmar').evaluate().isNotEmpty) {
-    await t.tap(find.text('Confirmar'));
-  }
   await t.pumpAndSettle();
 }
 
@@ -62,7 +58,7 @@ void main() {
     await t.tap(find.text('Enviar código'));
     await t.pumpAndSettle();
     expect(find.text('Digite o código'), findsOneWidget);
-    expect(find.text('Confirmar'), findsOneWidget);
+    expect(find.text('Confirmar'), findsNothing); // sem botão (RN-371)
 
     await _codigo(t);
     expect(find.text('Dados da conta'), findsOneWidget);

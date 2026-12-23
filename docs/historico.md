@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Tela "Digite o código" sem botão (#318, RN-371, regras v101): o último número envia; certo, o brilho passa e o app entra; errado, as caixas ficam vermelhas, tremem e limpam sozinhas. Colar ao segurar as caixas ou ao voltar com algo copiado; lápis para trocar o e-mail; uma linha só de texto. Falta publicar.
 - 22/12/2026 · Pergunta J-21 ao advogado (antecedentes criminais, RN-358): a regra citava, mas ela não existia. A consulta continua desligada.
 - 22/12/2026 · Foto do Tatu e selo de verificado (#320): o "T" das mensagens virou o ícone atual, e o selo tem um desenho só no app (`SeloVerificado`), também ao lado do profissional na lista de Mensagens. No ar em 22/12/2026.
 - 22/12/2026 · Três erros da tela do código (#319; RN-02, RN-345): falha do servidor (5xx) ou da internet não aparece mais como "Código errado" nem conta como erro; 5 códigos errados bloqueiam por 15 minutos com o cartão vermelho (tela L2); código que o servidor já aceitou não é conferido de novo. No ar em 22/12/2026.
