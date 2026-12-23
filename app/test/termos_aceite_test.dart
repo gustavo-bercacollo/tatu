@@ -193,6 +193,17 @@ void main() {
       });
     });
 
+    testWidgets('#328: a folha da Política diz "Atualizamos a"', (t) async {
+      await _abrir(
+        t,
+        TermosAtualizadosPage(documento: politica, tipo: TipoAceite.cliente),
+      );
+      expect(
+        find.text('Atualizamos a Política de privacidade'),
+        findsOneWidget,
+      );
+    });
+
     test('#274: aceite mais novo vale, mesmo com app antigo depois', () {
       aceites.restaurar(comDemo: false);
       Aceite de(String t, String p) => Aceite(
