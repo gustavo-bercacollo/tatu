@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../shared/formatadores.dart';
@@ -21,7 +23,11 @@ class Atendimento {
     this.pedido = 'TT-48213',
     this.chegouAs = '',
     this.descricao = '',
+    this.idServidor,
   });
+
+  /// O número do pedido no servidor (nulo = o servidor acha o aberto).
+  final String? idServidor;
 
   /// Quem usa o app é o cliente (senão, o profissional).
   final bool doCliente;
@@ -78,6 +84,7 @@ class Atendimento {
     celularOutro: Exemplos.ligados ? '(11) 9••••-4321' : '',
     pedido: Exemplos.ligados ? 'TT-48213' : '',
     descricao: p.descricao,
+    idServidor: p.idServidor,
   );
 }
 
@@ -187,8 +194,22 @@ String celularSoDigitos(String texto) {
 bool celularValido(String digitos) =>
     RegExp(r'^[1-9]{2}9[0-9]{8}$').hasMatch(digitos);
 
-/// Segurança do profissional durante o atendimento. Versão simulada
-/// (o alerta não chega a ninguém de verdade).
+/// #333: em que ponto está o alerta silencioso. Só [enviado] quer dizer que
+/// o Tatu recebeu.
+enum EstadoAlerta { nenhum, enviando, enviado, naoSaiu }
+
+class _Alerta {
+  _Alerta(this.pedido, this.outro);
+  String? pedido;
+
+  /// A outra pessoa do atendimento (o alerta não passa para o próximo).
+  String? outro;
+  String? id;
+  EstadoAlerta estado = EstadoAlerta.enviando;
+  Timer? tentar;
+}
+
+/// Segurança do cliente e do profissional durante o atendimento.
 class SegurancaRepo extends ChangeNotifier {
   SegurancaRepo() {
     restaurar();
@@ -285,13 +306,34 @@ class SegurancaRepo extends ChangeNotifier {
   /// Contatos acompanham todo atendimento ao vivo, não só no alerta.
   bool compartilharTudo = true;
 
+  /// #134: os contatos de confiança recebem o alerta e o acompanhamento por
+  /// SMS? Enquanto não, nenhuma tela pode dizer que eles foram avisados.
+  static bool contatosRecebem = false;
+
+  /// Servidor (#333): dispara o alerta e devolve o número dele; nulo = não
+  /// chegou. Sem isto (testes), o alerta nunca sai.
+  static Future<String?> Function(bool cliente, String? pedido)? aoAlertar;
+
+  /// O servidor recebeu o alerta (começa a mandar a posição).
+  static void Function(String id)? aoAlertaSair;
+  static void Function(String id)? aoEncerrarAlerta;
+
+  /// De quanto em quanto tempo tenta de novo o alerta que não saiu.
+  static Duration tentarDeNovo = const Duration(seconds: 5);
+
   /// Alerta silencioso disparado no atendimento atual, separado por modo
-  /// (cliente e profissional). Acaba junto com o atendimento.
-  bool alertaCliente = false;
-  bool alertaProfissional = false;
+  /// (chave: é cliente). Acaba junto com o atendimento.
+  final _alertas = <bool, _Alerta>{};
+  bool get alertaCliente => _alertas.containsKey(true);
+  bool get alertaProfissional => _alertas.containsKey(false);
 
   bool alertaAtivoPara({required bool cliente}) =>
-      cliente ? alertaCliente : alertaProfissional;
+      _alertas.containsKey(cliente);
+
+  EstadoAlerta estadoAlerta({required bool cliente}) =>
+      _alertas[cliente]?.estado ?? EstadoAlerta.nenhum;
+
+  bool alertaVale(String id) => _alertas.values.any((a) => a.id == id);
 
   /// Preferências do cliente: como se identifica e se prefere
   /// profissionais mulheres (só para quem se identifica como mulher).
@@ -346,8 +388,7 @@ class SegurancaRepo extends ChangeNotifier {
       ),
     ];
     compartilharTudo = true;
-    alertaCliente = false;
-    alertaProfissional = false;
+    esquecerAlertas();
     dicaEscudoCliente = true;
     dicaEscudoProfissional = true;
     identidade = Identidade.naoInformado;
@@ -368,23 +409,95 @@ class SegurancaRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  void acionarAlerta({required bool cliente}) {
-    if (cliente) {
-      alertaCliente = true;
+  /// RN-51/RN-52: dispara o alerta. Verdadeiro só quando o servidor
+  /// confirmou que recebeu; se não saiu, continua tentando sozinho até a
+  /// pessoa encerrar. Tocar de novo pede de novo (o servidor não repete o
+  /// que o time ainda não tratou).
+  Future<bool> acionarAlerta({
+    required bool cliente,
+    String? pedido,
+    String? outro,
+  }) {
+    final a = _alertas[cliente] ??= _Alerta(pedido, outro);
+    a.pedido ??= pedido;
+    a.outro ??= outro;
+    if (a.estado != EstadoAlerta.enviado) a.estado = EstadoAlerta.enviando;
+    notifyListeners();
+    return _mandarAlerta(cliente, a);
+  }
+
+  Future<bool> _mandarAlerta(bool cliente, _Alerta a) async {
+    a.tentar?.cancel();
+    String? id;
+    try {
+      id = await aoAlertar?.call(cliente, a.pedido);
+    } catch (_) {
+      // Não saiu.
+    }
+    if (_alertas[cliente] != a) {
+      // Encerrado enquanto saía: o servidor também precisa saber.
+      if (id != null && !alertaVale(id)) aoEncerrarAlerta?.call(id);
+      return false;
+    }
+    if (id == null) {
+      a.estado = EstadoAlerta.naoSaiu;
+      if (aoAlertar != null) {
+        a.tentar?.cancel();
+        a.tentar = Timer(
+          tentarDeNovo,
+          () => _mandarAlerta(cliente, a).ignore(),
+        );
+      }
     } else {
-      alertaProfissional = true;
+      a.tentar?.cancel();
+      a
+        ..id = id
+        ..estado = EstadoAlerta.enviado;
+      aoAlertaSair?.call(id);
     }
     notifyListeners();
+    return id != null;
+  }
+
+  /// Ao abrir o app: o alerta que o servidor diz que continua valendo.
+  void retomarAlerta(String id, {required bool cliente}) {
+    if (_alertas.containsKey(cliente)) return;
+    _alertas[cliente] = _Alerta(null, null)
+      ..id = id
+      ..estado = EstadoAlerta.enviado;
+    aoAlertaSair?.call(id);
+    notifyListeners();
+  }
+
+  /// O time já tratou (ou passou do tempo): o servidor disse para parar.
+  void alertaAcabou(String id) {
+    _alertas.removeWhere((_, a) => a.id == id);
+    notifyListeners();
+  }
+
+  /// Saiu da conta: os alertas dela saem da tela (o servidor e o time
+  /// continuam com eles).
+  void esquecerAlertas() {
+    for (final a in _alertas.values) {
+      a.tentar?.cancel();
+    }
+    _alertas.clear();
+  }
+
+  /// Atendimento novo do profissional: o alerta do anterior não continua,
+  /// mas reabrir a tela do mesmo atendimento não apaga o dele.
+  void atendimentoNovo({required String outro}) {
+    final a = _alertas[false];
+    if (a == null || a.outro == null || a.outro == outro) return;
+    encerrarAlerta(cliente: false);
   }
 
   /// Fim do atendimento: o alerta não passa para o próximo pedido.
   void encerrarAlerta({required bool cliente}) {
-    if (!alertaAtivoPara(cliente: cliente)) return;
-    if (cliente) {
-      alertaCliente = false;
-    } else {
-      alertaProfissional = false;
-    }
+    final a = _alertas.remove(cliente);
+    if (a == null) return;
+    a.tentar?.cancel();
+    if (a.id case final id?) aoEncerrarAlerta?.call(id);
     notifyListeners();
   }
 

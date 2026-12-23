@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu_painel/dados/revisao.dart';
 import 'package:tatu_painel/main.dart';
 import 'package:tatu_painel/telas/registros_page.dart';
+import 'package:tatu_painel/telas/alertas_caixa.dart';
 import 'package:tatu_painel/telas/caso_page.dart';
 
 class Falso implements ServidorPainel {
@@ -133,6 +134,19 @@ class Falso implements ServidorPainel {
 
   @override
   Future<void> encerrarSuporte(String id) async => encerrado = true;
+
+  // #333: alertas silenciosos.
+  final listaAlertas = <AlertaPainel>[];
+  bool alertasFalham = false;
+  @override
+  Future<List<AlertaPainel>> alertas() async {
+    if (alertasFalham) throw Exception('sem rede');
+    return [...listaAlertas];
+  }
+
+  @override
+  Future<void> tratarAlerta(String id) async =>
+      listaAlertas.removeWhere((a) => a.id == id);
 
   // #181: registros de profissão regulada.
   final decisoesRegistro = <(String, String, String?)>[];
@@ -541,6 +555,63 @@ void main() {
     expect(haQuanto(a.subtract(const Duration(hours: 2)), a), 'há 2 h');
     expect(venceEm(a.add(const Duration(hours: 22)), a), 'vence em 22 h');
     expect(venceEm(a.subtract(const Duration(hours: 1)), a), 'venceu');
+  });
+
+  testWidgets('#333: alerta silencioso em cima do Suporte', (t) async {
+    final f = Falso();
+    f.listaAlertas.add(
+      AlertaPainel.deJson({
+        'id': 'a1',
+        'modo': 'cliente',
+        'criado_em': DateTime.now().toUtc().toIso8601String(),
+        'nome': 'Bia Rocha',
+        'celular': '11988887777',
+        'outro_nome': 'Carlos Souza',
+        'outro_celular': '11977776666',
+        'endereco': 'Rua A, 10',
+        'profissao': 'Encanador',
+        'latitude': -23.5,
+        'longitude': -46.6,
+        'posicao_em': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+    final abertos = <Uri>[];
+    final antes = abrirMapa;
+    abrirMapa = (u) async => abertos.add(u);
+    addTearDown(() => abrirMapa = antes);
+    await entrar(t, f);
+    await t.tap(find.text('Suporte'));
+    await t.pumpAndSettle();
+    expect(find.text('Alerta silencioso · Bia Rocha'), findsOneWidget);
+    expect(find.textContaining('11988887777'), findsOneWidget);
+    expect(find.textContaining('Carlos Souza'), findsOneWidget);
+    expect(find.textContaining('Rua A, 10'), findsOneWidget);
+    await t.tap(find.text('Ver no mapa'));
+    expect(abertos.single.query, contains('-23.5'));
+    await t.tap(find.text('Já tratei'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Voltar'));
+    await t.pumpAndSettle();
+    expect(f.listaAlertas, hasLength(1));
+    await t.tap(find.text('Já tratei'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Já tratei').last);
+    await t.pumpAndSettle();
+    expect(find.text('Alerta silencioso · Bia Rocha'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('#333: falha nos alertas aparece', (t) async {
+    final f = Falso()..alertasFalham = true;
+    await entrar(t, f);
+    await t.tap(find.text('Suporte'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('Não deu para conferir os alertas de segurança.'),
+      findsOneWidget,
+    );
+    expect(find.text('Ana Lima'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('#225: suporte no menu, fila e resposta', (t) async {

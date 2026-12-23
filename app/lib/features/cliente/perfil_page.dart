@@ -368,6 +368,8 @@ void sairDaConta(BuildContext context) {
   notificacoesProfissional.voltarAoPadrao();
   // RN-330: os contatos de confiança também (voltam ao entrar).
   if (SegurancaRepo.aoAdicionar != null) seguranca.doServidor(const []);
+  // #333: o alerta é da conta; o Tatu continua com ele.
+  seguranca.esquecerAlertas();
   planosFixos.restaurar();
   // Os retornos também são da conta (#94).
   provasServico.limpar();
