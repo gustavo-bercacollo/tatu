@@ -21,7 +21,12 @@ class Brilho extends StatefulWidget {
     this.vezes,
     this.forca = 0.7,
     this.espera = Duration.zero,
+    this.inicio = 0,
   });
+
+  /// De 0 a 1: onde a passada começa. Maior que 0, a faixa já nasce perto,
+  /// na mesma velocidade (código certo, RN-371). Só com uma passada.
+  final double inicio;
 
   /// Quanto tempo depois de aparecer o brilho começa.
   final Duration espera;
@@ -59,7 +64,9 @@ class _BrilhoState extends State<Brilho> with SingleTickerProviderStateMixin {
     if (mexer && !_controle.isAnimating && !_passou) {
       _passou = widget.vezes != null;
       // Com [vezes], termina com a faixa já fora da área.
-      if (widget.espera == Duration.zero) {
+      if (widget.inicio > 0) {
+        _controle.forward(from: widget.inicio);
+      } else if (widget.espera == Duration.zero) {
         _controle.repeat(count: widget.vezes);
       } else {
         _comeco ??= Timer(

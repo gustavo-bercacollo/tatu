@@ -82,10 +82,6 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, '123456');
     await t.pumpAndSettle();
-    if (find.text('Confirmar').evaluate().isNotEmpty) {
-      await t.tap(find.text('Confirmar'));
-      await t.pumpAndSettle();
-    }
     expect(find.text('Quase lá'), findsOneWidget);
     final campos = find.byType(TextField);
     await t.enterText(campos.at(campos.evaluate().length - 3), '12345678909');

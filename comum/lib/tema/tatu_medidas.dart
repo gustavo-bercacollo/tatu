@@ -22,9 +22,22 @@ class TatuMedidas {
   static const raioOpcao = 22.0; // cartões grandes de escolha (Boas-vindas)
   static const raioFolha = 30.0; // topo das folhas
   static const raioCodigo = 14.0; // caixinhas do código
+  static const raioBalao = 10.0; // "Colar" embaixo das caixas (RN-371)
   static const raioCaixa =
       14.0; // caixinhas de dados (nota, serviços, estimativa)
   static const raioSegmento = 12.0; // seletor Recebidas/Enviadas
+
+  // Tela do código (RN-371): 6 caixas, 3 + 3.
+  static const vaoCodigo = 8.0;
+  static const vaoMeioCodigo = 18.0;
+  static const ateCaixasCodigo = 36.0; // do e-mail até as caixas
+  static const ateLinhaCodigo = 18.0; // das caixas até a linha
+  static const larguraCursorCodigo = 2.0;
+  static const alturaCursorCodigo = 26.0;
+  static const alturaColar = 40.0; // balão "Colar"
+  static const alturaPilulaColar = 44.0; // "Colar código"
+  static const acimaTeclado = 20.0;
+  static const areaToque = 48.0; // mínimo para o dedo
 
   // Alturas
   static const alturaBotao = 56.0;

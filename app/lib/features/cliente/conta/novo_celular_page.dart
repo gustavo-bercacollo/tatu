@@ -31,7 +31,6 @@ class _NovoCelularPageState extends State<NovoCelularPage> {
       MaterialPageRoute(
         builder: (_) => CodigoPage(
           destino: _controller.text,
-          botao: 'Confirmar',
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
         ),
       ),

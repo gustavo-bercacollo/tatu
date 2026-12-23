@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/features/entrada/codigo_page.dart';
+import 'package:tatu/shared/widgets/caixas_codigo.dart';
 
 /// A tela do código abre na hora (o envio segue por trás) e aceita colar.
 void main() {
@@ -66,11 +67,13 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('colar põe o código nas caixas e confere', (t) async {
+  testWidgets('segurar e colar põe o código nas caixas e confere', (t) async {
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async => call.method == 'Clipboard.getData'
           ? {'text': 'Seu código: 482913'}
+          : call.method == 'Clipboard.hasStrings'
+          ? {'value': true}
           : null,
     );
     addTearDown(
@@ -87,8 +90,10 @@ void main() {
         onConfirmado: (_) => confirmou = true,
       ),
     );
-    await t.tap(find.text('Colar código'));
-    await t.pump();
+    await t.longPress(find.byType(CaixasCodigo));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Colar'));
+    await t.pumpAndSettle();
     for (final d in '482913'.split('')) {
       expect(find.text(d), findsOneWidget);
     }

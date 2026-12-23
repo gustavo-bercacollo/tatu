@@ -142,7 +142,6 @@ class _FaltaPoucoEmailState extends State<_FaltaPoucoEmail> {
         builder: (_) => CodigoPage.email(
           destino: destino,
           envio: envio,
-          botao: 'Confirmar',
           entrarNoServidor: true,
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
         ),
@@ -251,7 +250,6 @@ class _FaltaPoucoState extends State<_FaltaPouco> {
       MaterialPageRoute(
         builder: (_) => CodigoPage(
           destino: _celular.text,
-          botao: 'Confirmar',
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
         ),
       ),

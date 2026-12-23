@@ -16,6 +16,8 @@ class TatuColors {
   ); // textos do retorno: mais escuro, para ler fácil (RN-369)
   static const celula = Color(0xFFEEEEF1); // horário livre (RN-213)
   static const celulaApagada = Color(0xFFFAFAFB); // horário que não dá
+  static const codigoApagado = Color(0xFFF5F5F7); // caixas bloqueadas (L2)
+  static const codigoPulso = Color(0xCC96969C); // números conferindo (RN-371)
   static const etiquetaFoto = Color(0x8C000000); // "Antes" / "Agora" (RN-362)
   static const textoTerciario = Color(
     0xFFAEAEB2,

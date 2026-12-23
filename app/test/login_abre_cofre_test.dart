@@ -73,7 +73,6 @@ void main() {
     await t.pump();
     await t.enterText(find.byType(TextField), '123456');
     await t.pump();
-    await t.tap(find.text('Continuar'));
     await t.pump(const Duration(seconds: 1));
 
     expect(confirmou, isTrue);

@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 22/12/2026 | **Código sem botão:** o último número já envia; certo passa o brilho e entra, errado fica vermelho e treme. Colar só aparece quando serve | Menos um toque, tela mais limpa e resposta na hora | RN-371 |
 | 22/12/2026 | **Retorno com barrinhas** no lugar da linha com a bolinha do Tatu, e letra menor | O Gustavo achou a bolinha feia e a letra grande demais ao ver no celular | RN-363 |
 | 22/12/2026 | **Foto de agora aparece para quem mandou,** até 5 por pessoa; um não vê as do outro | A pessoa mandava e não via nada; separar evita discussão enquanto o Tatu decide | RN-265 |
 | 22/12/2026 | **Ícone do Tatu, por enquanto:** a bola listrada prateada no fundo grafite. Nas telas a marca continua sendo só o nome "tatu" | Escolha do Gustavo | `design/icone/tatu-logo.png` |

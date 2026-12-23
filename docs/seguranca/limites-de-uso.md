@@ -18,7 +18,7 @@ Versão 1.0 · 10/12/2026 · regras v80 (RN-344 a RN-353) · base: código do re
 
 | O quê | Limite pronto | Observação |
 |---|---|---|
-| Pedir código (e-mail) | 60 s entre um envio e outro para a mesma pessoa | O app já mostra "Reenviar código em 0:42" |
+| Pedir código (e-mail) | 60 s entre um envio e outro para a mesma pessoa | O app já mostra "Reenviar em 0:42" |
 | Entrar e pedir código, por IP | 30 a cada 5 min | Vários clientes da mesma operadora podem dividir um IP; não baixar |
 | Conferir código, por IP | 30 a cada 5 min | **Não bloqueia a conta** depois de 5 erros (ver P-50) |
 | Renovar sessão, por IP | 150 a cada 5 min | |
@@ -166,7 +166,7 @@ O app chama o Google direto (busca de endereço, detalhes e endereço pelo pino)
 
 | Tela | Quando | Texto |
 |---|---|---|
-| L1 | Pediu código demais | Cartão laranja no lugar de "Reenviar código": "Muitos códigos pedidos · Peça outro às 14:35. O último código que enviamos ainda vale." |
+| L1 | Pediu código demais | Cartão laranja no lugar da linha de reenviar: "Muitos códigos pedidos · Peça outro às 14:35. O último código que enviamos ainda vale." |
 | L2 | 5 códigos errados | Caixas apagadas e cartão vermelho: "Muitas tentativas erradas · Por segurança, tente de novo às 14:50. Pedir outro código não libera antes." |
 | L3 | 3 pedidos abertos | Folha: "Você já tem 3 pedidos abertos · Termine ou cancele um deles para fazer outro pedido." Botões "Ver pedidos" (abre Atividade) e "Entendi" |
 | L4 | Mensagens demais | Cartão laranja acima da barra: "Muitas mensagens seguidas · Espere alguns segundos para mandar a próxima." Enviar fica apagado até liberar |

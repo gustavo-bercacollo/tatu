@@ -12,7 +12,8 @@ class CadastroScaffold extends StatelessWidget {
   const CadastroScaffold({
     super.key,
     required this.titulo,
-    required this.subtitulo,
+    this.subtitulo = '',
+    this.subtituloConteudo,
     required this.children,
     this.botao,
     this.onBotao,
@@ -38,6 +39,10 @@ class CadastroScaffold extends StatelessWidget {
 
   final String titulo;
   final String subtitulo;
+
+  /// No lugar do [subtitulo] (ex.: e-mail com lápis, RN-371). O espaço até o
+  /// conteúdo é de quem usa.
+  final Widget? subtituloConteudo;
   final List<Widget> children;
 
   /// Sem [botao], a tela não tem botão embaixo (ex.: documentos).
@@ -168,17 +173,21 @@ class CadastroScaffold extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Text(
-                            subtitulo,
-                            style: subtituloNota
-                                ? TatuTexto.nota
-                                : const TextStyle(
-                                    fontSize: 16,
-                                    height: 22 / 16,
-                                    color: TatuColors.textSecondary,
-                                  ),
-                          ),
-                          const SizedBox(height: 32),
+                          if (subtituloConteudo != null)
+                            subtituloConteudo!
+                          else ...[
+                            Text(
+                              subtitulo,
+                              style: subtituloNota
+                                  ? TatuTexto.nota
+                                  : const TextStyle(
+                                      fontSize: 16,
+                                      height: 22 / 16,
+                                      color: TatuColors.textSecondary,
+                                    ),
+                            ),
+                            const SizedBox(height: 32),
+                          ],
                           ...children,
                         ],
                       ),

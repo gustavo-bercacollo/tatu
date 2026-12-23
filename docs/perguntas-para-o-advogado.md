@@ -47,10 +47,17 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | --- | --- | --- | --- |
 | J-18 | Guardar por 90 dias o registro de limites atingidos (conta, ação, hora; IP e aparelho para quem não tem conta) e contar os SMS enviados a um número de quem não é usuário (para limitar a 3 por dia) pode ter como base o legítimo interesse? Precisa de teste de balanceamento escrito? | RN-349, RN-353, Política 7, Termos 14.6 | Pendente |
 
+## Antecedentes criminais (RN-358, desligado até a resposta)
+
+| Nº | Pergunta | Regras ligadas | Resposta |
+| --- | --- | --- | --- |
+| J-21 | Podemos consultar a certidão de antecedentes criminais da Polícia Federal de todo profissional, na aprovação e a cada 12 meses? Qual é a base legal (LGPD), e precisa de consentimento separado? Com "Consta" ou resultado inconclusivo, a conta fica "Em análise", uma pessoa do Tatu revisa e o profissional pode explicar: que critérios podemos usar para aprovar ou recusar sem discriminar? Podemos guardar só o resultado e a data, até a próxima renovação? O aviso de que a certidão cobre só a Justiça Federal é suficiente? | RN-358, Termos 6.1.1, Política 2 e 7; ver também J-12 | Pendente |
+
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 22/12/2026 | J-21 incluída (antecedentes criminais). Os números J-19 e J-20 não foram usados. |
 | 22/12/2026 | J-14 ampliada, itens 5 a 8 (retorno em uma tela). |
 | 10/12/2026 | J-18 incluída (limites de uso). |
 | 09/12/2026 | J-15 a J-17 incluídas (suporte). |

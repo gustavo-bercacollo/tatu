@@ -53,7 +53,6 @@ class _FolhaCelularState extends State<_FolhaCelular> {
       MaterialPageRoute(
         builder: (_) => CodigoPage(
           destino: _controller.text,
-          botao: 'Confirmar',
           onConfirmado: (ctx) => Navigator.of(ctx).pop(true),
         ),
       ),
