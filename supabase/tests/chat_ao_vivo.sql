@@ -77,6 +77,12 @@ begin
   if public.enviar_foto(d, d || '/foto.jpg', gen_random_uuid()) is null then
     raise exception 'FALHOU: foto sem a hora'; end if;
 
+  -- As consultas continuam trazendo o que já traziam (foto, novo valor…).
+  j := public.minhas_conversas()->0;
+  if not (j ? 'novo_valor' and j->'pedido' ? 'pelo_chat' and j->'pedido' ? 'cancelado_por')
+     or not (j->'mensagens') @> jsonb_build_array(jsonb_build_object('anexo', d || '/foto.jpg')) then
+    raise exception 'FALHOU: minhas_conversas perdeu campos'; end if;
+
   -- O canal: só os dois.
   if not private.sou_do_canal('conversa:' || v) then raise exception 'FALHOU: a profissional não entra'; end if;
   if private.sou_do_canal('conversa:') or private.sou_do_canal('conversa:abc') or private.sou_do_canal(null)

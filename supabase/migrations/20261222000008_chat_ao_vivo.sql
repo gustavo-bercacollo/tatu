@@ -73,128 +73,38 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- 2. As consultas devolvem até onde a outra pessoa recebeu e leu. O resto
---    igual a 20261218000002 e 20261206000001.
+-- 2. As consultas devolvem até onde a outra pessoa recebeu e leu. Muda só
+--    o trecho na função que está no banco: as migrações 20261218000008 e
+--    20261218000009 já mexeram nela, e reescrever apagaria o que fizeram.
 -- ---------------------------------------------------------------------
-create or replace function public.minhas_conversas() returns jsonb
-language sql stable security definer set search_path = '' as $$
-  with eu as (select private.minha_pessoa() as id)
-  select coalesce(jsonb_agg(x.j order by x.ultima_em desc), '[]'::jsonb)
-  from (
-    select coalesce(m.ultima_em, d.criado_em) as ultima_em,
-      jsonb_build_object(
-        'id', v.id,
-        'sou_cliente', v.cliente_id = eu.id,
-        'cliente', split_part(coalesce(c.nome, ''), ' ', 1),
-        'cliente_genero', c.genero,
-        'profissional', coalesce(s.nome, ''),
-        'profissional_genero', s.genero,
-        'foto', private.foto_de(case when v.cliente_id = eu.id
-                                     then v.profissional_id else v.cliente_id end),
-        'pedido', jsonb_build_object(
-          'id', d.id, 'profissao', d.profissao, 'descricao', d.descricao,
-          'modo', d.modo, 'bairro', d.bairro, 'situacao', d.situacao,
-          'criado_em', d.criado_em, 'concluido_em', d.concluido_em,
-          'saiu_em', d.saiu_em, 'chegou_em', d.chegou_em,
-          'iniciado_em', d.iniciado_em,
-          'visita_centavos', p.visita_centavos,
-          'servico_centavos', p.servico_centavos),
-        'mensagens', coalesce(m.lista, '[]'::jsonb),
-        'nao_lidas', (select count(*) from public.mensagens n
-          where n.conversa_id = v.id and n.autor_id is not null
-            and n.autor_id <> eu.id
-            and n.criada_em > coalesce((select l.lida_ate
-              from public.leituras_conversa l
-              where l.conversa_id = v.id and l.pessoa_id = eu.id),
-              '-infinity')),
-        'outro_recebida_ate', private.recebida_ate(v.id, o.id),
-        'outro_lida_ate', private.lida_ate(v.id, o.id)
-      ) as j
-    from public.conversas v
-    cross join eu
-    cross join lateral (select case when v.cliente_id = eu.id
-                          then v.profissional_id else v.cliente_id end as id) o
-    join public.pessoas c on c.id = v.cliente_id
-    join public.pessoas s on s.id = v.profissional_id
-    -- O último pedido da conversa (com profissional escolhido).
-    join lateral (select * from public.pedidos y
-                  where y.cliente_id = v.cliente_id
-                    and y.profissional_id = v.profissional_id
-                  order by y.criado_em desc limit 1) d on true
-    left join lateral (select x.visita_centavos, x.servico_centavos
-                       from public.propostas x
-                       where x.pedido_id = d.id and x.situacao = 'confirmada'
-                       order by x.criada_em desc limit 1) p on true
-    left join lateral (
-      select max(t.criada_em) as ultima_em,
-        jsonb_agg(jsonb_build_object(
-            'id', t.id, 'texto', t.texto, 'minha', t.autor_id = eu.id,
-            'pedido', t.pedido_id, 'criada_em', t.criada_em)
-          order by t.criada_em) as lista
-      from (select * from public.mensagens z
-            where z.conversa_id = v.id and z.autor_id is not null
-            order by z.criada_em desc limit 200) t
-    ) m on true
-    where eu.id in (v.cliente_id, v.profissional_id)
-      and (m.lista is not null
-           or d.cancelado_por is distinct from 'tatu')
-  ) x
-$$;
-
-create or replace function public.conversa_do_pedido(p_pedido uuid, p_desde timestamptz)
-returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
+do $$
 declare
-  eu uuid := private.minha_pessoa();
-  papel text := private.papel_no_pedido(p_pedido);
-  d public.pedidos;
-  conversa uuid;
-  outro uuid;
+  def text;
+  t record;
 begin
-  if papel is null then
-    raise exception 'pedido_nao_encontrado';
-  end if;
-  select * into d from public.pedidos where id = p_pedido;
-  conversa := private.conversa_do_pedido(p_pedido);
-  outro := case when papel = 'cliente' then d.profissional_id else d.cliente_id end;
-  return jsonb_build_object(
-    'situacao', d.situacao,
-    'mensagens', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', m.id, 'texto', m.texto, 'anexo', m.anexo,
-        'criada_em', m.criada_em)
-        order by m.criada_em)
-      from public.mensagens m
-      where m.pedido_id = p_pedido and m.autor_id is distinct from eu
-        and m.criada_em >= coalesce(p_desde, '-infinity')), '[]'::jsonb),
-    'propostas', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', v.id, 'minha', v.autor_id = eu, 'tipo', v.tipo,
-        'rodada', v.rodada, 'situacao', v.situacao,
-        'visita_centavos', v.visita_centavos,
-        'servico_centavos', v.servico_centavos, 'vale_ate', v.vale_ate)
-        order by v.criada_em)
-      from public.propostas v where v.pedido_id = p_pedido), '[]'::jsonb),
-    'endereco', case when papel = 'profissional' and d.modo = 'local'
-        and d.situacao in ('valor_confirmado','a_caminho','chegou','em_servico',
-                           'aguardando_confirmacao','concluido')
-      then (select jsonb_build_object('rua', e.rua, 'complemento', e.complemento,
-                                      'cidade', e.cidade)
-            from public.enderecos_do_pedido e where e.pedido_id = p_pedido)
-      end,
-    'codigo', case when papel = 'cliente'
-        and d.situacao in ('valor_confirmado','a_caminho','chegou')
-      then d.codigo_porta end,
-    'cancelamento', case when d.situacao = 'cancelado' and d.cancelado_por is not null
-      then jsonb_build_object(
-        'por', d.cancelado_por,
-        'em', d.cancelado_em,
-        'deslocamento_centavos', d.deslocamento_centavos,
-        'km', d.deslocamento_km,
-        'a_caminho', d.saiu_em is not null)
-      end,
-    'conversa', conversa,
-    'outro_recebida_ate', private.recebida_ate(conversa, outro),
-    'outro_lida_ate', private.lida_ate(conversa, outro)
-  );
+  for t in select * from (values
+    ('public.minhas_conversas()',
+     '''nao_lidas'', (select count(*) from public.mensagens n',
+     '''outro_recebida_ate'', private.recebida_ate(v.id,
+          case when v.cliente_id = eu.id then v.profissional_id else v.cliente_id end),
+        ''outro_lida_ate'', private.lida_ate(v.id,
+          case when v.cliente_id = eu.id then v.profissional_id else v.cliente_id end),
+        ''nao_lidas'', (select count(*) from public.mensagens n'),
+    ('public.conversa_do_pedido(uuid, timestamptz)',
+     '''situacao'', d.situacao,',
+     '''situacao'', d.situacao,
+    ''conversa'', private.conversa_do_pedido(p_pedido),
+    ''outro_recebida_ate'', private.recebida_ate(private.conversa_do_pedido(p_pedido),
+      case when papel = ''cliente'' then d.profissional_id else d.cliente_id end),
+    ''outro_lida_ate'', private.lida_ate(private.conversa_do_pedido(p_pedido),
+      case when papel = ''cliente'' then d.profissional_id else d.cliente_id end),')
+  ) v(funcao, antigo, troca) loop
+    def := pg_get_functiondef(t.funcao::regprocedure);
+    if (length(def) - length(replace(def, t.antigo, ''))) / length(t.antigo) <> 1 then
+      raise exception 'trecho não encontrado uma vez só em %', t.funcao;
+    end if;
+    execute replace(def, t.antigo, t.troca);
+  end loop;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -280,6 +190,8 @@ end $$;
 create trigger ao_vivo after insert on public.mensagens
   for each row execute function private.avisar_ao_vivo('mensagem');
 create trigger ao_vivo after insert on public.propostas
+  for each row execute function private.avisar_ao_vivo('proposta');
+create trigger ao_vivo after insert on public.novos_valores
   for each row execute function private.avisar_ao_vivo('proposta');
 create trigger ao_vivo after insert or update on public.leituras_conversa
   for each row execute function private.avisar_ao_vivo('leitura');
