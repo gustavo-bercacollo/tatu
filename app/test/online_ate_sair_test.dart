@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -216,18 +218,31 @@ void main() {
       });
     });
 
-    test('sem "sempre": guarda a hora da última posição enviada', () async {
-      await withClock(Clock.fixed(DateTime(2026, 12, 9, 14, 5)), () async {
+    test(
+      'sem "sempre": vai a posição de agora e nada em segundo plano',
+      () async {
         await profissional.entrarOnline();
-      });
-      expect(profissional.localizacaoSempre, isFalse);
-      expect(fundo.ligado, isNull);
-      expect(profissional.ultimaPosicaoEm, DateTime(2026, 12, 9, 14, 5));
+        expect(servidor.online.last['p_online'], isTrue);
+        expect(profissional.localizacaoSempre, isFalse);
+        expect(fundo.ligado, isNull);
+      },
+    );
+
+    test('os dois avisos fixos do Android usam o ícone do Tatu (#322)', () {
+      for (final aCaminho in [true, false]) {
+        final icone = LocalizacaoFundoAparelho.avisoFixo(aCaminho: aCaminho)
+            .notificationIcon;
+        expect(icone.name, 'ic_aviso');
+        expect(icone.defType, 'drawable');
+      }
+      // O APK de produção não pode apagar o desenho.
+      expect(
+        File('android/app/src/main/res/raw/keep.xml').readAsStringSync(),
+        contains('@drawable/ic_aviso'),
+      );
     });
 
-    testWidgets('painel online sem "sempre" mostra a nota com a hora', (
-      t,
-    ) async {
+    testWidgets('painel online sem "sempre" não avisa nada (#322)', (t) async {
       t.view.physicalSize = const Size(1179, 2556);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
@@ -247,13 +262,7 @@ void main() {
         find.text('Buscando chamados… Pode fechar o app.'),
         findsOneWidget,
       );
-      expect(
-        find.text(
-          'Sem localização com o app fechado. Os chamados usam onde você '
-          'estava às 14:05.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Sem localização'), findsNothing);
       profissional.ficarOnline(false);
       await t.pump();
     });

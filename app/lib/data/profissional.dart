@@ -632,7 +632,6 @@ class ProfissionalRepo extends ChangeNotifier {
     online = false;
     _vezOnline++;
     _pararPosicao();
-    ultimaPosicaoEm = null;
     localizacaoSempre = false;
     dicaVista = _dicaNoAparelho;
     raioKm = RaioBusca.maior;
@@ -975,9 +974,6 @@ class ProfissionalRepo extends ChangeNotifier {
     localizacaoFundo.desligar();
   }
 
-  /// RN-337: a última localização que foi ao servidor (nula antes da 1ª).
-  DateTime? ultimaPosicaoEm;
-
   /// RN-337: o aparelho manda a localização com o app fechado ("Permitir
   /// sempre", só no Android).
   bool localizacaoSempre = false;
@@ -1085,7 +1081,6 @@ class ProfissionalRepo extends ChangeNotifier {
     } on ErroLogin catch (e) {
       return e.mensagem;
     }
-    ultimaPosicaoEm = clock.now();
     notifyListeners();
     return null;
   }

@@ -148,6 +148,24 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
     _refazer();
   }
 
+  /// O aviso fixo do Android. O Android só usa a forma do ícone pequeno: o
+  /// ícone do app, que é um quadrado cheio, virava um quadrado preto (#322).
+  static ForegroundNotificationConfig avisoFixo({required bool aCaminho}) =>
+      ForegroundNotificationConfig(
+        notificationIcon: const AndroidResource(
+          name: 'ic_aviso',
+          defType: 'drawable',
+        ),
+        notificationTitle: aCaminho
+            ? 'Você está a caminho'
+            : 'Você está online no Tatu',
+        notificationText: aCaminho
+            ? 'O cliente acompanha sua chegada no mapa.'
+            : 'Recebendo chamados perto de você.',
+        setOngoing: true,
+        enableWakeLock: true,
+      );
+
   /// O aparelho só tem uma escuta por vez: a de agora acaba antes de
   /// começar a outra (uma de cada vez, na ordem).
   void _refazer() =>
@@ -164,16 +182,7 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
         accuracy: LocationAccuracy.high,
         forceLocationManager: soGpsDoAparelho,
         intervalDuration: caminho != null ? intervaloCaminho : intervalo,
-        foregroundNotificationConfig: ForegroundNotificationConfig(
-          notificationTitle: caminho != null
-              ? 'Você está a caminho'
-              : 'Você está online no Tatu',
-          notificationText: caminho != null
-              ? 'O cliente acompanha sua chegada no mapa.'
-              : 'Recebendo chamados perto de você.',
-          setOngoing: true,
-          enableWakeLock: true,
-        ),
+        foregroundNotificationConfig: avisoFixo(aCaminho: caminho != null),
       ),
     ).listen((p) => aoMudar(Posicao(p.latitude, p.longitude)), onError: (_) {});
   }
