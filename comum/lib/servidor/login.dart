@@ -738,7 +738,7 @@ class LoginEmailSupabase implements Login {
     if (_renovacao != null) await _guarda.gravar(_renovacao!);
   }
 
-  /// RN-345: o gancho do e-mail manda "muitos_codigos <hora>".
+  /// RN-345: o gancho do e-mail manda `muitos_codigos <hora>`.
   static ErroLimite _muitosCodigos(String corpo) {
     final hora = RegExp(r'\d{4}-\d{2}-\d{2}T[\d:.+\-Z]+')
         .firstMatch(corpo)
