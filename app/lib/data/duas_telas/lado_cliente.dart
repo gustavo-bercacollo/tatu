@@ -98,7 +98,19 @@ class LadoCliente {
       case 'codigo_certo':
         return pedidos.codigoDigitado(); // RN-39
       case 'concluiu':
-        return pedidos.profissionalConcluiu(); // RN-31
+        return pedidos.profissionalConcluiu(
+          em: DateTime.tryParse(r['em'] as String? ?? '')?.toLocal(),
+        ); // RN-31
+      case 'confirmou_sozinho':
+        // Já confirmado aqui ("Sim, confirmar"): nada a fazer.
+        final p = pedidos.andamentos
+            .where((p) => conversas.numeroDoPedido(p) == r['pedido'])
+            .firstOrNull;
+        if (p == null || !p.aguardandoConfirmacao) return;
+        final antigo = r['antigo'] == true;
+        pedidos.concluidoNoServidor(p, aoVivo: !antigo);
+        if (antigo) ConversasRepo.aoConcluir?.call();
+        return;
     }
     if (tipo != 'msg' &&
         tipo != 'valor' &&

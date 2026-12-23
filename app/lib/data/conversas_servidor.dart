@@ -11,7 +11,7 @@ import 'conversas_profissional.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
 import 'pedido_servidor.dart' show pedidoAcompanhado;
-import 'avaliacoes_servidor.dart' show carregarServicos;
+import 'avaliacoes_servidor.dart' show carregarHistorico, carregarServicos;
 
 /// Issue #95: as conversas e o histórico do chat voltam ao reabrir o app
 /// ou entrar em outro celular (`20261208000005_conversas_historico.sql`),
@@ -49,6 +49,9 @@ void ligarConversasNoServidor() {
   ConversasProfissionalRepo.aoLer = ler;
   ConversasProfissionalRepo.aoMudarSituacao = () =>
       carregarServicos().catchError((Object _) {}).ignore();
+  // #336: o servidor concluiu com o app fechado: o card de Concluídos.
+  ConversasRepo.aoConcluir = () =>
+      carregarHistorico().catchError((Object _) {}).ignore();
   _consulta?.cancel();
   _consulta = Timer.periodic(intervaloConversas, (_) => carregarConversas());
 }
@@ -213,6 +216,7 @@ ConversaServidor? conversaDoServidor(Map m) {
     saiuEm: _quando(p['saiu_em']),
     chegouEm: _quando(p['chegou_em']),
     iniciadoEm: _quando(p['iniciado_em']),
+    profissionalConcluiuEm: _quando(p['profissional_concluiu_em']),
     valor: servico == null ? null : (visita + servico) / 100,
     visita: visita / 100,
     naoLidas: (m['nao_lidas'] as num?)?.toInt() ?? 0,
