@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.10 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.11 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -47,6 +47,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Texto ditado por voz | Transformar sua fala em texto para você conferir e enviar | Execução de contrato; consentimento ao ativar o microfone |
 | Fotos do serviço pronto (tiradas pelo Profissional ao concluir) e fotos do problema e do local no retorno, sempre pela câmera do app, com data e hora | Servir de prova no retorno, na mediação e em contestações no cartão (chargeback). Podem mostrar partes do interior do imóvel do Cliente: tire só o necessário | Execução de contrato; exercício regular de direitos (art. 7º, VI) |
 | Mensagens, propostas de valor e arquivos do chat | Combinar o serviço, servir de prova em contestações e denúncias | Execução de contrato; exercício regular de direitos (art. 7º, VI) |
+| Quando você está digitando e até onde a conversa chegou e foi lida | Mostrar à outra pessoa da conversa. O "digitando" não é guardado | Execução de contrato |
 | Ligações pelo app (dados da chamada, sem gravação de áudio, salvo aviso em contrário) | Permitir a ligação sem mostrar seu número | Execução de contrato |
 | Avaliações dadas e recebidas | Mostrar a reputação e melhorar a qualidade | Execução de contrato; legítimo interesse |
 | Denúncias feitas e recebidas | Apurar casos e proteger as pessoas | Legítimo interesse; cumprimento de obrigação legal |
@@ -197,6 +198,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.11 | 23/12/2026 (rascunho) | Chat: a outra pessoa da conversa vê quando você está digitando e se a mensagem chegou e foi lida (2; RN-372). |
 | 1.10 | 18/12/2026 (rascunho) | Rota na tela: posição do Profissional a caminho também com outro app aberto, rota apagada na chegada e Google Maps como fornecedor (2, 5; RN-37). |
 | 1.9 | 17/12/2026 (rascunho) | Sugestões ao Tatu: o que guardamos e por quanto tempo (7; RN-173). |
 | 1.8 | 15/12/2026 (rascunho) | Verificação de identidade pelo Didit: selfie comparada com a foto oficial ligada ao CPF, documento só no plano B, revisão por uma pessoa antes de recusa definitiva e antecedentes criminais da Polícia Federal, ainda desligados (2, 2.4, 3.3, 5, 6, 7; RN-06, RN-357, RN-358). |
