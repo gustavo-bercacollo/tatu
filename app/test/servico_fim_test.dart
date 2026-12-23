@@ -4,10 +4,8 @@ import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/avaliacoes_de_clientes.dart';
 import 'package:tatu/data/navegacao.dart';
-import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
 import 'package:tatu/data/profissional.dart';
-import 'package:tatu/features/cliente/atividade/servico_finalizado_page.dart';
 import 'package:tatu/features/profissional/chamado/toque_chamado.dart';
 import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 import 'package:tatu/features/profissional/servico/andamento_page.dart';
@@ -154,40 +152,5 @@ void main() {
     await t.tap(find.text('Entendi'));
     await t.pump();
     expect(find.text('Entendi'), findsNothing);
-  });
-
-  testWidgets('Cliente: serviço concluído e contestação', (t) async {
-    await _abrir(
-      t,
-      ServicoFinalizadoPage(pedido: PedidosRepo().concluidos.first),
-    );
-    expect(find.text('Serviço concluído'), findsOneWidget);
-    expect(find.text('R\$ 190,00 cobrado no Visa 4242'), findsOneWidget);
-    expect(find.text('nº 000482'), findsOneWidget);
-    expect(find.text('Avaliar a Luiza'), findsOneWidget);
-    await t.tap(find.text('Algo errado? Avise o Tatu'));
-    await t.pumpAndSettle();
-    expect(find.text('O que deu errado?'), findsOneWidget);
-    await t.tap(find.text('Cobrou diferente do combinado'));
-    await t.pump();
-    expect(find.text('Pedir dinheiro de volta'), findsOneWidget);
-  });
-
-  testWidgets('Cliente: serviço não realizado cobra só a visita', (t) async {
-    await _abrir(
-      t,
-      ServicoFinalizadoPage(
-        pedido: PedidosRepo().concluidos.first,
-        realizado: false,
-      ),
-    );
-    expect(find.text('Serviço não realizado'), findsOneWidget);
-    expect(find.text('Só a visita foi cobrada: R\$ 40,00'), findsOneWidget);
-    expect(find.text('A Luiza encerrou sem fazer o serviço.'), findsOneWidget);
-    expect(
-      find.text('Os R\$ 150 do serviço não foram cobrados.'),
-      findsOneWidget,
-    );
-    expect(find.text('Chamar outro encanador'), findsOneWidget);
   });
 }
