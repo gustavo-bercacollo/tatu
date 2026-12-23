@@ -19,14 +19,14 @@ class MiniaturaAnexo extends StatelessWidget {
   final VoidCallback? onRemover;
 
   static const tamanho = 46.0;
-  static const _raio = 10.0;
+  static const raio = 10.0;
 
   @override
   Widget build(BuildContext context) {
     final img = anexo.imagem;
     final Widget corpo = anexo.foto
         ? ClipRRect(
-            borderRadius: BorderRadius.circular(_raio),
+            borderRadius: BorderRadius.circular(raio),
             child: img != null
                 ? Image.memory(
                     img,
@@ -46,7 +46,7 @@ class MiniaturaAnexo extends StatelessWidget {
             height: tamanho,
             decoration: BoxDecoration(
               color: TatuColors.bg,
-              borderRadius: BorderRadius.circular(_raio),
+              borderRadius: BorderRadius.circular(raio),
               border: Border.all(color: TatuColors.chevron),
             ),
             child: Column(

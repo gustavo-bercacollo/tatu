@@ -4,11 +4,13 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../data/meus_retornos.dart' show FotoIndo;
 import '../../data/retorno_v98.dart';
 import '../../shared/widgets/avatar_iniciais.dart';
 import '../../shared/widgets/barrinhas_retorno.dart';
 import '../../shared/widgets/cartao_retorno.dart';
 import '../../shared/widgets/estrelas.dart';
+import '../../shared/widgets/fotos_de_agora.dart';
 import '../../shared/widgets/tela_interna.dart';
 
 /// RN-362: a página do retorno, uma só, dos dois lados e em todos os
@@ -25,6 +27,8 @@ class RetornoPage extends StatelessWidget {
     this.onNota,
     this.minutos,
     this.caminho,
+    this.fotosIndo = const [],
+    this.onTentarFoto,
   });
 
   final Retorno retorno;
@@ -41,12 +45,19 @@ class RetornoPage extends StatelessWidget {
   final int? minutos;
   final double? caminho;
 
+  /// RN-265: fotos de agora ainda indo para o servidor, ou que não foram.
+  final List<FotoIndo> fotosIndo;
+  final ValueChanged<FotoIndo>? onTentarFoto;
+
   @override
   Widget build(BuildContext context) {
     final r = retorno;
     final f = frasesDoRetorno(r, agora, minutos: minutos);
     final resolvido = r.estado == EstadoRetorno.resolvido;
     final fotos = _fotos();
+    // Só enquanto o Tatu decide e para quem pode mandar.
+    final manda = f.naPagina.any((b) => b.acao == AcaoRetorno.mandarFoto);
+    final temAgora = manda && (r.fotosAgora.isNotEmpty || fotosIndo.isNotEmpty);
     return TelaInterna(
       titulo: 'Retorno',
       fundoCinza: true,
@@ -60,7 +71,8 @@ class RetornoPage extends StatelessWidget {
               18,
               f.nota != null && f.responda == null
                   ? 18
-                  : baseDosBotoes([...f.botoes, ...f.naPagina]) + 2,
+                  : baseDosBotoes([...f.botoes, if (!temAgora) ...f.naPagina]) +
+                        2,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,6 +90,16 @@ class RetornoPage extends StatelessWidget {
                   codigoErrado: codigoErrado,
                   pagina: true,
                   antesDosBotoes: fotos,
+                  fotosAgora: !temAgora
+                      ? null
+                      : FotosDeAgora(
+                          enviadas: r.fotosAgora,
+                          indo: fotosIndo,
+                          onCamera: onAcao == null
+                              ? null
+                              : () => onAcao!(AcaoRetorno.mandarFoto),
+                          onTentar: onTentarFoto,
+                        ),
                 ),
               ],
             ),

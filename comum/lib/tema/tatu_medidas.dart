@@ -148,6 +148,7 @@ class TatuMedidas {
   static const larguraHora = 52.0; // "9h" no pop-up
   static const alturaBarrinha = 4.0; // barrinhas das etapas
   static const vaoBarrinhas = 6.0;
+  static const vaoMiniaturas = 10.0; // fotos de agora (RN-265)
   static const alturaBotaoRetorno = 46.0; // botão no card e na página
   static const larguraCodigo = 58.0; // caixinha do código no card
   static const alturaCodigo = 60.0;

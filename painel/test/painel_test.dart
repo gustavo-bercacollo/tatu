@@ -431,6 +431,26 @@ Future<void> entrar(WidgetTester t, Falso f) async {
 }
 
 void main() {
+  test('RN-265: o Painel recebe as fotos de agora dos dois, com o nome', () {
+    Map<String, Object?> foto(String c, bool doCliente) => {
+      'caminho': c,
+      'em': '2026-12-22T12:00:00Z',
+      'do_cliente': doCliente,
+    };
+    final c = CasoRetorno.deJson({
+      'id': 'r',
+      'versao': 1,
+      'cliente': 'Ana P.',
+      'profissional': 'Luiza S.',
+      'situacao': 'tatu_decide',
+      'fotos_agora': [foto('p/a.jpg', true), foto('p/b.jpg', false)],
+    });
+    final (_, fotos) = c.fotos.singleWhere((g) => g.$1 == 'Fotos de agora');
+    expect(fotos, hasLength(2));
+    expect(fotos.first.autor, contains('Ana'));
+    expect(fotos.last.autor, contains('Luiza'));
+  });
+
   testWidgets('conta comum não entra (P1)', (t) async {
     final f = Falso(doTime: false);
     await entrar(t, f);

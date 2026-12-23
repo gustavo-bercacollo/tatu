@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Fotos de agora no retorno (#311, PR 2 de 3; RN-265): a foto aparece na hora, com carregando, quantas já foram e "tentar de novo"; até 5 por pessoa. No servidor, cada um recebe e abre só as próprias, o time vê todas e a mesma foto não entra duas vezes. Falta aplicar a migração `20261222000006`.
 - 22/12/2026 · Retorno com barrinhas e letra menor (#311, PR 1 de 3; regras v100, RN-363): sai a bolinha do Tatu (desenho, giro e testes) e entra uma barrinha por etapa, no card e na página; o destaque é a etapa de agora ("O Tatu decide" destaca "Decisão"). Frases, textos e botões menores. 75 telas novas em `design/`. Falta publicar.
 - 22/12/2026 · Ícone novo do Tatu (bola listrada no fundo grafite) em todos os lugares: Android (com recorte adaptável), iPhone, navegador, Painel, avisos e e-mail do código. O ícone pequeno da notificação é a mesma bola em uma cor só. Fonte: `design/icone/tatu-logo.png`; para gerar tudo de novo: `app/tool/gerar_icones.ps1`. No ar em 22/12/2026 (link, APK, Painel e imagem do e-mail).
 - 22/12/2026 · Nova Home do cliente (#306, RN-370, regras v99): sai o título "Do que você precisa?"; "Oi, Ana" aparece dentro da caixa por 1,5 s, uma vez por abertura, e vira "O que está acontecendo?". Caixa maior e mais respiro entre os blocos. No ar em 22/12/2026.

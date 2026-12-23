@@ -8,6 +8,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/arquivos_servidor.dart';
 import '../../data/codigo_porta.dart' show RegrasCodigo;
+import '../../data/meus_retornos.dart';
 import '../../data/retorno_v98.dart';
 import 'avatar_iniciais.dart';
 import 'barrinhas_retorno.dart';
@@ -131,6 +132,7 @@ class ConteudoRetorno extends StatelessWidget {
     this.codigoErrado = false,
     this.pagina = false,
     this.antesDosBotoes,
+    this.fotosAgora,
   });
 
   final Retorno retorno;
@@ -145,6 +147,9 @@ class ConteudoRetorno extends StatelessWidget {
   /// Fotos e estrelas da página.
   final Widget? antesDosBotoes;
 
+  /// RN-265: as fotos de agora, no lugar do botão "Mandar foto de agora".
+  final Widget? fotosAgora;
+
   @override
   Widget build(BuildContext context) {
     final f = frases;
@@ -153,7 +158,12 @@ class ConteudoRetorno extends StatelessWidget {
     final junto = pagina && f.responda != null && f.texto.isEmpty
         ? f.nota
         : null;
-    final botoes = [...f.botoes, if (pagina) ...f.naPagina];
+    final botoes = [
+      ...f.botoes,
+      if (pagina)
+        for (final b in f.naPagina)
+          if (fotosAgora == null || b.acao != AcaoRetorno.mandarFoto) b,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -231,6 +241,8 @@ class ConteudoRetorno extends StatelessWidget {
           ),
         ],
         ?antesDosBotoes,
+        if (fotosAgora case final fotos?)
+          Padding(padding: const EdgeInsets.only(top: 13), child: fotos),
         BotoesRetorno(botoes: botoes, onAcao: onAcao),
         if (pagina && junto == null && f.nota != null) ...[
           SizedBox(height: baseDosBotoes(botoes)),
@@ -406,7 +418,11 @@ final _baixadas = <String, Future<Uint8List?>>{};
 /// Ao sair da conta: as fotos dos retornos não ficam no aparelho.
 void esquecerFotosDoRetorno() => _baixadas.clear();
 
-Future<Uint8List?> _baixar(String caminho) {
+/// A foto do retorno: a que saiu deste aparelho ou a do servidor.
+Future<Uint8List?> baixarFotoDoRetorno(String caminho) {
+  if (meusRetornos.imagemMinha(caminho) case final b?) {
+    return SynchronousFuture(b);
+  }
   final a = arquivos;
   if (a == null) return SynchronousFuture(null);
   return _baixadas.putIfAbsent(caminho, () async {
@@ -464,7 +480,7 @@ class FotoDoRetorno extends StatelessWidget {
               ),
               if (caminho != null)
                 FutureBuilder<Uint8List?>(
-                  future: _baixar(caminho),
+                  future: baixarFotoDoRetorno(caminho),
                   builder: (_, s) => s.data == null
                       ? const SizedBox.shrink()
                       : Image.memory(

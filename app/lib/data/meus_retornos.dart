@@ -15,6 +15,18 @@ import 'login.dart';
 import 'retorno.dart' show FotoProva, OpcaoHorario;
 import 'retorno_v98.dart';
 
+/// RN-265: uma foto de agora a caminho do servidor.
+class FotoIndo {
+  FotoIndo(this.imagem, this.caminho);
+
+  final Uint8List imagem;
+
+  /// Escolhido uma vez só: tentar de novo manda o mesmo arquivo, e o
+  /// servidor não grava a mesma foto duas vezes.
+  final String caminho;
+  bool falhou = false;
+}
+
 /// Os retornos da conta, como cliente e como profissional (v98, #296).
 ///
 /// RN-368: o servidor manda. Aqui só fica o que ele respondeu em
@@ -171,6 +183,10 @@ class MeusRetornos extends ChangeNotifier {
       (id) =>
           !novos.any((r) => r.id == id && r.estado == EstadoRetorno.noLocal),
     );
+    _indo.removeWhere(
+      (id, _) =>
+          !novos.any((r) => r.id == id && r.estado == EstadoRetorno.tatuDecide),
+    );
     _conferirPosicao();
     notifyListeners();
     // O serviço que esperava confirmação vai para Concluídos (RN-207).
@@ -308,6 +324,75 @@ class MeusRetornos extends ChangeNotifier {
     }
   }
 
+  // --------------------------------------------- fotos de agora (RN-265)
+
+  /// Pelo número do retorno. Ficam aqui, e não na página: a foto continua
+  /// indo se a pessoa sair e voltar.
+  final _indo = <String, List<FotoIndo>>{};
+
+  /// As que saíram deste aparelho, para não baixar de novo.
+  final _minhas = <String, Uint8List>{};
+  Uint8List? imagemMinha(String caminho) => _minhas[caminho];
+
+  /// As que ainda não chegaram (indo ou que falharam).
+  List<FotoIndo> fotosIndo(Retorno r) => [
+    for (final f in _indo[r.id] ?? const <FotoIndo>[])
+      if (!r.fotosAgora.any((x) => x.caminho == f.caminho)) f,
+  ];
+
+  /// Aparece na hora e vai para o servidor.
+  Future<void> mandarFotoDeAgora(Retorno r, Uint8List imagem) {
+    final f = FotoIndo(imagem, '${r.pedidoId}/${nomeNovo(imagem)}');
+    (_indo[r.id] ??= []).add(f);
+    _minhas[f.caminho] = imagem;
+    return _mandarFoto(r, f);
+  }
+
+  Future<void> tentarFotoDeNovo(Retorno r, FotoIndo f) async {
+    if (f.falhou) await _mandarFoto(r, f, deNovo: true);
+  }
+
+  Future<void> _mandarFoto(Retorno r, FotoIndo f, {bool deNovo = false}) async {
+    f.falhou = false;
+    notifyListeners();
+    final quem = conta.pessoaId;
+    try {
+      if (!_noServidor) throw const ErroSemConexao();
+      try {
+        await arquivos?.enviar(
+          'retornos',
+          f.caminho,
+          f.imagem,
+          tipo: tipoDaImagem(f.imagem),
+        );
+      } on ErroSemConexao {
+        rethrow;
+      } on ErroLogin {
+        // Já tinha subido e só a resposta se perdeu: segue e registra. Se
+        // não subiu, o servidor recusa logo abaixo.
+        if (!deNovo) rethrow;
+      }
+      final j = await login.chamarFuncao('agir_no_retorno', {
+        'p_retorno': r.id,
+        'p_acao': 'foto_agora',
+        'p_versao': (doPedido(r.pedidoId) ?? r).versao,
+        'p_dados': {
+          'fotos': [f.caminho],
+        },
+      });
+      if (quem != conta.pessoaId) return;
+      _acoes++;
+      _indo[r.id]?.remove(f);
+      _recebeu(j);
+    } on Object catch (e) {
+      if (quem != conta.pessoaId) return;
+      f.falhou = true;
+      notifyListeners();
+      // Recusou: a tela fica com o que vale agora (RN-368).
+      if (e is! ErroSemConexao) await carregar();
+    }
+  }
+
   // --------------------------------------------------- posição, a caminho
 
   static Duration intervaloPosicao = const Duration(seconds: 15);
@@ -405,6 +490,8 @@ class MeusRetornos extends ChangeNotifier {
     _acoes++;
     _pararPosicao();
     _enviando.clear();
+    _indo.clear();
+    _minhas.clear();
     _errados.clear();
     _vistos.clear();
     _jaLeu = false;
