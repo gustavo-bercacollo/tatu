@@ -144,11 +144,12 @@ void main() {
     expect(profissional.sobre, '');
     // RN-10: saiu online, abre online e manda a posição de novo.
     expect(profissional.online, isTrue);
-    expect(falso.chamadas['ficar_online'], {
-      'p_online': true,
+    expect(falso.chamadas['mandar_posicao'], {
       'p_lat': -23.55,
       'p_lng': -46.63,
     });
+    // #330: abrir o app não liga ninguém no servidor.
+    expect(falso.chamadas['ficar_online'], isNull);
     profissional.ficarOnline(false);
   });
 
