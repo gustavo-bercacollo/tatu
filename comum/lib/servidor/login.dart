@@ -370,7 +370,8 @@ class LoginEmailSupabase implements Login {
     try {
       await _cliente
           .post(
-            Uri.parse('$_url/auth/v1/logout'),
+            // #351: só este aparelho (o padrão do Supabase é todos).
+            Uri.parse('$_url/auth/v1/logout?scope=local'),
             headers: {'apikey': _chave, 'Authorization': 'Bearer $t'},
           )
           .timeout(const Duration(seconds: 15));
