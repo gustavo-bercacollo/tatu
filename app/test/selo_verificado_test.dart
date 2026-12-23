@@ -23,9 +23,7 @@ void main() {
     expect(usam, ['selo_verificado.dart']);
   });
 
-  testWidgets('Mensagens: foto do ícone no Tatu e selo nos profissionais', (
-    t,
-  ) async {
+  testWidgets('Mensagens: foto do ícone no Tatu e selo só nele', (t) async {
     t.view.physicalSize = const Size(393, 1600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -44,10 +42,8 @@ void main() {
     );
     expect(find.text('T'), findsNothing);
 
-    final linhas = t.widgetList<LinhaConversa>(find.byType(LinhaConversa));
-    final comSelo = linhas.where((l) => l.verificado).length;
-    expect(comSelo, greaterThan(0));
-    // Um por profissional e o do Tatu.
-    expect(find.byType(SeloVerificado), findsNWidgets(comSelo + 1));
+    // Há outras conversas, e só a do Tatu tem o selo (RN-115).
+    expect(find.byType(LinhaConversa).evaluate().length, greaterThan(1));
+    expect(find.byType(SeloVerificado), findsOneWidget);
   });
 }
