@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 22/12/2026 · Espaço entre letras (#311, PR 3 de 3): o app herdava do Material 3 um espaço a mais (0,25 no texto comum, 0,5 nos campos). Agora é zero, no app e no Painel, como no desenho; quem define o seu continua igual.
 - 22/12/2026 · Fotos de agora no retorno (#311, PR 2 de 3; RN-265): a foto aparece na hora, com carregando, quantas já foram e "tentar de novo"; até 5 por pessoa. No servidor, cada um recebe e abre só as próprias, o time vê todas e a mesma foto não entra duas vezes. Falta aplicar a migração `20261222000006`.
 - 22/12/2026 · Retorno com barrinhas e letra menor (#311, PR 1 de 3; regras v100, RN-363): sai a bolinha do Tatu (desenho, giro e testes) e entra uma barrinha por etapa, no card e na página; o destaque é a etapa de agora ("O Tatu decide" destaca "Decisão"). Frases, textos e botões menores. 75 telas novas em `design/`. Falta publicar.
 - 22/12/2026 · Ícone novo do Tatu (bola listrada no fundo grafite) em todos os lugares: Android (com recorte adaptável), iPhone, navegador, Painel, avisos e e-mail do código. O ícone pequeno da notificação é a mesma bola em uma cor só. Fonte: `design/icone/tatu-logo.png`; para gerar tudo de novo: `app/tool/gerar_icones.ps1`. No ar em 22/12/2026 (link, APK, Painel e imagem do e-mail).
