@@ -182363,7 +182363,7 @@ case 3:if(k==null){s=1
 break}p=5
 m=t.N
 s=8
-return A.f(n.a.lC("POST",A.dW("https://qtnbnzkitctrywskjlcj.supabase.co/auth/v1/logout",0,null),A.H(["apikey",u.E,"Authorization","Bearer "+k],m,m),null,null).jk(B.iK),$async$Dt)
+return A.f(n.a.lC("POST",A.dW("https://qtnbnzkitctrywskjlcj.supabase.co/auth/v1/logout?scope=local",0,null),A.H(["apikey",u.E,"Authorization","Bearer "+k],m,m),null,null).jk(B.iK),$async$Dt)
 case 8:p=2
 s=7
 break
