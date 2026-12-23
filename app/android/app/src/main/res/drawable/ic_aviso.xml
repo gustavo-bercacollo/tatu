@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Ícone pequeno da notificação: o Android usa só a forma, em uma cor. É a
-     bola listrada do ícone (o mesmo desenho de design/icone/bolinha-trilha.svg). -->
+     bola listrada do ícone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

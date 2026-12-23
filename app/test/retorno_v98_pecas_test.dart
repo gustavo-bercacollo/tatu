@@ -1,20 +1,20 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/theme/tatu_colors.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/retorno.dart' show OpcaoHorario, PeriodoDia;
 import 'package:tatu/data/retorno_v98.dart';
 import 'package:tatu/features/entrada/retorno_page.dart';
+import 'package:tatu/shared/widgets/barrinhas_retorno.dart';
 import 'package:tatu/shared/widgets/cartao_retorno.dart';
 import 'package:tatu/shared/widgets/estrelas.dart';
 import 'package:tatu/shared/widgets/folha.dart';
 import 'package:tatu/shared/widgets/popup_horario.dart';
-import 'package:tatu/shared/widgets/trilha_retorno.dart';
 
 import 'retorno_v98_exemplos.dart';
 
-/// #296: card, página, trilha e pop-up de horário (RN-207, 213, 362, 363).
+/// #296: card, página, barrinhas e pop-up de horário (RN-207, 213, 362, 363).
 
 /// Celular pequeno (360 × 640), com letra de tamanho [letra].
 Future<void> _abrir(
@@ -105,7 +105,16 @@ Future<void> _popup(WidgetTester t, Widget folha, {double letra = 1}) async {
 FilledButton _botao(WidgetTester t, String texto) =>
     t.widget(find.widgetWithText(FilledButton, texto));
 
-List<int> _bytes(String f) => File(f).readAsBytesSync();
+PinturaBarrinhas _pintura(WidgetTester t) =>
+    t
+            .widget<CustomPaint>(
+              find.descendant(
+                of: find.byType(BarrinhasRetorno),
+                matching: find.byType(CustomPaint),
+              ),
+            )
+            .painter!
+        as PinturaBarrinhas;
 
 void main() {
   for (final letra in [1.0, 2.0]) {
@@ -252,50 +261,139 @@ void main() {
     });
   });
 
-  group('trilha (RN-363)', () {
-    Widget trilha(EtapasRetorno e) => Scaffold(body: TrilhaRetorno(etapas: e));
+  group('barrinhas (RN-363)', () {
+    Widget barras(EtapasRetorno e, {bool nomes = false}) => Scaffold(
+      body: BarrinhasRetorno(etapas: e, nomes: nomes),
+    );
     const nomes = ['Aviso', 'Marcado', 'No local', 'Resolvido'];
-    double lugar(WidgetTester t) =>
-        t.widget<Positioned>(find.byKey(const ValueKey('bolinha'))).left!;
+    List<double> cheias(WidgetTester t) => _pintura(t).cheias;
 
-    testWidgets('rola uma vez até a etapa nova', (t) async {
-      await _abrir(t, trilha(const EtapasRetorno(nomes, 0)));
-      expect(lugar(t), 0);
+    testWidgets('cada tela enche as barras do estado, no card e na página', (
+      t,
+    ) async {
+      for (final MapEntry(key: tela, value: ex) in exemplos.entries) {
+        final e = etapasDoRetorno(Retorno.de(ex.json)!);
+        for (final w in [_card(tela), _pagina(tela)]) {
+          // Do zero: sem animação de uma tela para a outra.
+          await t.pumpWidget(const SizedBox());
+          await _abrir(t, w);
+          expect(
+            cheias(t).fold(0.0, (a, b) => a + b),
+            closeTo(e.posicao + 1, 0.001),
+            reason: tela,
+          );
+          expect(cheias(t), hasLength(e.nomes.length), reason: tela);
+          expect(
+            _pintura(t).cor,
+            Retorno.de(ex.json)!.estado == EstadoRetorno.resolvido
+                ? TatuColors.online
+                : TatuColors.action,
+            reason: tela,
+          );
+        }
+      }
+    });
+
+    testWidgets('"O Tatu decide" destaca "Decisão"', (t) async {
+      await _abrir(t, _pagina('35-pagina-tatu-decide'));
+      FontWeight? peso(String s) =>
+          t.widget<Text>(find.text(s)).style?.fontWeight;
+      expect(peso('Decisão'), FontWeight.w600);
+      expect(peso('No local'), FontWeight.w400);
+      expect(cheias(t), [1, 1, 1, 0.5]);
+    });
+
+    test('a caminho: a terceira acompanha a distância', () {
+      final r = Retorno.de(exemplos['18-atividade-a-caminho']!.json)!;
+      double terceira(double? c) =>
+          BarrinhasRetorno.cheia(2, etapasDoRetorno(r, caminho: c).posicao);
+      expect(terceira(0), 0);
+      // Começou: pelo menos 10%.
+      expect(terceira(0.02), 0.1);
+      expect(terceira(0.3), closeTo(0.3, 0.001));
+      expect(terceira(1), 1);
+      expect(terceira(null), 0.5);
+    });
+
+    testWidgets('caminho curto (Aviso → Devolvido): 2 barras', (t) async {
+      await _abrir(t, _pagina('45-pagina-ela-devolveu'));
+      expect(cheias(t), [1, 1]);
+    });
+
+    testWidgets('enche uma vez até o novo ponto, em 400 ms', (t) async {
+      await _abrir(t, barras(const EtapasRetorno(nomes, 0)));
+      expect(cheias(t), [1, 0, 0, 0]);
       expect(t.hasRunningAnimations, isFalse);
-      await _abrir(t, trilha(const EtapasRetorno(nomes, 3)));
-      await t.pump(const Duration(milliseconds: 550));
-      expect(lugar(t), inExclusiveRange(50, 300));
-      await t.pump(const Duration(milliseconds: 560));
-      expect(lugar(t), closeTo(360 - 28, 0.1));
+      await _abrir(t, barras(const EtapasRetorno(nomes, 1)));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(cheias(t)[1], inExclusiveRange(0.2, 0.8));
+      await t.pump(const Duration(milliseconds: 201));
+      expect(cheias(t), [1, 1, 0, 0]);
       await t.pump();
       expect(t.hasRunningAnimations, isFalse);
     });
 
-    testWidgets('com "reduzir movimento", só troca de lugar', (t) async {
+    testWidgets('com "reduzir movimento", muda direto', (t) async {
       await _abrir(
         t,
-        trilha(const EtapasRetorno(nomes, 0)),
+        barras(const EtapasRetorno(nomes, 0)),
         semMovimento: true,
       );
       await _abrir(
         t,
-        trilha(const EtapasRetorno(nomes, 3)),
+        barras(const EtapasRetorno(nomes, 3)),
         semMovimento: true,
       );
-      expect(lugar(t), closeTo(360 - 28, 0.1));
+      await t.pump();
+      expect(cheias(t), [1, 1, 1, 1]);
       expect(t.hasRunningAnimations, isFalse);
     });
 
-    test('de 420 a 1100 ms, conforme a distância', () {
-      expect(TrilhaRetorno.duracao(0).inMilliseconds, 420);
-      expect(TrilhaRetorno.duracao(-1).inMilliseconds, 1100);
+    testWidgets('leitor de tela: "Etapa 4 de 4, Decisão"', (t) async {
+      final s = t.ensureSemantics();
+      await _abrir(t, _pagina('35-pagina-tatu-decide'));
+      expect(find.bySemanticsLabel('Etapa 4 de 4, Decisão'), findsOneWidget);
+      s.dispose();
     });
 
-    testWidgets('leitor de tela: "Etapa 2 de 4, Marcado"', (t) async {
-      final s = t.ensureSemantics();
-      await _abrir(t, trilha(const EtapasRetorno(nomes, 1)));
-      expect(find.bySemanticsLabel('Etapa 2 de 4, Marcado'), findsOneWidget);
-      s.dispose();
+    testWidgets('320 de largura e letra 1,3: nada cortado', (t) async {
+      for (final tela in exemplos.keys) {
+        for (final w in [_card(tela), _pagina(tela)]) {
+          await _abrir(t, w, letra: 1.3, tela: const Size(320, 640));
+          await t.pump();
+          expect(t.takeException(), isNull, reason: tela);
+        }
+        // Os nomes cabem embaixo da própria barra.
+        final e = etapasDoRetorno(Retorno.de(exemplos[tela]!.json)!);
+        final barra =
+            (t.getSize(find.byType(BarrinhasRetorno)).width -
+                6 * (e.nomes.length - 1)) /
+            e.nomes.length;
+        for (final p in t.renderObjectList<RenderParagraph>(
+          find.descendant(
+            of: find.byType(BarrinhasRetorno),
+            matching: find.byType(RichText),
+          ),
+        )) {
+          expect(
+            p.getMaxIntrinsicWidth(double.infinity),
+            lessThanOrEqualTo(barra + 0.5),
+            reason: tela,
+          );
+        }
+      }
+    });
+
+    testWidgets('botão de 46 com toque de 48', (t) async {
+      await _abrir(t, _card('22-atividade-ficou-bom', onAcao: (_) {}));
+      final b = find.widgetWithText(FilledButton, 'Ficou');
+      expect(t.getSize(b).height, 48);
+      expect(
+        t
+            .getSize(find.descendant(of: b, matching: find.byType(Material)))
+            .height,
+        46,
+      );
     });
   });
 
@@ -419,13 +517,5 @@ void main() {
         expect(_botao(t, 'Volto segunda, 17h').onPressed, isNotNull);
       });
     }
-  });
-
-  test('a bolinha do app é a de design/icone', () {
-    // Mesma ideia de docs_iguais_test: a cópia não pode ficar velha.
-    expect(
-      _bytes('assets/icone/bolinha-trilha.svg'),
-      _bytes('../design/icone/bolinha-trilha.svg'),
-    );
   });
 }

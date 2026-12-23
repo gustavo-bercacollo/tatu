@@ -385,8 +385,8 @@ class BotaoRetorno {
   final bool camera;
 }
 
-/// RN-363: etapas da trilha e onde está a bolinha (2.5 = entre a terceira
-/// e a quarta).
+/// RN-363: as etapas e até onde o retorno andou: [posicao] + 1 barrinhas
+/// cheias (2.5 = três e meia).
 @immutable
 class EtapasRetorno {
   const EtapasRetorno(this.nomes, this.posicao, {this.verde = false});
@@ -395,8 +395,8 @@ class EtapasRetorno {
   final double posicao;
   final bool verde;
 
-  /// A última etapa a que a bolinha chegou.
-  int get atual => posicao.floor();
+  /// A etapa de agora: a última barrinha com algum preenchimento.
+  int get atual => posicao.ceil();
 }
 
 /// Tudo o que o card e a página escrevem num estado.
@@ -571,10 +571,10 @@ List<OpcaoHorario> horariosLivres(DateTime agora) => [
   );
 }
 
-// ------------------------------------------------------------------ trilha
+// ------------------------------------------------------------------ etapas
 
 /// RN-363. [caminho] é a parte do trajeto já feita em "a caminho" (0 a 1);
-/// sem saber, a bolinha fica no meio.
+/// sem saber, a barrinha fica pela metade.
 EtapasRetorno etapasDoRetorno(Retorno r, {double? caminho}) {
   const todas = ['Aviso', 'Marcado', 'No local', 'Resolvido'];
   switch (r.estado) {

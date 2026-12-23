@@ -10,7 +10,7 @@ import '../../data/arquivos_servidor.dart';
 import '../../data/codigo_porta.dart' show RegrasCodigo;
 import '../../data/retorno_v98.dart';
 import 'avatar_iniciais.dart';
-import 'trilha_retorno.dart';
+import 'barrinhas_retorno.dart';
 
 /// RN-207: o card do retorno na Atividade, um só, igual para cliente e
 /// profissional, em todos os estados. Tocar nele abre a página ([onAbrir]).
@@ -75,7 +75,7 @@ class CartaoDoRetorno extends StatelessWidget {
                           r.outroNome,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TatuTexto.opcao,
+                          style: TatuTexto.opcao.copyWith(fontSize: 15),
                         ),
                         Text(
                           r.estado == EstadoRetorno.dinheiroPedido
@@ -93,9 +93,9 @@ class CartaoDoRetorno extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              TrilhaRetorno(etapas: etapasDoRetorno(r, caminho: caminho)),
-              const SizedBox(height: 10),
+              const SizedBox(height: 20),
+              BarrinhasRetorno(etapas: etapasDoRetorno(r, caminho: caminho)),
+              const SizedBox(height: 14),
               ConteudoRetorno(
                 retorno: r,
                 frases: f,
@@ -162,7 +162,7 @@ class ConteudoRetorno extends StatelessWidget {
           header: true,
           child: Text(
             f.titulo,
-            style: pagina ? TatuTexto.frasePagina : TatuTexto.frase,
+            style: pagina ? TatuTexto.frasePagina : TatuTexto.fraseCard,
           ),
         ),
         if (f.responda != null)
@@ -184,7 +184,7 @@ class ConteudoRetorno extends StatelessWidget {
                   child: Text(
                     f.responda!,
                     style: TextStyle(
-                      fontSize: pagina ? 15 : 14,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: TatuColors.warningTexto,
                     ),
@@ -195,16 +195,16 @@ class ConteudoRetorno extends StatelessWidget {
           ),
         if (f.texto.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: 2),
             child: Text(
               f.texto,
-              style: pagina ? TatuTexto.apoioPagina : TatuTexto.apoio,
+              style: pagina ? TatuTexto.apoioPagina : TatuTexto.apoioCard,
             ),
           ),
         if (junto != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(junto, style: TatuTexto.apoio.copyWith(fontSize: 14)),
+            child: Text(junto, style: TatuTexto.apoioCard),
           ),
         if (!pagina && f.mostrarProblema)
           Padding(
@@ -231,7 +231,7 @@ class ConteudoRetorno extends StatelessWidget {
           ),
         ],
         ?antesDosBotoes,
-        BotoesRetorno(botoes: botoes, onAcao: onAcao, pagina: pagina),
+        BotoesRetorno(botoes: botoes, onAcao: onAcao),
         if (pagina && junto == null && f.nota != null) ...[
           SizedBox(height: baseDosBotoes(botoes)),
           const Divider(height: 1, thickness: 1, color: TatuColors.trilho),
@@ -257,16 +257,10 @@ class ConteudoRetorno extends StatelessWidget {
 /// Os botões do estado: preto; preto e cinza lado a lado ("Ficou / Ainda
 /// não"); e os que são só texto, embaixo.
 class BotoesRetorno extends StatelessWidget {
-  const BotoesRetorno({
-    super.key,
-    required this.botoes,
-    required this.onAcao,
-    this.pagina = false,
-  });
+  const BotoesRetorno({super.key, required this.botoes, required this.onAcao});
 
   final List<BotaoRetorno> botoes;
   final ValueChanged<AcaoRetorno>? onAcao;
-  final bool pagina;
 
   @override
   Widget build(BuildContext context) {
@@ -279,7 +273,7 @@ class BotoesRetorno extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (cheios.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           Row(
             children: [
               for (final (i, b) in cheios.indexed) ...[
@@ -288,6 +282,7 @@ class BotoesRetorno extends StatelessWidget {
               ],
             ],
           ),
+          if (cheios.length < botoes.length) const SizedBox(height: 6),
         ],
         for (final b in botoes)
           if (!cheio(b)) LinkRetorno(botao: b, onAcao: onAcao),
@@ -303,11 +298,9 @@ class BotoesRetorno extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: preto ? TatuColors.action : TatuColors.celula,
         foregroundColor: preto ? TatuColors.onAction : TatuColors.textPrimary,
-        minimumSize: Size.fromHeight(
-          pagina
-              ? TatuMedidas.alturaBotaoPagina
-              : TatuMedidas.alturaBotaoRetorno,
-        ),
+        minimumSize: const Size.fromHeight(TatuMedidas.alturaBotaoRetorno),
+        // Toque de 48, mesmo com o botão menor.
+        tapTargetSize: MaterialTapTargetSize.padded,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         textStyle: const TextStyle(
           fontFamily: 'Inter',
@@ -398,7 +391,7 @@ class ProblemaRetorno extends StatelessWidget {
                   '“${retorno.descricao}”',
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: TatuTexto.apoio.copyWith(fontSize: 14),
+                  style: TatuTexto.apoioCard,
                 ),
             ],
           ),
