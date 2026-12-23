@@ -558,7 +558,7 @@ class _TermosAtualizadosPageState extends State<TermosAtualizadosPage> {
               ),
               const SizedBox(height: TatuMedidas.entreItens + 4),
               Text(
-                'Atualizamos os ${d.titulo}',
+                d.tipo.atualizado,
                 textAlign: TextAlign.center,
                 style: TatuTexto.tituloFolha,
               ),

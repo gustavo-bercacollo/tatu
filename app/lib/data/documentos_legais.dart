@@ -21,6 +21,13 @@ extension TipoDocumentoInfo on TipoDocumento {
     TipoDocumento.politica => 'Política de privacidade',
   };
 
+  /// "Atualizamos os Termos de uso", "Atualizamos a Política de
+  /// privacidade" (#328).
+  String get atualizado => switch (this) {
+    TipoDocumento.termos => 'Atualizamos os $titulo',
+    TipoDocumento.politica => 'Atualizamos a $titulo',
+  };
+
   /// Seções em destaque no índice (escolha de tela, não texto legal).
   List<String> get principais => switch (this) {
     TipoDocumento.termos => const ['3', '4', '5', '7', '8'],

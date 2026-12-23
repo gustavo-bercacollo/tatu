@@ -169,9 +169,9 @@ class AceitesRepo extends ChangeNotifier {
       MensagemTatu(
         id: 'documento-$chave',
         em: hoje,
-        resumo: 'Atualizamos os ${d.titulo}',
+        resumo: d.tipo.atualizado,
         titulo: 'Atualização',
-        destaque: 'Atualizamos os ${d.titulo}.',
+        destaque: '${d.tipo.atualizado}.',
         texto:
             '${o == null ? '' : '${o.mudou} '}Vale a partir de '
             '${dataPorExtenso(d.dataMostrada)}.',
