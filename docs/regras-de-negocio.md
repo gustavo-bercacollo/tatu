@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 22/12/2026 (v102)
+Atualizado em 23/12/2026 (v103)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -24,6 +24,7 @@ Uma pessoa tem uma conta só, que pode ter os dois perfis: cliente e profissiona
 | RN-01 | Uma conta por pessoa (CPF). A mesma conta pode ter perfil de cliente e de profissional. |
 | RN-02 | Não existe senha. Entrar e cadastrar é por código de 6 números enviado por SMS ou e-mail. O último número já envia: não há botão (RN-371). Cinco códigos errados bloqueiam novas tentativas por 15 minutos. O código vale 10 minutos. Os limites de envio e de erros valem no servidor (RN-345). |
 | RN-371 | **Tela do código.** O código é conferido sozinho quando o último número entra, digitado, colado ou sugerido pelo teclado. **Certo:** o brilho passa uma vez pelas caixas e o app entra. **Errado:** as caixas ficam vermelhas, tremem, o celular vibra, e elas limpam sozinhas. Sem internet ou com falha do servidor, os números ficam e aparece "Tentar de novo"; não conta como erro. Não há botão fixo de colar: segurar as caixas mostra "Colar", e quem volta ao app com algo copiado vê "Colar código". O app só lê o que foi copiado depois do toque. Para trocar o e-mail ou o número, a pessoa toca nele (lápis). O aviso do spam só aparece quando já dá para reenviar. |
+| RN-373 | **Trocar o e-mail ou o celular** (Perfil → Dados da conta). **E-mail:** o Tatu manda um código para o e-mail atual e outro para o novo; a pessoa digita primeiro o do atual, depois o do novo, e só então o e-mail muda, inclusive para entrar. Pedir outro código troca os dois. E-mail de outra conta é recusado. Quem perdeu o acesso ao e-mail atual não troca sozinho (recuperação de conta, #136). **Celular:** enquanto não houver SMS (#88), o número é salvo sem código e não aparece como confirmado, também na folha "Qual é o seu celular?" do primeiro chamado; quando houver, volta o código. |
 | RN-03 | O cadastro do cliente acontece no primeiro "Chamar", pelo celular (RN-274). E-mail é opcional, depois, no Perfil (recibos e recuperação da conta). |
 | RN-04 | Trocar de perfil é direto, sem tela de escolha. Só aparece aviso quando há serviço em andamento ou o profissional está online. |
 | RN-05 | Foto do perfil: foto própria ou um dos avatares prontos do Tatu. |

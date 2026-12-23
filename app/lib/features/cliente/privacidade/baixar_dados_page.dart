@@ -18,7 +18,6 @@ class BaixarDadosPage extends StatelessWidget {
         MaterialPageRoute(builder: (_) => const NovoEmailPage()),
       );
       if (email == null) return;
-      conta.definirEmail(email);
     }
     // Sem backend ainda: só confirma o pedido.
     nav.pushReplacement(

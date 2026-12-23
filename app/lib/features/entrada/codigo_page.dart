@@ -47,6 +47,8 @@ class CodigoPage extends StatefulWidget {
     this.onConfirmado,
   }) : porEmail = false,
        entrarNoServidor = false,
+       conferir = null,
+       mandarDeNovo = null,
        envio = null;
 
   /// Código por e-mail. [destino] é o e-mail informado.
@@ -56,6 +58,8 @@ class CodigoPage extends StatefulWidget {
     this.entrar = false,
     this.onConfirmado,
     this.entrarNoServidor = false,
+    this.conferir,
+    this.mandarDeNovo,
     this.envio,
   }) : porEmail = true;
 
@@ -70,9 +74,13 @@ class CodigoPage extends StatefulWidget {
   final FutureOr<void> Function(BuildContext context)? onConfirmado;
 
   /// Com [onConfirmado]: confere o código no servidor e entra na conta
-  /// antes (1º "Chamar", RN-274). Sem ele, [onConfirmado] é simulado
-  /// (trocar e-mail no Perfil).
+  /// antes (1º "Chamar", RN-274).
   final bool entrarNoServidor;
+
+  /// Quem já está na conta e troca o e-mail (#337): como conferir o código
+  /// e como mandar outro, no lugar do login.
+  final Future<void> Function(String codigo)? conferir;
+  final Future<void> Function()? mandarDeNovo;
 
   /// O envio do código, já começado por quem abriu a tela: a tela aparece
   /// na hora, sem esperar o servidor. Falhou? Volta para a tela anterior com
@@ -147,9 +155,8 @@ class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
 
   bool get _anima => CaixasCodigo.anima(context);
 
-  /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. Trocar
-  /// e-mail no Perfil ([CodigoPage.onConfirmado]) e o SMS ainda são
-  /// simulados.
+  /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. O SMS
+  /// ainda é simulado (#88).
   bool get _real =>
       login.ativo &&
       widget.porEmail &&
@@ -313,10 +320,11 @@ class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
       return;
     }
     limitesUso.enviarCodigo(widget.destino);
-    if (_real) {
+    if (_real || widget.mandarDeNovo != null) {
       _reenviando = true;
       try {
-        await login.enviarCodigo(widget.destino);
+        await (widget.mandarDeNovo?.call() ??
+            login.enviarCodigo(widget.destino));
       } on ErroLimite catch (e) {
         if (!mounted) return;
         return setState(() {
@@ -376,7 +384,11 @@ class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
     var demora = _depois(350, () => setState(() => _pulsar = true));
     try {
       if (!_aceito) {
-        if (_real) await login.confirmar(widget.destino, _controller.text);
+        if (widget.conferir != null) {
+          await widget.conferir!(_controller.text);
+        } else if (_real) {
+          await login.confirmar(widget.destino, _controller.text);
+        }
         _aceito = true;
         limitesUso.codigoCerto(widget.destino);
       }
@@ -683,7 +695,9 @@ class _CodigoPageState extends State<CodigoPage> with WidgetsBindingObserver {
         onTap: _tentarDeNovo,
       ),
       _Aviso.servidor => _Linha(
-        'Não deu para entrar. ',
+        widget.conferir == null
+            ? 'Não deu para entrar. '
+            : 'Não deu para conferir. ',
         acao: 'Tentar de novo',
         onTap: _tentarDeNovo,
       ),
