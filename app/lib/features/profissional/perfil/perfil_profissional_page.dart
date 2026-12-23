@@ -43,6 +43,7 @@ import 'seus_selos_page.dart';
 import '../../cliente/privacidade/privacidade_page.dart';
 import '../../cliente/perfil_page.dart' show sairDaConta;
 import '../../../shared/widgets/grupo_cartao.dart' show CartaoBotao;
+import '../../../shared/widgets/selo_verificado.dart';
 
 /// P31 · Perfil do profissional.
 class PerfilProfissionalPage extends StatelessWidget {
@@ -161,12 +162,7 @@ class PerfilProfissionalPage extends StatelessWidget {
                           ),
                           if (p.verificacao == Verificacao.aprovada) ...[
                             const SizedBox(width: 8),
-                            const Icon(
-                              TablerIcons.circle_check_filled,
-                              size: 20,
-                              color: TatuColors.verified,
-                              semanticLabel: 'Verificado',
-                            ),
+                            const SeloVerificado(tamanho: 20),
                           ],
                         ],
                       ),

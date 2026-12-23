@@ -103,6 +103,8 @@ flutter:
   assets:
     - assets/avatares/
     - assets/sons/
+    # Foto do Tatu (de design/icone/tatu-logo.png; tool/gerar_icones.ps1).
+    - assets/marca/
     # RN-220: selos do profissional (de design/icones-selos/).
     - assets/selos/
     # RN-227: ícones das profissões (de design/icones-profissoes/).

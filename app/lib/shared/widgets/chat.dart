@@ -17,6 +17,7 @@ import '../../data/foto_perfil.dart';
 import 'ditado.dart';
 import 'esqueleto.dart';
 import '../campo_texto.dart';
+import 'selo_verificado.dart';
 
 /// Esqueleto das telas de chat: topo, lista de mensagens e rodapé
 /// (barra de mensagem e botões).
@@ -1272,7 +1273,11 @@ class LinhaConversa extends StatelessWidget {
     this.foto,
     this.titulo,
     this.onLongPress,
+    this.verificado = false,
   });
+
+  /// Selo de verificado ao lado do [nome].
+  final bool verificado;
 
   /// RN-05: foto ou avatar da outra pessoa; nulo = as iniciais.
   final FotoPerfil? foto;
@@ -1282,7 +1287,7 @@ class LinhaConversa extends StatelessWidget {
 
   final String nome;
 
-  /// Avatar próprio no lugar das iniciais (ex.: o "T" do Tatu).
+  /// Avatar próprio no lugar das iniciais (ex.: a foto do Tatu).
   final Widget? avatar;
 
   /// Título próprio no lugar do [nome] (ex.: "Tatu ✓ · Fixada").
@@ -1350,12 +1355,22 @@ class LinhaConversa extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           titulo ??
-                              Text(
-                                nome,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      nome,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (verificado) ...[
+                                    const SizedBox(width: 4),
+                                    const SeloVerificado(),
+                                  ],
+                                ],
                               ),
                           const SizedBox(height: 2),
                           Text(

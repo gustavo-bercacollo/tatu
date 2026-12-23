@@ -69,6 +69,7 @@ import '../../../data/plano_fixo.dart';
 import '../plano_fixo/plano_fixo.dart';
 import '../../../shared/widgets/negociacao_plano.dart';
 import 'antes_de_confirmar_sheet.dart';
+import '../../../shared/widgets/selo_verificado.dart';
 
 void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -1801,12 +1802,7 @@ class _Topo extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(
-                              TablerIcons.circle_check_filled,
-                              size: 18,
-                              color: TatuColors.verified,
-                              semanticLabel: 'Verificada',
-                            ),
+                            const SeloVerificado(),
                           ],
                         ),
                         Text(

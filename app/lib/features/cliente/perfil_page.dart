@@ -55,6 +55,7 @@ import '../../data/escolha_cliente.dart';
 import '../../data/duas_telas/ponte.dart';
 import '../../data/pedido_servidor.dart';
 import '../../data/ganhos.dart';
+import '../../shared/widgets/selo_verificado.dart';
 
 /// Perfil do cliente: dados, troca de modo e atalhos da conta.
 class PerfilClientePage extends StatelessWidget {
@@ -145,12 +146,7 @@ class PerfilClientePage extends StatelessWidget {
                     // Selo só com a identidade verificada de verdade.
                     if (seguranca.identidadeVerificada) ...[
                       const SizedBox(width: 8),
-                      const Icon(
-                        TablerIcons.circle_check_filled,
-                        size: 20,
-                        color: TatuColors.verified,
-                        semanticLabel: 'Verificado',
-                      ),
+                      const SeloVerificado(tamanho: 20),
                     ],
                   ],
                 ),

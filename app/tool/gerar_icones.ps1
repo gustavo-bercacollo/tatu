@@ -60,6 +60,9 @@ foreach ($p in 'app', 'painel') {
   }
 }
 New-Icone 'docs/email/imagens/tatu-logo-96.png' 96 $redondo
+# Foto do Tatu nas mensagens (o app recorta em circulo).
+New-Item -ItemType Directory -Force "$raiz/app/assets/marca" | Out-Null
+New-Icone 'app/assets/marca/tatu.png' 192 0 1 $true
 $fonte.Dispose()
 
 # Aviso no navegador do Android: so a forma, branca e sem fundo (as mesmas

@@ -142,10 +142,20 @@ class CaixaAviso extends StatelessWidget {
     super.key,
     this.icone = TablerIcons.alert_triangle,
     this.negrito = false,
+    this.titulo,
+    this.perigo = false,
   });
 
   final String texto;
   final IconData icone;
+
+  /// Linha em destaque acima do texto.
+  final String? titulo;
+
+  /// Vermelha em vez de amarela (ex.: 5 códigos errados, RN-345).
+  final bool perigo;
+
+  Color get _cor => perigo ? TatuColors.dangerTexto : TatuColors.warningTexto;
 
   /// Texto em negrito (ex.: contagem "Confirmamos sozinho em 1:58").
   final bool negrito;
@@ -154,22 +164,40 @@ class CaixaAviso extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     decoration: BoxDecoration(
-      color: TatuColors.warningSoft,
+      color: perigo ? TatuColors.dangerSoft : TatuColors.warningSoft,
       borderRadius: BorderRadius.circular(TatuMedidas.raioCampo),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icone, size: 20, color: TatuColors.warningTexto),
+        Icon(icone, size: 20, color: _cor),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            texto,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: negrito ? FontWeight.w700 : FontWeight.w500,
-              color: TatuColors.warningTexto,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (titulo != null)
+                Text(
+                  titulo!,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _cor,
+                  ),
+                ),
+              Text(
+                texto,
+                style: TextStyle(
+                  fontSize: titulo == null ? 15 : 14,
+                  fontWeight: negrito
+                      ? FontWeight.w700
+                      : titulo == null
+                      ? FontWeight.w500
+                      : FontWeight.w400,
+                  color: _cor,
+                ),
+              ),
+            ],
           ),
         ),
       ],

@@ -17,6 +17,7 @@ import '../../../shared/widgets/nota_icone.dart';
 import '../../entrada/boas_vindas_page.dart';
 import '../home/home_profissional_page.dart';
 import 'verificacao_page.dart';
+import '../../../shared/widgets/selo_verificado.dart';
 
 void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -384,12 +385,7 @@ class NomeVerificado extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 6),
-        Icon(
-          TablerIcons.rosette_discount_check_filled,
-          size: tamanho + 2,
-          color: TatuColors.verified,
-          semanticLabel: 'Verificado',
-        ),
+        SeloVerificado(tamanho: tamanho + 2),
       ],
     );
   }

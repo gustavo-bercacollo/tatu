@@ -125,7 +125,7 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 - **Campo de texto** (`TatuField`, `CampoTexto`): fundo `fill`, rótulo cinza dentro; texto livre com sublinhado de correção, dados sem correção (RN-354).
 - **Lista agrupada** (`GrupoLista`/`ItemLista`, `GrupoCartao`): estilo Ajustes do iPhone.
 - **Chat** (`TelaChat`, `BalaoChat`, `BarraMensagem`, `CartaoPedidoChat`).
-- **Selo de verificado**: círculo azul com ✓ (`NomeVerificado`).
+- **Selo de verificado**: selo azul recortado com ✓, o mesmo ao lado do nome do Tatu, dos profissionais e dos clientes (`SeloVerificado`; com o nome, `NomeVerificado`). Nunca uma bolinha lisa.
 - **Avatar** (`AvatarUsuario`): foto (câmera ou galeria) ou avatar 3D pronto (`assets/avatares/`); sem nenhum, iniciais.
 - **Esqueleto** (`BlocoEsqueleto`, `EsqueletoLista`, `EsqueletoChat`): blocos cinza no formato da tela na 1ª vez (RN-355).
 - **Abas**: cliente com Início, Atividade, Mensagens e Perfil; profissional com Início, Atividade, Ganhos e Mensagens (Perfil pela foto da Home).

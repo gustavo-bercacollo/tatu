@@ -18,6 +18,7 @@ import '../cliente/ajuda/ajuda_page.dart';
 import '../cliente/notificacoes/notificacoes_page.dart';
 import '../profissional/perfil/notificacoes_profissional_page.dart';
 import 'dicas/dicas_page.dart';
+import '../../shared/widgets/selo_verificado.dart';
 
 const _meses = [
   'jan',
@@ -50,28 +51,22 @@ String quandoTatu(DateTime em, [DateTime? agora]) {
       '${em.minute.toString().padLeft(2, '0')}';
 }
 
-/// Avatar do Tatu: círculo preto com "T".
+/// Foto do Tatu: o ícone do app, redondo. O arquivo sai de
+/// `design/icone/tatu-logo.png` por `tool/gerar_icones.ps1`.
 class AvatarTatu extends StatelessWidget {
   const AvatarTatu({super.key, this.tamanho = 48});
 
   final double tamanho;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: tamanho,
-    height: tamanho,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(
-      color: TatuColors.action,
-      shape: BoxShape.circle,
-    ),
-    child: Text(
-      'T',
-      style: TextStyle(
-        fontSize: tamanho * 0.5,
-        fontWeight: FontWeight.w800,
-        color: TatuColors.onAction,
-      ),
+  Widget build(BuildContext context) => ClipOval(
+    child: Image.asset(
+      'assets/marca/tatu.png',
+      width: tamanho,
+      height: tamanho,
+      fit: BoxFit.cover,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
     ),
   );
 }
@@ -91,12 +86,7 @@ class _NomeTatu extends StatelessWidget {
         style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
       ),
       const SizedBox(width: 4),
-      const Icon(
-        TablerIcons.rosette_discount_check_filled,
-        size: 18,
-        color: TatuColors.verified,
-        semanticLabel: 'Verificado',
-      ),
+      const SeloVerificado(),
       if (fixada) ...[
         const SizedBox(width: 4),
         const Text('· Fixada', style: TatuTexto.nota),

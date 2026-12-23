@@ -263,6 +263,8 @@ class _LinhaConversaState extends State<_LinhaConversa> {
     iniciais: conversa.primeiroNome,
     avatar: conversa.encerrada ? const AvatarIndisponivel(tamanho: 48) : null,
     foto: conversa.foto,
+    // Só profissional aprovado recebe chamado (RN-06).
+    verificado: !conversa.encerrada,
     ultima: conversa.ultima,
     quando: conversa.quando,
     naoLidas: conversa.naoLidas,
