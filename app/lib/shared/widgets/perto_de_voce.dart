@@ -12,6 +12,7 @@ import '../../data/foto_perfil.dart';
 import '../../data/regiao.dart';
 import 'avatar_iniciais.dart';
 import 'esqueleto.dart';
+import 'selo_verificado.dart';
 
 /// RN-315: a região do aviso (PROVISÓRIO: o bairro do endereço; a regra
 /// pede a cidade, que o endereço ainda não tem).
@@ -553,16 +554,7 @@ class _AvatarVerificado extends StatelessWidget {
         tamanho: tamanho,
         foto: p.foto,
       ),
-      const Positioned(
-        right: -4,
-        top: -4,
-        child: Icon(
-          TablerIcons.rosette_discount_check_filled,
-          size: 18,
-          color: TatuColors.verified,
-          semanticLabel: 'Verificado',
-        ),
-      ),
+      const Positioned(right: -4, top: -4, child: SeloVerificado()),
     ],
   );
 }

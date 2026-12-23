@@ -7,6 +7,7 @@ import '../../core/theme/tatu_texto.dart';
 import '../../core/theme/tatu_theme.dart';
 import '../../shared/widgets/back_circle_button.dart';
 import 'canal_tatu_page.dart';
+import '../../shared/widgets/selo_verificado.dart';
 
 /// RN-132: nome que aparece no lugar de uma conta suspensa.
 const contaIndisponivel = 'Conta indisponível';
@@ -110,12 +111,7 @@ class CartaoTatuChat extends StatelessWidget {
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             SizedBox(width: 4),
-            Icon(
-              TablerIcons.rosette_discount_check_filled,
-              size: 14,
-              color: TatuColors.verified,
-              semanticLabel: 'Verificado',
-            ),
+            SeloVerificado(tamanho: 14),
           ],
         ),
         const SizedBox(height: TatuMedidas.entreItens),

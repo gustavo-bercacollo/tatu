@@ -6,6 +6,7 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/dicas.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/icone_profissao.dart';
+import '../../../shared/widgets/selo_verificado.dart';
 
 /// Ilustrações das dicas, desenhadas em código (sem imagem). As de
 /// [IlustracaoDica.animadas] repetem em ciclos de 2,5 s.
@@ -743,11 +744,7 @@ Widget _perfil() => SizedBox(
                       ),
                     ),
                     SizedBox(width: 6),
-                    Icon(
-                      TablerIcons.rosette_discount_check_filled,
-                      size: 18,
-                      color: TatuColors.verified,
-                    ),
+                    SeloVerificado(),
                   ],
                 ),
                 Row(
