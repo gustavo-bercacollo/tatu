@@ -24,7 +24,6 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/modo_app.dart';
-import '../../../data/conversa_servidor.dart' show horaDe;
 import '../../../data/profissional.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import 'localizacao_sempre_page.dart';
@@ -661,18 +660,6 @@ class _Painel extends StatelessWidget {
                   ),
                 ],
                 if (p.online) const _AvisoSemLocalizacao(),
-                // RN-337: sem "Permitir sempre", os chamados usam a última
-                // localização enviada.
-                if (p.online && !p.localizacaoSempre)
-                  if (p.ultimaPosicaoEm case final em?) ...[
-                    const SizedBox(height: TatuMedidas.entreItens),
-                    NotaIcone(
-                      icone: TablerIcons.map_pin_off,
-                      texto:
-                          'Sem localização com o app fechado. Os chamados '
-                          'usam onde você estava às ${horaDe(em)}.',
-                    ),
-                  ],
                 // P20b/P21c · RN-11: offline e online; toque abre P21d.
                 if (p.profissoes.length > 1 &&
                     !cadastroEsperando(p.verificacao)) ...[
