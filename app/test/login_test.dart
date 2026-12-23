@@ -172,6 +172,8 @@ void main() {
     expect(real.token, isNull);
     expect(guarda.valor, isNull);
     expect(servidor.pedidos.last.url.path, endsWith('/logout'));
+    // #351: sem o alcance, o Supabase derruba os outros aparelhos também.
+    expect(servidor.pedidos.last.url.queryParameters['scope'], 'local');
   });
 
   test('a conta vem do servidor; o nome só depois do CPF', () {
