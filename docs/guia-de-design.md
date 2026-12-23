@@ -118,7 +118,9 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 - **Chip** (`TatuChip`, pílula, 38): cinza; selecionado preto com ✓ ou ✦ (sugerido pela IA; ao ser escolhido, um brilho como o do esqueleto passa uma vez); com ícone da profissão.
 - **Folha** (`mostrarFolha`, `confirmar`, `perguntar`): raio 30 no topo, alça de 36×5. **Preferir folha (pop-up) a tela nova:** se a ação cabe numa folha, ela sobe por cima de onde a pessoa está. Uma folha troca de conteúdo no lugar; nunca abrir folha sobre folha.
 - **Pop-up de horário** (RN-213, `design/user/21 - Algo errado e retorno/03` e `12`): grade de 7 dias × Manhã, Tarde e Noite. Coluna do dia 88, células 84×44, raio 10, vão 6. Livre `#EEEEF1`, marcada `#1C1C1E` com check branco, indisponível `#FAFAFB`, oferecida com "Pode". Horas 52×44, raio 12. É o único jeito de escolher horário no app.
-- **Trilha com a bolinha** (RN-363, `design/icone/bolinha-trilha.svg`): linha de 4, `#E5E5EA` e `#1C1C1E` (verde `#34C759` só em Resolvido), pontos de 9, bolinha de 28 no card e 30 na página.
+- **Barrinhas das etapas** (RN-363): uma por etapa, altura 4, raio 2, vão 6. `#E5E5EA` vazia, `#1C1C1E` cheia, `#34C759` só em Resolvido. Nomes 12 à esquerda de cada barra, só na página.
+- **Retorno, letras:** no card, frase 17 e texto 14; na página, frase 19 e texto 14,5. Botões 46.
+- **Miniatura de foto enviada** (RN-265): a mesma da Home (46, raio 10), sem X.
 - **Linha que abre e fecha** ("O que aconteceu"): cartão de 54 com setinha para baixo à direita; fechada por padrão.
 - **Campo de texto** (`TatuField`, `CampoTexto`): fundo `fill`, rótulo cinza dentro; texto livre com sublinhado de correção, dados sem correção (RN-354).
 - **Lista agrupada** (`GrupoLista`/`ItemLista`, `GrupoCartao`): estilo Ajustes do iPhone.

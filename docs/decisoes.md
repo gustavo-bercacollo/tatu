@@ -6,6 +6,8 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 22/12/2026 | **Retorno com barrinhas** no lugar da linha com a bolinha do Tatu, e letra menor | O Gustavo achou a bolinha feia e a letra grande demais ao ver no celular | RN-363 |
+| 22/12/2026 | **Foto de agora aparece para quem mandou,** até 5 por pessoa; um não vê as do outro | A pessoa mandava e não via nada; separar evita discussão enquanto o Tatu decide | RN-265 |
 | 22/12/2026 | **Ícone do Tatu, por enquanto:** a bola listrada prateada no fundo grafite. Nas telas a marca continua sendo só o nome "tatu" | Escolha do Gustavo | `design/icone/tatu-logo.png` |
 | 22/12/2026 | **Home do cliente sem título:** o oi e a pergunta ficam dentro da caixa, com uma troca só quando o app abre | "Do que você precisa?" e "O que está acontecendo?" faziam a mesma pergunta duas vezes; sobra espaço e a caixa vira o foco | RN-370 |
 | 22/12/2026 | **Devolução sem saldo: o Tatu paga outro profissional,** até o valor do serviço, também quando o profissional devolve ou o Tatu decide "tem defeito". O valor vira dívida do profissional | O cliente não fica sem solução e o app só promete o que vai acontecer | RN-188, #296 |

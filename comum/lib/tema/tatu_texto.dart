@@ -69,26 +69,41 @@ class TatuTexto {
 
   /// Retorno (RN-207, RN-362): a frase do estado e o texto embaixo dela, no
   /// card e na página.
+  static const fraseCard = TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.25,
+    height: 22 / 17,
+  );
+  static const frasePagina = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    height: 24 / 19,
+  );
+  static const apoioCard = TextStyle(
+    fontSize: 14,
+    letterSpacing: -0.1,
+    height: 19.5 / 14,
+    color: TatuColors.textoApoio,
+  );
+  static const apoioPagina = TextStyle(
+    fontSize: 14.5,
+    letterSpacing: -0.1,
+    height: 20.5 / 14.5,
+    color: TatuColors.textoApoio,
+  );
+
+  /// "O que deu errado?" e pop-ups do retorno.
   static const frase = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.w700,
     letterSpacing: -0.3,
     height: 1.2,
   );
-  static const frasePagina = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.5,
-    height: 1.2,
-  );
   static const apoio = TextStyle(
     fontSize: 15,
     height: 1.4,
-    color: TatuColors.textoApoio,
-  );
-  static const apoioPagina = TextStyle(
-    fontSize: 16,
-    height: 1.375,
     color: TatuColors.textoApoio,
   );
   static const apoioMenor = TextStyle(

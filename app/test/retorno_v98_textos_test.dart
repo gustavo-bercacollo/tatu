@@ -77,16 +77,13 @@ void main() {
       }
       expect(_limpo(resto), '', reason: 'a tela tem e o app não');
 
-      // A bolinha está no lugar da tela (RN-363).
+      // As barrinhas enchem como na tela (RN-363).
       final m = RegExp(
-        r'class="ball" transform="translate\(([\d.]+),',
-      ).firstMatch(File('../design/${ex.pasta}/$tela.svg').readAsStringSync());
-      final (x0, largura) = pagina ? (53.0, 287.0) : (50.0, 293.0);
+        r'class="trilha" data-pos="([\d.]+)" data-etapas="(\d)"',
+      ).firstMatch(File('../design/${ex.pasta}/$tela.svg').readAsStringSync())!;
       final e = etapasDoRetorno(r);
-      expect(
-        x0 + largura * e.posicao / (e.nomes.length - 1),
-        closeTo(double.parse(m![1]!), 0.6),
-      );
+      expect(e.posicao, double.parse(m[1]!));
+      expect(e.nomes, hasLength(int.parse(m[2]!)));
       // Ponto vermelho (RN-367), só nas telas da Atividade.
       if (!pagina) {
         expect(

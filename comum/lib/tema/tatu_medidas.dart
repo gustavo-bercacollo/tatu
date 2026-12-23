@@ -146,10 +146,9 @@ class TatuMedidas {
   static const alturaCelula = 44.0; // quadradinho e hora do pop-up
   static const vaoCelula = 6.0;
   static const larguraHora = 52.0; // "9h" no pop-up
-  static const raioBolinha = 14.0; // bolinha da trilha no card
-  static const raioBolinhaPagina = 15.0; // na página
-  static const alturaBotaoRetorno = 50.0; // botão no card
-  static const alturaBotaoPagina = 52.0; // botão na página
+  static const alturaBarrinha = 4.0; // barrinhas das etapas
+  static const vaoBarrinhas = 6.0;
+  static const alturaBotaoRetorno = 46.0; // botão no card e na página
   static const larguraCodigo = 58.0; // caixinha do código no card
   static const alturaCodigo = 60.0;
   static const fotoProblema = 56.0; // foto do problema

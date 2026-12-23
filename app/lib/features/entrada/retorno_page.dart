@@ -6,10 +6,10 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/retorno_v98.dart';
 import '../../shared/widgets/avatar_iniciais.dart';
+import '../../shared/widgets/barrinhas_retorno.dart';
 import '../../shared/widgets/cartao_retorno.dart';
 import '../../shared/widgets/estrelas.dart';
 import '../../shared/widgets/tela_interna.dart';
-import '../../shared/widgets/trilha_retorno.dart';
 
 /// RN-362: a página do retorno, uma só, dos dois lados e em todos os
 /// estados. Só mostra; quem age é quem a abre ([onAcao]).
@@ -56,7 +56,7 @@ class RetornoPage extends StatelessWidget {
           _Cartao(
             padding: EdgeInsets.fromLTRB(
               18,
-              19,
+              26,
               18,
               f.nota != null && f.responda == null
                   ? 18
@@ -65,12 +65,11 @@ class RetornoPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TrilhaRetorno(
+                BarrinhasRetorno(
                   etapas: etapasDoRetorno(r, caminho: caminho),
                   nomes: true,
-                  raio: TatuMedidas.raioBolinhaPagina,
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 ConteudoRetorno(
                   retorno: r,
                   frases: f,
