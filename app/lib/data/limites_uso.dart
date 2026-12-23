@@ -59,6 +59,34 @@ class LimitesUsoRepo extends ChangeNotifier {
     return true;
   }
 
+  /// RN-345: códigos errados seguidos, por e-mail ou número.
+  final _errosCodigo = <String, int>{};
+  final _codigoBloqueado = <String, DateTime>{};
+
+  String _chave(String destino) => destino.trim().toLowerCase();
+
+  /// RN-02/RN-345: o servidor recusou o código. O 5º erro seguido bloqueia
+  /// por 15 minutos; depois disso a contagem recomeça.
+  void codigoErrado(String destino) {
+    final c = _chave(destino);
+    final erros = (_errosCodigo[c] ?? 0) + 1;
+    if (erros >= Limites.codigosErrados) {
+      _errosCodigo.remove(c);
+      _codigoBloqueado[c] = clock.now().add(Limites.esperaCodigosErrados);
+    } else {
+      _errosCodigo[c] = erros;
+    }
+  }
+
+  /// Acertou: a contagem volta a zero.
+  void codigoCerto(String destino) => _errosCodigo.remove(_chave(destino));
+
+  /// Até quando [destino] não pode tentar outro código (nulo = pode).
+  DateTime? codigoBloqueadoAte(String destino) {
+    final ate = _codigoBloqueado[_chave(destino)];
+    return ate != null && clock.now().isBefore(ate) ? ate : null;
+  }
+
   /// RN-248: o banco recusou um cartão desta conta.
   void cartaoRecusado({DateTime? agora}) {
     _cartoesRecusados.add(agora ?? clock.now());
@@ -112,6 +140,8 @@ class LimitesUsoRepo extends ChangeNotifier {
 
   void restaurar() {
     _errosCpf.clear();
+    _errosCodigo.clear();
+    _codigoBloqueado.clear();
     _codigos.clear();
     _codigosAparelho.clear();
     _cartoesRecusados.clear();

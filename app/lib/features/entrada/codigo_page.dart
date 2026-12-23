@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
+import '../../core/theme/tatu_texto.dart';
 import '../../data/guardado/guardados.dart';
 import '../../data/aceites_servidor.dart';
 import '../../data/avaliacoes_servidor.dart';
@@ -90,6 +92,30 @@ class _CodigoPageState extends State<CodigoPage> {
   int _segundos = _espera;
   bool _conferindo = false;
 
+  /// O servidor já aceitou o código (cada um só vale uma vez): se algo
+  /// falhar depois, tentar de novo só refaz o carregamento (#319).
+  bool _aceito = false;
+
+  /// Sem internet ou servidor fora do ar: texto antes de "Tentar de novo".
+  /// Não é código errado e não conta como erro.
+  String? _falha;
+
+  /// RN-345 (tela L2): bloqueado depois de 5 códigos errados.
+  DateTime? _bloqueado;
+  Timer? _desbloqueio;
+
+  void _conferirBloqueio() {
+    _desbloqueio?.cancel();
+    _bloqueado = limitesUso.codigoBloqueadoAte(widget.destino);
+    if (_bloqueado == null) return;
+    _focus.unfocus();
+    _desbloqueio = Timer(_bloqueado!.difference(clock.now()), () {
+      if (!mounted) return;
+      _controller.clear();
+      setState(_conferirBloqueio);
+    });
+  }
+
   /// Login de verdade (Fase 1): entrar ou cadastrar por e-mail. Trocar
   /// e-mail no Perfil ([onConfirmado]) e o SMS ainda são simulados.
   bool get _real =>
@@ -115,6 +141,7 @@ class _CodigoPageState extends State<CodigoPage> {
     // RN-248: o envio que trouxe a pessoa até aqui conta no limite.
     limitesUso.enviarCodigo(widget.destino);
     _iniciarContagem();
+    _conferirBloqueio();
     widget.envio?.then((_) {}, onError: _envioFalhou);
   }
 
@@ -137,6 +164,7 @@ class _CodigoPageState extends State<CodigoPage> {
   /// Cola o código copiado (do e-mail). Aceita o código com espaços ou no
   /// meio de um texto; seguem só os 6 dígitos, e a tela confere sozinha.
   Future<void> _colar() async {
+    if (_bloqueado != null) return;
     final dados = await Clipboard.getData(Clipboard.kTextPlain);
     final codigo = codigoDoTexto(dados?.text ?? '');
     if (!mounted) return;
@@ -151,6 +179,7 @@ class _CodigoPageState extends State<CodigoPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _desbloqueio?.cancel();
     _controller.dispose();
     _focus.dispose();
     super.dispose();
@@ -192,11 +221,18 @@ class _CodigoPageState extends State<CodigoPage> {
   }
 
   Future<void> _continuar() async {
-    if (!_completo || _conferindo) return;
+    if (!_completo || _conferindo || _bloqueado != null) return;
     if (_real) {
-      setState(() => _conferindo = true);
+      setState(() {
+        _conferindo = true;
+        _falha = null;
+      });
       try {
-        await login.confirmar(widget.destino, _controller.text);
+        if (!_aceito) {
+          await login.confirmar(widget.destino, _controller.text);
+          _aceito = true;
+          limitesUso.codigoCerto(widget.destino);
+        }
         // A conta vem do servidor (criada no 1º código, RN-01).
         final pessoa = await login.minhaPessoa();
         if (pessoa == null) throw const ErroLogin('Não deu para entrar.');
@@ -237,8 +273,20 @@ class _CodigoPageState extends State<CodigoPage> {
         ).ignore();
         // Fase 6: avaliações e histórico (sem esperar).
         carregarFase6().ignore();
-      } on ErroLogin catch (e) {
+      } on ErroCodigo catch (e) {
+        limitesUso.codigoErrado(widget.destino);
+        if (!mounted) return;
+        setState(_conferirBloqueio);
+        if (_bloqueado == null) _avisar(e.mensagem);
+        return;
+      } on ErroLimite catch (e) {
         return _avisar(e.mensagem);
+      } on ErroSemConexao {
+        _falha = 'Sem conexão.';
+        return;
+      } on Exception {
+        _falha = 'Não deu para entrar.';
+        return;
       } finally {
         if (mounted) setState(() => _conferindo = false);
       }
@@ -288,23 +336,50 @@ class _CodigoPageState extends State<CodigoPage> {
           ? 'Enviamos um e-mail para\n${widget.destino}'
           : 'Enviamos um SMS para\n+55 ${widget.destino}',
       botao: widget.botao,
-      onBotao: _completo && !_conferindo ? _continuar : null,
+      onBotao: _completo && !_conferindo && _bloqueado == null
+          ? _continuar
+          : null,
       children: [
         const SizedBox(height: 18),
         _CaixasCodigo(
           controller: _controller,
           focus: _focus,
           tamanho: _tamanho,
-          onChanged: () => setState(() {}),
+          bloqueado: _bloqueado != null,
+          onChanged: () => setState(() => _falha = null),
           onCompleto: _continuar,
         ),
         const SizedBox(height: 14),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: _Link('Colar código', onTap: _colar),
-        ),
-        const SizedBox(height: 12),
-        if (_limite != null)
+        if (_falha != null) ...[
+          Semantics(
+            liveRegion: true,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              children: [
+                Text(_falha!, style: TatuTexto.detalhe),
+                _Link('Tentar de novo', onTap: _continuar),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_bloqueado == null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _Link('Colar código', onTap: _colar),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (_bloqueado != null)
+          CaixaAviso(
+            'Por segurança, tente de novo às ${horaBrasilia(_bloqueado!)}. '
+            'Pedir outro código não libera antes.',
+            titulo: 'Muitas tentativas erradas',
+            icone: TablerIcons.lock,
+            perigo: true,
+          )
+        else if (_limite != null)
           CaixaAviso(_limite!, icone: TablerIcons.clock)
         else
           Align(
@@ -355,6 +430,7 @@ class _CaixasCodigo extends StatelessWidget {
     required this.controller,
     required this.focus,
     required this.tamanho,
+    required this.bloqueado,
     required this.onChanged,
     required this.onCompleto,
   });
@@ -362,6 +438,9 @@ class _CaixasCodigo extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focus;
   final int tamanho;
+
+  /// RN-345 (tela L2): caixas apagadas, sem digitar.
+  final bool bloqueado;
   final VoidCallback onChanged;
   final VoidCallback onCompleto;
 
@@ -377,6 +456,7 @@ class _CaixasCodigo extends StatelessWidget {
               opacity: 0,
               child: TextField(
                 controller: controller,
+                enabled: !bloqueado,
                 // RN-354: dado, sem correção.
                 spellCheckConfiguration: CampoTexto.dado.correcao,
                 autocorrect: CampoTexto.dado.autocorrige,
@@ -414,6 +494,7 @@ class _CaixasCodigo extends StatelessWidget {
                           largura: largura,
                           digito: i < texto.length ? texto[i] : '',
                           atual: focus.hasFocus && i == texto.length,
+                          apagada: bloqueado,
                         ),
                       ],
                     ],
@@ -433,11 +514,13 @@ class _Caixa extends StatelessWidget {
     required this.largura,
     required this.digito,
     required this.atual,
+    required this.apagada,
   });
 
   final double largura;
   final String digito;
   final bool atual;
+  final bool apagada;
 
   @override
   Widget build(BuildContext context) {
@@ -446,7 +529,7 @@ class _Caixa extends StatelessWidget {
       height: 58,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: TatuColors.fill,
+        color: apagada ? TatuColors.celulaApagada : TatuColors.fill,
         borderRadius: BorderRadius.circular(TatuMedidas.raioCodigo),
         border: Border.all(
           color: atual ? TatuColors.textPrimary : Colors.transparent,
@@ -455,7 +538,11 @@ class _Caixa extends StatelessWidget {
       ),
       child: Text(
         digito,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+        style: TextStyle(
+          fontSize: 24,
+          fontWeight: FontWeight.w600,
+          color: apagada ? TatuColors.textDisabled : TatuColors.textPrimary,
+        ),
       ),
     );
   }

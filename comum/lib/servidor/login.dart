@@ -127,6 +127,17 @@ class ErroSemConexao extends ErroLogin {
   const ErroSemConexao() : super('Sem conexão. Tente de novo.');
 }
 
+/// O servidor respondeu, mas falhou (5xx). Não é erro da pessoa.
+class ErroServidor extends ErroLogin {
+  const ErroServidor(super.mensagem);
+}
+
+/// O servidor recusou o código digitado. Só este conta para os 5 erros
+/// (RN-02, RN-345).
+class ErroCodigo extends ErroLogin {
+  const ErroCodigo() : super('Código errado ou vencido.');
+}
+
 /// RN-344 a RN-353: o servidor recusou por limite de uso (HTTP 429).
 /// [liberaEm] é a hora em que dá para tentar de novo (nulo = não libera
 /// sozinho). O app nunca tenta antes dela (RN-352).
@@ -641,7 +652,7 @@ class LoginEmailSupabase implements Login {
           )
           .timeout(const Duration(seconds: 15));
     } catch (_) {
-      throw const ErroLogin('Sem conexão. Tente de novo.');
+      throw const ErroSemConexao();
     }
     if (resposta.statusCode == 429) {
       // RN-345: o gancho do e-mail manda "muitos_codigos <hora>".
@@ -653,12 +664,17 @@ class LoginEmailSupabase implements Login {
         hora == null ? null : DateTime.tryParse(hora),
       );
     }
-    if (resposta.statusCode >= 400) {
-      throw ErroLogin(
+    // Falha do servidor não é código errado (#319).
+    if (resposta.statusCode >= 500) {
+      throw ErroServidor(
         caminho == 'verify'
-            ? 'Código errado ou vencido.'
+            ? 'Não deu para entrar. Tente de novo.'
             : 'Não deu para enviar o código.',
       );
+    }
+    if (resposta.statusCode >= 400) {
+      if (caminho == 'verify') throw const ErroCodigo();
+      throw const ErroLogin('Não deu para enviar o código.');
     }
     return resposta;
   }

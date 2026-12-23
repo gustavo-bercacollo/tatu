@@ -54,6 +54,11 @@ abstract final class Limites {
   static Duration janelaCodigos = const Duration(minutes: 15);
   static int codigosPorDia = 10;
 
+  /// RN-02/RN-345: códigos errados seguidos que bloqueiam, e por quanto
+  /// tempo.
+  static int codigosErrados = 5;
+  static Duration esperaCodigosErrados = const Duration(minutes: 15);
+
   /// RN-248: cartões recusados na conta em 24 h que deixam só Pix.
   static int cartoesRecusados = 3;
   static Duration janelaCartoes = const Duration(hours: 24);
