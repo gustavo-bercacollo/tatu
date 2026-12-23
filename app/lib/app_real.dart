@@ -1,3 +1,4 @@
+import 'data/alerta_servidor.dart';
 import 'data/anexo_chat.dart';
 import 'data/anexos.dart';
 import 'data/seletor_arquivo_aparelho.dart';
@@ -114,6 +115,8 @@ void comecarSemExemplos() {
   ligarNotificacoesNoServidor();
   // RN-329/RN-330: contatos de confiança.
   ligarContatosNoServidor();
+  // #333, RN-52: o alerta silencioso chega ao Tatu.
+  AlertaServidor.ligar();
   ligarCanalTatuNoServidor();
   // Issue #119 (RN-355): o que está na fila aparece nas conversas, também
   // depois de reabrir o app.
@@ -247,6 +250,7 @@ Future<void> _lerDeNovo() async {
     meusRetornos.carregar,
     carregarFase6,
     carregarContatos,
+    AlertaServidor.carregar,
   ]) {
     ler().catchError((Object _) {}).ignore();
   }
@@ -328,6 +332,7 @@ Future<bool> _retomarSessao({required bool primeira}) async {
     // #87: renova os avisos com o app fechado (quem já permitiu).
     avisosPush.ativar().ignore();
     carregarContatos().ignore();
+    AlertaServidor.carregar().ignore();
     // #92: planos fixos (sem esperar).
     carregarPlanos().ignore();
     meusRetornos.carregar().ignore();
@@ -406,6 +411,7 @@ void _limparTelas() {
   ganhos.limpar();
   pedidos.limpar();
   profissional.restaurar();
+  seguranca.esquecerAlertas();
 }
 
 /// RN-343: ao abrir o app no modo cliente, volta para o pedido aberto no

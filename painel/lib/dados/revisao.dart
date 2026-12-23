@@ -1,11 +1,13 @@
 import 'package:tatu_comum/servidor/login.dart';
 
+import 'alertas.dart';
 import 'dashboard.dart';
 import 'registros.dart';
 import 'retornos.dart';
 import 'sugestoes.dart';
 import 'suporte.dart';
 
+export 'alertas.dart';
 export 'dashboard.dart';
 export 'registros.dart';
 export 'retornos.dart';
@@ -276,6 +278,10 @@ abstract class ServidorPainel {
   Future<CasoSuporte> responderSuporte(String id, String texto);
   Future<void> encerrarSuporte(String id);
 
+  /// #333 (RN-52): alertas silenciosos que o time ainda não tratou.
+  Future<List<AlertaPainel>> alertas();
+  Future<void> tratarAlerta(String id);
+
   /// #181: registros de profissão regulada. [aba]: esperando ou decididos.
   Future<List<LinhaRegistro>> filaRegistros(String aba);
 
@@ -526,6 +532,19 @@ class ServidorSupabase implements ServidorPainel {
   @override
   Future<void> encerrarSuporte(String id) =>
       _login.chamarFuncao('painel_encerrar_suporte', {'p_caso': id});
+
+  @override
+  Future<List<AlertaPainel>> alertas() async {
+    final r = await _login.chamarFuncao('painel_alertas');
+    return [
+      for (final j in (r as List? ?? []))
+        AlertaPainel.deJson(Map<String, dynamic>.from(j as Map)),
+    ];
+  }
+
+  @override
+  Future<void> tratarAlerta(String id) =>
+      _login.chamarFuncao('painel_tratar_alerta', {'p_id': id});
 }
 
 /// "há 2 h" / "vence em 22 h".

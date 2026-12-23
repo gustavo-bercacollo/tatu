@@ -7,6 +7,8 @@
 // #225: e o caso novo de suporte.
 // #231: e a sugestão "Algo não funciona".
 // #296: e o retorno que espera a decisão do Tatu ou uma revisão.
+// #333: e o alerta silencioso (RN-52). O e-mail não leva o endereço nem a
+// posição: ficam no Painel.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -50,6 +52,8 @@ Deno.serve(async (req) => {
   // #296: retorno para decidir (RN-191) ou revisar (RN-198).
   const retorno = typeof pedido.retorno === "string";
   const revisao = pedido.tipo === "revisao";
+  // #333: alerta silencioso.
+  const alerta = typeof pedido.alerta === "string";
   if (!custo && typeof pedido.pessoa_id !== "string") {
     return new Response("sem pessoa", { status: 400 });
   }
@@ -62,7 +66,9 @@ Deno.serve(async (req) => {
   const dolar = (c: number) => `US$ ${(c / 100).toFixed(2).replace(".", ",")}`;
   const nome = escapar(String(data?.nome ?? "Um profissional"));
   const urgente = suporte && Number(pedido.prioridade ?? 2) <= 1;
-  const assunto = sugestao
+  const assunto = alerta
+    ? "Tatu · EMERGÊNCIA · alerta silencioso"
+    : sugestao
     ? "Tatu · sugestão: algo não funciona"
     : custo
     ? "Tatu · custo da verificação passou do limite do mês"
@@ -71,7 +77,12 @@ Deno.serve(async (req) => {
     : retorno
     ? `Tatu · retorno para ${revisao ? "revisar" : "decidir"}`
     : "Tatu · caso novo para revisar";
-  const html = sugestao
+  const html = alerta
+    ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
+<p><b>Alerta silencioso</b></p>
+<p>${nome} pediu ajuda durante um atendimento. Abra agora: a posição, o endereço e os celulares estão no topo da aba Suporte.</p>
+<p><a href="${PAINEL}" style="color:#007AFF">Abrir o Painel do time</a></p></div>`
+    : sugestao
     ? `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;color:#000">
 <p><b>Algo não funciona</b> (sugestão de ${nome})</p>
 <p style="white-space:pre-wrap">${escapar(String(pedido.texto ?? ""))}</p>

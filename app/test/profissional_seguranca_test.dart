@@ -26,11 +26,18 @@ void main() {
   final ligacoes = <Uri>[];
   setUp(() {
     seguranca.restaurar();
+    SegurancaRepo.aoAlertar = (_, _) async => 'a1';
     ligacoes.clear();
     abrirLink = (u) async {
       ligacoes.add(u);
       return true;
     };
+  });
+
+  tearDown(() {
+    SegurancaRepo.aoAlertar = null;
+    SegurancaRepo.contatosRecebem = false;
+    seguranca.restaurar();
   });
 
   testWidgets(
@@ -45,7 +52,7 @@ void main() {
       await t.tap(find.text('Alerta silencioso'));
       await t.pumpAndSettle();
       expect(seguranca.alertaProfissional || seguranca.alertaCliente, isTrue);
-      expect(find.text('Alerta ativo · 2 contatos'), findsOneWidget);
+      expect(find.text('Alerta ativo'), findsOneWidget);
       await t.pump(const Duration(seconds: 4));
     },
   );
@@ -94,6 +101,7 @@ void main() {
   });
 
   testWidgets('Contatos de confiança: remover e compartilhar', (t) async {
+    SegurancaRepo.contatosRecebem = true; // com o SMS (#134)
     await _abrir(t, const ContatosConfiancaPage());
     expect(find.text('Mariana Souza · irmã'), findsOneWidget);
     await t.tap(find.byTooltip('Opções de João Vieira'));
@@ -134,7 +142,7 @@ void main() {
     expect(find.text('Luiza Souza'), findsOneWidget);
     await t.tap(find.text('Voltar'));
     await t.pumpAndSettle();
-    expect(find.text('Alerta ativo · 2 contatos'), findsOneWidget);
+    expect(find.text('Alerta ativo'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Segurança'));
     await t.pumpAndSettle();
     await t.tap(find.text('Sair agora'));
