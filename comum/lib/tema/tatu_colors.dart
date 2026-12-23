@@ -11,6 +11,12 @@ class TatuColors {
   static const textPrimary = Color(0xFF000000);
   static const textSecondary = Color(0xFF8E8E93);
   static const chevron = Color(0xFFC7C7CC);
+  // RN-372: risquinhos de "lida".
+  static const risquinhoLida = Color(0xFF5AB8FF); // no balão preto
+  static const risquinhoLidaClaro = Color(0xFF0A84FF); // em fundo claro
+  static const horaNoPreto = Color(0x9EFFFFFF); // branco 62%
+  static const fundoHoraFoto = Color(0x80000000); // pílula sobre a foto
+
   static const textoApoio = Color(
     0xFF6C6C70,
   ); // textos do retorno: mais escuro, para ler fácil (RN-369)

@@ -10,6 +10,8 @@ import '../../../data/plano_fixo.dart';
 
 import 'package:flutter/material.dart';
 
+import '../../../data/ao_vivo.dart';
+
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
@@ -65,7 +67,12 @@ class _MensagensPageState extends State<MensagensPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             child: ListenableBuilder(
-              listenable: Listenable.merge([conversas, planosFixos, guardados]),
+              listenable: Listenable.merge([
+                conversas,
+                planosFixos,
+                guardados,
+                aoVivo,
+              ]),
               builder: (context, _) => _conteudo(),
             ),
           ),
@@ -266,6 +273,8 @@ class _LinhaConversaState extends State<_LinhaConversa> {
     // Só profissional aprovado recebe chamado (RN-06).
     verificado: !conversa.encerrada,
     ultima: conversa.ultima,
+    digitando: !conversa.encerrada && aoVivo.digitando(conversa.canal),
+    estado: conversa.encerrada ? null : conversa.estadoDaUltima,
     quando: conversa.quando,
     naoLidas: conversa.naoLidas,
     online: conversa.online && !conversa.encerrada,

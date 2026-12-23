@@ -38,6 +38,9 @@ import '../pagamento/pagar_pix_sheet.dart';
 
 import 'package:clock/clock.dart';
 
+import '../../../data/ao_vivo.dart';
+import '../../../shared/widgets/ao_vivo_chat.dart';
+
 import '../../../data/meus_retornos.dart';
 import '../../../data/retorno.dart' show diaDoPedido;
 import '../../../data/retorno_v98.dart';
@@ -689,7 +692,10 @@ class _ChatPageState extends State<ChatPage> {
     // como mensagem.
     if (ponte case final p?) {
       const texto = 'O valor venceu. Pode me enviar de novo?';
-      conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
+      conversas.enviar(
+        _c,
+        MensagemChat(texto: texto, minha: true, hora: horaAgora()),
+      );
       return p.enviar({'tipo': 'msg', 'texto': texto, 'pedido': ?_c.idPedido});
     }
     _timer = Timer(widget.resposta, () {
@@ -958,7 +964,11 @@ class _ChatPageState extends State<ChatPage> {
     if (texto.isEmpty || avisoLimiteChat.travado) return;
     // Issue #154: passou do limite, nada entra na conversa e o texto fica.
     if (!limiteChat.podeEnviarMensagem(_c.idPedido ?? _c.nome)) return;
-    conversas.enviar(_c, MensagemChat(texto: texto, minha: true));
+    conversas.enviar(
+      _c,
+      MensagemChat(texto: texto, minha: true, hora: horaAgora()),
+    );
+    aoVivo.enviei(_c.canal);
     ponte?.enviar({
       'tipo': 'msg',
       'texto': texto,
@@ -1460,12 +1470,10 @@ class _ChatPageState extends State<ChatPage> {
         planosFixos,
         meusRetornos,
         guardados,
+        aoVivo,
       ]),
       builder: (context, _) {
         final msgs = _c.mensagens;
-        final ultimaFotoMinha = msgs.lastIndexWhere(
-          (m) => m.minha && (m.foto || (m.anexo?.foto ?? false)),
-        );
         final algumaFalhou = msgs.any((m) => m.envio == EnvioMensagem.falhou);
         final fim = _c.encerramento;
         // RN-321: cancelado, só leitura com o resumo.
@@ -1488,258 +1496,282 @@ class _ChatPageState extends State<ChatPage> {
             _conferirNoFimDoQuadro();
             return false;
           },
-          child: TelaChat(
-            controle: _rolagem,
-            carregando: _c.mensagens.isEmpty && !guardados.pronto('conversas'),
-            // RN-132: encerrada pelo Tatu, o nome vira "Conta indisponível".
-            topo: fim != null
-                ? TopoContaIndisponivel(detalhe: _c.servico)
-                : _comBarraDoPlano(
-                    _Topo(
-                      conversa: _c,
-                      onMenu: _menu,
-                      chaveMais: _chaveMais,
-                      onPerfil: _verPerfil,
-                      onLigar: _ligar,
-                      // RN-202: "[profissão] · Plano fixo".
-                      subtitulo: _barraPlano == null
-                          ? null
-                          : '${_c.profissao} · Plano fixo',
-                    ),
-                  ),
-            // C104 · RN-140: o ligar acabou de ser liberado.
-            sobre: _c.podeLigar && !_c.dicaLigarVista
-                ? BalaoLigarLiberado(onFechar: () => conversas.verDicaLigar(_c))
-                : null,
-            rodapeColado: fim != null || _c.semAcordo || cancelado != null,
-            mensagens: [
-              CartaoPedidoChat(
-                servico: _c.servico,
-                descricao: _c.descricao,
-                lado: _c.rua,
-              ),
-              const SizedBox(height: TatuMedidas.entreSecoes),
-              if (fim == null)
-                NotaChat(
-                  'Você aceitou ${_c.artigo} ${_c.primeiroNome}. '
-                  'Combinem os detalhes e o valor por aqui.',
-                ),
-              const SizedBox(height: TatuMedidas.entreItens + 4),
-              ..._visitasDoPlano(),
-              for (final (i, m) in msgs.indexed) ...[
-                ...?antes[i],
-                if (m.concluido != null)
-                  // RN-42: o serviço acabou, a conversa continua.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: MarcoConcluido(m.concluido!),
-                  )
-                else if (m.divisor != null)
-                  // RN-179/RN-181: começa um atendimento novo na conversa.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: DivisorChat(m.divisor!, nota: m.divisorNota),
-                  )
-                else if (m.dia != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: SeparadorDia(m.dia!),
-                  )
-                else if (m.bloqueada)
-                  // RN-120: barrado; só quem enviou vê.
-                  const Padding(
-                    padding: EdgeInsets.only(top: 18),
-                    child: BalaoBloqueado(),
-                  )
-                else if (m.marcador != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: MarcadorChat(m.marcador!),
-                  )
-                else if (m.previaEm != null)
-                  // RN-99: prévia protegida, só no app.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: BalaoPrevia(
-                      valida: RegrasDistancia.previaValida(
-                        m.previaEm!,
-                        clock.now(),
+          child: AcompanhaConversa(
+            canal: () => _c.canal,
+            souCliente: true,
+            campo: _campo,
+            onLer: () => conversas.marcarLida(_c),
+            child: TelaChat(
+              controle: _rolagem,
+              carregando:
+                  _c.mensagens.isEmpty && !guardados.pronto('conversas'),
+              // RN-132: encerrada pelo Tatu, o nome vira "Conta indisponível".
+              topo: fim != null
+                  ? TopoContaIndisponivel(detalhe: _c.servico)
+                  : _comBarraDoPlano(
+                      _Topo(
+                        conversa: _c,
+                        onMenu: _menu,
+                        chaveMais: _chaveMais,
+                        onPerfil: _verPerfil,
+                        onLigar: _ligar,
+                        // RN-202: "[profissão] · Plano fixo".
+                        subtitulo: _barraPlano == null
+                            ? null
+                            : '${_c.profissao} · Plano fixo',
                       ),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => PreviaProtegidaPage(
-                            de: _c.primeiroNome,
-                            enviadaEm: m.previaEm!,
+                    ),
+              // C104 · RN-140: o ligar acabou de ser liberado.
+              sobre: _c.podeLigar && !_c.dicaLigarVista
+                  ? BalaoLigarLiberado(
+                      onFechar: () => conversas.verDicaLigar(_c),
+                    )
+                  : null,
+              rodapeColado: fim != null || _c.semAcordo || cancelado != null,
+              mensagens: [
+                CartaoPedidoChat(
+                  servico: _c.servico,
+                  descricao: _c.descricao,
+                  lado: _c.rua,
+                ),
+                const SizedBox(height: TatuMedidas.entreSecoes),
+                if (fim == null)
+                  NotaChat(
+                    'Você aceitou ${_c.artigo} ${_c.primeiroNome}. '
+                    'Combinem os detalhes e o valor por aqui.',
+                  ),
+                const SizedBox(height: TatuMedidas.entreItens + 4),
+                ..._visitasDoPlano(),
+                for (final (i, m) in msgs.indexed) ...[
+                  ...?antes[i],
+                  if (m.concluido != null)
+                    // RN-42: o serviço acabou, a conversa continua.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: MarcoConcluido(m.concluido!),
+                    )
+                  else if (m.divisor != null)
+                    // RN-179/RN-181: começa um atendimento novo na conversa.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: DivisorChat(m.divisor!, nota: m.divisorNota),
+                    )
+                  else if (m.dia != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: SeparadorDia(m.dia!),
+                    )
+                  else if (m.bloqueada)
+                    // RN-120: barrado; só quem enviou vê.
+                    const Padding(
+                      padding: EdgeInsets.only(top: 18),
+                      child: BalaoBloqueado(),
+                    )
+                  else if (m.marcador != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: MarcadorChat(m.marcador!),
+                    )
+                  else if (m.previaEm != null)
+                    // RN-99: prévia protegida, só no app.
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: BalaoPrevia(
+                        valida: RegrasDistancia.previaValida(
+                          m.previaEm!,
+                          clock.now(),
+                        ),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PreviaProtegidaPage(
+                              de: _c.primeiroNome,
+                              enviadaEm: m.previaEm!,
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (m.entrega != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: GestureDetector(
+                        onLongPress: () => _denunciar(m),
+                        child: _entrega(m),
+                      ),
+                    )
+                  else if (m.anexo case final a?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: GestureDetector(
+                        // RN-123: o que a outra pessoa mandou pode ser denunciado.
+                        onLongPress: m.minha ? null : () => _denunciar(m),
+                        child: BalaoAnexo(
+                          anexo: a,
+                          minha: m.minha,
+                          hora: m.hora,
+                          estado: _c.estadoDe(m),
+                        ),
+                      ),
+                    )
+                  else if (m.arquivo != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: GestureDetector(
+                        onLongPress: m.minha ? null : () => _denunciar(m),
+                        child: BalaoArquivo(
+                          nome: m.arquivo!,
+                          detalhe: m.arquivoDetalhe ?? '',
+                          minha: m.minha,
+                          hora: m.hora,
+                          estado: _c.estadoDe(m),
+                        ),
+                      ),
+                    )
+                  else if (m.denunciada)
+                    // RN-134: só quem denunciou vê isso no lugar da mensagem.
+                    const Padding(
+                      padding: EdgeInsets.only(top: 18),
+                      child: MensagemDenunciada(),
+                    )
+                  else
+                    Padding(
+                      padding: EdgeInsets.only(
+                        top: _primeiroDoBloco(msgs, i)
+                            ? (i == 0 ? 0 : 18)
+                            : espacoAntesDoBalao(
+                                anteriorMinha: msgs[i - 1].minha,
+                                minha: m.minha,
+                              ),
+                      ),
+                      child: GestureDetector(
+                        key: _chaves.putIfAbsent(m, GlobalKey.new),
+                        // RN-123: foto recebida pode ser denunciada.
+                        // RN-134: mensagem de texto do outro também.
+                        onLongPress: m.minha || _c.encerrada
+                            ? null
+                            : m.foto
+                            ? () => _denunciar(m)
+                            : () => _segurar(m),
+                        child: OcupaOLugar(
+                          agora:
+                              i == msgs.length - 1 &&
+                              !m.minha &&
+                              aoVivo.ocupouOLugar(_c.canal),
+                          child: BalaoChat(
+                            texto: m.texto,
+                            minha: m.minha,
+                            outro: '${_c.artigo} ${_c.primeiroNome}',
+                            foto: m.foto,
+                            imagem: m.imagem,
+                            hora: m.hora,
+                            estado: _c.estadoDe(m),
+                            falhou:
+                                m.envio == EnvioMensagem.falhou ||
+                                m.envio == EnvioMensagem.recusada,
+                            enviando: m.envio == EnvioMensagem.enviando,
+                            onTentarDeNovo: () => _tentarDeNovo(m),
                           ),
                         ),
                       ),
                     ),
-                  )
-                else if (m.entrega != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: GestureDetector(
-                      onLongPress: () => _denunciar(m),
-                      child: _entrega(m),
-                    ),
-                  )
-                else if (m.anexo case final a?)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: GestureDetector(
-                      // RN-123: o que a outra pessoa mandou pode ser denunciado.
-                      onLongPress: m.minha ? null : () => _denunciar(m),
-                      child: BalaoAnexo(
-                        anexo: a,
-                        minha: m.minha,
-                        legenda: i == ultimaFotoMinha && m.hora != null
-                            ? 'Enviada · ${m.hora}'
-                            : null,
-                      ),
-                    ),
-                  )
-                else if (m.arquivo != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 18),
-                    child: GestureDetector(
-                      onLongPress: m.minha ? null : () => _denunciar(m),
-                      child: BalaoArquivo(
-                        nome: m.arquivo!,
-                        detalhe: m.arquivoDetalhe ?? '',
-                        minha: m.minha,
-                      ),
-                    ),
-                  )
-                else if (m.denunciada)
-                  // RN-134: só quem denunciou vê isso no lugar da mensagem.
-                  const Padding(
-                    padding: EdgeInsets.only(top: 18),
-                    child: MensagemDenunciada(),
-                  )
-                else
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: _primeiroDoBloco(msgs, i)
-                          ? (i == 0 ? 0 : 18)
-                          : espacoAntesDoBalao(
-                              anteriorMinha: msgs[i - 1].minha,
-                              minha: m.minha,
-                            ),
-                    ),
-                    child: GestureDetector(
-                      key: _chaves.putIfAbsent(m, GlobalKey.new),
-                      // RN-123: foto recebida pode ser denunciada.
-                      // RN-134: mensagem de texto do outro também.
-                      onLongPress: m.minha || _c.encerrada
-                          ? null
-                          : m.foto
-                          ? () => _denunciar(m)
-                          : () => _segurar(m),
-                      child: BalaoChat(
-                        texto: m.texto,
-                        minha: m.minha,
-                        outro: '${_c.artigo} ${_c.primeiroNome}',
-                        foto: m.foto,
-                        imagem: m.imagem,
-                        legenda: i == ultimaFotoMinha && m.hora != null
-                            ? 'Enviada · ${m.hora}'
-                            : null,
-                        falhou:
-                            m.envio == EnvioMensagem.falhou ||
-                            m.envio == EnvioMensagem.recusada,
-                        enviando: m.envio == EnvioMensagem.enviando,
-                        onTentarDeNovo: () => _tentarDeNovo(m),
-                      ),
-                    ),
-                  ),
-              ],
-              if (fim != null) ...[
-                // RN-130: o Tatu avisa e oferece outro profissional.
-                const SizedBox(height: TatuMedidas.entreSecoes),
-                CartaoTatuChat(
-                  texto: fim.mensagem,
-                  botao: fim.chamarOutro ? 'Chamar outro profissional' : null,
-                  onBotao: _chamarOutro,
-                ),
-                if (fim.nota != null) ...[
-                  const SizedBox(height: TatuMedidas.entreSecoes),
-                  NotaChat(fim.nota!),
                 ],
-              ] else if (_c.semAcordo) ...[
-                // RN-301: só leitura depois da recusa do último valor.
-                const SizedBox(height: TatuMedidas.entreSecoes),
-                const MarcadorChat('Sem acordo de valor'),
-              ] else if (cancelado != null) ...[
-                ...?antes[msgs.length],
-                const SizedBox(height: TatuMedidas.entreSecoes),
-                // RN-325: encerrada pelo Tatu, sem custo.
-                if (cancelado.semResposta)
-                  const MarcadorChat('Conversa encerrada por falta de resposta')
-                else
-                  _resumoCancelado(cancelado),
-              ] else ...[
-                // RN-230: os cards enviados depois da última mensagem.
-                ...?antes[msgs.length],
-                ..._semEntrega(),
-              ],
-            ],
-            // RN-132: só leitura depois que o Tatu encerra.
-            // RN-42: fora isso, a conversa nunca fecha.
-            rodape: fim != null || _c.semAcordo
-                ? const RodapeConversaEncerrada()
-                : cancelado != null
-                // 16e · RN-321: no lugar do campo, "Pedir de novo".
-                ? RodapeCancelado(
-                    // RN-44: ele cancelou sem valor reservado: nada a liberar.
-                    nota:
-                        cancelado.semResposta ||
-                            (!cancelado.porVoce && cancelado.reserva == null)
-                        ? 'Nada foi cobrado.'
-                        : 'Conversa encerrada · o banco pode levar 2 dias',
-                    botao: 'Pedir de novo',
-                    onBotao: _pedirDeNovo,
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (conversas.semInternet || algumaFalhou) ...[
-                        const FaixaSemInternet(),
-                        const SizedBox(height: TatuMedidas.entreItens),
-                      ],
-                      if (_mostraDicaPedirDeNovo) ...[
-                        DicaPedirDeNovo(onPedir: _pedirDeNovo),
-                        const SizedBox(height: TatuMedidas.entreItens),
-                      ],
-                      // RN-347 (tela L4): passou do limite de mensagens.
-                      ListenableBuilder(
-                        listenable: avisoLimiteChat,
-                        builder: (context, _) {
-                          final aviso = avisoLimiteChat.texto;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (aviso != null) ...[
-                                CaixaAviso(aviso, icone: TablerIcons.clock),
-                                const SizedBox(height: TatuMedidas.entreItens),
-                              ],
-                              // RN-85: contato não passa pelo chat.
-                              BarraMensagem(
-                                travado: avisoLimiteChat.travado,
-                                controller: _campo,
-                                onEnviar: _enviar,
-                                onCamera: _anexar,
-                                porQue:
-                                    // RN-107: garantia de 24 horas por serviço.
-                                    'Pelo Tatu o serviço tem garantia de 24h. Chame '
-                                    '${_c.artigo} ${_c.primeiroNome} de novo pelo app.',
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ],
+                if (fim != null) ...[
+                  // RN-130: o Tatu avisa e oferece outro profissional.
+                  const SizedBox(height: TatuMedidas.entreSecoes),
+                  CartaoTatuChat(
+                    texto: fim.mensagem,
+                    botao: fim.chamarOutro ? 'Chamar outro profissional' : null,
+                    onBotao: _chamarOutro,
                   ),
+                  if (fim.nota != null) ...[
+                    const SizedBox(height: TatuMedidas.entreSecoes),
+                    NotaChat(fim.nota!),
+                  ],
+                ] else if (_c.semAcordo) ...[
+                  // RN-301: só leitura depois da recusa do último valor.
+                  const SizedBox(height: TatuMedidas.entreSecoes),
+                  const MarcadorChat('Sem acordo de valor'),
+                ] else if (cancelado != null) ...[
+                  ...?antes[msgs.length],
+                  const SizedBox(height: TatuMedidas.entreSecoes),
+                  // RN-325: encerrada pelo Tatu, sem custo.
+                  if (cancelado.semResposta)
+                    const MarcadorChat(
+                      'Conversa encerrada por falta de resposta',
+                    )
+                  else
+                    _resumoCancelado(cancelado),
+                ] else ...[
+                  // RN-230: os cards enviados depois da última mensagem.
+                  ...?antes[msgs.length],
+                  ..._semEntrega(),
+                ],
+                if (fim == null && aoVivo.digitando(_c.canal))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 18),
+                    child: BalaoDigitando(nome: _c.primeiroNome),
+                  ),
+              ],
+              // RN-132: só leitura depois que o Tatu encerra.
+              // RN-42: fora isso, a conversa nunca fecha.
+              rodape: fim != null || _c.semAcordo
+                  ? const RodapeConversaEncerrada()
+                  : cancelado != null
+                  // 16e · RN-321: no lugar do campo, "Pedir de novo".
+                  ? RodapeCancelado(
+                      // RN-44: ele cancelou sem valor reservado: nada a liberar.
+                      nota:
+                          cancelado.semResposta ||
+                              (!cancelado.porVoce && cancelado.reserva == null)
+                          ? 'Nada foi cobrado.'
+                          : 'Conversa encerrada · o banco pode levar 2 dias',
+                      botao: 'Pedir de novo',
+                      onBotao: _pedirDeNovo,
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (conversas.semInternet || algumaFalhou) ...[
+                          const FaixaSemInternet(),
+                          const SizedBox(height: TatuMedidas.entreItens),
+                        ],
+                        if (_mostraDicaPedirDeNovo) ...[
+                          DicaPedirDeNovo(onPedir: _pedirDeNovo),
+                          const SizedBox(height: TatuMedidas.entreItens),
+                        ],
+                        // RN-347 (tela L4): passou do limite de mensagens.
+                        ListenableBuilder(
+                          listenable: avisoLimiteChat,
+                          builder: (context, _) {
+                            final aviso = avisoLimiteChat.texto;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (aviso != null) ...[
+                                  CaixaAviso(aviso, icone: TablerIcons.clock),
+                                  const SizedBox(
+                                    height: TatuMedidas.entreItens,
+                                  ),
+                                ],
+                                // RN-85: contato não passa pelo chat.
+                                BarraMensagem(
+                                  travado: avisoLimiteChat.travado,
+                                  controller: _campo,
+                                  onEnviar: _enviar,
+                                  onCamera: _anexar,
+                                  porQue:
+                                      // RN-107: garantia de 24 horas por serviço.
+                                      'Pelo Tatu o serviço tem garantia de 24h. Chame '
+                                      '${_c.artigo} ${_c.primeiroNome} de novo pelo app.',
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+            ),
           ),
         );
       },
@@ -1805,10 +1837,15 @@ class _Topo extends StatelessWidget {
                             const SeloVerificado(),
                           ],
                         ),
-                        Text(
-                          subtitulo ?? conversa.profissao,
-                          style: TatuTexto.nota,
-                        ),
+                        aoVivo.digitando(conversa.canal)
+                            ? const Text(
+                                'digitando…',
+                                style: TatuTexto.digitando,
+                              )
+                            : Text(
+                                subtitulo ?? conversa.profissao,
+                                style: TatuTexto.nota,
+                              ),
                       ],
                     ),
                   ),

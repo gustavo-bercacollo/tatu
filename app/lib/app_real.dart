@@ -7,6 +7,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import 'data/ao_vivo_servidor.dart';
+
 import 'data/conexao.dart';
 import 'data/notificacoes_profissional.dart';
 import 'data/aviso_chamado.dart';
@@ -167,6 +169,8 @@ void comecarSemExemplos() {
     guarda: GuardaPreferencias(),
   );
   login = supabase;
+  // RN-372: "digitando…", risquinhos e mensagens na hora.
+  ligarAoVivo(RedeSupabase(supabase));
   // O último modo usado fica no aparelho.
   guardaModo = GuardaModoPreferencias();
   // A dica do "Ficar online" aparece uma vez por aparelho (#165).

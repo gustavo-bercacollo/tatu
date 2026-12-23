@@ -146,6 +146,15 @@ class TatuMedidas {
   static const linhaEsqueleto = 14.0; // uma linha de texto
   static const fotoEsqueleto = 44.0; // foto da linha de lista
   static const balaoEsqueleto = 40.0; // balão do chat
+
+  // RN-372: risquinhos e "digitando…".
+  static const risquinho = 16.0;
+  static const risquinhoLista = 17.0;
+  static const alturaHoraFoto = 22.0; // pílula da hora sobre a foto
+  static const larguraDigitando = 68.0;
+  static const alturaDigitando = 44.0;
+  static const pontoDigitando = 8.0;
+  static const vaoDigitando = 5.0;
   static const entreLinhas = 8.0; // entre as linhas de texto
   static const duracaoBrilho = Duration(
     milliseconds: 1500,

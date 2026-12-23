@@ -67,6 +67,10 @@ import '../../../data/ligacao.dart';
 
 import 'package:clock/clock.dart';
 
+import '../../../data/ao_vivo.dart';
+import '../../../data/conversa_servidor.dart' show horaDe;
+import '../../../shared/widgets/ao_vivo_chat.dart';
+
 import '../../../data/meus_retornos.dart';
 import '../../../data/retorno.dart' show diaDoPedido;
 import '../../../data/retorno_v98.dart';
@@ -895,6 +899,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       return;
     }
     setState(() => _mensagens.add((texto, true)));
+    _daLista?.mandei(texto);
+    aoVivo.enviei(_daLista?.canal);
     ponte?.enviar({
       'tipo': 'msg',
       'texto': texto,
@@ -938,6 +944,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final envio = enviarAnexoNoChat(anexo, bytes, pedido: pedido ?? '');
     final lista = _mensagens;
     setState(() => lista.add((anexo.texto, true)));
+    _daLista?.mandei(anexo.texto);
     conversasProfissional.avisar();
     try {
       await envio;
@@ -1000,7 +1007,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     switch (r['tipo']) {
       case 'msg':
         setState(() => _mensagens.add((r['texto'] as String, false)));
-        _daLista?.recebeuEm(r['em']);
+        _daLista?.chegou(r['texto'] as String, r['em']);
+        // RN-372: com a conversa na tela, já é lida.
+        _lerNaTela();
         conversasProfissional.avisar();
       case 'contraproposta':
         setState(() {
@@ -1375,6 +1384,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     setState(() => _mensagens.removeWhere((m) => m.$1 == mensagem));
   }
 
+  static String? _hora(MensagemComHora? m) => m == null ? null : horaDe(m.em);
+
   /// Balão especial (prévia, entrega, nota, ajuste, aprovada).
   /// Chave de cada balão, para o menu abrir no lugar dele (RN-134).
   final _chaves = <int, GlobalKey>{};
@@ -1411,12 +1422,17 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     setState(() => _mensagens[i] = ('${_esp}denunciada', false));
   }
 
-  Widget _especial(String t, {bool minha = false}) {
+  Widget _especial(
+    String t, {
+    bool minha = false,
+    String? hora,
+    EstadoEnvio? estado,
+  }) {
     if (AnexoChat.de(t) case final a?) {
       return GestureDetector(
         // RN-123: o que o cliente mandou pode ser denunciado.
         onLongPress: minha ? null : () => _denunciarArquivo(t, a.caminho),
-        child: BalaoAnexo(anexo: a, minha: minha),
+        child: BalaoAnexo(anexo: a, minha: minha, hora: hora, estado: estado),
       );
     }
     final c = _chamado;
@@ -1493,9 +1509,20 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       atendimentoProfissional,
       planosFixos,
       meusRetornos,
+      aoVivo,
     ]),
-    builder: (context, _) => _tela(context),
+    builder: (context, _) => AcompanhaConversa(
+      canal: () => _daLista?.canal,
+      souCliente: false,
+      campo: _campo,
+      onLer: _lerNaTela,
+      child: _tela(context),
+    ),
   );
+
+  void _lerNaTela() {
+    if (_vendo() case final c?) conversasProfissional.marcarLida(c);
+  }
 
   /// Onde cada aviso do retorno ficou: não anda depois que apareceu.
   final _ancorasRetorno = <DateTime, int>{};
@@ -1655,6 +1682,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     final ancora = _ancora;
     final cartaoNoMeio =
         cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
+    // RN-372: a hora e o risquinho de cada mensagem.
+    final horas = comHoras(_mensagens, _daLista?.registro ?? const []);
     return TelaChat(
       controle: _rolagem,
       // RN-355: 1ª vez, ainda sem as mensagens: balões em cinza.
@@ -1699,12 +1728,17 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                                     ),
                                   ),
                                   // RN-202: "Cliente · Plano fixo".
-                                  Text(
-                                    _barraPlano == null
-                                        ? 'Cliente'
-                                        : 'Cliente · Plano fixo',
-                                    style: TatuTexto.nota,
-                                  ),
+                                  aoVivo.digitando(_daLista?.canal)
+                                      ? const Text(
+                                          'digitando…',
+                                          style: TatuTexto.digitando,
+                                        )
+                                      : Text(
+                                          _barraPlano == null
+                                              ? 'Cliente'
+                                              : 'Cliente · Plano fixo',
+                                          style: TatuTexto.nota,
+                                        ),
                                 ],
                               ),
                             ),
@@ -1777,17 +1811,30 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                     ),
             ),
             child: m.$1.startsWith(_esp)
-                ? _especial(m.$1, minha: m.$2)
+                ? _especial(
+                    m.$1,
+                    minha: m.$2,
+                    hora: _hora(horas[i]),
+                    estado: _daLista?.estadoDe(horas[i]),
+                  )
                 : GestureDetector(
                     key: _chaves.putIfAbsent(i, GlobalKey.new),
                     // RN-134: segurar a mensagem do cliente.
                     onLongPress: m.$2 || fim != null ? null : () => _segurar(i),
-                    child: BalaoChat(
-                      texto: m.$1,
-                      minha: m.$2,
-                      outro: '${c.feminino ? 'a' : 'o'} $_nome',
-                      // Issue #119 (RN-355): ainda na fila, sem internet.
-                      enviando: _enviando.contains(i),
+                    child: OcupaOLugar(
+                      agora:
+                          i == _mensagens.length - 1 &&
+                          !m.$2 &&
+                          aoVivo.ocupouOLugar(_daLista?.canal),
+                      child: BalaoChat(
+                        texto: m.$1,
+                        minha: m.$2,
+                        outro: '${c.feminino ? 'a' : 'o'} $_nome',
+                        hora: _hora(horas[i]),
+                        estado: _daLista?.estadoDe(horas[i]),
+                        // Issue #119 (RN-355): ainda na fila, sem internet.
+                        enviando: _enviando.contains(i),
+                      ),
                     ),
                   ),
           ),
@@ -1831,6 +1878,11 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                 : 'Você cancelou o atendimento',
           ),
         ],
+        if (fim == null && aoVivo.digitando(_daLista?.canal))
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: BalaoDigitando(nome: _nome),
+          ),
         const SizedBox(height: TatuMedidas.entreItens),
       ],
       // RN-132: só leitura depois que o Tatu encerra.

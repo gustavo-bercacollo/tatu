@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 22/12/2026 | **Chat com "digitando…" e risquinhos,** ao vivo | A conversa fica parecida com o que todo mundo já conhece, e ninguém precisa sair do Tatu para falar | RN-372 |
 | 22/12/2026 | **Sai o aviso "Sem localização com o app fechado"** do painel do profissional | Confundia e não tinha o que fazer com ele | RN-337 |
 | 22/12/2026 | **Código sem botão:** o último número já envia; certo passa o brilho e entra, errado fica vermelho e treme. Colar só aparece quando serve | Menos um toque, tela mais limpa e resposta na hora | RN-371 |
 | 22/12/2026 | **Retorno com barrinhas** no lugar da linha com a bolinha do Tatu, e letra menor | O Gustavo achou a bolinha feia e a letra grande demais ao ver no celular | RN-363 |

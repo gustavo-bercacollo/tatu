@@ -169,6 +169,17 @@ class TatuTexto {
     color: TatuColors.textSecondary,
   );
 
+  /// RN-372: a hora dentro do balão.
+  static const horaBalao = TextStyle(fontSize: 11.5);
+
+  /// "digitando…" embaixo do nome, no topo da conversa.
+  static const digitando = TextStyle(
+    fontSize: 13,
+    height: 1.35,
+    fontWeight: FontWeight.w500,
+    color: TatuColors.onlineTexto,
+  );
+
   static const nota = TextStyle(
     fontSize: 13,
     height: 1.35,
