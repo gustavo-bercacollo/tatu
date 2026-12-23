@@ -288,6 +288,24 @@ void main() {
     expect(profissional.online, isFalse);
   });
 
+  test('#330: ficou offline e reabriu: aparece offline', () async {
+    final cofre = novoCofre();
+    await guardados.abrir(cofre);
+    conta.entrouPeloServidor(const PessoaServidor(id: 'p1'));
+    await guardados.conferirConta('p1');
+    servidor.respostas['meu_cadastro_profissional'] = {
+      'verificacao': 'aprovada',
+      'online': true,
+      'profissoes': <Object?>[],
+    };
+    await profissional.carregarDoServidor();
+    expect(profissional.online, isTrue);
+    profissional.ficarOnline(false);
+    await pumpEventQueue();
+    final g = await cofre.ler('profissional');
+    expect((g!.valor as Map)['online'], isFalse);
+  });
+
   test('nada da lista "nunca guardar" fica no aparelho', () async {
     await guardados.abrir(novoCofre());
     conta.entrouPeloServidor(

@@ -526,7 +526,8 @@ class PonteServidor implements Ponte {
   bool _buscandoChamados = false;
 
   void _conferirOnline() {
-    if (profissional.online) {
+    // #330: o online guardado no celular ainda não vale: espera o servidor.
+    if (profissional.online && profissional.onlineConfirmado) {
       _chamados ??= Timer.periodic(
         intervaloProfissional,
         (_) => _lerChamados(),

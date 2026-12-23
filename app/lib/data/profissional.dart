@@ -609,6 +609,7 @@ class ProfissionalRepo extends ChangeNotifier {
 
   void restaurar() {
     historicoSelos = [];
+    _guardado = null;
     onlineConfirmado = true;
     nome = '';
     cpf = '';
@@ -964,6 +965,7 @@ class ProfissionalRepo extends ChangeNotifier {
     if (v) return;
     _pararPosicao();
     if (!noServidor) return;
+    _guardarOnline(false);
     // Issue #169: sem internet, o servidor fica sabendo assim que ela volta.
     filaAcoes.enviar(FilaAcoes.online, 'ficar_online', {'p_online': false});
   }
@@ -1037,6 +1039,7 @@ class ProfissionalRepo extends ChangeNotifier {
       return erro;
     }
     online = true;
+    _guardarOnline(true);
     notifyListeners();
     await _manterPosicao();
     // Issue #87/RN-336: chamados com o app fechado (pede a permissão na
@@ -1169,7 +1172,7 @@ class ProfissionalRepo extends ChangeNotifier {
     lerDoServidor(Map<String, dynamic>.from(j));
     // RN-355: guarda só a situação, as profissões e se estava online
     // (nunca Pix, CPF nem documentos).
-    guardados.chegou('profissional', {
+    _guardado = {
       'verificacao': j['verificacao'],
       'sobre': j['sobre'],
       'online': j['online'],
@@ -1182,13 +1185,24 @@ class ProfissionalRepo extends ChangeNotifier {
               'modo': p['modo'],
             },
       ],
-    });
+    };
+    guardados.chegou('profissional', _guardado);
     // As telas que só ouvem o profissional também saem do "só guardado".
     notifyListeners();
     // RN-10: o app abre como ficou (online se saiu online).
     if (j['online'] == true && !filaAcoes.tem(FilaAcoes.online)) {
       await retomarOnline();
     }
+  }
+
+  /// O que está guardado no celular (RN-355).
+  Map<String, Object?>? _guardado;
+
+  /// #330: reabrir mostra a última escolha, não a de quando o app abriu.
+  void _guardarOnline(bool v) {
+    final g = _guardado;
+    if (g == null) return;
+    guardados.chegou('profissional', _guardado = {...g, 'online': v});
   }
 
   /// RN-355 (2): falso = o online na tela veio do guardado e o botão

@@ -452,6 +452,16 @@ void main() {
       expect(c.pedidosCliente, 3);
     });
 
+    test('#330: online só guardado: espera o servidor confirmar', () async {
+      profissional.mostrarOnlineGuardado(true);
+      await _passar();
+      expect(servidor.nomes, isNot(contains('meus_chamados')));
+      profissional.onlineConfirmado = true;
+      profissional.notifyListeners();
+      await _passar();
+      expect(servidor.nomes, contains('meus_chamados'));
+    });
+
     test('offline: não consulta', () async {
       await _passar();
       expect(servidor.nomes, isNot(contains('meus_chamados')));
