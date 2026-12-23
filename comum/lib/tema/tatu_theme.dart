@@ -46,9 +46,30 @@ ButtonStyle tatuBotaoPerigoContorno() => OutlinedButton.styleFrom(
   ),
 );
 
+/// O Material 3 afasta as letras (0,25 no texto comum, 0,5 nos campos);
+/// no desenho não há espaço a mais. Texto que define o seu continua igual.
+const _semEspaco = TextStyle(letterSpacing: 0);
+
 ThemeData tatuTheme() => ThemeData(
   useMaterial3: true,
   fontFamily: 'Inter',
+  textTheme: const TextTheme(
+    displayLarge: _semEspaco,
+    displayMedium: _semEspaco,
+    displaySmall: _semEspaco,
+    headlineLarge: _semEspaco,
+    headlineMedium: _semEspaco,
+    headlineSmall: _semEspaco,
+    titleLarge: _semEspaco,
+    titleMedium: _semEspaco,
+    titleSmall: _semEspaco,
+    bodyLarge: _semEspaco,
+    bodyMedium: _semEspaco,
+    bodySmall: _semEspaco,
+    labelLarge: _semEspaco,
+    labelMedium: _semEspaco,
+    labelSmall: _semEspaco,
+  ),
   scaffoldBackgroundColor: TatuColors.bg,
   colorScheme: const ColorScheme.light(
     primary: TatuColors.action,
