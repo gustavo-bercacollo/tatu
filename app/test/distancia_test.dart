@@ -63,7 +63,7 @@ void main() {
   test('RN-92: a IA sugere entre os serviços à distância', () {
     const ia = SugestaoServicoMock();
     const d = 'preciso de um logo para a minha loja de bolos';
-    expect(ia.sugerir(d, distancia: true), 'Designer');
+    expect(ia.sugerir(d, distancia: true), 'Designer gráfico');
     expect(
       servicosDistanciaHome.contains(ia.sugerir(d, distancia: true)),
       true,
@@ -86,7 +86,7 @@ void main() {
     expect(find.text('Rua Bruno Lobo, 29'), findsNothing);
     // RN-318: no iPhone de 393, as 3 primeiras cabem inteiras.
     for (final s in servicosDistanciaHome.take(3)) {
-      expect(find.text(s), findsOneWidget);
+      expect(find.text(nomeNaHome(s)), findsOneWidget);
     }
     expect(find.text('Encanador'), findsNothing);
     // A escolha do outro modo não vale aqui.
@@ -97,20 +97,20 @@ void main() {
       'preciso de um logo para a minha loja de bolos',
     );
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Chamar designer'), findsOneWidget);
+    expect(find.text('Chamar designer gráfico'), findsOneWidget);
   });
 
   testWidgets('RN-94: busca em ondas, sem raio', (t) async {
     await _abrir(
       t,
       const ProcurandoPage(
-        servico: 'Designer',
+        servico: 'Designer gráfico',
         endereco: 'À distância',
         distancia: true,
       ),
     );
     await t.pump();
-    expect(find.text('Procurando um designer'), findsOneWidget);
+    expect(find.text('Procurando um designer gráfico'), findsOneWidget);
     expect(
       find.text(
         'Avisamos primeiro os mais bem avaliados\nque estão online agora.',
@@ -133,13 +133,13 @@ void main() {
     await _abrir(
       t,
       const EncontradoPage(
-        servico: 'Designer',
+        servico: 'Designer gráfico',
         endereco: 'À distância',
         distancia: true,
         animar: false,
       ),
     );
-    expect(find.text('Encontramos uma designer'), findsOneWidget);
+    expect(find.text('Encontramos uma designer gráfico'), findsOneWidget);
     expect(find.text('Marina Reis'), findsOneWidget);
     expect(find.text('Online agora'), findsOneWidget);
     expect(find.text('Responde em'), findsOneWidget);
@@ -184,8 +184,8 @@ void main() {
   ) async {
     pedidos.aceitar(
       const PedidoAndamento(
-        servico: 'Designer',
-        profissao: 'Designer',
+        servico: 'Designer gráfico',
+        profissao: 'Designer gráfico',
         profissional: 'Marina Reis',
         nota: '4,9',
         endereco: 'À distância',
@@ -267,7 +267,7 @@ void main() {
   });
 
   test('RN-97: profissão nova vem com o modo mais comum', () {
-    expect(modoSugerido('Designer'), ModoAtendimento.distancia);
+    expect(modoSugerido('Designer gráfico'), ModoAtendimento.distancia);
     expect(modoSugerido('Encanador'), ModoAtendimento.local);
   });
 
@@ -290,13 +290,13 @@ void main() {
     await t.pump();
     expect(find.text('RECEBER CHAMADOS DE'), findsNothing);
     expect(find.text('Fique online para receber chamados.'), findsOneWidget);
-    expect(find.text('Encanador e Designer'), findsOneWidget);
+    expect(find.text('Encanador e Designer gráfico'), findsOneWidget);
     await t.tap(find.text('Ficar online'));
     await t.pump();
     // Sem folha: entra direto com a última escolha.
     expect(find.text('Receber chamados de'), findsNothing);
     expect(profissional.online, isTrue);
-    expect(find.text('Encanador e Designer'), findsOneWidget);
+    expect(find.text('Encanador e Designer gráfico'), findsOneWidget);
     profissional.ficarOnline(false);
     await t.pump();
   });
@@ -308,7 +308,7 @@ void main() {
     await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
     await t.pump();
     expect(find.text('Buscando chamados… Pode fechar o app.'), findsOneWidget);
-    await t.tap(find.text('Encanador e Designer'));
+    await t.tap(find.text('Encanador e Designer gráfico'));
     await t.pumpAndSettle();
     expect(find.text('Receber chamados de'), findsOneWidget);
     expect(find.text('No local · perto de você'), findsOneWidget);
@@ -324,11 +324,11 @@ void main() {
     // A última ligada não desliga.
     await t.tap(find.byType(CupertinoSwitch).last);
     await t.pump();
-    expect(profissional.chamadosDe, ['Designer']);
+    expect(profissional.chamadosDe, ['Designer gráfico']);
     await t.tap(find.text('Pronto'));
     await t.pumpAndSettle();
     expect(find.text('Receber chamados de'), findsNothing);
-    expect(find.text('Designer'), findsOneWidget);
+    expect(find.text('Designer gráfico'), findsOneWidget);
     profissional.alternarChamadosDe('Encanador');
     profissional.ficarOnline(false);
     await t.pump();

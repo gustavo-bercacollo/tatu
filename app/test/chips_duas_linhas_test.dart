@@ -138,7 +138,10 @@ void main() {
         expect(linhas, hasLength(2));
         expect(linhas.last.last, 'Outros');
         // Na ordem de prioridade (só quem coube).
-        final lista = distancia ? servicosDistanciaHome : servicosHome;
+        final lista = [
+          for (final s in distancia ? servicosDistanciaHome : servicosHome)
+            nomeNaHome(s),
+        ];
         final vistas = [...linhas.first, ...linhas.last]..remove('Outros');
         expect(vistas, isNotEmpty);
         for (final v in vistas) {
@@ -155,7 +158,7 @@ void main() {
     final vistas = [..._linhas(t).expand((l) => l)]..remove('Outros');
     final ordem = [
       for (final s in servicosDistanciaHome)
-        if (vistas.contains(s)) s,
+        if (vistas.contains(nomeNaHome(s))) nomeNaHome(s),
     ];
     expect(ordem.first, 'Designer');
     expect(vistas.toSet(), ordem.toSet());

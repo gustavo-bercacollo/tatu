@@ -147,8 +147,14 @@ void main() {
       profissional.recebeChamadoDe('Eletricista', distancia: false),
       isFalse,
     );
-    expect(profissional.recebeChamadoDe('Designer', distancia: true), isTrue);
-    expect(profissional.recebeChamadoDe('Designer', distancia: false), isFalse);
+    expect(
+      profissional.recebeChamadoDe('Designer gráfico', distancia: true),
+      isTrue,
+    );
+    expect(
+      profissional.recebeChamadoDe('Designer gráfico', distancia: false),
+      isFalse,
+    );
     profissional.alternarChamadosDe('Encanador');
     expect(
       profissional.recebeChamadoDe('Encanador', distancia: false),
@@ -177,7 +183,7 @@ void main() {
     // Outra profissão: não chega.
     outra.enviar({...chamado, 'id': '0', 'servico': 'Eletricista'});
     // Designer só à distância: no local não chega.
-    outra.enviar({...chamado, 'id': '9', 'servico': 'Designer'});
+    outra.enviar({...chamado, 'id': '9', 'servico': 'Designer gráfico'});
     await t.pump();
     expect(find.byType(NovoChamadoPage), findsNothing);
     outra.enviar(chamado);

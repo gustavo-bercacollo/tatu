@@ -28,16 +28,17 @@ import 'retorno.dart';
 import 'selos.dart';
 
 /// Profissões que aparecem como atalho no cadastro ("Outros" abre a lista).
+/// RN-161: sempre com o nome do catálogo.
 const profissoesPrincipais = [
   'Encanador',
   'Eletricista',
   'Pedreiro',
   'Pintor',
-  'Montador',
+  'Montador de móveis',
   'Chaveiro',
-  'Ar-condicionado',
-  'Jardinagem',
-  'Limpeza',
+  'Instalador de ar-condicionado',
+  'Jardineiro',
+  'Diarista',
 ];
 
 /// No máximo 3 profissões e 3 especialidades por profissão.
@@ -64,6 +65,14 @@ List<String> especialidadesDe(String profissao) =>
 /// "Encanador" → "Encanadora" quando [feminino].
 String profissaoNoGenero(String p, {required bool feminino}) {
   if (!feminino) return p;
+  // "Montadora de móveis", "Professora particular".
+  final i = p.indexOf(' ');
+  if (i > 0 &&
+      (p.startsWith('de ', i + 1) || p.substring(i + 1) == 'particular')) {
+    final primeira = profissaoNoGenero(p.substring(0, i), feminino: true);
+    return '$primeira${p.substring(i)}';
+  }
+  if (p == 'Designer gráfico') return 'Designer gráfica';
   if (p.endsWith('or')) return '${p}a';
   if (p.endsWith('eiro')) return '${p.substring(0, p.length - 1)}a';
   return p;
@@ -86,13 +95,13 @@ extension ModoAtendimentoTexto on ModoAtendimento {
 /// Profissões que costumam ser à distância (escolha inicial em "Como você
 /// atende?"; exemplos, decisão em aberto).
 const profissoesDistancia = [
-  'Designer',
+  'Designer gráfico',
   'Programador',
-  'Professor',
+  'Professor particular',
   'Contador',
   'Advogado',
   'Tradutor',
-  'Redator',
+  'Redator e revisor',
   'Editor de vídeo',
   'Social media',
 ];
@@ -661,7 +670,7 @@ class ProfissionalRepo extends ChangeNotifier {
         "Caixa d'água",
       ]),
       // RN-97: uma profissão à distância para a demonstração.
-      ProfissaoEscolhida('Designer', [
+      ProfissaoEscolhida('Designer gráfico', [
         'Logo',
         'Identidade visual',
         'Posts para redes sociais',

@@ -169,7 +169,7 @@ void main() {
                 CartaoAgoraPerto(),
                 QuemAtende(servico: 'Encanador'),
                 CartaoOnlineDistancia(),
-                QuemAtende(servico: 'Designer', distancia: true),
+                QuemAtende(servico: 'Designer gráfico', distancia: true),
               ],
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/sugestao_servico.dart';
 import 'tatu_chip.dart';
 
 /// RN-318: espaço entre chips (na linha e entre as 2 linhas).
@@ -86,7 +87,8 @@ class ChipsDuasLinhas extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, limites) {
       final medidas = <String, double>{};
-      double medir(String n) => medidas[n] ??= TatuChip.larguraDe(context, n);
+      double medir(String n) =>
+          medidas[n] ??= TatuChip.larguraDe(context, nomeNaHome(n));
       final (linha1, linha2) = distribuirChips(
         prioridade: prioridade,
         largura: limites.maxWidth,

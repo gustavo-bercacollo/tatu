@@ -37,7 +37,7 @@ Map<String, dynamic> _ninguem({int atendem = 210, int designers = 43}) => {
   'minutos': null,
   'fotos': const [],
   'profissoes': {
-    if (designers > 0) 'Designer': {'online': 0, 'atendem': designers},
+    if (designers > 0) 'Designer gráfico': {'online': 0, 'atendem': designers},
   },
 };
 
@@ -128,7 +128,7 @@ void main() {
         {'nome': 'Ana', 'iniciais': 'AS'},
       ],
       'profissoes': {
-        'Designer': {'online': 2, 'atendem': 5},
+        'Designer gráfico': {'online': 2, 'atendem': 5},
       },
     });
     await _abrir(t, const HomeClientePage(distancia: true));
@@ -144,7 +144,7 @@ void main() {
     await _abrir(t, const HomeClientePage(distancia: true));
     await _pedirLogo(t);
     expect(
-      find.text('18 designers online · respondem em ~10 min'),
+      find.text('18 designers gráficos online · respondem em ~10 min'),
       findsOneWidget,
     );
     expect(find.text('Camila'), findsOneWidget);
@@ -152,11 +152,11 @@ void main() {
     expect(find.text('4,8 · 140 serviços'), findsOneWidget);
     expect(find.text('5,0 · 37 serviços'), findsOneWidget);
     expect(find.textContaining('km'), findsNothing);
-    expect(find.text('Chamar designer'), findsOneWidget);
+    expect(find.text('Chamar designer gráfico'), findsOneWidget);
   });
 
   testWidgets('RN-317 (tela 33): nenhum online, "Chamar" continua', (t) async {
-    aDistancia.receber(_ninguem(), profissao: 'Designer');
+    aDistancia.receber(_ninguem(), profissao: 'Designer gráfico');
     aDistancia.receber({
       ..._ninguem(),
       'escolhida': {
@@ -168,26 +168,32 @@ void main() {
           {'nome': 'Bruna', 'iniciais': 'BT'},
         ],
       },
-    }, profissao: 'Designer');
+    }, profissao: 'Designer gráfico');
     await _abrir(t, const HomeClientePage(distancia: true));
     await _pedirLogo(t);
-    expect(find.text('Nenhum designer online agora'), findsOneWidget);
-    expect(find.text('43 designers atendem à distância.'), findsOneWidget);
+    expect(find.text('Nenhum designer gráfico online agora'), findsOneWidget);
+    expect(
+      find.text('43 designers gráficos atendem à distância.'),
+      findsOneWidget,
+    );
     expect(find.text('+40'), findsOneWidget);
     expect(find.text('CM'), findsOneWidget);
-    expect(find.text('Chamar designer'), findsOneWidget);
+    expect(find.text('Chamar designer gráfico'), findsOneWidget);
   });
 
   testWidgets('RN-317 e RN-315: nenhum designer no Tatu', (t) async {
     aDistancia.receber(_ninguem(designers: 0));
     await _abrir(t, const HomeClientePage(distancia: true));
     await _pedirLogo(t);
-    expect(find.text('Ainda sem designer no Tatu'), findsOneWidget);
-    expect(find.text('Chamar designer'), findsNothing);
+    expect(find.text('Ainda sem designer gráfico no Tatu'), findsOneWidget);
+    expect(find.text('Chamar designer gráfico'), findsNothing);
     await t.tap(find.text('Avisar quando chegar'));
     await t.pump();
     expect(
-      avisosChegada.pediu(regiao: regiaoDistancia, profissao: 'Designer'),
+      avisosChegada.pediu(
+        regiao: regiaoDistancia,
+        profissao: 'Designer gráfico',
+      ),
       isTrue,
     );
     expect(find.text('Vamos te avisar'), findsWidgets);
