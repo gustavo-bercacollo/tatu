@@ -37,6 +37,7 @@ import '../entrada/conta_suspensa_page.dart';
 import '../../data/apresentacao_tatu.dart';
 import '../../data/conta.dart';
 import '../../data/enderecos.dart';
+import '../../data/onde_estou.dart';
 import '../../data/perfil.dart';
 import '../../data/servicos.dart';
 import '../../data/catalogo_servicos.dart';
@@ -332,7 +333,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
     lembrarModo(ModoApp.cliente);
     _focoDescricao.addListener(
       () => setState(() {
-        if (_focoDescricao.hasFocus) _oi = null;
+        if (_focoDescricao.hasFocus) {
+          _oi = null;
+          _procurarLugar();
+        }
       }),
     );
     for (final f in _faixas) {
@@ -361,6 +365,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     // A conta chegou (ou saiu) no meio do oi: ele era de outra pessoa.
     if (!_podeOi || conta.logada != _oiComConta) _oi = null;
     if (mounted) setState(() {});
+    _procurarLugar();
   }
 
   /// RN-370: o texto do oi, enquanto ele está na caixa.
@@ -371,6 +376,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // #407: também ao fechar o que estava por cima da Home.
+    _naFrente = ModalRoute.isCurrentOf(context) ?? true;
+    _procurarLugar();
     if (_decidiuOi) return;
     _decidiuOi = true;
     if (conta.logada) apresentacaoTatu.marcar();
@@ -406,6 +414,23 @@ class _HomeClientePageState extends State<HomeClientePage> {
 
   void _encerrarOi() {
     if (_oi != null && mounted) setState(() => _oi = null);
+    _procurarLugar();
+  }
+
+  bool _naFrente = true;
+
+  /// RN-271 (#407): sem endereço, a Home procura a pessoa depois do oi, na
+  /// aba "No local" e sem nada por cima.
+  void _procurarLugar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_naFrente || _distancia || _oi != null) return;
+      if (enderecos.atual != null) return;
+      if (guardados.pronto('enderecos')) {
+        ondeEstou.procurar().ignore();
+      } else {
+        ondeEstou.esperar();
+      }
+    });
   }
 
   /// O que põe uma faixa no topo da Home (RN-165, RN-204, RN-226).
@@ -499,6 +524,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     _escolhido = _resposta = null;
     _nenhum = false;
     _analise = _analisar();
+    _procurarLugar();
   });
 
   /// RN-124: a descrição do pedido passa pelo filtro de palavras.
@@ -508,7 +534,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
       ? !aDistancia.esperando &&
             aDistancia.online(servico) == 0 &&
             aDistancia.atendem(servico) == 0
-      : !regiao.esperando &&
+      : ondeEstou.lugar == Lugar.conhecido &&
             regiao.ativos(servico) == 0 &&
             regiao.atendem(servico) == 0;
 
@@ -561,6 +587,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
       _avisoModo = '${c.nome} é só ${distancia ? 'à distância' : 'no local'}.';
       _destacarModo = true;
     });
+    _procurarLugar();
     _timerDestaque?.cancel();
     _timerDestaque = Timer(RegrasHome.destaqueModo, () {
       if (mounted) setState(() => _destacarModo = false);
@@ -1172,10 +1199,13 @@ class _HomeClientePageState extends State<HomeClientePage> {
                   const SizedBox(width: 6),
                   Flexible(
                     child: ListenableBuilder(
-                      listenable: enderecos,
+                      listenable: Listenable.merge([enderecos, ondeEstou]),
                       builder: (context, _) =>
                           // RN-355: 1ª vez, ainda sem a conta: em cinza.
-                          guardados.esperandoConta && enderecos.atual == null
+                          // #407: ou procurando onde a pessoa está.
+                          enderecos.atual == null &&
+                              (guardados.esperandoConta ||
+                                  ondeEstou.lugar == Lugar.procurando)
                           ? const FractionallySizedBox(
                               alignment: Alignment.centerLeft,
                               widthFactor: 0.7,
@@ -1183,9 +1213,12 @@ class _HomeClientePageState extends State<HomeClientePage> {
                             )
                           : Text(
                               // RN-274: sem rua (o GPS não achou), pede para escolher.
-                              (enderecos.atual?.rua ?? '').isEmpty
-                                  ? 'Escolha o endereço'
-                                  : enderecos.atual!.rua,
+                              // #407: localização aproximada: só o bairro.
+                              [
+                                    enderecos.atual?.rua ?? '',
+                                    enderecos.atual?.bairro ?? '',
+                                  ].where((x) => x.isNotEmpty).firstOrNull ??
+                                  'Escolha o endereço',
                               overflow: TextOverflow.ellipsis,
                               style: TatuTexto.endereco,
                             ),

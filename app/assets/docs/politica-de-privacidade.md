@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.12 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.13 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -168,7 +168,7 @@ Alguns pedidos podem ser negados ou atendidos em parte quando a lei exigir que g
 
 | Permissão | Quando pedimos | Se você negar |
 | --- | --- | --- |
-| Localização | Ao pedir um serviço ou ficar online | Você pode usar um endereço salvo; o Profissional não consegue liberar "Cheguei" |
+| Localização | Ao entrar na tela inicial, ao pedir um serviço ou ao ficar online | Você pode usar um endereço salvo; o Profissional não consegue liberar "Cheguei" |
 | Localização "Permitir sempre" (Profissional) | Ao ficar online pela primeira vez | Continua recebendo chamados, mas pela última localização enviada com o app aberto |
 | Câmera e fotos | Ao anexar foto, tirar foto de perfil ou verificar identidade | Você pode seguir sem foto, exceto na verificação |
 | Microfone | Na primeira vez que tocar em "Ditar" ou ligar pelo app | O ditado e a ligação ficam indisponíveis |
@@ -198,6 +198,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.13 | 24/12/2026 (rascunho) | A tela inicial também pede a localização, para mostrar os profissionais perto (10; RN-271). |
 | 1.12 | 24/12/2026 (rascunho) | A localização do Profissional a caminho também serve para contar o tempo de espera no endereço (RN-81, RN-253). |
 | 1.11 | 23/12/2026 (rascunho) | Chat: a outra pessoa da conversa vê quando você está digitando e se a mensagem chegou e foi lida (2; RN-372). |
 | 1.10 | 18/12/2026 (rascunho) | Rota na tela: posição do Profissional a caminho também com outro app aberto, rota apagada na chegada e Google Maps como fornecedor (2, 5; RN-37). |

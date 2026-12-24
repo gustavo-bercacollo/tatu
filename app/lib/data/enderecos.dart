@@ -135,6 +135,7 @@ class EnderecosRepo extends ChangeNotifier {
 
   /// Troca o endereço em uso e avisa o servidor.
   void _usar(Endereco? e) {
+    _automatico = false;
     _atual = e;
     aoUsar?.call(e);
   }
@@ -142,6 +143,11 @@ class EnderecosRepo extends ChangeNotifier {
   /// Ao entrar ou abrir o app: o que a conta tem no servidor.
   void doServidor(List<Endereco> salvos, Endereco? atual) {
     _salvos = [...salvos];
+    // #407: o lugar lido sozinho cede para os endereços da conta.
+    if (_automatico && (atual != null || _salvos.isNotEmpty)) {
+      _automatico = false;
+      _atual = null;
+    }
     _atual = atual ?? _atual ?? _salvos.firstOrNull;
     notifyListeners();
   }
@@ -157,6 +163,18 @@ class EnderecosRepo extends ChangeNotifier {
   /// Endereço em uso no pedido (mostrado no topo da Home). Nulo = a
   /// pessoa ainda não escolheu nenhum (app novo, sem exemplos).
   Endereco? get atual => _atual;
+
+  /// #407: o endereço em uso foi lido sozinho pela Home (ninguém escolheu):
+  /// não vai para a conta nem fica guardado; a próxima abertura lê de novo.
+  bool _automatico = false;
+  Endereco? get escolhido => _automatico ? null : _atual;
+
+  /// #407: o lugar que a Home achou, sem a pessoa escolher.
+  void usarAutomatico(Endereco e) {
+    _atual = e;
+    _automatico = true;
+    notifyListeners();
+  }
 
   /// O ponto do endereço em uso (nulo = sem posição).
   Posicao? get pontoAtual => switch (_atual) {
@@ -197,6 +215,7 @@ class EnderecosRepo extends ChangeNotifier {
       ),
     ].toList();
     _atual = _salvos.first;
+    _automatico = false;
     gps = null;
     localizacaoPermitida = true;
     notifyListeners();
@@ -211,17 +230,38 @@ class EnderecosRepo extends ChangeNotifier {
   }
 
   /// RN-327: lê a rua do GPS (para "Usar localização atual") sem trocar
-  /// o endereço em uso. Nulo = sem permissão ou sem posição.
-  Future<({double lat, double lng, ResultadoEndereco? rua})?> lerGps() async {
+  /// o endereço em uso. Nulo = sem permissão ou sem posição. Quem pede
+  /// junto usa a mesma leitura (o Google cobra por busca de rua).
+  /// [sozinho] = o app lê por conta própria, sem nenhum aviso (#407).
+  Future<({double lat, double lng, ResultadoEndereco? rua})?> lerGps({
+    bool sozinho = false,
+  }) async {
+    if (_lendoGps case final outra?) {
+      final g = await outra;
+      if (g != null || sozinho) return g;
+    }
+    return _lendoGps ??= _lerGps(sozinho).whenComplete(() => _lendoGps = null);
+  }
+
+  Future<({double lat, double lng, ResultadoEndereco? rua})?>? _lendoGps;
+
+  Future<({double lat, double lng, ResultadoEndereco? rua})?> _lerGps(
+    bool sozinho,
+  ) async {
     if (!localizacaoPermitida) return null;
     if (Exemplos.ligados) {
       gps = localAtual;
       notifyListeners();
       return (lat: 0.0, lng: 0.0, rua: localAtual);
     }
-    final p = await pegarPosicao();
+    final p = await (sozinho ? pegarPosicaoSemAviso() : pegarPosicao());
     if (p == null) return null;
-    final r = await mapas.enderecoDe(p.lat, p.lng);
+    var r = await mapas.enderecoDe(p.lat, p.lng);
+    // #407: com a localização aproximada, a rua pode estar errada: fica só
+    // o bairro, e a pessoa confirma o endereço.
+    if (r != null && p.aproximada) {
+      r = ResultadoEndereco('', r.bairro, r.cidade, lat: p.lat, lng: p.lng);
+    }
     gps = r;
     notifyListeners();
     return (lat: p.lat, lng: p.lng, rua: r);
@@ -231,10 +271,10 @@ class EnderecosRepo extends ChangeNotifier {
   /// Fase 3: no app de verdade, o GPS do aparelho e o endereço dele pelo
   /// serviço de mapas. RN-274: nunca "Localização atual" no lugar da rua;
   /// sem rua, ela fica vazia e o cadastro pede "Confirme o endereço".
-  Future<bool> usarLocalizacao() async {
+  Future<bool> usarLocalizacao({bool sozinho = false}) async {
     if (!localizacaoPermitida) return false;
     if (!Exemplos.ligados) {
-      final g = await lerGps();
+      final g = await lerGps(sozinho: sozinho);
       if (g == null) return false;
       final r = g.rua;
       _usar(
@@ -332,6 +372,7 @@ class EnderecosRepo extends ChangeNotifier {
   void limpar() {
     _salvos = [];
     _atual = null;
+    _automatico = false;
     gps = null;
     notifyListeners();
   }

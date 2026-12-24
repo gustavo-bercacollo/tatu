@@ -9,6 +9,7 @@ import '../../../data/pagamentos.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/widgets/folha.dart';
 import '../atividade/pedido_andamento_page.dart';
+import '../endereco/campo_endereco.dart';
 import '../endereco/onde_sheet.dart';
 import '../pagamento/pagamento_page.dart';
 import 'confirmar_celular_sheet.dart';
@@ -56,9 +57,13 @@ Future<void> chamarProfissional(
   }
 
   // 1b. Ainda sem endereço (app novo): escolhe antes de procurar.
-  if (!distancia && endereco == null && enderecos.atual == null) {
+  // #407: ou só com o bairro (localização aproximada): confirma a rua.
+  if (!distancia &&
+      (endereco == null || endereco.isEmpty) &&
+      !CampoEndereco.pronto(enderecos.atual)) {
+    endereco = null;
     await abrirOndeServico(context);
-    if (enderecos.atual == null || !context.mounted) return;
+    if (!CampoEndereco.pronto(enderecos.atual) || !context.mounted) return;
   }
 
   // 2. Região ainda não atendida.

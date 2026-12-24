@@ -67,6 +67,12 @@ class RegiaoRepo extends ChangeNotifier {
   /// RN-271). Sem conexão, mantém o que tinha.
   Future<void> carregar(double lat, double lng) async {
     _confirmado = false;
+    // Outro lugar: os números do anterior não valem para ele.
+    if (_ponto != (lat, lng)) {
+      _ponto = (lat, lng);
+      _servidor = null;
+    }
+    final ponto = _ponto;
     if (_servidor == null && !_esperando) {
       _esperando = true;
       notifyListeners();
@@ -76,7 +82,7 @@ class RegiaoRepo extends ChangeNotifier {
         'p_lat': lat,
         'p_lng': lng,
       });
-      if (j is! Map) return;
+      if (j is! Map || ponto != _ponto) return;
       _servidor = Map<String, dynamic>.from(j);
       _confirmado = true;
       _esperando = false;
@@ -86,6 +92,15 @@ class RegiaoRepo extends ChangeNotifier {
       // esperando (nunca "o Tatu não chegou aqui" sem o servidor dizer).
     }
   }
+
+  (double, double)? _ponto;
+
+  /// RN-313: há resposta do servidor para o lugar em uso.
+  bool get respondeu =>
+      _servidor != null ||
+      Exemplos.ligados ||
+      ativosForcados != null ||
+      atendemForcados != null;
 
   /// RN-276: o servidor respondeu sobre o endereço de agora.
   bool _confirmado = false;
@@ -106,6 +121,7 @@ class RegiaoRepo extends ChangeNotifier {
   /// Endereço sem posição (ou nenhum): nada contado.
   void semPosicao() {
     _confirmado = false;
+    _ponto = null;
     if (_servidor == null && !_esperando) return;
     _esperando = false;
     _servidor = null;
@@ -237,6 +253,7 @@ class RegiaoRepo extends ChangeNotifier {
     ativosForcados = null;
     atendemForcados = null;
     _servidor = null;
+    _ponto = null;
     _confirmado = false;
     _esperando = false;
   }

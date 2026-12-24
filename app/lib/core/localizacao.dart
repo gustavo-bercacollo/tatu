@@ -7,9 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Um ponto no mapa (graus).
 @immutable
 class Posicao {
-  const Posicao(this.lat, this.lng);
+  const Posicao(this.lat, this.lng, {this.precisao = 0});
   final double lat;
   final double lng;
+
+  /// Raio de erro em metros (0 = não se sabe).
+  final double precisao;
+
+  /// #407: só a localização aproximada: serve para saber quem está perto,
+  /// não para dizer a rua.
+  bool get aproximada => precisao > 100;
 
   @override
   bool operator ==(Object other) =>
@@ -24,7 +31,13 @@ class Posicao {
 /// Trocado nos testes.
 Future<Posicao?> Function() pegarPosicao = _gps;
 
-Future<Posicao?> _gps() async {
+/// #407: a leitura que o app faz sozinho: no Android, sem o aviso "Precisão
+/// de local" do Google (ele só cabe quando a pessoa toca em "Usar
+/// localização atual"). Nos testes, vale a [pegarPosicao] trocada.
+Future<Posicao?> pegarPosicaoSemAviso() =>
+    identical(pegarPosicao, _gps) ? _gps(semAviso: true) : pegarPosicao();
+
+Future<Posicao?> _gps({bool semAviso = false}) async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) {
       semLocalizacao.value = true;
@@ -40,8 +53,12 @@ Future<Posicao?> _gps() async {
       return null;
     }
     semLocalizacao.value = false;
-    final p = await _ler();
-    return ultimaPosicao.value = Posicao(p.latitude, p.longitude);
+    final p = await _ler(semAviso);
+    return ultimaPosicao.value = Posicao(
+      p.latitude,
+      p.longitude,
+      precisao: p.accuracy,
+    );
   } catch (_) {
     return null;
   }
@@ -78,14 +95,14 @@ const _recente = Duration(minutes: 5);
 /// Duas telas pedindo juntas usam a mesma leitura (um aviso só).
 Future<Position>? _lendo;
 
-Future<Position> _ler() =>
-    _lendo ??= _lerAgora().whenComplete(() => _lendo = null);
+Future<Position> _ler(bool semAviso) =>
+    _lendo ??= _lerAgora(semAviso).whenComplete(() => _lendo = null);
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 const _limite = Duration(seconds: 20);
 
-Future<Position> _lerAgora() async {
+Future<Position> _lerAgora(bool semAviso) async {
   if (!_android) {
     return Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
@@ -95,7 +112,7 @@ Future<Position> _lerAgora() async {
     );
   }
   await _lerEscolha();
-  if (!soGpsDoAparelho) {
+  if (!soGpsDoAparelho && !semAviso) {
     try {
       return await _lerPeloGoogle();
     } on TimeoutException {
@@ -153,6 +170,40 @@ Future<bool> _liberada() async {
     return p == LocationPermission.always || p == LocationPermission.whileInUse;
   } catch (_) {
     return true; // não deu para conferir: não atrapalha
+  }
+}
+
+/// #407: o que o aparelho deixa agora, sem pedir nada.
+enum EstadoLocalizacao { liberada, podePerguntar, desligada, negada }
+
+/// Trocado nos testes.
+Future<EstadoLocalizacao> Function() estadoLocalizacao = _estado;
+
+Future<EstadoLocalizacao> _estado() async {
+  try {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return EstadoLocalizacao.desligada;
+    }
+    return switch (await Geolocator.checkPermission()) {
+      LocationPermission.always ||
+      LocationPermission.whileInUse => EstadoLocalizacao.liberada,
+      LocationPermission.deniedForever => EstadoLocalizacao.negada,
+      _ => EstadoLocalizacao.podePerguntar,
+    };
+  } catch (_) {
+    return EstadoLocalizacao.negada;
+  }
+}
+
+/// #407: mostra o aviso do celular. Trocado nos testes.
+Future<bool> Function() perguntarLocalizacao = _perguntar;
+
+Future<bool> _perguntar() async {
+  try {
+    final p = await Geolocator.requestPermission();
+    return p == LocationPermission.always || p == LocationPermission.whileInUse;
+  } catch (_) {
+    return false;
   }
 }
 

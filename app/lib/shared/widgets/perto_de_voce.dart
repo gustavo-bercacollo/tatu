@@ -9,8 +9,10 @@ import '../../data/avisos_chegada.dart';
 import '../../data/conexao.dart';
 import '../../data/enderecos.dart';
 import '../../data/foto_perfil.dart';
+import '../../data/onde_estou.dart';
 import '../../data/regiao.dart';
 import '../../data/sugestao_servico.dart';
+import '../../features/cliente/endereco/onde_sheet.dart';
 import 'avatar_iniciais.dart';
 import 'esqueleto.dart';
 import 'selo_verificado.dart';
@@ -86,6 +88,48 @@ const _pontoCinza = SizedBox(
 /// RN-355 (2): quem está perto ou online vem só do servidor; enquanto não
 /// chega (ou sem internet), o esqueleto.
 const _esperandoServidor = BlocoEsqueleto(altura: TatuMedidas.cartaoEsqueleto);
+
+final _oQueMuda = Listenable.merge([regiao, conexao, ondeEstou, enderecos]);
+
+/// RN-313 (#407): sem saber onde a pessoa está, o app pergunta; nunca diz
+/// que não há ninguém. O cartão inteiro abre "Onde vai ser o serviço?".
+class _OndeVoceEsta extends StatelessWidget {
+  const _OndeVoceEsta();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => abrirOndeServico(context),
+      child: _Caixa(
+        children: [
+          const _Rotulo('Perto de você'),
+          const SizedBox(height: 8),
+          const Text('Onde você está?', style: TatuTexto.pergunta),
+          const SizedBox(height: 6),
+          const Text(
+            'Coloque o endereço para ver os profissionais da sua região.',
+            style: TatuTexto.detalhe,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  'Colocar endereço',
+                  style: TatuTexto.opcao.copyWith(fontSize: 15),
+                ),
+              ),
+              const Icon(TablerIcons.chevron_right, size: 16),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 /// Issue #166, RN-355 (2): sem internet, nem o que tinha chegado antes
 /// aparece (quem está perto muda a toda hora).
@@ -239,11 +283,13 @@ class CartaoAgoraPerto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([regiao, conexao]),
+    listenable: _oQueMuda,
     builder: (context, _) => conexao.semInternet
         ? const _SemInternet()
-        : regiao.esperando
+        : regiao.esperando || ondeEstou.lugar == Lugar.procurando
         ? _esperandoServidor
+        : ondeEstou.lugar == Lugar.desconhecido
+        ? const _OndeVoceEsta()
         : regiao.totalAtivos > 0
         ? _CartaoOnline(
             rotulo: 'Agora perto de você',
@@ -419,10 +465,15 @@ class QuemAtende extends StatelessWidget {
   Widget build(BuildContext context) => distancia
       ? _QuemAtendeDistancia(servico)
       : ListenableBuilder(
-          listenable: Listenable.merge([regiao, conexao]),
+          listenable: _oQueMuda,
           builder: (context, _) {
             if (conexao.semInternet) return const _SemInternet();
-            if (regiao.esperando) return _esperandoServidor;
+            if (regiao.esperando || ondeEstou.lugar == Lugar.procurando) {
+              return _esperandoServidor;
+            }
+            if (ondeEstou.lugar == Lugar.desconhecido) {
+              return const _OndeVoceEsta();
+            }
             final n = regiao.ativos(servico);
             if (n == 0) {
               // RN-314: nunca "0 ativos".

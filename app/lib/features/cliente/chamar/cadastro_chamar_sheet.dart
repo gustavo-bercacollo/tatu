@@ -12,6 +12,7 @@ import '../../../data/conta.dart';
 import '../../../data/consulta_cpf.dart';
 import '../../../data/documentos_legais.dart';
 import '../../../data/enderecos.dart';
+import '../../../data/onde_estou.dart';
 import '../../../data/limites_uso.dart';
 import '../../../data/login.dart';
 import '../../../data/profissional.dart' show cpfValido;
@@ -323,7 +324,12 @@ class _QuaseLaState extends State<QuaseLa> {
     // RN-274: o endereço vem do GPS (sem endereço ainda, tenta ler).
     if (enderecos.atual == null) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => enderecos.usarLocalizacao().ignore(),
+        // #407: sem trazer o aviso do celular de volta.
+        (_) => ondeEstou.podeLer().then((pode) {
+          if (pode && enderecos.atual == null) {
+            enderecos.usarLocalizacao(sozinho: true).ignore();
+          }
+        }).ignore(),
       );
     }
   }
