@@ -42,7 +42,7 @@ name: Entrar com as duas contas
     timeout: 40000
 - tapOn:
     id: perfil-cliente
-- tapOn: "Trocar para modo profissional"
+- tapOn: ".*Trocar para modo profissional"
 - extendedWaitUntil:
     visible:
       id: perfil-profissional
