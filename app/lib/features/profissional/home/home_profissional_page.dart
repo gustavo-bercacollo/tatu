@@ -793,7 +793,6 @@ class BotaoOnline extends StatelessWidget {
                       );
                       return;
                     }
-                    profissional.verDica();
                     // RN-337: na 1ª vez, explica e pede "Permitir sempre".
                     await explicarLocalizacaoSempre(context);
                     if (!context.mounted) return;
@@ -801,6 +800,9 @@ class BotaoOnline extends StatelessWidget {
                     // aceitar, volta e avisa. O aviso é pego antes: o
                     // botão pode sair da tela enquanto espera.
                     final avisos = ScaffoldMessenger.of(context);
+                    // Só agora: fechar a dica tira este botão da tela, e
+                    // antes disso o toque se perdia (#408).
+                    profissional.verDica();
                     final erro = await profissional.entrarOnline();
                     if (erro == null || !avisos.mounted) return;
                     avisos
