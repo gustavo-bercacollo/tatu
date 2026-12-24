@@ -22,13 +22,34 @@ String regiaoDoAviso() => enderecos.atual?.bairro ?? regiao.bairro;
 /// RN-315/RN-317: à distância o aviso não depende de cidade (RN-93).
 const regiaoDistancia = 'À distância';
 
-/// "encanadores", "designers", "editores de vídeo" (só a 1ª palavra).
+/// Profissões em que não basta mudar a 1ª palavra (#404).
+const _plurais = {
+  'motorista particular': 'motoristas particulares',
+  'personal trainer': 'personal trainers',
+  'professor particular': 'professores particulares',
+  'designer gráfico': 'designers gráficos',
+  'social media': 'social medias',
+  'médico veterinário': 'médicos veterinários',
+  'redator e revisor': 'redatores e revisores',
+  'garçom / garçonete': 'garçons e garçonetes',
+  'manicure e pedicure': 'manicures e pedicures',
+  'consultor financeiro': 'consultores financeiros',
+  'faz-tudo': 'faz-tudo',
+  'dj e som': 'DJs',
+};
+
+/// Nomes de serviço, não de pessoa: "profissional de banho e tosa".
+const _servicos = {'limpeza de estofados', 'frete e mudança', 'banho e tosa'};
+
+/// O nome da profissão no meio da frase: "encanador", "encanadores",
+/// "editores de vídeo", "profissional de banho e tosa".
 String plural(String servico, int n) {
   final s = servico.toLowerCase();
+  if (_servicos.contains(s)) {
+    return '${n == 1 ? 'profissional' : 'profissionais'} de $s';
+  }
   if (n == 1) return s;
-  // As outras de duas palavras: #404.
-  if (s == 'designer gráfico') return 'designers gráficos';
-  if (s == 'professor particular') return 'professores particulares';
+  if (_plurais[s] case final certo?) return certo;
   final i = s.indexOf(' ');
   final w = i < 0 ? s : s.substring(0, i);
   final resto = i < 0 ? '' : s.substring(i);
@@ -412,7 +433,7 @@ class QuemAtende extends StatelessWidget {
                 atendem,
                 nomes: [for (final n in regiao.quemAtende(servico)) (n, null)],
                 onde: 'sua região',
-                cabecalho: 'Nenhum ${servico.toLowerCase()} ativo agora',
+                cabecalho: 'Nenhum ${plural(servico, 1)} ativo agora',
               );
             }
             final perto = regiao.perto(servico);
@@ -477,7 +498,7 @@ class _QuemAtendeDistanciaState extends State<_QuemAtendeDistancia> {
           atendem,
           nomes: [for (final p in d.nomes(servico)) (p.nome, p.iniciais)],
           onde: 'à distância',
-          cabecalho: 'Nenhum ${servico.toLowerCase()} online agora',
+          cabecalho: 'Nenhum ${plural(servico, 1)} online agora',
         );
       }
       final m = d.minutosDe(servico);
@@ -848,7 +869,7 @@ class _SemCobertura extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Cabecalho(
-        'Ainda sem ${servico.toLowerCase()} '
+        'Ainda sem ${plural(servico, 1)} '
         '${distancia ? 'no Tatu' : 'na sua região'}',
       ),
       const SizedBox(height: TatuMedidas.entreItens),
@@ -862,7 +883,7 @@ class _SemCobertura extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Avisamos quando o primeiro ${servico.toLowerCase()} começar a '
+            'Avisamos quando o primeiro ${plural(servico, 1)} começar a '
             '${distancia ? 'atender à distância' : 'atender perto de você'}.',
             style: TatuTexto.nota,
           ),
