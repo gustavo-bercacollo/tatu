@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/profissional.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 
@@ -16,7 +17,11 @@ class ComoAtendePage extends StatefulWidget {
     required this.indice,
     this.onContinuar,
     this.edicao = false,
+    this.cadastro = false,
   });
+
+  /// No cadastro: mostra as 3 barrinhas (RN-277).
+  final bool cadastro;
 
   /// Posição em [profissional.profissoes].
   final int indice;
@@ -50,9 +55,9 @@ class _ComoAtendePageState extends State<ComoAtendePage> {
   @override
   Widget build(BuildContext context) {
     return CadastroScaffold(
+      passo: widget.cadastro ? ParteCadastro.especialidades : null,
       titulo: 'Como você atende?',
-      subtitulo:
-          'Profissão: ${_prof.nome}.\nVocê pode mudar depois no Perfil.',
+      subtitulo: 'Profissão: ${_prof.nome}.\nVocê pode mudar depois no Perfil.',
       botao: widget.edicao ? 'Salvar' : 'Continuar',
       onBotao: _seguir,
       children: [
@@ -65,35 +70,35 @@ class _ComoAtendePageState extends State<ComoAtendePage> {
           (ModoAtendimento.ambos, null),
         ])
           if (_permitidos.contains(m)) ...[
-          OpcaoSelecionavel(
-            selecionado: _modo == m,
-            rotulo: m.nome,
-            onTap: () => setState(() => _modo = m),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 14,
-              ),
-              child: Row(
-                children: [
-                  BolinhaEscolha(selecionado: _modo == m),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(m.nome, style: const TextStyle(fontSize: 17)),
-                        if (detalhe != null)
-                          Text(detalhe, style: TatuTexto.nota),
-                      ],
+            OpcaoSelecionavel(
+              selecionado: _modo == m,
+              rotulo: m.nome,
+              onTap: () => setState(() => _modo = m),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    BolinhaEscolha(selecionado: _modo == m),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(m.nome, style: const TextStyle(fontSize: 17)),
+                          if (detalhe != null)
+                            Text(detalhe, style: TatuTexto.nota),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: TatuMedidas.entreItens - 2),
-        ],
+            const SizedBox(height: TatuMedidas.entreItens - 2),
+          ],
       ],
     );
   }

@@ -10,13 +10,12 @@ import '../../../data/conversas_profissional.dart';
 import '../../../data/foto_perfil.dart';
 import '../../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../../data/servico_profissional.dart';
-import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
 import '../../../shared/widgets/estrelas.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/campo_texto.dart';
-import '../../../data/prazos.dart';
+import 'frase_pix.dart';
 
 /// P28 · RN-41: "Pagamento confirmado" e "Como foi com a Ana?": nota,
 /// elogios e comentário opcional. Depois da confirmação do cliente
@@ -145,10 +144,8 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
                           style: TatuTexto.tituloFolha,
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          // RN-35: o dinheiro cai depois das 24 horas.
-                          '${reais(widget.liquido)} no seu Pix em '
-                          '${Prazos.repasse.inHours} horas',
+                        FrasePix(
+                          widget.liquido,
                           textAlign: TextAlign.center,
                           style: TatuTexto.detalhe,
                         ),

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/features/profissional/cadastro/dados_page.dart';
+import 'package:tatu/features/profissional/home/home_profissional_page.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/profissional.dart';
@@ -260,5 +261,52 @@ void main() {
     );
     expect(find.text('E-mail'), findsNothing);
     expect(find.textContaining('SMS'), findsNothing);
+  });
+
+  testWidgets('RN-276: conta que já é de profissional não muda', (t) async {
+    t.view.physicalSize = const Size(430, 932);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    falso.cadastro = {
+      'verificacao': 'aprovada',
+      'profissoes': [
+        {'profissao': 'Pintor', 'especialidades': <String>[], 'modo': 'local'},
+      ],
+    };
+    // Escolheu outra coisa antes de entrar.
+    profissional.definirProfissoes(const [ProfissaoEscolhida('Encanador')]);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const DadosProfissionalPage()),
+    );
+    await t.ensureVisible(find.text('Continuar'));
+    await t.tap(find.text('Continuar'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(HomeProfissionalPage), findsOneWidget);
+    expect(profissional.profissoes.single.nome, 'Pintor');
+    expect(falso.chamadas.keys, isNot(contains('salvar_meus_dados')));
+    expect(
+      falso.chamadas.keys,
+      isNot(contains('salvar_cadastro_profissional')),
+    );
+  });
+
+  testWidgets('RN-277: conta nova grava os dados e segue para a selfie', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(430, 932);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    profissional.definirProfissoes(const [ProfissaoEscolhida('Encanador')]);
+    await t.pumpWidget(
+      MaterialApp(theme: tatuTheme(), home: const DadosProfissionalPage()),
+    );
+    await t.ensureVisible(find.text('Continuar'));
+    await t.tap(find.text('Continuar'));
+    await t.pumpAndSettle();
+    expect(falso.chamadas.keys, contains('salvar_meus_dados'));
+    expect(find.text('Agora uma selfie'), findsOneWidget);
+    expect(profissional.profissoes.single.nome, 'Encanador');
   });
 }

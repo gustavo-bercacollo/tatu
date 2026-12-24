@@ -229,7 +229,7 @@ void main() {
   testWidgets('Onde receber: a chave nova fica; erro não diz "salva"', (
     t,
   ) async {
-    await abrir(t, const PixPage(doPerfil: true));
+    await abrir(t, const PixPage());
     await t.tap(find.text('E-mail'));
     await t.pump();
     await t.enterText(find.byType(TextField), 'pix@teste.invalid');
@@ -255,16 +255,8 @@ void main() {
     expect(profissional.pixChave, 'pix@teste.invalid');
   });
 
-  testWidgets('Onde receber no cadastro: nada vai antes da hora', (t) async {
-    await abrir(t, const PixPage());
-    await t.tap(find.text('Salvar e continuar'));
-    await t.pump(const Duration(milliseconds: 1600));
-    await t.pumpAndSettle(const Duration(seconds: 2));
-    expect(servidor.quantas('salvar_perfil_profissional'), 0);
-  });
-
   testWidgets('Profissões: ao voltar da edição, salva uma vez', (t) async {
-    await abrir(t, const ProfissoesPage(doPerfil: true));
+    await abrir(t, const ProfissoesPage());
     expect(servidor.chamadas, isEmpty);
 
     await t.tap(find.text('Editar').first);
@@ -282,7 +274,7 @@ void main() {
   });
 
   testWidgets('Profissões: falhou, volta ao que o servidor tem', (t) async {
-    await abrir(t, const ProfissoesPage(doPerfil: true));
+    await abrir(t, const ProfissoesPage());
     await t.tap(find.text('Editar').first);
     await t.pumpAndSettle();
     await t.tap(find.text('Vazamentos'));
@@ -298,7 +290,7 @@ void main() {
   });
 
   testWidgets('#229: remover profissão confirma e salva', (t) async {
-    await abrir(t, const ProfissoesPage(doPerfil: true));
+    await abrir(t, const ProfissoesPage());
     expect(find.text('Remover'), findsNWidgets(2));
     await t.tap(find.text('Remover').last);
     await t.pumpAndSettle();
@@ -314,7 +306,7 @@ void main() {
   });
 
   testWidgets('#229: passou do limite, a profissão volta e avisa', (t) async {
-    await abrir(t, const ProfissoesPage(doPerfil: true));
+    await abrir(t, const ProfissoesPage());
     servidor.recusaLimite = true;
     await t.tap(find.text('Remover').last);
     await t.pumpAndSettle();
@@ -329,7 +321,7 @@ void main() {
 
   testWidgets('Profissões: sem internet, não abre a edição', (t) async {
     conexao.definir(true);
-    await abrir(t, const ProfissoesPage(doPerfil: true));
+    await abrir(t, const ProfissoesPage());
     await t.tap(find.text('Editar').first);
     await t.pumpAndSettle();
     expect(find.text('Sem internet. Mude quando ela voltar.'), findsOneWidget);

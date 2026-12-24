@@ -6,6 +6,10 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **"Quer trabalhar no Tatu?" mostra uma tela para cada situação da região** | A tela dizia "um dos primeiros" para todo mundo e ficava vazia | RN-276 |
+| 24/12/2026 | **Sem valor de ganho enquanto houver pouco pedido** | Valor baixo desanima, e valor inventado engana | RN-276 |
+| 24/12/2026 | **Cadastro do profissional em 3 barrinhas, com o Pix depois** | A pessoa vê que é curto e não desiste; o Pix só é preciso quando há dinheiro para receber | RN-277 |
+| 24/12/2026 | **Serviços escolhidos uma vez só** | A mesma pergunta aparecia duas vezes | RN-276 |
 | 24/12/2026 | **Repasse grátis uma vez por semana,** ou antes pagando só o custo do Pix | Um Pix por serviço dava prejuízo nos pedidos pequenos | RN-35, #125 |
 | 24/12/2026 | **O repositório continua público por enquanto** | Assim os testes no GitHub são de graça. Rever antes do M4 | `time-e-pipeline.md` |
 | 24/12/2026 | **Gasto zero até a publicação nas lojas** | Não há dinheiro para isso agora | `time-e-pipeline.md` |

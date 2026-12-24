@@ -5,6 +5,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../core/theme/tatu_theme.dart';
 import 'back_circle_button.dart';
+import 'barrinhas_cadastro.dart';
 
 /// Esqueleto das telas de cadastro: voltar, título, subtítulo, conteúdo
 /// e botão principal fixo embaixo (sobe junto com o teclado).
@@ -67,11 +68,11 @@ class CadastroScaffold extends StatelessWidget {
   /// Nota cinza centralizada abaixo dos botões (ex.: "Tenha em mãos…").
   final String? notaBotao;
 
-  /// Cadastro do profissional: passo atual (1 a 4). Mostra a barra ao lado
-  /// do voltar e "Passo X de 4" acima do título.
-  final int? passo;
+  /// Cadastro do profissional ([ParteCadastro]): mostra as 3 barrinhas ao
+  /// lado do voltar (RN-277).
+  final double? passo;
 
-  /// Ao lado de "Passo X de 4" (ex.: "Encanador · 1 de 2").
+  /// Acima do título (ex.: "Encanador · 1 de 2").
   final Widget? etiquetaPasso;
 
   /// Sem o botão de voltar (ex.: "Recebemos seus dados").
@@ -123,7 +124,7 @@ class CadastroScaffold extends StatelessWidget {
                         if (voltar) const BackCircleButton(),
                         if (passo != null) ...[
                           const SizedBox(width: TatuMedidas.entreItens),
-                          Expanded(child: BarraPassos(passo: passo!)),
+                          Expanded(child: BarrinhasCadastro(passo!)),
                         ],
                         if (contador != null) ...[
                           const Spacer(),
@@ -141,27 +142,23 @@ class CadastroScaffold extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox(height: passo != null ? 28 : 50),
+                          SizedBox(
+                            height: passo == null
+                                ? 50
+                                : etiquetaPasso == null
+                                ? 34
+                                : 8,
+                          ),
                           if (topo != null) ...[
                             Align(alignment: Alignment.centerLeft, child: topo),
                             const SizedBox(height: TatuMedidas.entreSecoes),
                           ],
-                          if (passo != null) ...[
-                            Row(
-                              children: [
-                                Text(
-                                  'Passo $passo de 4',
-                                  style: TatuTexto.nota.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (etiquetaPasso != null) ...[
-                                  const Text('  ·  ', style: TatuTexto.nota),
-                                  Flexible(child: etiquetaPasso!),
-                                ],
-                              ],
+                          if (etiquetaPasso != null) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: etiquetaPasso,
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 4),
                           ],
                           Text(
                             titulo,
@@ -285,12 +282,13 @@ class CadastroNota extends StatelessWidget {
   }
 }
 
-/// Barra do cadastro do profissional: 4 traços, preenchidos até [passo].
+/// Traços de etapas, preenchidos até [passo] (trocar e-mail, RN-373). No
+/// cadastro do profissional: [BarrinhasCadastro].
 class BarraPassos extends StatelessWidget {
   const BarraPassos({
     super.key,
     required this.passo,
-    this.total = 4,
+    required this.total,
     this.duracao = Duration.zero,
   });
 

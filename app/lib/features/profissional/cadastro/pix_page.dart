@@ -14,23 +14,19 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
-import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import 'taxas_sheet.dart';
-import 'verificacao_page.dart';
 import '../../../shared/campo_texto.dart';
 
 enum _Fase { normal, confirmando, salva }
 
-/// P08 · Passo 3: chave Pix para receber pelo app.
-/// Com [doPerfil], vem do Perfil ou da Home: sem passo e volta ao salvar.
+/// P08 · RN-277: chave Pix para receber pelo app. Fora do cadastro: vem do
+/// lembrete do Início, do Perfil ou da conclusão, e volta ao salvar.
 class PixPage extends StatefulWidget {
-  const PixPage({super.key, this.doPerfil = false});
-
-  final bool doPerfil;
+  const PixPage({super.key});
 
   @override
   State<PixPage> createState() => _PixPageState();
@@ -80,20 +76,15 @@ class _PixPageState extends State<PixPage> {
         });
         return;
       }
-      // Issue #170: no Perfil, a chave vai para o servidor agora; no
-      // cadastro, vai junto com o resto.
-      if (widget.doPerfil) {
-        final salvou = await salvarOuAvisar(
-          context,
-          () => profissional.gravarPix(_tipo, _chave.text),
-        );
-        if (!mounted) return;
-        if (!salvou) {
-          setState(() => _fase = _Fase.normal);
-          return;
-        }
-      } else {
-        profissional.salvarPix(_tipo, _chave.text);
+      // Issue #170: a chave vai para o servidor agora.
+      final salvou = await salvarOuAvisar(
+        context,
+        () => profissional.gravarPix(_tipo, _chave.text),
+      );
+      if (!mounted) return;
+      if (!salvou) {
+        setState(() => _fase = _Fase.normal);
+        return;
       }
       setState(() => _fase = _Fase.salva);
       _timer = Timer(const Duration(seconds: 1), _seguir);
@@ -101,31 +92,7 @@ class _PixPageState extends State<PixPage> {
   }
 
   void _seguir() {
-    if (!mounted) return;
-    if (widget.doPerfil) {
-      Navigator.of(context).pop();
-    } else {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const VerificacaoIntroPage()));
-    }
-  }
-
-  Future<void> _depois() async {
-    final agora = await perguntar(
-      context,
-      icone: TablerIcons.wallet,
-      iconeAviso: false,
-      esquerda: true,
-      titulo: 'Deixar para depois?',
-      texto:
-          'Sem uma chave Pix, você não recebe pelos serviços. '
-          'Todo pagamento passa pelo app.',
-      nota: 'Você cadastra quando quiser, em Perfil.',
-      confirmar: 'Cadastrar agora',
-      cancelar: 'Fazer depois',
-    );
-    if (agora == false && mounted) _seguir();
+    if (mounted) Navigator.of(context).pop();
   }
 
   Widget _campo() {
@@ -209,8 +176,7 @@ class _PixPageState extends State<PixPage> {
     listenable: Listenable.merge([profissional, conexao]),
     builder: (context, _) =>
         // Issue #168: sem a chave de verdade na mão, nada para salvar.
-        widget.doPerfil &&
-            _fase == _Fase.normal &&
+        _fase == _Fase.normal &&
             (profissional.soGuardado || conexao.semInternet)
         ? const TelaInterna(
             titulo: 'Onde receber',
@@ -225,15 +191,12 @@ class _PixPageState extends State<PixPage> {
     final nome = profissional.nome;
     final ocupado = _fase != _Fase.normal;
     return CadastroScaffold(
-      passo: widget.doPerfil ? null : 3,
       titulo: 'Onde você quer receber?',
       subtitulo: 'Cadastre uma vez. O que o cliente pagar pelo app cai aqui.',
       botao: 'Salvar e continuar',
       botaoConteudo: _conteudoBotao,
       botaoEstilo: _fase == _Fase.confirmando ? tatuBotaoSecundario() : null,
       onBotao: ocupado ? () {} : (_temChave ? _salvar : null),
-      link: widget.doPerfil ? null : 'Fazer isso depois',
-      onLink: ocupado ? null : _depois,
       children: [
         const Text(
           'Chave Pix',

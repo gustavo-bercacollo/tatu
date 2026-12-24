@@ -26,6 +26,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Mudar um dado da conta: pílula com ✓ verde, sem tampar o botão de voltar.
 
 ## 2. Profissional (Fase 2 e 3a)
+- [ ] Sem conta, "Quer trabalhar no Tatu?": escolher 3 serviços, ver a tela da região, tocar em "Cadastrar", escolher as especialidades, preencher os dados e fazer a selfie. São 3 barrinhas, sem Pix no meio.
 - [ ] B termina o cadastro e vê "Cadastro aprovado!".
 - [ ] B fica online (permitir localização).
 - [ ] Android: B fica online com "Permitir sempre". O aviso fixo mostra o ícone do Tatu no topo da tela, não um quadrado preto.

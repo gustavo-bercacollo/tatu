@@ -54,8 +54,13 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Trabalhe com o que você sabe fazer'), findsOneWidget);
     expect(profissional.online, isFalse);
+    expect(find.text('Serviços'), findsOneWidget);
+    expect(find.text('Seus dados'), findsOneWidget);
+    expect(find.text('Selfie'), findsOneWidget);
+    expect(find.text('Receber'), findsNothing);
     await t.tap(find.text('Começar cadastro'));
     await t.pumpAndSettle();
-    expect(find.text('Seus dados'), findsOneWidget);
+    // RN-276: o mesmo caminho de "Quer trabalhar no Tatu?".
+    expect(find.text('Quais serviços\nvocê faz?'), findsOneWidget);
   });
 }

@@ -16,23 +16,19 @@ import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import 'como_atende_page.dart';
 import 'especialidades_page.dart';
-import 'pix_page.dart';
 import 'servicos_page.dart';
 import 'registro_page.dart';
 
-/// P06 · Passo 2: resumo das profissões, com "Editar" e "Adicionar outra".
-/// Com [doPerfil], vem do Perfil: o botão é "Pronto" e só volta.
+/// P06 · Perfil: resumo das profissões, com "Editar" e "Adicionar outra".
+/// Não faz parte do cadastro (RN-277).
 class ProfissoesPage extends StatefulWidget {
-  const ProfissoesPage({super.key, this.doPerfil = false});
-
-  final bool doPerfil;
+  const ProfissoesPage({super.key});
 
   @override
   State<ProfissoesPage> createState() => _ProfissoesPageState();
 }
 
 class _ProfissoesPageState extends State<ProfissoesPage> {
-  bool get doPerfil => widget.doPerfil;
   bool _salvando = false;
 
   @override
@@ -48,7 +44,7 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final naFrente = ModalRoute.isCurrentOf(context) ?? true;
-    if (!doPerfil || !naFrente || _salvando) return;
+    if (!naFrente || _salvando) return;
     if (!profissional.profissoesPorSalvar) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _salvar());
   }
@@ -88,20 +84,11 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
   /// não fica guardado no celular).
   void _abrir(Widget tela) {
     if (_salvando) return;
-    if (doPerfil && (profissional.soGuardado || conexao.semInternet)) {
+    if (profissional.soGuardado || conexao.semInternet) {
       avisarErro(context, 'Sem internet. Mude quando ela voltar.');
       return;
     }
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => tela));
-  }
-
-  void _seguir(BuildContext context) {
-    if (doPerfil) {
-      Navigator.of(context).pop();
-    } else {
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const PixPage()));
-    }
   }
 
   @override
@@ -118,16 +105,11 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
               p.especialidades.isNotEmpty || especialidadesDe(p.nome).isEmpty,
         );
         return CadastroScaffold(
-          passo: doPerfil ? null : 2,
           titulo: 'Suas profissões',
           subtitulo: 'Você só recebe chamados das profissões que adicionar.',
-          botao: _salvando
-              ? 'Salvando…'
-              : doPerfil
-              ? 'Pronto'
-              : 'Continuar',
+          botao: _salvando ? 'Salvando…' : 'Pronto',
           onBotao: lista.isNotEmpty && completas && !_salvando
-              ? () => _seguir(context)
+              ? () => Navigator.of(context).pop()
               : null,
           children: [
             for (var i = 0; i < lista.length; i++) ...[
@@ -137,7 +119,7 @@ class _ProfissoesPageState extends State<ProfissoesPage> {
                     _abrir(EspecialidadesPage(indice: i, edicao: true)),
                 onModo: () => _abrir(ComoAtendePage(indice: i, edicao: true)),
                 // #229 (RN-359): no Perfil, com mais de uma.
-                onRemover: doPerfil && lista.length > 1
+                onRemover: lista.length > 1
                     ? () => _remover(lista[i].nome)
                     : null,
               ),

@@ -5,6 +5,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../data/aceites.dart';
 import '../../../data/documentos_legais.dart';
 import '../../../data/resumo_tatu.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../entrada/documentos_legais_page.dart';
@@ -46,6 +47,7 @@ class _AceiteProfissionalPageState extends State<AceiteProfissionalPage> {
 
   @override
   Widget build(BuildContext context) => CadastroScaffold(
+    passo: ParteCadastro.enviar,
     titulo: 'Antes de enviar',
     subtitulo: 'Confira como funciona o trabalho no Tatu.',
     botao: 'Enviar para análise',
@@ -53,11 +55,7 @@ class _AceiteProfissionalPageState extends State<AceiteProfissionalPage> {
     children: [
       const SizedBox(height: TatuMedidas.entreItens),
       for (final (i, p) in resumoProfissional().indexed) ...[
-        ItemVantagem(
-          icone: _icones[i],
-          titulo: p.titulo,
-          texto: p.texto,
-        ),
+        ItemVantagem(icone: _icones[i], titulo: p.titulo, texto: p.texto),
         const SizedBox(height: TatuMedidas.entreItens + 6),
       ],
       const SizedBox(height: TatuMedidas.entreItens),

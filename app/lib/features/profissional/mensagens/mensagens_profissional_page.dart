@@ -56,11 +56,7 @@ class _MensagensProfissionalPageState extends State<MensagensProfissionalPage> {
             );
           } else if (destino == DestinoTatu.distancia) {
             // RN-97: "Como você atende?" fica em Suas profissões.
-            nav.push(
-              MaterialPageRoute(
-                builder: (_) => const ProfissoesPage(doPerfil: true),
-              ),
-            );
+            nav.push(MaterialPageRoute(builder: (_) => const ProfissoesPage()));
           }
         },
       ),

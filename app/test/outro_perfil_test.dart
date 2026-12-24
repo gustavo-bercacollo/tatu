@@ -48,8 +48,8 @@ void main() {
     await t.ensureVisible(find.text('Continuar'));
     await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
-    // Sem outro código: direto para os serviços.
-    expect(find.text('Quais serviços você faz?'), findsOneWidget);
+    // Sem outro código: direto para a selfie (RN-277).
+    expect(find.text('Agora uma selfie'), findsOneWidget);
     expect(profissional.cpf, '12345678909');
     expect(profissional.nome, 'Ana Martins');
   });

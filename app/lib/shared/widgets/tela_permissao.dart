@@ -5,6 +5,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../core/theme/tatu_theme.dart';
 import 'back_circle_button.dart';
+import 'barrinhas_cadastro.dart';
 import 'opcao_selecionavel.dart';
 
 /// Tela de permissão negada (localização, câmera…): ícone num círculo,
@@ -29,7 +30,11 @@ class TelaPermissao extends StatelessWidget {
     this.link,
     this.onLink,
     this.notaBotao,
+    this.passo,
   });
+
+  /// Cadastro do profissional ([ParteCadastro]): as 3 barrinhas (RN-277).
+  final double? passo;
 
   /// Link azul embaixo dos botões (ex.: "Algo errado? Avise o Tatu").
   final String? link;
@@ -73,6 +78,15 @@ class TelaPermissao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final corpo = TelaPermissaoCorpo(
+      icone: icone,
+      titulo: titulo,
+      texto: texto,
+      aviso: aviso,
+      sucesso: sucesso,
+      perigo: perigo,
+      extra: extra,
+    );
     return Scaffold(
       bottomNavigationBar: abas,
       body: SafeArea(
@@ -90,22 +104,31 @@ class TelaPermissao extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (voltar)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: BackCircleButton(),
+                    Row(
+                      children: [
+                        const BackCircleButton(),
+                        if (passo != null) ...[
+                          const SizedBox(width: TatuMedidas.entreItens),
+                          Expanded(child: BarrinhasCadastro(passo!)),
+                        ],
+                      ],
                     )
                   else
                     const SizedBox(height: 36),
                   Expanded(
-                    child: TelaPermissaoCorpo(
-                      icone: icone,
-                      titulo: titulo,
-                      texto: texto,
-                      aviso: aviso,
-                      sucesso: sucesso,
-                      perigo: perigo,
-                      extra: extra,
-                    ),
+                    child: passo == null
+                        ? corpo
+                        // RN-277: em tela baixa ou com letra maior, rola.
+                        : LayoutBuilder(
+                            builder: (context, c) => SingleChildScrollView(
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  minHeight: c.maxHeight,
+                                ),
+                                child: IntrinsicHeight(child: corpo),
+                              ),
+                            ),
+                          ),
                   ),
                   if (notaBotao != null) ...[
                     Text(

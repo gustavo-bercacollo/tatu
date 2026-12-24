@@ -36,6 +36,7 @@ class CodigoPage extends StatefulWidget {
     required this.destino,
     this.entrar = false,
     this.onConfirmado,
+    this.passo,
   }) : porEmail = false,
        entrarNoServidor = false,
        envio = null;
@@ -48,9 +49,13 @@ class CodigoPage extends StatefulWidget {
     this.onConfirmado,
     this.entrarNoServidor = false,
     this.envio,
+    this.passo,
   }) : porEmail = true;
 
   final String destino;
+
+  /// Cadastro do profissional: as 3 barrinhas (RN-277).
+  final double? passo;
   final bool porEmail;
 
   /// Veio da tela Entrar (conta que já existe), não do cadastro.
@@ -195,6 +200,7 @@ class _CodigoPageState extends State<CodigoPage> {
         builder: (context, caixas, linha, pilula) => Stack(
           children: [
             CadastroScaffold(
+              passo: widget.passo,
               titulo: 'Digite o código',
               subtituloConteudo: DestinoCodigo(
                 texto: widget.porEmail

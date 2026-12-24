@@ -1,6 +1,6 @@
 import 'plano_fixo/plano_fixo.dart' show PlanoFixoPage;
 import 'chamar/cadastro_chamar_sheet.dart';
-import '../profissional/cadastro/quanto_ganhar_page.dart';
+import '../profissional/cadastro/servicos_page.dart';
 import '../entrada/celular_page.dart';
 import '../../shared/widgets/esqueleto.dart';
 import '../../shared/widgets/perto_de_voce.dart';
@@ -1031,7 +1031,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
                           else
                             const CartaoAgoraPerto(),
                         ],
-                        // RN-271: quem quer trabalhar vê a demanda (RN-276).
+                        // RN-271: quem quer trabalhar escolhe os serviços (RN-276).
                         if (!conta.logada) ...[
                           const SizedBox(height: TatuMedidas.entreItens),
                           Center(
@@ -1039,7 +1039,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
                               'Quer trabalhar no Tatu?',
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) => const QuantoGanharPage(),
+                                  builder: (_) =>
+                                      const ServicosProfissionalPage(),
                                 ),
                               ),
                             ),

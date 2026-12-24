@@ -7,7 +7,8 @@ import 'package:tatu/data/consulta_cpf.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/avaliacoes_profissional.dart';
 import 'package:tatu/data/profissional.dart';
-import 'package:tatu/features/profissional/cadastro/dados_page.dart';
+import 'package:tatu/features/profissional/cadastro/servicos_page.dart';
+import 'package:tatu/shared/widgets/barrinhas_cadastro.dart';
 import 'package:tatu/data/verificacao_selfie.dart';
 import 'package:tatu/features/profissional/cadastro/pix_page.dart';
 import 'package:tatu/features/profissional/cadastro/selfie_page.dart';
@@ -41,33 +42,35 @@ void main() {
   // #200: sem servidor, a selfie segue para "em análise".
   setUp(() => conferirSelfie = (_) async => null);
 
-  testWidgets('Cadastro completo: dados → serviços → Pix → verificação', (
+  testWidgets('Cadastro completo: serviços → região → dados → selfie', (
     t,
   ) async {
-    await _abrir(t, const DadosProfissionalPage());
-    final campos = find.byType(TextField);
-    await t.enterText(campos.at(0), 'Luiza Vilela');
-    await t.enterText(campos.at(1), '11111111111'); // CPF inválido
-    await t.pump();
-    expect(find.text('CPF inválido. Confira os números.'), findsOneWidget);
-    await t.enterText(campos.at(1), '12345678909');
-    // #200: a data de nascimento vai junto (a selfie usa CPF e data).
-    await t.enterText(campos.at(2), '14031990');
-    await t.enterText(campos.at(3), '11977776666');
-    await t.pump();
-    await _tocar(t, 'Continuar');
+    // RN-277: 3 barrinhas, e em qual parte a pessoa está.
+    void barra(double parte, int passo) {
+      final b = t.widget<BarrinhasCadastro>(
+        find.byType(BarrinhasCadastro).last,
+      );
+      expect(b.parte, closeTo(parte, 0.01));
+      expect(find.bySemanticsLabel('Passo $passo de 3'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^Passo \d')), findsNothing);
+    }
 
-    // Código por SMS.
-    await t.enterText(find.byType(TextField).last, '482719');
-    await t.pumpAndSettle();
-
-    // Passo 2: dois serviços, especialidades de cada um.
-    expect(find.text('Quais serviços você faz?'), findsOneWidget);
+    await _abrir(t, const ServicosProfissionalPage());
+    // Serviços: dois, escolhidos uma vez só.
+    expect(find.text('Quais serviços\nvocê faz?'), findsOneWidget);
+    expect(find.text('Escolha até 3.'), findsOneWidget);
+    barra(1 / 3, 1);
     await t.tap(find.text('Encanador'));
     await t.tap(find.text('Eletricista'));
     await t.pump();
     expect(find.text('2 selecionados'), findsOneWidget);
     await _tocar(t, 'Continuar');
+    // A região: só informação, ainda na 1ª barrinha.
+    expect(find.text('Trabalhe\nperto de casa'), findsOneWidget);
+    barra(2 / 3, 1);
+    await _tocar(t, 'Cadastrar');
+    expect(find.text('Suas especialidades'), findsOneWidget);
+    barra(1, 1);
     expect(find.text('Encanador · 1 de 2'), findsOneWidget);
     // RN-07: a lista vem do catálogo (até 15 por profissão).
     expect(find.text('Torneiras e misturadores'), findsOneWidget);
@@ -89,28 +92,33 @@ void main() {
     await t.tap(find.text('Quadro de luz'));
     await t.pump();
     await _tocar(t, 'Continuar');
-    expect(find.text('Suas profissões'), findsOneWidget);
-    expect(find.text('Atende: no local'), findsNWidgets(2));
-    expect(find.text('Atende: no local · Mudar'), findsNothing);
-    expect(
-      find.text('Vazamentos · Desentupimento · Caça-vazamento'),
-      findsOneWidget,
-    );
-    expect(find.text('2 de 3 profissões'), findsOneWidget);
+    // RN-277: sem a revisão "Suas profissões".
+    expect(find.text('Suas profissões'), findsNothing);
+
+    expect(find.text('Seus dados'), findsOneWidget);
+    barra(1.5, 2);
+    final campos = find.byType(TextField);
+    await t.enterText(campos.at(0), 'Luiza Vilela');
+    await t.enterText(campos.at(1), '11111111111'); // CPF inválido
+    await t.pump();
+    expect(find.text('CPF inválido. Confira os números.'), findsOneWidget);
+    await t.enterText(campos.at(1), '12345678909');
+    // #200: a data de nascimento vai junto (a selfie usa CPF e data).
+    await t.enterText(campos.at(2), '14031990');
+    await t.enterText(campos.at(3), '11977776666');
+    await t.pump();
     await _tocar(t, 'Continuar');
 
-    // Passo 3: Pix no CPF.
-    expect(find.text('Onde você quer receber?'), findsOneWidget);
-    expect(find.text('•••.456.789-••'), findsOneWidget);
-    await t.tap(find.text('Salvar e continuar'));
-    await t.pump();
-    expect(find.text('Confirmando sua chave…'), findsOneWidget);
-    await t.pump(const Duration(milliseconds: 1600));
-    expect(find.text('Chave salva'), findsOneWidget);
-    await t.pump(const Duration(seconds: 1));
+    // Código por SMS.
+    barra(2, 2);
+    await t.enterText(find.byType(TextField).last, '482719');
     await t.pumpAndSettle();
+    // RN-277: sem o Pix e sem escolher os serviços de novo.
+    expect(find.text('Onde você quer receber?'), findsNothing);
+    expect(find.text('Quais serviços\nvocê faz?'), findsNothing);
+    barra(2.5, 3);
 
-    // Passo 4: câmera de verdade (aqui, trocada por uma foto pronta).
+    // Câmera de verdade (aqui, trocada por uma foto pronta).
     final bytes = File('assets/avatares/avatar-2.png').readAsBytesSync();
     profissional.tirarFoto = ({required bool frontal}) async => bytes;
     // #200: só a selfie (V2); nenhum documento no caminho normal.
@@ -125,6 +133,7 @@ void main() {
     await _tocar(t, 'Usar esta foto');
     // RN-150: "Antes de enviar": só envia com a caixa marcada.
     expect(find.text('Antes de enviar'), findsOneWidget);
+    barra(3, 3);
     expect(
       t
           .widget<FilledButton>(
@@ -140,7 +149,7 @@ void main() {
     expect(profissional.selfie, isNotNull);
     expect(find.text('Recebemos seus dados'), findsOneWidget);
     expect(profissional.verificacao, Verificacao.emAnalise);
-    expect(profissional.pixTipo, TipoPix.cpf);
+    expect(profissional.temPix, isFalse);
     expect(profissional.profissoes.length, 2);
 
     // Ativar avisos → aprovação simulada.
@@ -326,7 +335,7 @@ void main() {
     expect(vezes, 3);
   });
 
-  testWidgets('Pix: chave em nome de outra pessoa e fazer depois', (t) async {
+  testWidgets('Pix: chave em nome de outra pessoa', (t) async {
     profissional.salvarDados(
       nome: 'Luiza Vilela',
       cpf: '12345678909',
@@ -341,10 +350,6 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     expect(find.textContaining('no nome de outra pessoa'), findsOneWidget);
 
-    await _tocar(t, 'Fazer isso depois');
-    expect(find.text('Deixar para depois?'), findsOneWidget);
-    await _tocar(t, 'Fazer depois');
-    expect(find.text('Agora uma selfie'), findsOneWidget);
     expect(profissional.temPix, isFalse);
   });
 

@@ -81,19 +81,21 @@ class IconeProfissaoCirculo extends StatelessWidget {
     this.profissao, {
     super.key,
     this.fundo = TatuColors.fill,
+    this.tamanho = TatuMedidas.iconeProfissaoCard,
   });
 
   final String profissao;
   final Color fundo;
+  final double tamanho;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: TatuMedidas.iconeProfissaoCard,
-      height: TatuMedidas.iconeProfissaoCard,
+      width: tamanho,
+      height: tamanho,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: fundo, shape: BoxShape.circle),
-      child: IconeProfissao(profissao, tamanho: 20),
+      child: IconeProfissao(profissao, tamanho: tamanho / 2),
     );
   }
 }
