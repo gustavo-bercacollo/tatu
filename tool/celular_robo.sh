@@ -20,6 +20,12 @@ fi
 # Fotos e vídeo saem da pasta escondida do Maestro.
 find debug \( -name '*.png' -o -name '*.mp4' \) -exec cp {} . \;
 # O registro do Maestro repete as variáveis: a senha da rodada não sai daqui.
-grep -rlF "$SANDBOX_TOKEN" . 2>/dev/null | xargs -r sed -i.bak "s/$SANDBOX_TOKEN/***/g"
-find . -name '*.bak' -delete
+python3 - <<'PY'
+import os
+from pathlib import Path
+senha = os.environ["SANDBOX_TOKEN"].encode()
+for f in Path(".").rglob("*"):
+    if f.is_file() and senha in (dados := f.read_bytes()):
+        f.write_bytes(dados.replace(senha, b"***"))
+PY
 exit $saida
