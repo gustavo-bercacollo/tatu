@@ -8,6 +8,10 @@
 	<string>Para escolher a foto do seu perfil.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Para escolher seus contatos de confiança.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para mostrar profissionais perto de você e o endereço do pedido.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Para você receber chamados e o cliente acompanhar sua chegada, mesmo com o app fechado.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Para ditar o que você precisa e as mensagens do chat.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
