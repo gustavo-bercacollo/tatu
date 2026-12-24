@@ -64,6 +64,15 @@ name: Pedido inteiro, cliente
     env:
       TEXTO: "Adicionar cartão"
       ESPERA: 15000
+# A folha leva à tela Pagamento, ainda vazia, que tem o próprio botão.
+- extendedWaitUntil:
+    visible: "Nenhuma forma de pagamento"
+    timeout: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Adicionar cartão"
+      ESPERA: 15000
 - extendedWaitUntil:
     visible: "Novo cartão"
     timeout: 15000
@@ -81,7 +90,19 @@ name: Pedido inteiro, cliente
 - tapOn: "CPF do titular"
 - inputText: "52998224725"
 - hideKeyboard
-- tapOn: "Salvar cartão"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Salvar cartão"
+      ESPERA: 5000
+- extendedWaitUntil:
+    visible: "FORMAS DE PAGAMENTO"
+    timeout: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Voltar"
+      ESPERA: 5000
 - runFlow:
     file: tocar.yaml
     env:
