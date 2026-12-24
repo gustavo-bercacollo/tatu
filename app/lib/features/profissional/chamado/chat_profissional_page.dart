@@ -1696,7 +1696,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       carregando: _mensagens.isEmpty && !guardados.pronto('conversas'),
       rodapeColado: fim != null || cancelado != null || _encerrado,
       // P31 · RN-140: o ligar acabou de ser liberado.
-      sobre: _podeLigar && !_dicaLigarVista
+      sobre: RegrasLigacao.existe && _podeLigar && !_dicaLigarVista
           ? BalaoLigarLiberado(
               onFechar: () => setState(() => _dicaLigarVista = true),
             )

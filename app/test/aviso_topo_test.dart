@@ -470,6 +470,7 @@ void main() {
         'Denúncia já enviada',
         'Chamado indisponível',
         'Atendimento encerrado',
+        'Ligação não disponível no momento',
       ],
       'saiu ? certo : erro': ['Alerta enviado'],
       'ligou ? certo : info': ['Avisos ativados'],
@@ -488,7 +489,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(37));
+    expect(chamadas, hasLength(38));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [
