@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · Oi para quem não tem conta (#390, RN-370, regras v110): na caixa da Home, "Oi, eu sou o Tatu" na primeira vez neste celular e, nas outras, "Bom dia", "Boa tarde" ou "Boa noite". Quem tem conta nunca vê esse oi.
 - 24/12/2026 · Passo 1 de 6, parte E (#382): iPhone virtual no GitHub, com o mesmo roteiro do Android e sem conta da Apple. iOS mínimo 15.5 (ML Kit) e os dois textos de permissão da localização. O app é montado com a assinatura local do Xcode: sem ela, o iPhone nega o cofre de senhas e o login não fica guardado. Selfie no iPhone: #391.
 - 24/12/2026 · Passo 1 de 6, parte D (#382): Android virtual no GitHub (`.github/workflows/celulares.yml`, roteiro em `app/maestro/`), que entra com as duas contas da sandbox e grava um vídeo. Descoberto por que o celular virtual fechava na Home do cliente (#306): sem placa de vídeo, o programa do celular virtual cai ao desenhar com Vulkan; não é erro do app nem o mapa.
 - 24/12/2026 · Passo 1 de 6, parte C (#382): sandbox. O banco não tem mais o endereço do servidor escrito nas funções (migração `20261224000005`; **falta aplicar no servidor de hoje**, onde nada muda); `tool/sandbox.py` atualiza e zera a sandbox, com trava; o código de entrada é lido no servidor dela, sem e-mail. Todas as migrações rodam do zero.

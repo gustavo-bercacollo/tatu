@@ -48,6 +48,7 @@ Future<void> main() async {
     // No último modo usado; sem modo salvo, "Como você quer usar o Tatu?".
     inicio = await telaDeEntrada(guardaModo);
     await profissional.carregarDica();
+    await prepararOi();
     // A última conta aparece na hora; o servidor confere depois.
     // RN-355: o que a última conta tinha aparece na hora.
     await guardados.abrir(Cofre());

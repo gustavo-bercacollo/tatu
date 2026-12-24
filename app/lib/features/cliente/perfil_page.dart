@@ -22,6 +22,7 @@ import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
 import '../../data/avaliacoes.dart';
 import '../../data/avisos_push.dart';
+import '../../data/apresentacao_tatu.dart';
 import '../../data/conta.dart';
 import '../../data/login.dart';
 import '../../data/profissional.dart';
@@ -349,6 +350,8 @@ void sairDaConta(BuildContext context) {
   // conta, para o servidor saber).
   if (profissional.online) profissional.ficarOnline(false);
   conta.semConta();
+  // RN-370: na próxima vez, "Bom dia", não a apresentação.
+  apresentacaoTatu.saiuDaConta();
   // RN-355: tudo o que a conta guardou no aparelho sai (cofre, rascunhos
   // e fotos já vistas).
   guardados.esquecer().ignore();
