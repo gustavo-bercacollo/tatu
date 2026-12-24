@@ -4,7 +4,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../data/conta.dart';
 import '../../../shared/widgets/tela_permissao.dart';
-import '../conta/novo_email_page.dart';
+import '../conta/trocar_email_sheet.dart';
 
 /// Baixar meus dados: pede uma cópia por e-mail.
 class BaixarDadosPage extends StatelessWidget {
@@ -13,12 +13,7 @@ class BaixarDadosPage extends StatelessWidget {
   /// Sem e-mail na conta (cadastro pelo celular), pede antes de enviar.
   Future<void> _pedir(BuildContext context) async {
     final nav = Navigator.of(context);
-    if (conta.email == null) {
-      final email = await nav.push<String>(
-        MaterialPageRoute(builder: (_) => const NovoEmailPage()),
-      );
-      if (email == null) return;
-    }
+    if (conta.email == null && await pedirEmail(context) == null) return;
     // Sem backend ainda: só confirma o pedido.
     nav.pushReplacement(
       MaterialPageRoute(builder: (_) => const DadosPedidosPage()),

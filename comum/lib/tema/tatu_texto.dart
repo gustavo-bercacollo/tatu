@@ -125,6 +125,21 @@ class TatuTexto {
     color: TatuColors.textSecondary,
   );
 
+  /// Título dos passos de uma folha (RN-373).
+  static const tituloPasso = TextStyle(
+    fontSize: 26,
+    height: 32 / 26,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+  );
+
+  /// Ajuda ou erro embaixo de um campo (RN-373).
+  static const ajudaCampo = TextStyle(
+    fontSize: 14,
+    height: 20 / 14,
+    color: TatuColors.textoApoio,
+  );
+
   /// Tela do código (RN-371).
   static const apoioCodigo = TextStyle(
     fontSize: 15,
