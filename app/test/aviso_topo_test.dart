@@ -463,6 +463,7 @@ void main() {
         'Não deu para enviar',
         'Não deu para chamar',
         'Não deu para encerrar',
+        'Não deu para abrir',
         'Sem conexão',
       ],
       'cancelado': ['Pedido cancelado', 'Plano cancelado'],

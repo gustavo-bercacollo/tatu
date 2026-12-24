@@ -182,7 +182,12 @@ class ChatProfissionalPage extends StatefulWidget {
     this.conversa,
     this.servidor,
     this.abrirAtendimento = false,
+    this.doAtendimento = false,
   });
+
+  /// #380: aberto por cima da tela do atendimento: "Ver atendimento" só
+  /// volta para ela, sem prazo de saída nem envio de valor.
+  final bool doAtendimento;
 
   /// #245: "Ver atendimento" depois de reabrir o app: assim que o valor e
   /// o endereço chegam do servidor, vai direto para a etapa.
@@ -857,6 +862,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     ponte?.enviar({'tipo': 'profissional_cancelou'});
     conversasProfissional.cancelar(c);
     atendimentoProfissional.encerrar();
+    // #380: a tela do atendimento, atrás do chat, também acabou.
+    if (widget.doAtendimento) {
+      return Navigator.of(context).popUntil((r) => r.isFirst);
+    }
     Navigator.of(context).pop();
   }
 
@@ -1127,6 +1136,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   /// prazo, o app pergunta "Ainda vai?".
   void _contarPrazoSaida() {
     _prazoSaida?.cancel();
+    if (widget.doAtendimento) return; // #380: já saiu
     // RN-95: à distância não há "Estou a caminho" (abandono à distância
     // ainda é decisão em aberto). O valor vira marcador (RN-103: sinal).
     if (_chamado.distancia) {
@@ -1937,7 +1947,9 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                         child: const Text('Enviar novo valor'),
                       ),
                       const SizedBox(height: TatuMedidas.entreItens),
-                    ] else if (semAviso && _estado == EstadoValor.inicio) ...[
+                    ] else if (semAviso &&
+                        _estado == EstadoValor.inicio &&
+                        !widget.doAtendimento) ...[
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -1964,8 +1976,14 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                       ),
                       const SizedBox(height: TatuMedidas.entreItens),
                     ],
-                    // RN-222: só começa com o pagamento garantido.
-                    if (semAviso &&
+                    // RN-168: o atendimento está logo atrás do chat.
+                    if (semAviso && widget.doAtendimento && !_concluida) ...[
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Ver atendimento'),
+                      ),
+                      const SizedBox(height: TatuMedidas.entreItens),
+                    ] else if (semAviso &&
                         _estado == EstadoValor.combinado &&
                         _garantido) ...[
                       FilledButton(

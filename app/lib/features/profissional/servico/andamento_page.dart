@@ -52,10 +52,28 @@ import 'conclusao_page.dart';
 import 'rota.dart';
 import '../../entrada/seguranca.dart';
 import '../../entrada/ligacao_page.dart';
+import '../mensagens/mensagens_profissional_page.dart';
 
-void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(SnackBar(content: Text('$o: em breve')));
+/// #380 · RN-168: a conversa do atendimento, por cima da tela dele.
+void _abrirConversa(BuildContext context) {
+  final a = atendimentoProfissional;
+  final cliente = a.servico?.cliente ?? a.chamado?.cliente;
+  // Recém-combinada, a conversa ainda pode estar sem o número do pedido.
+  final c =
+      conversasProfissional.doCliente(cliente) ??
+      conversasProfissional.emAndamento
+          .where((c) => c.chamado.cliente == cliente)
+          .firstOrNull;
+  if (c != null) {
+    return abrirConversaProfissional(context, c, doAtendimento: true);
+  }
+  mostrarAvisoTopo(
+    context,
+    tipo: TipoAvisoTopo.erro,
+    titulo: 'Não deu para abrir',
+    texto: 'A conversa ainda não chegou. Tente de novo em instantes.',
+  );
+}
 
 /// #335: pede o fim ao servidor. Nulo = ele recusou (já avisado) e nada
 /// muda na tela; [valor] nulo = sem internet, vai sozinho depois. Sem
@@ -787,7 +805,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
           Expanded(
             child: FilledButton.icon(
               style: tatuBotaoSecundario(),
-              onPressed: () => _emBreve(context, 'Mensagem'),
+              onPressed: () => _abrirConversa(context),
               icon: const Icon(TablerIcons.message_circle, size: 20),
               label: const Text('Mensagem'),
             ),
@@ -1095,8 +1113,13 @@ class EmAndamentoPage extends StatelessWidget {
                         CartaoAcao(
                           icone: const Icon(TablerIcons.pencil, size: 22),
                           titulo: 'Precisa mudar o valor?',
-                          detalhe: 'Envie uma nova proposta pelo chat.',
-                          onTap: () => _emBreve(context, 'Chat'),
+                          // RN-32 no meio do serviço ainda não existe no
+                          // servidor (só depois de concluir, RN-181).
+                          detalhe:
+                              'Avise ${s.feminino ? 'a' : 'o'} '
+                              '${s.primeiroNome} pelo chat. O novo valor é '
+                              'enviado depois de concluir este serviço.',
+                          onTap: () => _abrirConversa(context),
                         ),
                       ],
                     ),
