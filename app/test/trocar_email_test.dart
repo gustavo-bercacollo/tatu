@@ -10,14 +10,18 @@ import 'package:tatu/data/limites_uso.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/features/cliente/conta/dados_conta_page.dart';
 
-/// O Supabase com "Secure email change": um código para o e-mail atual e
-/// outro para o novo; só com os dois o e-mail muda. Pedir de novo troca os
-/// dois códigos e recomeça.
+/// O Supabase com "Secure email change": um código para o e-mail atual e,
+/// quando ele é conferido, outro para o novo; só com os dois o e-mail muda.
+/// Pedir de novo troca os dois códigos e recomeça.
 class _Supabase {
   String email = 'ana@email.com';
   String? novo;
   final codigos = <String, String>{};
   final logouts = <String>[];
+
+  /// Para quem os e-mails saíram, na ordem.
+  final caixa = <String>[];
+  var vencida = false;
   var envios = 0;
   int? falha;
   String corpoFalha = '{}';
@@ -39,6 +43,7 @@ class _Supabase {
         ..clear()
         ..[email] = '11111$envios'
         ..[novo!] = '22222$envios';
+      caixa.add(email);
       return http.Response('{}', 200);
     }
     if (caminho.endsWith('/verify')) {
@@ -46,9 +51,19 @@ class _Supabase {
       expectSync(c['type'], 'email_change');
       if (codigos[c['email']] != c['token']) return http.Response('{}', 403);
       codigos.remove(c['email']);
-      if (codigos.isNotEmpty) return http.Response('{"code":200}', 200);
+      if (codigos.isNotEmpty) {
+        caixa.add(novo!);
+        return http.Response('{"code":200}', 200);
+      }
       email = novo!;
       return _sessao('acesso-2', 'renova-2');
+    }
+    if (caminho.endsWith('/rpc/reenviar_codigo_da_troca')) {
+      if (vencida) {
+        return http.Response('{"code":"P0001","message":"troca_vencida"}', 400);
+      }
+      caixa.add(novo!);
+      return http.Response('', 204);
     }
     return http.Response('{}', 404);
   });
@@ -103,7 +118,9 @@ void main() {
   testWidgets('Pede o código do atual e o do novo; só aí muda', (t) async {
     await abrir(t);
     expect(find.text('ana@email.com'), findsOneWidget);
+    expect(supabase.caixa, ['ana@email.com']); // o do novo ainda não saiu
     await digitar(t, '111111');
+    expect(supabase.caixa, ['ana@email.com', 'nova@email.com']);
     expect(find.text('Digite o código'), findsOneWidget);
     expect(find.text('nova@email.com'), findsOneWidget);
     expect(conta.email, 'ana@email.com');
@@ -125,27 +142,51 @@ void main() {
     await abrir(t);
     await t.enterText(find.byType(TextField), '123456');
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.textContaining('Código errado', findRichText: true), findsOneWidget);
+    expect(
+      find.textContaining('Código errado', findRichText: true),
+      findsOneWidget,
+    );
     await t.pump(const Duration(seconds: 2));
     expect(find.text('ana@email.com'), findsOneWidget);
     expect(conta.email, 'ana@email.com');
   });
 
-  testWidgets('Reenviar no 2º passo: pede de novo o do atual', (t) async {
+  testWidgets('Reenviar no 2º passo: manda de novo só o do novo', (t) async {
     await abrir(t);
     await digitar(t, '111111');
     await t.pump(const Duration(seconds: 61));
     await t.pump();
     await t.tap(find.textContaining('reenvie o código', findRichText: true));
     await t.pump();
-    expect(supabase.envios, 2);
-    await digitar(t, '222222');
-    expect(find.text('ana@email.com'), findsOneWidget);
-    expect(conta.email, 'ana@email.com');
-    await digitar(t, '111112');
+    expect(supabase.envios, 1);
+    expect(supabase.caixa.last, 'nova@email.com');
+    expect(supabase.caixa.length, 3);
+    await digitar(t, '222221');
     expect(conta.email, 'nova@email.com');
     await t.pump(const Duration(seconds: 4));
     await t.pumpAndSettle();
+  });
+
+  testWidgets('Venceu no 2º passo: avisa e recomeça do atual', (t) async {
+    await abrir(t);
+    await digitar(t, '111111');
+    supabase.vencida = true;
+    await t.pump(const Duration(seconds: 61));
+    await t.pump();
+    await t.tap(find.textContaining('reenvie o código', findRichText: true));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('O código venceu. Volte e peça outro.'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Voltar'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 5)); // a barra some
+    await t.pumpAndSettle();
+    await t.tap(find.text('Enviar código'));
+    await t.pumpAndSettle();
+    expect(supabase.envios, 2);
+    expect(find.text('ana@email.com'), findsOneWidget);
   });
 
   testWidgets('Voltou no meio: continua de onde parou, sem outro envio', (

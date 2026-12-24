@@ -93,10 +93,10 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
             ? null
             : (codigo) async =>
                   mudou = await servidor.confirmarTrocaDeEmail(destino, codigo),
-        // Vêm dois códigos novos, e os dois precisam ser conferidos.
+        // O do novo só existe depois que o atual foi conferido.
         mandarDeNovo: servidor == null
             ? null
-            : () => servidor.pedirTrocaDeEmail(novo),
+            : () => _reenviar(servidor, novo, destino),
         onConfirmado: (ctx) {
           if (mudou) {
             conta.definirEmail(novo);
@@ -105,8 +105,8 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
               ..pop(novo);
             return;
           }
-          _falta = destino == novo ? _atual! : novo;
-          _abrirCodigo(novo, _falta!, noLugarDe: ctx);
+          _falta = novo;
+          _abrirCodigo(novo, novo, noLugarDe: ctx);
         },
       ),
     );
@@ -114,6 +114,23 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
       Navigator.of(noLugarDe).pushReplacement(rota);
     } else {
       Navigator.of(context).push(rota);
+    }
+  }
+
+  Future<void> _reenviar(
+    LoginEmailSupabase servidor,
+    String novo,
+    String destino,
+  ) async {
+    if (_atual == null || destino != novo) {
+      return servidor.pedirTrocaDeEmail(novo);
+    }
+    try {
+      await servidor.reenviarCodigoDaTroca();
+    } on ErroLogin catch (e) {
+      // Venceu: "Enviar código" recomeça do e-mail atual.
+      if (e.mensagem == mensagensDoServidor['troca_vencida']) _pedido = null;
+      rethrow;
     }
   }
 
@@ -139,8 +156,8 @@ class _NovoEmailPageState extends State<NovoEmailPage> {
         CadastroNota(
           _atual == null
               ? 'Vamos enviar um código para confirmar.'
-              : 'Por segurança, vamos enviar um código para o e-mail atual e '
-                    'outro para o novo.',
+              : 'Por segurança, vamos enviar um código para o e-mail atual e, '
+                    'depois, outro para o novo.',
         ),
       ],
     );

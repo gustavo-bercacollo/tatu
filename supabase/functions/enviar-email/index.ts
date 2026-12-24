@@ -8,15 +8,23 @@
 //    15 min e 10 por dia). Passou: 429 com a hora de liberar; o app mostra
 //    "Muitos códigos pedidos · Peça outro às [hora]".
 // 3. Manda o e-mail com o modelo docs/email/codigo-de-acesso.html. Na troca
-//    de e-mail (#337) são dois: o atual e o novo, cada um com o seu código.
+//    de e-mail (#337) vai só o do e-mail atual; o do novo fica guardado no
+//    banco. Quando o atual confirma, o banco chama esta função de novo (com
+//    `x-tatu-segredo`, o mesmo de `enviar-avisos`) e aí sai o do novo.
 //
 // Segredos (Edge Functions → Secrets): SEND_EMAIL_HOOK_SECRET (o painel
 // mostra ao ligar o gancho), RESEND_API_KEY, EMAIL_REMETENTE
 // (ex.: "Tatu <codigo@seu-dominio>"). Nenhum deles vai para o app.
 
+import { timingSafeEqual } from "node:crypto";
 import { Webhook } from "npm:standardwebhooks@1.0.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { enviosDoGancho, type Gancho, textoDoMotivo } from "./envios.ts";
+import {
+  type Envio,
+  enviosDoGancho,
+  type Gancho,
+  textoDoMotivo,
+} from "./envios.ts";
 import { modeloCodigo } from "./modelo.ts";
 
 const banco = createClient(
@@ -39,8 +47,49 @@ function escapar(t: string) {
   );
 }
 
+async function mandar(e: Envio): Promise<Response> {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: Deno.env.get("EMAIL_REMETENTE"),
+      to: [e.para],
+      subject: `Seu código do Tatu: ${e.codigo}`,
+      html: textoDoMotivo(modeloCodigo, e.motivo)
+        .replaceAll("{{ .Token }}", escapar(e.codigo))
+        .replaceAll("{{ .Email }}", escapar(e.para)),
+    }),
+  });
+  if (!r.ok) {
+    console.error("resend", r.status, await r.text());
+    return erro(502, "falha_no_envio");
+  }
+  return Response.json({});
+}
+
+/** O 2º passo da troca, pedido pelo banco. O limite já foi contado lá. */
+async function mandarDoNovo(req: Request, corpo: string): Promise<Response> {
+  const { data: segredo } = await banco.rpc("segredo_avisos");
+  const recebido = new TextEncoder().encode(req.headers.get("x-tatu-segredo")!);
+  const certo = new TextEncoder().encode(segredo ?? "");
+  if (!certo.length || recebido.length !== certo.length ||
+    !timingSafeEqual(recebido, certo)) {
+    return erro(401, "não autorizado");
+  }
+  const { data, error } = await banco.rpc("codigo_da_troca", {
+    p_auth: JSON.parse(corpo).troca,
+  });
+  if (error) return erro(500, "erro_troca");
+  if (!data) return Response.json({}); // já trocou, ou pediu outro e-mail
+  return await mandar({ ...data, motivo: "trocar_novo" });
+}
+
 Deno.serve(async (req) => {
   const corpo = await req.text();
+  if (req.headers.has("x-tatu-segredo")) return await mandarDoNovo(req, corpo);
   let dados: Gancho;
   try {
     const segredo = (Deno.env.get("SEND_EMAIL_HOOK_SECRET") ?? "")
@@ -53,45 +102,25 @@ Deno.serve(async (req) => {
     return erro(401, "não autorizado");
   }
 
-  const envios = enviosDoGancho(dados);
+  const { agora, depois } = enviosDoGancho(dados);
 
-  // RN-345: o limite vale aqui, antes de mandar, para cada endereço.
-  for (const e of envios) {
-    const { data: conta, error: erroConta } = await banco.rpc(
-      "contar_codigo_email",
-      { p_email: e.para },
-    );
-    if (erroConta) return erro(500, "erro_limite");
-    if (!conta.ok) {
-      return erro(429, `muitos_codigos ${conta.libera_em ?? ""}`.trim());
-    }
-  }
-
-  const mensagens = envios.map((e) => ({
-    from: Deno.env.get("EMAIL_REMETENTE"),
-    to: [e.para],
-    subject: `Seu código do Tatu: ${e.codigo}`,
-    html: textoDoMotivo(modeloCodigo, e.motivo)
-      .replaceAll("{{ .Token }}", escapar(e.codigo))
-      .replaceAll("{{ .Email }}", escapar(e.para)),
-  }));
-
-  // Dois e-mails vão num pedido só: ou saem os dois, ou nenhum.
-  const varios = mensagens.length > 1;
-  const r = await fetch(
-    `https://api.resend.com/emails${varios ? "/batch" : ""}`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${Deno.env.get("RESEND_API_KEY")}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(varios ? mensagens : mensagens[0]),
-    },
+  // RN-345: o limite vale aqui, antes de mandar.
+  const { data: conta, error: erroConta } = await banco.rpc(
+    "contar_codigo_email",
+    { p_email: agora.para },
   );
-  if (!r.ok) {
-    console.error("resend", r.status, await r.text());
-    return erro(502, "falha_no_envio");
+  if (erroConta) return erro(500, "erro_limite");
+  if (!conta.ok) {
+    return erro(429, `muitos_codigos ${conta.libera_em ?? ""}`.trim());
   }
-  return Response.json({});
+
+  if (depois) {
+    const { error } = await banco.rpc("guardar_codigo_troca", {
+      p_auth: dados.user.id,
+      p_novo: depois.para,
+      p_codigo: depois.codigo,
+    });
+    if (error) return erro(500, "erro_troca");
+  }
+  return await mandar(agora);
 });
