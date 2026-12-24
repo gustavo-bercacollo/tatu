@@ -6,6 +6,9 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **Repasse grátis uma vez por semana,** ou antes pagando só o custo do Pix | Um Pix por serviço dava prejuízo nos pedidos pequenos | RN-35, #125 |
+| 24/12/2026 | **O repositório continua público por enquanto** | Assim os testes no GitHub são de graça. Rever antes do M4 | `time-e-pipeline.md` |
+| 24/12/2026 | **Gasto zero até a publicação nas lojas** | Não há dinheiro para isso agora | `time-e-pipeline.md` |
 | 24/12/2026 | **iPhone lança junto com o Android** | Os dois saem na mesma hora; todo teste vale para os dois e para um conversando com o outro | `roteiro.md`, `time-e-pipeline.md` |
 | 24/12/2026 | **Robôs testam antes do Gustavo** | Só chega nele o que já passou; ele olha o que robô não sente: beleza, sensação e uso na rua | `time-e-pipeline.md` |
 | 24/12/2026 | **O serviço à distância entra no M1,** mais para a frente; não é escondido no app | Faz parte do Tatu desde o começo; agora a prioridade é o serviço no local | `roteiro.md` |

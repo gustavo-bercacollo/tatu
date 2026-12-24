@@ -6,6 +6,8 @@ Versão 1.0 · 24/12/2026 · aprovado pelo Gustavo
 
 Android e iPhone lançam juntos. Todo teste vale para os dois, e para um conversando com o outro.
 
+**Gasto: zero até a publicação nas lojas** (Gustavo, 24/12/2026). Tudo que entrar no plano tem que caber no grátis: repositório público no GitHub e 2 projetos no Supabase (o de hoje e a sandbox). Se algo for custar, avisar antes e trazer uma opção grátis.
+
 ---
 
 ## 1. A pipeline (o caminho de toda mudança)

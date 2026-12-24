@@ -1,6 +1,6 @@
 # Tatu · Perguntas para o advogado
 
-**Atualizado em 22/12/2026** · A J-04 é a mais importante.
+**Atualizado em 24/12/2026** · A J-04 é a mais importante.
 
 Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advogado responder, registre aqui a resposta e ajuste as regras ligadas em `regras-de-negocio.md`.
 
@@ -54,10 +54,17 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-21 | Podemos consultar a certidão de antecedentes criminais da Polícia Federal de todo profissional, na aprovação e a cada 12 meses? Qual é a base legal (LGPD), e precisa de consentimento separado? Com "Consta" ou resultado inconclusivo, a conta fica "Em análise", uma pessoa do Tatu revisa e o profissional pode explicar: que critérios podemos usar para aprovar ou recusar sem discriminar? Podemos guardar só o resultado e a data, até a próxima renovação? O aviso de que a certidão cobre só a Justiça Federal é suficiente? | RN-358, Termos 6.1.1, Política 2 e 7; ver também J-12 | Pendente |
 | J-22 | O chat mostra à outra pessoa quando alguém está digitando e se a mensagem chegou e foi lida, sem opção de desligar. A base "execução de contrato" é suficiente? Basta avisar da mudança na Política ou é preciso novo aceite? | RN-372, Política 2 | Pendente |
 
+## Direitos sobre o código
+
+| Nº | Pergunta | Regras ligadas | Resposta |
+| --- | --- | --- | --- |
+| J-23 | O texto do arquivo LICENSE está certo para um repositório público com todos os direitos reservados? | `LICENSE` | |
+
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 24/12/2026 | J-23 incluída (aviso de direitos do código). |
 | 23/12/2026 | J-22 incluída ("digitando…" e risquinhos no chat). |
 | 22/12/2026 | J-21 incluída (antecedentes criminais). Os números J-19 e J-20 não foram usados. |
 | 22/12/2026 | J-14 ampliada, itens 5 a 8 (retorno em uma tela). |
