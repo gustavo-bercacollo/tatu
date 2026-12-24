@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../data/ajuda.dart';
 import '../../data/avaliacoes_servidor.dart';
 import '../../data/aviso_mensagem.dart';
 import '../../data/avisos_push.dart';
@@ -12,9 +13,12 @@ import '../../data/ganhos.dart';
 import '../../data/login.dart';
 import '../../data/meus_retornos.dart';
 import '../../data/modo_app.dart';
+import '../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../data/pedidos.dart';
 import '../../data/profissional.dart';
 import '../../data/sugestoes_profissao.dart';
+import '../../data/suporte_servidor.dart';
+import '../cliente/ajuda/chat_suporte_page.dart';
 import '../cliente/atividade/pedido_andamento_page.dart';
 import '../cliente/atividade/pedido_concluido_page.dart';
 import '../cliente/chamar/retomar_pedido.dart';
@@ -30,11 +34,15 @@ import 'retorno_ligado.dart';
 /// O Navigator do app (para abrir a tela de um aviso de fora de uma tela).
 final chaveNavegacao = GlobalKey<NavigatorState>();
 
-/// Issue #87: tocar no aviso abre a tela dele. Aviso de pedido ou de
-/// mensagem abre a conversa do pedido, no modo do aviso (cliente ou
-/// profissional). RN-343: aviso do pedido ainda sem conversa (alguém
-/// aceitou, falta 1 minuto, pedido pausado) abre a tela certa da busca. O aviso do chamado abre o app online (RN-336/RN-337),
-/// sem nada a fazer aqui.
+/// Issues #87 e #116: tocar no aviso abre a tela dele, no modo do aviso
+/// (cliente ou profissional).
+/// - Mensagem ou valor: a conversa do pedido.
+/// - A caminho, chegou, concluiu (RN-165, RN-172): o acompanhamento.
+/// - Alguém aceitou, falta 1 minuto, pausado (RN-343): a tela da busca.
+/// - Cancelado ou encerrado: o detalhe do pedido.
+/// - Resposta do suporte: o chat do suporte.
+/// O aviso do chamado abre o app online (RN-336/RN-337), sem nada a fazer
+/// aqui.
 void ligarToquesNosAvisos() {
   avisosPush.aparelho.toques().listen(
     (d) => abrirAviso(d).ignore(),
@@ -61,6 +69,7 @@ Future<void> abrirAviso(Map<String, String> dados) async {
     await sugestoesProfissao.carregar(profissional.nome);
     return;
   }
+  if (tela == 'suporte') return _abrirSuporte(dados['modo'] ?? 'cliente');
   final pedido = dados['pedido'];
   if (tela == 'retorno' && pedido != null) {
     return _abrirRetorno(pedido, dados['modo'] == 'profissional');
@@ -70,10 +79,91 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   }
   if (pedido == null || (tela != 'chat' && tela != 'pedido')) return;
   final doProfissional = dados['modo'] == 'profissional';
+  final acompanhar = tela == 'pedido' && !doProfissional;
+  // O que está no celular pode ser de antes do aviso: relê, para não abrir
+  // o chat no lugar do acompanhamento.
+  if (acompanhar && _andamentoDo(pedido) == null) await carregarConversas();
   for (var i = 0; i < tentativasAviso; i++) {
     final nav = chaveNavegacao.currentState;
-    if (nav != null && await _abrir(nav, pedido, doProfissional)) return;
+    if (nav != null) {
+      if (acompanhar && await _abrirAndamento(nav, pedido)) return;
+      if (await _abrir(nav, pedido, doProfissional)) return;
+    }
     await carregarConversas();
+    await Future<void>.delayed(intervaloAviso);
+  }
+}
+
+/// O pedido em andamento de número [pedido], com o valor já confirmado.
+PedidoAndamento? _andamentoDo(String pedido) => pedidos.andamentos
+    .where((p) => p.etapasFeitas >= 2 && conversas.numeroDoPedido(p) == pedido)
+    .firstOrNull;
+
+/// RN-165/RN-172: "está a caminho", "chegou" (o código) e "Confirme o
+/// serviço" abrem o acompanhamento. Falso = o pedido não está nessa parte.
+Future<bool> _abrirAndamento(NavigatorState nav, String pedido) async {
+  if (_andamentoDo(pedido) == null) return false;
+  await _noModo(nav, ModoApp.cliente);
+  final n = chaveNavegacao.currentState;
+  final p = _andamentoDo(pedido);
+  if (n == null || !n.mounted || p == null) return false;
+  // A tela mostra o pedido aberto: já na frente, só troca o pedido.
+  pedidos.abrir(p);
+  if (_naFrente(n.context, (w) => w is PedidoAndamentoPage)) return true;
+  n
+      .push(
+        MaterialPageRoute<void>(builder: (_) => const PedidoAndamentoPage()),
+      )
+      .ignore();
+  return true;
+}
+
+/// #225: o time respondeu: abre o chat do suporte, que mostra o caso
+/// aberto. Espera o servidor responder (o app pode estar entrando na conta).
+Future<void> _abrirSuporte(String modo) async {
+  final doProfissional = modo == 'profissional';
+  for (var i = 0; i < tentativasAviso; i++) {
+    final canal = canalSuporte;
+    final nav = chaveNavegacao.currentState;
+    if (canal != null && nav != null) {
+      try {
+        await canal.meuCaso(modo);
+        // Quem ainda faz o cadastro fala com o suporte sem ter a Home do
+        // profissional: não troca de modo.
+        if (!doProfissional ||
+            profissional.verificacao != Verificacao.naoEnviada) {
+          await _noModo(
+            nav,
+            doProfissional ? ModoApp.profissional : ModoApp.cliente,
+          );
+        }
+        final n = chaveNavegacao.currentState;
+        if (n == null ||
+            !n.mounted ||
+            _naFrente(
+              n.context,
+              (w) =>
+                  w is ChatSuportePage &&
+                  w.conteudo.profissional == doProfissional,
+            )) {
+          return;
+        }
+        n
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) => ChatSuportePage(
+                  conteudo: doProfissional
+                      ? conteudoProfissional
+                      : conteudoCliente,
+                ),
+              ),
+            )
+            .ignore();
+        return;
+      } on ErroLogin {
+        // Sem internet ou ainda entrando na conta: tenta de novo.
+      }
+    }
     await Future<void>.delayed(intervaloAviso);
   }
 }
@@ -171,9 +261,11 @@ Future<bool> _abrir(
   bool doProfissional, {
   bool porCima = false,
 }) async {
-  // O app (em segundo plano) já abriu o chat sozinho (ex.: RN-304): não
+  // O app (em segundo plano) já abriu este chat sozinho (ex.: RN-304): não
   // abre outro por cima.
-  if (!porCima && _chatNaFrente(nav.context)) return true;
+  if (!porCima && _chatNaFrente(nav.context, pedido, doProfissional)) {
+    return true;
+  }
   if (doProfissional) {
     final c = conversasProfissional.conversas
         .where((c) => c.idPedido == pedido)
@@ -227,9 +319,20 @@ Future<void> _noModo(NavigatorState nav, ModoApp modo) async {
   );
 }
 
-/// Há um chat (cliente ou profissional) na frente agora?
-bool _chatNaFrente(BuildContext raiz) =>
-    _naFrente(raiz, (w) => w is ChatPage || w is ChatProfissionalPage);
+/// O chat deste [pedido] está na frente agora? O chat aberto na hora do
+/// aceite pode ainda não ter o número: vale o do pedido em conversa.
+bool _chatNaFrente(BuildContext raiz, String pedido, bool doProfissional) {
+  if (!_naFrente(
+    raiz,
+    (w) => doProfissional ? w is ChatProfissionalPage : w is ChatPage,
+  )) {
+    return false;
+  }
+  final aberto = doProfissional
+      ? conversasProfissional.conversaNaTela?.call()?.idPedido
+      : conversas.vendo?.idPedido;
+  return (aberto ?? pedidoEmConversa ?? pedido) == pedido;
+}
 
 /// A página deste retorno já está aberta? (não abre outra por cima)
 bool _retornoNaFrente(BuildContext raiz, String pedido) =>

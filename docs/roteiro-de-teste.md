@@ -151,7 +151,11 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Com o app de A em segundo plano, o mesmo; tocar de novo não abre a conversa duas vezes.
 - [ ] B (profissional) com o app fechado; A confirma o valor: tocar em "[A] confirmou o valor" abre o chat do pedido.
 - [ ] Aparelho no modo cliente recebe um aviso do modo profissional: tocar troca para o modo profissional e abre o chat.
-- [ ] Valor enviado, a caminho, chegou e "Confirme o serviço": cada um abre a conversa do pedido.
+- [ ] Valor enviado: abre a conversa do pedido.
+- [ ] #116: B sai, chega e conclui com o app de A fechado: cada aviso abre o acompanhamento (mapa, código, "Está tudo certo?"), não o chat.
+- [ ] #116: A deixa o tempo de escolha acabar com o app fechado: chega "Pedido pausado" e o toque abre "O tempo para escolher acabou".
+- [ ] #116: o time responde no Painel: o aviso "Suporte do Tatu" abre o chat do suporte.
+- [ ] #116: com o chat de B aberto e o app em segundo plano, o aviso de mensagem de C abre a conversa com C.
 
 ## 18. Pedido pausado e reabrir o app no meio da busca (RN-308, RN-343)
 Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
