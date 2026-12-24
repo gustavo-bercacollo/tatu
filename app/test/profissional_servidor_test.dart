@@ -89,7 +89,9 @@ void main() {
     profissional
       ..definirProfissoes(const [
         ProfissaoEscolhida('Encanador', ['Reparos', 'Esgoto']),
-        ProfissaoEscolhida('Designer', ['Logos'], ModoAtendimento.distancia),
+        ProfissaoEscolhida('Designer gráfico', [
+          'Logos',
+        ], ModoAtendimento.distancia),
       ])
       ..salvarPix(TipoPix.email, 'luiza@pix.invalid');
     await profissional.enviarAoServidor();

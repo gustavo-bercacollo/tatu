@@ -40,9 +40,9 @@ Future<void> _carregarInter() async {
 Conversa _marina({DateTime? confirmadoEm}) {
   final c = conversas.comecar(
     nome: 'Marina Reis',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: true,
-    servico: 'Designer',
+    servico: 'Designer gráfico',
     rua: 'À distância',
     distancia: true,
   );
@@ -57,10 +57,7 @@ Future<void> _rolar(WidgetTester t, Finder f) => t.scrollUntilVisible(
   f,
   300,
   scrollable: find
-      .descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      )
+      .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
       .first,
 );
 
@@ -168,9 +165,9 @@ void main() {
   ) async {
     final c = conversas.comecar(
       nome: 'Marina Reis',
-      profissao: 'Designer',
+      profissao: 'Designer gráfico',
       feminino: true,
-      servico: 'Designer',
+      servico: 'Designer gráfico',
       rua: 'À distância',
       distancia: true,
     );
@@ -212,11 +209,20 @@ void main() {
   ) async {
     final c = _marina();
     conversas.receberEntrega(c);
-    await _abrir(t, ChatPage(conversa: c, resposta: const Duration(seconds: 1)));
+    await _abrir(
+      t,
+      ChatPage(conversa: c, resposta: const Duration(seconds: 1)),
+    );
     await _rolar(t, find.text('Aprovar'));
     expect(find.text('Entrega 1 de 2'), findsOneWidget);
-    expect(find.text(r'Aprove para pagar o restante de R$ 175,00.'), findsOneWidget);
-    expect(find.text('Sem resposta em 48h, a entrega é aprovada.'), findsOneWidget);
+    expect(
+      find.text(r'Aprove para pagar o restante de R$ 175,00.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Sem resposta em 48h, a entrega é aprovada.'),
+      findsOneWidget,
+    );
 
     await t.tap(find.text('Pedir ajuste'));
     await t.pumpAndSettle();
@@ -234,7 +240,10 @@ void main() {
     await t.pumpAndSettle();
     await _rolar(t, find.text('Reembolso'));
     expect(find.text('Entrega 2 de 2 · última'), findsOneWidget);
-    expect(find.text('Última entrega. Não gostou? Peça reembolso.'), findsOneWidget);
+    expect(
+      find.text('Última entrega. Não gostou? Peça reembolso.'),
+      findsOneWidget,
+    );
 
     await t.tap(find.text('Reembolso'));
     await t.pumpAndSettle();
@@ -273,8 +282,8 @@ void main() {
     pedidos.limpar();
     pedidos.aceitar(
       const PedidoAndamento(
-        servico: 'Designer',
-        profissao: 'Designer',
+        servico: 'Designer gráfico',
+        profissao: 'Designer gráfico',
         profissional: 'Marina Reis',
         nota: '4,9',
         endereco: 'À distância',
@@ -299,9 +308,7 @@ void main() {
     pedidos.restaurar();
   });
 
-  testWidgets('RN-105: sem entrega no prazo, pede o sinal de volta', (
-    t,
-  ) async {
+  testWidgets('RN-105: sem entrega no prazo, pede o sinal de volta', (t) async {
     final c = _marina(
       confirmadoEm: clock.now().subtract(const Duration(days: 8)),
     );
@@ -381,10 +388,7 @@ void main() {
     expect(profissional.pausada, isFalse);
     profissional.registrarSinalSemEntrega();
     expect(profissional.pausadaPorSinais, isTrue);
-    await _abrir(
-      t,
-      const HomeProfissionalPage(chamadoEm: Duration(hours: 1)),
-    );
+    await _abrir(t, const HomeProfissionalPage(chamadoEm: Duration(hours: 1)));
     expect(find.text('Conta pausada'), findsOneWidget);
     expect(find.text('3 sinais sem entrega em 30 dias.'), findsOneWidget);
     expect(find.textContaining('Sua conta volta sozinha em'), findsOneWidget);

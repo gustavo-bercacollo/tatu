@@ -122,7 +122,7 @@ const filaEncontrados = [
 const filaDistancia = [
   ProfissionalEncontrado(
     nome: 'Marina Reis',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: true,
     nota: '4,9',
     servicos: 128,
@@ -136,7 +136,7 @@ const filaDistancia = [
   ),
   ProfissionalEncontrado(
     nome: 'Tiago Santos',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: false,
     nota: '4,8',
     servicos: 96,
@@ -148,7 +148,7 @@ const filaDistancia = [
   ),
   ProfissionalEncontrado(
     nome: 'Julia Prado',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: true,
     nota: '4,8',
     servicos: 74,
@@ -160,7 +160,7 @@ const filaDistancia = [
   ),
   ProfissionalEncontrado(
     nome: 'Carla Lima',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: true,
     nota: '4,7',
     servicos: 51,
@@ -208,9 +208,9 @@ List<ProfissionalEncontrado> filaPara({
 String estimativaDe(String servico) => switch (servico.toLowerCase()) {
   'eletricista' => r'R$ 90 a R$ 280',
   'pintor' => r'R$ 150 a R$ 600',
-  'designer' => r'R$ 150 a R$ 600',
+  'designer gráfico' => r'R$ 150 a R$ 600',
   'programador' => r'R$ 300 a R$ 2.000',
-  'professor' => r'R$ 60 a R$ 150',
+  'professor particular' => r'R$ 60 a R$ 150',
   'contador' => r'R$ 150 a R$ 500',
   'advogado' => r'R$ 200 a R$ 800',
   _ => r'R$ 80 a R$ 250',

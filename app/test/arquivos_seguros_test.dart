@@ -54,33 +54,39 @@ void main() {
         ResultadoEnvio.tipoNaoPermitido,
       );
     }
-    expect(RegrasArquivo.limiteEntregaMb, greaterThan(RegrasArquivo.limiteChatMb));
+    expect(
+      RegrasArquivo.limiteEntregaMb,
+      greaterThan(RegrasArquivo.limiteChatMb),
+    );
   });
 
-  test('RN-125: .apk na entrega de Programador passa e na de Designer não', () async {
-    const apk = ArquivoEnviado('app-padaria.apk', mb: 32);
-    expect(ehTecnologia('Programador'), isTrue);
-    expect(ehTecnologia('Designer'), isFalse);
-    expect(
-      await segurancaConteudo.enviarEntrega(
-        apk,
-        tecnologia: ehTecnologia('Programador'),
-      ),
-      ResultadoEnvio.entregue,
-    );
-    expect(
-      await segurancaConteudo.enviarEntrega(
-        apk,
-        tecnologia: ehTecnologia('Designer'),
-      ),
-      ResultadoEnvio.tipoNaoPermitido,
-    );
-    // Link do site vale para qualquer profissão.
-    expect(
-      await segurancaConteudo.enviarLink('padariadaana.com.br'),
-      ResultadoEnvio.entregue,
-    );
-  });
+  test(
+    'RN-125: .apk na entrega de Programador passa e na de Designer não',
+    () async {
+      const apk = ArquivoEnviado('app-padaria.apk', mb: 32);
+      expect(ehTecnologia('Programador'), isTrue);
+      expect(ehTecnologia('Designer gráfico'), isFalse);
+      expect(
+        await segurancaConteudo.enviarEntrega(
+          apk,
+          tecnologia: ehTecnologia('Programador'),
+        ),
+        ResultadoEnvio.entregue,
+      );
+      expect(
+        await segurancaConteudo.enviarEntrega(
+          apk,
+          tecnologia: ehTecnologia('Designer gráfico'),
+        ),
+        ResultadoEnvio.tipoNaoPermitido,
+      );
+      // Link do site vale para qualquer profissão.
+      expect(
+        await segurancaConteudo.enviarLink('padariadaana.com.br'),
+        ResultadoEnvio.entregue,
+      );
+    },
+  );
 
   test('RN-122: abuso infantil suspende a conta e não apaga a prova', () async {
     mod.marcados['foto.jpg'] = ResultadoModeracao.abusoInfantil;
@@ -94,10 +100,7 @@ void main() {
     expect(segurancaConteudo.registros, hasLength(1));
     // Área protegida: a lista de provas não pode ser apagada.
     expect(() => segurancaConteudo.provas.clear(), throwsUnsupportedError);
-    expect(
-      () => segurancaConteudo.provas.removeAt(0),
-      throwsUnsupportedError,
-    );
+    expect(() => segurancaConteudo.provas.removeAt(0), throwsUnsupportedError);
     expect(segurancaConteudo.provas, hasLength(1));
   });
 
@@ -140,7 +143,10 @@ void main() {
 
   test('RN-124: filtro de palavras', () {
     expect(FiltroPalavras.barrada('Vendo pack de fotos'), isNotNull);
-    expect(FiltroPalavras.barrada('troca de fotos, chama no privado'), isNotNull);
+    expect(
+      FiltroPalavras.barrada('troca de fotos, chama no privado'),
+      isNotNull,
+    );
     expect(FiltroPalavras.barrada('o cano da pia está vazando'), isNull);
     expect(FiltroPalavras.barrada('preciso empacotar a mudança'), isNull);
     FiltroPalavras.lista = [...FiltroPalavras.lista, 'palavra teste'];
@@ -193,7 +199,7 @@ void main() {
               ctx,
               numero: 1,
               cliente: 'Ana',
-              tecnologia: ehTecnologia('Designer'),
+              tecnologia: ehTecnologia('Designer gráfico'),
             ),
             child: const Text('abrir'),
           ),
@@ -203,7 +209,12 @@ void main() {
     await t.tap(find.text('abrir'));
     await t.pumpAndSettle();
     expect(find.text('Entrega 1 de 2'), findsOneWidget);
-    expect(find.text('Verificamos o link antes de chegar à Ana.\nNo chat, links não são permitidos.'), findsOneWidget);
+    expect(
+      find.text(
+        'Verificamos o link antes de chegar à Ana.\nNo chat, links não são permitidos.',
+      ),
+      findsOneWidget,
+    );
     await t.tap(find.text('Arquivo'));
     await t.pump();
     await t.tap(find.text('app-padaria.apk'));

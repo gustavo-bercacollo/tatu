@@ -11,7 +11,14 @@ class AvisoChegada {
 
   factory AvisoChegada.deJson(Map<String, dynamic> j) => AvisoChegada(
     regiao: j['regiao'] as String,
-    profissao: j['profissao'] as String?,
+    // #402: avisos antigos guardaram o nome curto do botão ("Montador").
+    profissao: switch (j['profissao']) {
+      'Montador' => 'Montador de móveis',
+      'Limpeza' => 'Diarista',
+      'Designer' => 'Designer gráfico',
+      'Professor' => 'Professor particular',
+      final Object? p => p as String?,
+    },
   );
 
   /// PROVISÓRIO: o bairro do endereço até o endereço ter cidade (RN-315

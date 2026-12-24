@@ -10,6 +10,7 @@ import '../../data/conexao.dart';
 import '../../data/enderecos.dart';
 import '../../data/foto_perfil.dart';
 import '../../data/regiao.dart';
+import '../../data/sugestao_servico.dart';
 import 'avatar_iniciais.dart';
 import 'esqueleto.dart';
 import 'selo_verificado.dart';
@@ -25,6 +26,9 @@ const regiaoDistancia = 'À distância';
 String plural(String servico, int n) {
   final s = servico.toLowerCase();
   if (n == 1) return s;
+  // As outras de duas palavras: #404.
+  if (s == 'designer gráfico') return 'designers gráficos';
+  if (s == 'professor particular') return 'professores particulares';
   final i = s.indexOf(' ');
   final w = i < 0 ? s : s.substring(0, i);
   final resto = i < 0 ? '' : s.substring(i);
@@ -231,7 +235,7 @@ class CartaoAgoraPerto extends StatelessWidget {
                 '${regiao.totalAtivos == 1 ? 'chega' : 'chegam'} em '
                 '~${regiao.minutosAgora} min',
             resumo: [
-              for (final (nome, n) in regiao.resumo) '$nome $n',
+              for (final (nome, n) in regiao.resumo) '${nomeNaHome(nome)} $n',
               if (regiao.outrasProfissoes > 0) '+${regiao.outrasProfissoes}',
             ].join(' · '),
           )
@@ -274,7 +278,7 @@ class _CartaoOnlineDistanciaState extends State<CartaoOnlineDistancia> {
           pessoas: [for (final p in d.fotos) (p.nome, p.iniciais, p.foto)],
           tempo: d.minutos == null ? null : 'respondem em ~${d.minutos} min',
           resumo: [
-            for (final (nome, n) in d.resumo) '$nome $n',
+            for (final (nome, n) in d.resumo) '${nomeNaHome(nome)} $n',
             if (d.outros > 0) '+${d.outros}',
           ].join(' · '),
         );

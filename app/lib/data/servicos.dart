@@ -57,7 +57,7 @@ List<(String, List<ServicoCatalogo>)> get gruposProfissoes => [
 ];
 
 /// Atalhos "Mais pedidos perto de você".
-const maisPedidos = ['Chaveiro', 'Limpeza', 'Vidraceiro'];
+const maisPedidos = ['Chaveiro', 'Diarista', 'Vidraceiro'];
 
 /// Atalhos "Mais pedidos à distância" (RN-92).
 const maisPedidosDistancia = [

@@ -305,7 +305,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// marcou).
   Widget _chipServico(String s) {
     final chip = TatuChip(
-      label: s,
+      label: nomeNaHome(s),
       selecionado: s == (_servico ?? (_naoSei ? naoSeiServico : null)),
       icone: _pelaIa ? TablerIcons.sparkles : null,
       profissao: s,
@@ -554,13 +554,9 @@ class _HomeClientePageState extends State<HomeClientePage> {
   /// a chave desliza e fica destacada por 1 segundo, e a linha cinza
   /// explica. Para desfazer, basta tocar no outro modo.
   void _trocarModoPara(bool distancia, ProfissaoCatalogo c) {
-    final chips = distancia ? servicosDistanciaHome : servicosHome;
-    final chip = chips
-        .where((s) => catalogoServicos.encontrar(s)?.nome == c.nome)
-        .firstOrNull;
     setState(() {
       _distancia = distancia;
-      _manual = chip ?? c.nome;
+      _manual = c.nome;
       _analise = null;
       _avisoModo = '${c.nome} é só ${distancia ? 'à distância' : 'no local'}.';
       _destacarModo = true;
