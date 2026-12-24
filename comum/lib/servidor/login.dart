@@ -57,6 +57,7 @@ const mensagensDoServidor = {
       'Você tem um pedido em andamento. Dá para excluir quando ele terminar.',
   'tem_historico': 'Ainda não dá para excluir pelo app uma conta com pedidos.',
   'sem_conta': 'Entre na sua conta de novo.',
+  'troca_vencida': 'O código venceu. Volte e peça outro.',
   // RN-342.
   'descricao_longa':
       'A descrição passou de 500 caracteres. Mande o resto no chat.',
@@ -295,9 +296,9 @@ class LoginEmailSupabase implements Login {
   }
 
   /// #337 (RN-373): pede para trocar o e-mail da conta. O servidor manda
-  /// um código para o e-mail atual e outro para o novo; nada muda até os
-  /// dois serem conferidos ([confirmarTrocaDeEmail]). Chamar de novo manda
-  /// dois códigos novos.
+  /// um código para o e-mail atual e, quando ele é conferido, outro para o
+  /// novo; nada muda até os dois passarem ([confirmarTrocaDeEmail]). Chamar
+  /// de novo recomeça do atual.
   Future<void> pedirTrocaDeEmail(String novo) async {
     if (token == null) {
       _renovacao ??= await _guarda.ler();
@@ -339,6 +340,10 @@ class LoginEmailSupabase implements Login {
       return;
     }
   }
+
+  /// Manda de novo o código do e-mail novo, depois que o atual foi conferido.
+  Future<void> reenviarCodigoDaTroca() =>
+      chamarFuncao('reenviar_codigo_da_troca');
 
   /// Confere o código que chegou em [email] (o atual ou o novo).
   /// Verdadeiro = os dois já foram conferidos e o e-mail da conta mudou;
