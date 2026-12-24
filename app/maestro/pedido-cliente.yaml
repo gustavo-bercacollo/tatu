@@ -77,6 +77,7 @@ name: Pedido inteiro, cliente
     visible: "Novo cartão"
     timeout: 15000
 # Cartão de teste publicado; não cobra ninguém.
+# O CPF não pode ser 529.982.247-25: no app ele simula um menor de idade.
 - tapOn: "Número do cartão"
 - inputText: "4242424242424242"
 - tapOn: "Validade"
@@ -88,7 +89,7 @@ name: Pedido inteiro, cliente
 - inputText: "CLARA TESTE"
 - hideKeyboard
 - tapOn: "CPF do titular"
-- inputText: "52998224725"
+- inputText: "11144477735"
 - hideKeyboard
 - runFlow:
     file: tocar.yaml
