@@ -19,6 +19,9 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Sem internet: não fica vermelho; "Tentar de novo" funciona quando a internet volta.
 - [ ] Copiar o código no e-mail e voltar ao app: aparece "Colar código". Segurar as caixas mostra "Colar".
 - [ ] Errar 5 vezes: cartão vermelho "Muitas tentativas erradas".
+- [ ] Trocar o e-mail: o campo abre vazio. O código do atual chega; certo, o do novo sai sozinho. No fim, Dados da conta mostra o novo.
+- [ ] Escrever "nome@gmailcom": aparece "Você quis dizer nome@gmail.com?" e o toque corrige.
+- [ ] Ir ao Gmail no meio e voltar: o pop-up continua no mesmo passo.
 
 ## 2. Profissional (Fase 2 e 3a)
 - [ ] B termina o cadastro e vê "Cadastro aprovado!".

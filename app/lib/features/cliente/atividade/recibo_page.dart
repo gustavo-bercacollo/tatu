@@ -15,7 +15,7 @@ import '../../../shared/widgets/tela_interna.dart';
 import '../../../data/recibo.dart';
 import '../../../data/documentos_legais.dart';
 import '../../entrada/documentos_legais_page.dart';
-import '../conta/novo_email_page.dart';
+import '../conta/trocar_email_sheet.dart';
 
 /// Recibo do pedido (todo pagamento passa pelo app).
 class ReciboPage extends StatelessWidget {
@@ -29,12 +29,7 @@ class ReciboPage extends StatelessWidget {
 
   /// Sem e-mail na conta (cadastro pelo celular), pede antes de enviar.
   Future<void> _enviarPorEmail(BuildContext context) async {
-    if (conta.email == null) {
-      final email = await Navigator.of(
-        context,
-      ).push<String>(MaterialPageRoute(builder: (_) => const NovoEmailPage()));
-      if (email == null) return;
-    }
+    if (conta.email == null && await pedirEmail(context) == null) return;
     if (!context.mounted) return;
     // RN-197: o e-mail leva o termo de garantia.
     recibos.enviarEmail(pedido, conta.email!);

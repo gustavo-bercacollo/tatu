@@ -78,9 +78,10 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'ana.martins@email.com');
     await t.pump();
-    await t.tap(find.text('Enviar código'));
+    await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
-    await _codigo(t);
+    await _codigo(t); // o do atual
+    await _codigo(t); // o do novo
     expect(find.text('ana.martins@email.com'), findsOneWidget);
     expect(find.text('E-mail atualizado'), findsOneWidget);
     await _fecharAviso(t);

@@ -80,8 +80,8 @@ void main() {
     // Sem e-mail: pede antes de enviar.
     await t.tap(find.text('Enviar por e-mail'));
     await t.pumpAndSettle();
-    expect(find.text('Seu e-mail'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel('Voltar'));
+    expect(find.text('Qual é o seu e-mail?'), findsOneWidget);
+    await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Voltar'));
     await t.pumpAndSettle();

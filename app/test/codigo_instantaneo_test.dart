@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/features/entrada/codigo_page.dart';
+import 'package:tatu/shared/widgets/digitar_codigo.dart';
 import 'package:tatu/shared/widgets/caixas_codigo.dart';
 
 /// A tela do código abre na hora (o envio segue por trás) e aceita colar.

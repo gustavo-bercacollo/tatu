@@ -20,7 +20,7 @@ import '../../../shared/widgets/tela_interna.dart';
 import '../../../shared/widgets/tela_permissao.dart';
 import '../../cliente/conta/excluir_conta_page.dart';
 import '../../cliente/conta/novo_celular_page.dart';
-import '../../cliente/conta/novo_email_page.dart';
+import '../../cliente/conta/trocar_email_sheet.dart';
 import '../../cliente/home_page.dart';
 import '../atividade/ganhos_page.dart';
 import '../cadastro/verificacao_page.dart';

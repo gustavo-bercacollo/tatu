@@ -39,6 +39,17 @@ class TatuMedidas {
   static const acimaTeclado = 20.0;
   static const areaToque = 48.0; // mínimo para o dedo
 
+  // Folha em passos (RN-373, trocar o e-mail). Os passos têm a mesma altura.
+  static const topoAlca = 10.0; // topo da folha → alça
+  static const ateBarraFolha = 18.0; // alça → barrinhas
+  static const ateTituloFolha = 20.0; // barrinhas → título
+  static const ateCampoFolha = 22.0; // título → campo
+  static const ajudaCampo = 42.0; // campo → botão, com o texto no meio
+  static const baseCodigoFolha = 16.0; // linha do código → fim da folha
+  static const basePilulaFolha = 28.0; // "Colar código" → fim da folha
+  static const saidaPasso = 40.0; // quanto anda o passo que sai
+  static const entradaPasso = 44.0; // de onde vem o que entra
+
   // Alturas
   static const alturaBotao = 56.0;
   static const alturaBotaoMenor = 48.0; // "Ligar 193" (RN-260)

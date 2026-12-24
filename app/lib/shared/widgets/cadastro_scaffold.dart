@@ -287,10 +287,18 @@ class CadastroNota extends StatelessWidget {
 
 /// Barra do cadastro do profissional: 4 traços, preenchidos até [passo].
 class BarraPassos extends StatelessWidget {
-  const BarraPassos({super.key, required this.passo, this.total = 4});
+  const BarraPassos({
+    super.key,
+    required this.passo,
+    this.total = 4,
+    this.duracao = Duration.zero,
+  });
 
   final int passo;
   final int total;
+
+  /// Tempo para o traço encher quando o passo muda na mesma tela (RN-373).
+  final Duration duracao;
 
   @override
   Widget build(BuildContext context) {
@@ -304,8 +312,20 @@ class BarraPassos extends StatelessWidget {
               child: Container(
                 height: 4,
                 decoration: BoxDecoration(
-                  color: i < passo ? TatuColors.action : TatuColors.fillStrong,
+                  color: TatuColors.fillStrong,
                   borderRadius: BorderRadius.circular(2),
+                ),
+                child: AnimatedFractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: i < passo ? 1 : 0,
+                  duration: duracao,
+                  curve: Curves.easeOutCubic,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: TatuColors.action,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
               ),
             ),
