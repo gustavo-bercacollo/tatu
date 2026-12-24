@@ -26,6 +26,9 @@ class TatuField extends StatefulWidget {
     this.obscureText = false,
     this.onChanged,
     this.onSubmitted,
+    this.onEditingComplete,
+    this.focusNode,
+    this.comErro = false,
     this.tipo = CampoTexto.dado,
   });
 
@@ -48,6 +51,15 @@ class TatuField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
+  /// No lugar do que o "OK" do teclado faz (fechar o teclado).
+  final VoidCallback? onEditingComplete;
+
+  /// De quem usa, quando precisa pedir o foco (nulo = o campo cuida).
+  final FocusNode? focusNode;
+
+  /// Borda vermelha sem texto: quem usa mostra o erro.
+  final bool comErro;
+
   /// RN-354: texto livre (com corretor) ou dado (sem correção).
   final CampoTexto tipo;
 
@@ -56,23 +68,26 @@ class TatuField extends StatefulWidget {
 }
 
 class _TatuFieldState extends State<TatuField> {
-  final _focus = FocusNode();
+  late final _focus = widget.focusNode ?? FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _focus.addListener(() => setState(() {}));
+    _focus.addListener(_redesenhar);
   }
 
   @override
   void dispose() {
-    _focus.dispose();
+    _focus.removeListener(_redesenhar);
+    if (widget.focusNode == null) _focus.dispose();
     super.dispose();
   }
 
+  void _redesenhar() => setState(() {});
+
   @override
   Widget build(BuildContext context) {
-    final borderColor = widget.errorText != null
+    final borderColor = widget.errorText != null || widget.comErro
         ? TatuColors.danger
         : _focus.hasFocus && !widget.readOnly
         ? TatuColors.textPrimary
@@ -129,6 +144,7 @@ class _TatuFieldState extends State<TatuField> {
                   inputFormatters: widget.inputFormatters,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
+                  onEditingComplete: widget.onEditingComplete,
                   cursorColor: TatuColors.textPrimary,
                   style: const TextStyle(
                     fontSize: 17,

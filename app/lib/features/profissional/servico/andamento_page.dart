@@ -253,6 +253,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
       if (!mounted) return;
       mostrarAvisoTopo(
         context,
+        tipo: TipoAvisoTopo.info,
         titulo: 'Atendimento encerrado',
         texto:
             'Você ficou longe do endereço por mais de '
@@ -290,6 +291,7 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
     profissional.registrarNaoApareceu();
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Deslocamento recebido',
       texto: '$a ${s.primeiroNome} pagou $valor de deslocamento.',
     );
@@ -769,7 +771,12 @@ class EmAndamentoPage extends StatelessWidget {
     profissional.registrarVisita(semServico: semServico);
     atendimentoProfissional.encerrar();
     // O aviso fica no Overlay raiz e continua na Home.
-    mostrarAvisoTopo(context, titulo: titulo, texto: texto);
+    mostrarAvisoTopo(
+      context,
+      tipo: TipoAvisoTopo.certo,
+      titulo: titulo,
+      texto: texto,
+    );
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 

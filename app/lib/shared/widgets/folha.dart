@@ -188,11 +188,13 @@ Future<T?> mostrarFolha<T>(
   double? alturaRelativa,
   Color fundo = TatuColors.bg,
   bool fechavel = true,
+  bool? tocarForaFecha,
 }) {
   return showModalBottomSheet<T>(
     context: context,
     // [fechavel] falso: só fecha pelos botões (sem arrastar nem tocar fora).
-    isDismissible: fechavel,
+    // [tocarForaFecha] falso: arrastando fecha, tocando fora não.
+    isDismissible: tocarForaFecha ?? fechavel,
     enableDrag: fechavel,
     isScrollControlled: true,
     useSafeArea: true,

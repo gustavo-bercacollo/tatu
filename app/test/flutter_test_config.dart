@@ -14,6 +14,7 @@ import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
 import 'package:tatu/features/cliente/oi_na_caixa.dart';
 import 'package:tatu/features/entrada/camera_prova_page.dart';
+import 'package:tatu/shared/widgets/aviso_topo.dart' show AreaAvisos;
 import 'package:tatu/shared/widgets/borda_animada.dart';
 import 'package:tatu/shared/widgets/esqueleto.dart' show Brilho;
 import 'package:tatu/shared/widgets/ponto_buscando.dart';
@@ -43,6 +44,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   perguntarIaServidor = null;
   // Issue #164: o brilho do esqueleto também não para nunca.
   Brilho.animar = false;
+  // RN-374: a pílula do topo aparece e some na hora.
+  AreaAvisos.animar = false;
   // RN-222/RN-224: pagamento garantido na hora e sem Pix automático.
   simularPagamentoGarantido = null;
   simularPixPago = null;

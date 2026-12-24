@@ -39,6 +39,17 @@ class TatuMedidas {
   static const acimaTeclado = 20.0;
   static const areaToque = 48.0; // mínimo para o dedo
 
+  // Folha em passos (RN-373, trocar o e-mail). Os passos têm a mesma altura.
+  static const topoAlca = 10.0; // topo da folha → alça
+  static const ateBarraFolha = 18.0; // alça → barrinhas
+  static const ateTituloFolha = 20.0; // barrinhas → título
+  static const ateCampoFolha = 22.0; // título → campo
+  static const ajudaCampo = 42.0; // campo → botão, com o texto no meio
+  static const baseCodigoFolha = 16.0; // linha do código → fim da folha
+  static const basePilulaFolha = 28.0; // "Colar código" → fim da folha
+  static const saidaPasso = 40.0; // quanto anda o passo que sai
+  static const entradaPasso = 44.0; // de onde vem o que entra
+
   // Alturas
   static const alturaBotao = 56.0;
   static const alturaBotaoMenor = 48.0; // "Ligar 193" (RN-260)
@@ -181,4 +192,18 @@ class TatuMedidas {
 
   /// #287: ida (ou volta) do pulso dos anéis do mapa do profissional.
   static const duracaoPulsoMapa = Duration(milliseconds: 1800);
+
+  // Aviso no topo (RN-374): pílula branca no meio da tela.
+  static const topoPilula = 10.0; // barra do celular → pílula
+  static const larguraPilula = 340.0; // no máximo
+  static const raioPilula = 27.0;
+  static const iconePilula = 30.0;
+  static const glifoPilula = 19.0;
+  static const fotoPilula = 36.0; // mensagem (RN-360)
+  static const vaoPilula = 10.0; // ícone → texto
+  static const descidaPilula = 110.0;
+  static const aparecePilula = Duration(milliseconds: 120);
+
+  /// Desfoque 30 do desenho (no Flutter, a mesma sombra pede 25).
+  static const desfoquePilula = 25.0;
 }

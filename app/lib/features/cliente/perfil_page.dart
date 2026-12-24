@@ -248,8 +248,8 @@ class PerfilClientePage extends StatelessWidget {
                       onTap: () => seguranca.identidadeVerificada
                           ? mostrarAvisoTopo(
                               context,
+                              tipo: TipoAvisoTopo.certo,
                               titulo: 'Identidade verificada',
-                              texto: 'Você já fez a verificação.',
                             )
                           : Navigator.of(context).push(
                               MaterialPageRoute(

@@ -84,6 +84,7 @@ Future<void> adicionarFotoTrabalho(
     if (salvou == true && context.mounted) {
       mostrarAvisoTopo(
         context,
+        tipo: TipoAvisoTopo.certo,
         titulo: 'Foto adicionada',
         texto: 'Aparece no perfil assim que for aprovada.',
       );

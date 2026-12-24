@@ -74,7 +74,12 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
       if (!mounted) return;
       setState(() => _enviando = false);
       if (erro != null) {
-        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        mostrarAvisoTopo(
+          context,
+          tipo: TipoAvisoTopo.erro,
+          titulo: 'Não deu para enviar',
+          texto: erro,
+        );
         return;
       }
       // "Avaliar cliente" some em Detalhes do chamado.
@@ -90,9 +95,8 @@ class _AvaliarClientePageState extends State<AvaliarClientePage> {
     );
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Avaliação enviada',
-      texto:
-          'Obrigado por avaliar ${s.feminino ? 'a' : 'o'} ${s.primeiroNome}.',
     );
     Navigator.of(context).popUntil((r) => r.isFirst);
   }

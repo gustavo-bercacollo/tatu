@@ -279,7 +279,12 @@ class _ProcurandoPageState extends State<ProcurandoPage>
       guardados.definirRascunho('pedido', widget.descricao);
     }
     irParaAba(context, AbaCliente.inicio);
-    mostrarAvisoTopo(context, titulo: 'Não deu para chamar', texto: mensagem);
+    mostrarAvisoTopo(
+      context,
+      tipo: TipoAvisoTopo.erro,
+      titulo: 'Não deu para chamar',
+      texto: mensagem,
+    );
   }
 
   @override

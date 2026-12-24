@@ -63,8 +63,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Digite o código'), findsNothing);
     expect(find.text('Dados da conta'), findsOneWidget);
-    // Na linha e no aviso.
-    expect(find.text('+55 (11) 97777-6666'), findsNWidgets(2));
+    expect(find.text('+55 (11) 97777-6666'), findsOneWidget);
     final linhas = t.widgetList<LinhaDado>(find.byType(LinhaDado));
     expect(linhas.firstWhere((l) => l.rotulo == 'Celular').confirmado, isFalse);
     expect(linhas.firstWhere((l) => l.rotulo == 'E-mail').confirmado, isTrue);
@@ -78,9 +77,10 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), 'ana.martins@email.com');
     await t.pump();
-    await t.tap(find.text('Enviar código'));
+    await t.tap(find.text('Continuar'));
     await t.pumpAndSettle();
-    await _codigo(t);
+    await _codigo(t); // o do atual
+    await _codigo(t); // o do novo
     expect(find.text('ana.martins@email.com'), findsOneWidget);
     expect(find.text('E-mail atualizado'), findsOneWidget);
     await _fecharAviso(t);

@@ -23,6 +23,7 @@ class ForaDaAreaPage extends StatelessWidget {
         final nav = Navigator.of(context);
         mostrarAvisoTopo(
           context,
+          tipo: TipoAvisoTopo.certo,
           titulo: 'Combinado',
           texto: 'Avisamos quando o Tatu chegar aí.',
         );

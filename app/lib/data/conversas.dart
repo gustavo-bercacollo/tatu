@@ -1088,7 +1088,12 @@ class ConversasRepo extends ChangeNotifier {
   }
 
   /// #278/#285: som e aviso no topo, fora da conversa.
-  void avisarNoTopo(Conversa c, String texto, {bool abreAtendimento = false}) {
+  void avisarNoTopo(
+    Conversa c,
+    String texto, {
+    bool abreAtendimento = false,
+    bool doAtendimento = false,
+  }) {
     SomMensagem.tocar();
     avisoMensagem.chegou(
       MensagemChegou(
@@ -1098,6 +1103,9 @@ class ConversasRepo extends ChangeNotifier {
         pedido: c.idPedido ?? pedidoEmConversa,
         doProfissional: false,
         abreAtendimento: abreAtendimento,
+        jaNaTela: () =>
+            (!abreAtendimento && vendo == c) ||
+            (doAtendimento && atendimentoNaTela),
       ),
     );
   }

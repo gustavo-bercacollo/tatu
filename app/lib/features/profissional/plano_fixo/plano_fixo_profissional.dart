@@ -263,6 +263,7 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
     planosFixos.naoVou(p, v);
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Aviso enviado',
       texto: '${p.primeiroCliente} já sabe que você não vai.',
     );

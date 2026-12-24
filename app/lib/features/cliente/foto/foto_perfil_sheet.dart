@@ -35,7 +35,7 @@ Future<void> trocarFotoDoPerfil(BuildContext context) async {
       final salvou = await nav.push<bool>(
         MaterialPageRoute(builder: (_) => const EscolherAvatarPage()),
       );
-      if (salvou == true && context.mounted) _avisar(context, avatar: true);
+      if (salvou == true && context.mounted) _avisar(context);
       return;
     case _Opcao.camera:
     case _Opcao.galeria:
@@ -50,24 +50,22 @@ Future<void> trocarFotoDoPerfil(BuildContext context) async {
         );
         if (recorte == null || !context.mounted) return;
         perfil.usarFoto(recorte);
-        _avisar(context, avatar: false);
+        _avisar(context);
       } on CameraNegada {
         if (!context.mounted) return;
         // Por lá a pessoa pode escolher um avatar (devolve true ao salvar).
         final salvou = await nav.push<bool>(
           MaterialPageRoute(builder: (_) => const CameraDesativadaPage()),
         );
-        if (salvou == true && context.mounted) _avisar(context, avatar: true);
+        if (salvou == true && context.mounted) _avisar(context);
       }
   }
 }
 
-void _avisar(BuildContext context, {required bool avatar}) => mostrarAvisoTopo(
+void _avisar(BuildContext context) => mostrarAvisoTopo(
   context,
+  tipo: TipoAvisoTopo.certo,
   titulo: 'Foto atualizada',
-  texto: avatar
-      ? 'Seu novo avatar já aparece no app.'
-      : 'Sua nova foto já aparece no app.',
 );
 
 class _FolhaFoto extends StatelessWidget {

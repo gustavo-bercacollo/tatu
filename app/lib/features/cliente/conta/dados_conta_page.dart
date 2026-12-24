@@ -9,7 +9,7 @@ import 'editar_nome_page.dart';
 import 'excluir_bloqueado_page.dart';
 import 'excluir_conta_page.dart';
 import 'novo_celular_page.dart';
-import 'novo_email_page.dart';
+import 'trocar_email_sheet.dart';
 
 /// Dados da conta: nome, celular, e-mail (com ✓ de confirmado; o celular
 /// não tem enquanto não houver SMS, #88) e "Excluir conta".
@@ -22,8 +22,8 @@ class DadosContaPage extends StatelessWidget {
     if (salvou != true || !context.mounted) return;
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Celular atualizado',
-      texto: conta.celularFormatado ?? '',
     );
   }
 
