@@ -1,7 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// RN-370: "Oi, eu sou o Tatu" aparece uma vez neste aparelho, para quem
+/// RN-370: "Oi, eu sou o Tatu!" aparece uma vez neste aparelho, para quem
 /// ainda não tem conta.
 abstract class GuardaApresentacao {
   Future<bool> feita();
@@ -70,8 +70,8 @@ class ApresentacaoTatu {
     marcar();
   }
 
-  /// O texto do oi, sem ponto nem exclamação.
-  String get texto => feita ? saudacaoDaHora() : 'Oi, eu sou o Tatu';
+  /// O texto do oi, já com a exclamação (o "Oi, Ana" não tem).
+  String get texto => feita ? saudacaoDaHora() : 'Oi, eu sou o Tatu!';
 }
 
 final apresentacaoTatu = ApresentacaoTatu();
@@ -79,7 +79,7 @@ final apresentacaoTatu = ApresentacaoTatu();
 /// Pela hora do celular: dia das 5h às 11h59, tarde das 12h às 17h59, noite
 /// das 18h às 4h59.
 String saudacaoDaHora() => switch (clock.now().hour) {
-  >= 5 && < 12 => 'Bom dia',
-  >= 12 && < 18 => 'Boa tarde',
-  _ => 'Boa noite',
+  >= 5 && < 12 => 'Bom dia!',
+  >= 12 && < 18 => 'Boa tarde!',
+  _ => 'Boa noite!',
 };

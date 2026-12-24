@@ -48,7 +48,7 @@ Future<void> _abrir(
 }
 
 final _oi = find.text('Oi, Ana');
-final _tatu = find.text('Oi, eu sou o Tatu');
+final _tatu = find.text('Oi, eu sou o Tatu!');
 
 class _GuardaQuebrada extends GuardaApresentacaoNenhuma {
   @override
@@ -183,7 +183,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
     });
     expect(_tatu, findsNothing);
-    expect(find.text('Bom dia'), findsOneWidget);
+    expect(find.text('Bom dia!'), findsOneWidget);
     await t.pump(const Duration(seconds: 2));
     await t.pump();
     _soPergunta(t);
@@ -197,13 +197,13 @@ void main() {
 
   test('RN-370 · limites da hora', () {
     for (final (h, m, texto) in [
-      (4, 59, 'Boa noite'),
-      (5, 0, 'Bom dia'),
-      (11, 59, 'Bom dia'),
-      (12, 0, 'Boa tarde'),
-      (17, 59, 'Boa tarde'),
-      (18, 0, 'Boa noite'),
-      (0, 0, 'Boa noite'),
+      (4, 59, 'Boa noite!'),
+      (5, 0, 'Bom dia!'),
+      (11, 59, 'Bom dia!'),
+      (12, 0, 'Boa tarde!'),
+      (17, 59, 'Boa tarde!'),
+      (18, 0, 'Boa noite!'),
+      (0, 0, 'Boa noite!'),
     ]) {
       withClock(
         Clock.fixed(DateTime(2026, 12, 24, h, m)),

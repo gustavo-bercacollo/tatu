@@ -137,7 +137,7 @@ A lista completa e atual dos componentes únicos (`app/lib/shared/widgets/`) est
 
 ## 4. Textos-chave (português)
 
-- Home: "Oi, Ana" (sem conta: "Oi, eu sou o Tatu" ou "Bom dia") → "O que está acontecendo?" (os dois dentro da caixa, RN-370) / "Serviço" / "Escolha um serviço" → "Chamar encanador" / "Profissionais ativos perto de você". Não existe mais "Do que você precisa?".
+- Home: "Oi, Ana" (sem conta: "Oi, eu sou o Tatu!" ou "Bom dia!") → "O que está acontecendo?" (os dois dentro da caixa, RN-370) / "Serviço" / "Escolha um serviço" → "Chamar encanador" / "Profissionais ativos perto de você". Não existe mais "Do que você precisa?".
 - Busca: "Procurando um profissional" / "Expandindo a busca para sua região…" / "Ninguém ativo nesse momento" / "Cancelar pedido".
 - Profissional encontrado: "Aceitar Luiza" / "Ver outro profissional" / "Estimativa na sua região: R$ 80 a R$ 250".
 - Chat: "Você aceitou a Luiza. Combinem os detalhes e o valor por aqui." / "Valor combinado" / "Confirmar valor" / "Pedir outro valor".
