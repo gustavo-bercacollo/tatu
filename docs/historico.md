@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · Passo 2 de 6, partes B e C (#399): o pedido inteiro roda sozinho de madrugada; se falhar, chega um aviso só por motivo, criado pelo robô do GitHub (`tool/robos.py`). Celular virtual que cai tenta de novo uma vez.
 - 24/12/2026 · Passo 2 de 6, parte A (#399): dois Androids virtuais fazem o pedido inteiro pela sandbox (chamar, aceitar, valor, código da porta, foto da conclusão e as duas avaliações), cada um com seu vídeo. O robô achou um erro no app: na 1ª vez no Android, tocar em "Ficar online" com a dica na tela não ligava (#408); corrigido, falta publicar.
 - 24/12/2026 · Main protegida: só entra por PR com os quatro testes verdes, também para o dono (`arquitetura.md`, seção 7).
 - 24/12/2026 · Repasse semanal decidido (RN-35, #125, regras v111; só a regra, o app ainda não mudou), gasto zero até a publicação, repositório público por enquanto e aviso de direitos (`LICENSE`, J-23).
