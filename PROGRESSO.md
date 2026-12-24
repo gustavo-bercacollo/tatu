@@ -3,7 +3,8 @@
 Onde paramos. Curto: no máximo 40 linhas. O que já foi feito está em `docs/historico.md`; o plano, em `docs/roteiro.md`; como trabalhamos, em `docs/como-trabalhamos.md`.
 
 ## Estado atual (24/12/2026)
-- **Marco atual:** M1 · Fluxo no local em 2 celulares (até 15/01/2027). O serviço à distância também entra no M1, mais para a frente. Aba "Marco atual" do quadro "Tatu".
+- **Agora: Passo 1 de 6** (`docs/time-e-pipeline.md`): sandbox e o app no Android e no iPhone virtuais. Até o passo 2 ficar pronto, nada de novidade no app, só erro grave.
+- **Marco atual:** M1 · Fluxo no local em 2 celulares (data a rever no fim do passo 2). O serviço à distância também entra no M1, mais para a frente. Aba "Marco atual" do quadro "Tatu".
 - **Aviso no topo (#365, RN-374):** pílula branca única para todos os avisos e para a mensagem nova. **No ar desde 23/12/2026** (link e APK). Falta ver num Android de verdade: certo, erro, cancelado e mensagem (sem vídeo, decisão do Gustavo).
 - **Regras:** v109 · Termos 1.17 · Política 1.12. **Três finais do atendimento (#335, RN-33/RN-81/RN-253):** no ar desde 24/12/2026 (migração `20261224000004`, link e APK); falta testar em 2 celulares.
 - **Rota na tela (#262, RN-37):** **ligada em 18/12/2026** ("Routes API" ativa e liberada nas duas chaves) e testada com rota de verdade dos dois lados; sem resposta do Google, o mapa segue com as duas fotos. Custo zero: o servidor para em 300 rotas por dia (`configuracoes.rotas_dia_total`; 0 desliga). Voz fica para depois.
