@@ -34,6 +34,7 @@ import '../../shared/widgets/ditado.dart';
 import 'dart:typed_data';
 
 import '../entrada/conta_suspensa_page.dart';
+import '../../data/apresentacao_tatu.dart';
 import '../../data/conta.dart';
 import '../../data/enderecos.dart';
 import '../../data/perfil.dart';
@@ -357,12 +358,14 @@ class _HomeClientePageState extends State<HomeClientePage> {
   }
 
   void _contaMudou() {
-    if (!_podeOi) _oi = null;
+    // A conta chegou (ou saiu) no meio do oi: ele era de outra pessoa.
+    if (!_podeOi || conta.logada != _oiComConta) _oi = null;
     if (mounted) setState(() {});
   }
 
-  /// RN-370: o nome do "Oi, Ana", enquanto ele está na caixa.
+  /// RN-370: o texto do oi, enquanto ele está na caixa.
   String? _oi;
+  bool _oiComConta = false;
   bool _decidiuOi = false;
 
   @override
@@ -370,6 +373,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
     super.didChangeDependencies();
     if (_decidiuOi) return;
     _decidiuOi = true;
+    if (conta.logada) apresentacaoTatu.marcar();
     if (OiNaCaixa.jaMostrou) return;
     // Uma vez por abertura do app, mesmo quando não deu para mostrar: o
     // nome que chega depois não traz o oi de volta.
@@ -377,16 +381,28 @@ class _HomeClientePageState extends State<HomeClientePage> {
     if (OiNaCaixa.animar &&
         _podeOi &&
         !MediaQuery.disableAnimationsOf(context)) {
-      _oi = conta.nome;
+      _oiComConta = conta.logada;
+      if (_oiComConta) {
+        _oi = 'Oi, ${conta.nome}';
+      } else {
+        _oi = apresentacaoTatu.texto;
+        apresentacaoTatu.marcar();
+      }
     }
   }
 
   bool get _podeOi =>
-      conta.logada &&
-      conta.nome.isNotEmpty &&
+      (conta.logada ? conta.nome.isNotEmpty : _semContaMesmo) &&
       _descricao.text.isEmpty &&
       !conta.pausadaPorAusencias &&
       !_temFaixa;
+
+  /// Com sessão guardada, a pessoa tem conta e o servidor ainda não disse
+  /// quem é: só a pergunta.
+  bool get _semContaMesmo =>
+      !apresentacaoTatu.temSessao &&
+      !guardados.esperandoConta &&
+      conta.pessoaId == null;
 
   void _encerrarOi() {
     if (_oi != null && mounted) setState(() => _oi = null);
@@ -1281,10 +1297,10 @@ class _HomeClientePageState extends State<HomeClientePage> {
     clipBehavior: Clip.none,
     children: [
       campo,
-      if (_oi case final nome?)
+      if (_oi case final oi?)
         Positioned.fill(
           child: OiNaCaixa(
-            nome: nome,
+            oi: oi,
             pergunta: _perguntaCaixa,
             onFim: _encerrarOi,
           ),

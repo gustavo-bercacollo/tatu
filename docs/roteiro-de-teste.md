@@ -12,6 +12,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] O APK mais recente instalado nos dois celulares: https://github.com/gustavo-bercacollo/tatu/releases/download/app-android/tatu.apk
 
 ## 1. Entrar (Fase 1)
+- [ ] Sem conta, app recém-instalado: a caixa mostra "Oi, eu sou o Tatu" e troca para a pergunta. Fecha e abre: "Bom dia", "Boa tarde" ou "Boa noite".
 - [ ] O código chega por e-mail nas duas contas e a pessoa entra.
 - [ ] Fechar e abrir o app: continua logado.
 - [ ] Digitar o último número já envia: o brilho passa e o app entra, sem tocar em nada.

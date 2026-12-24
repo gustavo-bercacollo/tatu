@@ -11,6 +11,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 | 24/12/2026 | **O serviço à distância entra no M1,** mais para a frente; não é escondido no app | Faz parte do Tatu desde o começo; agora a prioridade é o serviço no local | `roteiro.md` |
 | 24/12/2026 | **O botão "Ligar" continua na tela;** tocar avisa "Ligação não disponível no momento" | A ligação vai existir; o aviso evita que alguém espere à toa | RN-140 |
 | 24/12/2026 | **"Encerrar e cobrar só a visita" não pede confirmação do cliente** | Ele já aceitou o valor da visita no chat, e o código da porta prova que o profissional foi. Quem não concordar reclama pela Ajuda | RN-33 |
+| 23/12/2026 | **Oi também para quem não tem conta:** o Tatu se apresenta uma vez e depois cumprimenta pela hora | A Home recebia sem nada quem está chegando. Sem brincadeira de madrugada: pode ser uma emergência | RN-370 |
 | 23/12/2026 | **Aviso no topo vira uma pílula branca,** com o ícone conforme o que aconteceu | O cartão preto tampava o topo da tela e mostrava ✓ verde até quando dava errado, inclusive no alerta de segurança | RN-374 |
 | 23/12/2026 | **Trocar e-mail num pop-up só,** com o campo vazio e os códigos saindo sozinhos | O e-mail atual no campo só atrapalhava, e as duas telas de código iguais confundiam | RN-373 |
 | 22/12/2026 | **Chat com "digitando…" e risquinhos,** ao vivo | A conversa fica parecida com o que todo mundo já conhece, e ninguém precisa sair do Tatu para falar | RN-372 |

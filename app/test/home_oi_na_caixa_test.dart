@@ -1,8 +1,11 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tatu/core/theme/tatu_medidas.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/apresentacao_tatu.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/ditado.dart';
 import 'package:tatu/data/guardado/cofre.dart';
@@ -11,6 +14,7 @@ import 'package:tatu/data/login.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/features/cliente/home_page.dart';
 import 'package:tatu/features/cliente/oi_na_caixa.dart';
+import 'package:tatu/features/cliente/perfil_page.dart' show sairDaConta;
 import 'package:tatu/shared/widgets/borda_animada.dart';
 import 'package:tatu/shared/widgets/perto_de_voce.dart';
 import 'package:tatu/shared/widgets/tatu_chip.dart';
@@ -44,6 +48,12 @@ Future<void> _abrir(
 }
 
 final _oi = find.text('Oi, Ana');
+final _tatu = find.text('Oi, eu sou o Tatu');
+
+class _GuardaQuebrada extends GuardaApresentacaoNenhuma {
+  @override
+  Future<bool> feita() async => throw Exception('sem aparelho');
+}
 
 /// Fica só a pergunta do campo, visível.
 void _soPergunta(WidgetTester t) {
@@ -63,6 +73,9 @@ void main() {
   setUp(() {
     OiNaCaixa.animar = true;
     OiNaCaixa.jaMostrou = false;
+    apresentacaoTatu
+      ..feita = false
+      ..temSessao = false;
     conta.restaurar();
     pedidos
       ..restaurar()
@@ -70,7 +83,10 @@ void main() {
   });
   tearDown(() {
     OiNaCaixa.animar = false;
-    guardados.definirRascunho('pedido', '');
+    guardados
+      ..definirRascunho('pedido', '')
+      ..esperarConta(false);
+    guardaApresentacao = GuardaApresentacaoNenhuma();
     conta.restaurar();
     pedidos.restaurar();
   });
@@ -142,13 +158,142 @@ void main() {
     }
   });
 
-  testWidgets('5. sem conta: só a pergunta e os convites', (t) async {
-    conta.logada = false;
+  testWidgets('RN-370 · 5. sem conta: o Tatu se apresenta uma vez; ao abrir de '
+      'novo, a hora', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    guardaApresentacao = GuardaApresentacaoPreferencias();
+    await apresentacaoTatu.carregar(() async => false);
+    conta.semConta();
+    await _abrir(t);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(_tatu, findsOneWidget);
+    expect(find.text('Entrar'), findsOneWidget);
+    expect(find.text('Quer trabalhar no Tatu?'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 1700));
+    await t.pump();
+    _soPergunta(t);
+
+    // Fechar e abrir: só vale o que ficou no aparelho.
+    await t.pumpWidget(const SizedBox());
+    OiNaCaixa.jaMostrou = false;
+    apresentacaoTatu.feita = false;
+    await apresentacaoTatu.carregar(() async => false);
+    await withClock(Clock.fixed(DateTime(2026, 12, 24, 9)), () async {
+      await _abrir(t);
+      await t.pump(const Duration(milliseconds: 400));
+    });
+    expect(_tatu, findsNothing);
+    expect(find.text('Bom dia'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await t.pump();
+    _soPergunta(t);
+
+    // Voltar para a Home: só a pergunta.
+    await t.pumpWidget(const SizedBox());
     await _abrir(t);
     await t.pump();
     _soPergunta(t);
-    expect(find.text('Entrar'), findsOneWidget);
-    expect(find.text('Quer trabalhar no Tatu?'), findsOneWidget);
+  });
+
+  test('RN-370 · limites da hora', () {
+    for (final (h, m, texto) in [
+      (4, 59, 'Boa noite'),
+      (5, 0, 'Bom dia'),
+      (11, 59, 'Bom dia'),
+      (12, 0, 'Boa tarde'),
+      (17, 59, 'Boa tarde'),
+      (18, 0, 'Boa noite'),
+      (0, 0, 'Boa noite'),
+    ]) {
+      withClock(
+        Clock.fixed(DateTime(2026, 12, 24, h, m)),
+        () => expect(saudacaoDaHora(), texto, reason: '$h:$m'),
+      );
+    }
+  });
+
+  test(
+    'RN-370 · sem conseguir ler o aparelho: cumprimenta pela hora',
+    () async {
+      guardaApresentacao = _GuardaQuebrada();
+      await apresentacaoTatu.carregar(() async => false);
+      expect(apresentacaoTatu.texto, saudacaoDaHora());
+    },
+  );
+
+  testWidgets('RN-370 · abriu com conta ou saiu dela: não vê a apresentação', (
+    t,
+  ) async {
+    await _abrir(t);
+    expect(apresentacaoTatu.feita, isTrue);
+    await t.pump(const Duration(seconds: 3));
+
+    // No modo profissional, a Home do cliente nem abriu com a conta.
+    apresentacaoTatu.feita = false;
+    sairDaConta(t.element(find.byType(HomeClientePage)));
+    OiNaCaixa.jaMostrou = false;
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(_tatu, findsNothing);
+    expect(find.text(saudacaoDaHora()), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('RN-370 · com sessão no aparelho e sem os dados: só a pergunta', (
+    t,
+  ) async {
+    conta.semConta();
+    await apresentacaoTatu.carregar(() async => true);
+    await _abrir(t);
+    await t.pump();
+    _soPergunta(t);
+    // Não deu para saber se há sessão: também.
+    await t.pumpWidget(const SizedBox());
+    OiNaCaixa.jaMostrou = false;
+    await apresentacaoTatu.carregar(() async => throw Exception('cofre'));
+    await _abrir(t);
+    await t.pump();
+    _soPergunta(t);
+  });
+
+  testWidgets('RN-370 · a conta chega durante o "Bom dia": o oi sai', (
+    t,
+  ) async {
+    conta.semConta();
+    apresentacaoTatu.feita = true;
+    await _abrir(t);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text(saudacaoDaHora()), findsOneWidget);
+    conta.entrouPeloServidor(const PessoaServidor(id: 'eu', nome: 'Ana Prado'));
+    await t.pump();
+    _soPergunta(t);
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('RN-370 · sem conta, com "Reduzir movimento": só a pergunta', (
+    t,
+  ) async {
+    conta.semConta();
+    await _abrir(t, reduzir: true);
+    await t.pump();
+    _soPergunta(t);
+    expect(apresentacaoTatu.feita, isFalse);
+  });
+
+  testWidgets('RN-370 · sem conta, com rascunho: sem oi', (t) async {
+    await t.runAsync(
+      () => guardados.abrir(
+        Cofre(armazem: ArmazemMemoria(), chave: GuardaChaveMemoria()),
+      ),
+    );
+    addTearDown(guardados.desligar);
+    conta.semConta();
+    guardados.definirRascunho('pedido', 'Torneira pingando');
+    await _abrir(t);
+    await t.pump();
+    expect(find.text('Torneira pingando'), findsOneWidget);
+    expect(find.byType(OiNaCaixa), findsNothing);
+    await t.pump(const Duration(seconds: 1));
   });
 
   testWidgets('nome que chega atrasado não traz o oi', (t) async {

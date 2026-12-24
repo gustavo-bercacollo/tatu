@@ -2,18 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/tatu_texto.dart';
 
-/// RN-370 · Dentro da caixa da Home, quando o app abre: "Oi, Ana" por 1,5
-/// segundo, que troca para a pergunta. É só desenho: não segura o toque e o
+/// RN-370 · Dentro da caixa da Home, quando o app abre: o oi ("Oi, Ana"; sem
+/// conta, "Oi, eu sou o Tatu" ou "Bom dia") por 1,5 segundo, que troca para a pergunta. É só desenho: não segura o toque e o
 /// leitor de tela não lê (quem fala a pergunta é o campo, embaixo).
 class OiNaCaixa extends StatefulWidget {
   const OiNaCaixa({
     super.key,
-    required this.nome,
+    required this.oi,
     required this.pergunta,
     required this.onFim,
   });
 
-  final String nome;
+  /// O texto pronto.
+  final String oi;
   final String pergunta;
 
   /// A troca acabou (ou a tela saiu da frente): fica só a pergunta do campo.
@@ -88,7 +89,7 @@ class _OiNaCaixaState extends State<OiNaCaixa>
               child: Opacity(
                 opacity: _entra.value * (1 - _sai.value),
                 child: Text(
-                  'Oi, ${widget.nome}',
+                  widget.oi,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TatuTexto.oiCaixa,

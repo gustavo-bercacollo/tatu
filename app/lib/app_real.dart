@@ -1,3 +1,4 @@
+import 'data/apresentacao_tatu.dart';
 import 'data/alerta_servidor.dart';
 import 'data/anexo_chat.dart';
 import 'data/anexos.dart';
@@ -182,6 +183,8 @@ void comecarSemExemplos() {
   guardaModo = GuardaModoPreferencias();
   // A dica do "Ficar online" aparece uma vez por aparelho (#165).
   guardaDica = GuardaDicaPreferencias();
+  // RN-370: o Tatu se apresenta uma vez por aparelho.
+  guardaApresentacao = GuardaApresentacaoPreferencias();
 
   // Fase 5: fotos no Storage (pedido, perfil, verificação).
   // RN-355: fotos já vistas ficam no celular (até 200 MB).
@@ -266,6 +269,12 @@ void atualizarRegiao() {
   if (a?.lat == null || a?.lng == null) return regiao.semPosicao();
   regiao.carregar(a!.lat!, a.lng!).ignore();
 }
+
+/// RN-370: antes da 1ª tela, para a Home decidir o oi na hora.
+Future<void> prepararOi() => apresentacaoTatu.carregar(() async {
+  final l = login;
+  return l is LoginEmailSupabase && await l.temSessao();
+});
 
 /// Fase 1: ao abrir o app, volta a sessão guardada e lê a conta do
 /// servidor. Sem sessão, segue sem conta (RN-271). Sem internet, a pessoa
