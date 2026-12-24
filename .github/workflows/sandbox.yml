@@ -7,7 +7,7 @@ on:
       acao:
         description: O que fazer
         type: choice
-        options: [zerar, migrar]
+        options: [zerar, migrar, duas-horas]
         default: zerar
 
 permissions:
@@ -31,4 +31,10 @@ jobs:
         if: inputs.acao == 'migrar'
         run: python3 tool/sandbox.py migrar
       - name: Zerar
+        run: python3 tool/sandbox.py zerar
+      - name: Duas horas sem resposta
+        if: inputs.acao == 'duas-horas'
+        run: python3 tool/sandbox.py duas-horas
+      - name: Zerar depois
+        if: always() && inputs.acao == 'duas-horas'
         run: python3 tool/sandbox.py zerar

@@ -107,7 +107,11 @@ def defines(dados):
     )
 
 
-ACOES = {"defines": defines, "migrar": migrar, "zerar": zerar, "token": token}
+def duas_horas(dados):
+    psql(dados, "-f", "supabase/sandbox/duas_horas.sql")
+
+
+ACOES = {"duas-horas": duas_horas, "defines": defines, "migrar": migrar, "zerar": zerar, "token": token}
 
 
 def main(argumentos):
