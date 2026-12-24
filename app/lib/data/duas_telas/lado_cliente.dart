@@ -6,6 +6,7 @@ import '../conversas.dart';
 import '../pedidos.dart';
 import '../fim_atendimento.dart';
 import 'ponte.dart';
+import '../pedido_servidor.dart';
 
 class LadoCliente {
   Conversa? _conversa;
@@ -126,7 +127,9 @@ class LadoCliente {
       case 'a_caminho':
         return pedidos.saiu(); // RN-76
       case 'cheguei':
-        return pedidos.chegou(); // RN-80
+        return pedidos.chegou(
+          em: conversas.chegadas[pedidoEmConversa],
+        ); // RN-80
       case 'codigo_certo':
         return pedidos.codigoDigitado(); // RN-39
       case 'concluiu':

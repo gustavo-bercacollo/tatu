@@ -171,6 +171,9 @@ class _ProcurandoPageState extends State<ProcurandoPage>
         : widget.direto != null
         ? 0.45
         : (widget.fase == FaseBusca.inicio ? 0.3 : 0.75),
+    // Conta o tempo da busca: com as animações do aparelho desligadas, o
+    // Flutter correria 20 vezes mais rápido (#420).
+    animationBehavior: AnimationBehavior.preserve,
   );
   late final _pulso = AnimationController(
     vsync: this,

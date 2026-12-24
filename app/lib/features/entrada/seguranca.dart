@@ -277,7 +277,8 @@ class SeloPreferencia extends StatelessWidget {
 }
 
 /// Pílula embaixo do título: "Alerta ativo" só quando o Tatu recebeu
-/// (#333).
+/// (#333). Ouve [seguranca] sozinha: dentro de um `const`, quem está em
+/// volta não a redesenha (#419).
 class SeloAlertaAtivo extends StatelessWidget {
   const SeloAlertaAtivo({super.key, required this.cliente});
 
@@ -301,7 +302,10 @@ class SeloAlertaAtivo extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: seguranca, builder: (_, _) => _pilula());
+
+  Widget _pilula() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: const ShapeDecoration(

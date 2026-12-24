@@ -500,7 +500,8 @@ class _EncontradoPageState extends State<EncontradoPage> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          '${p.nota} · $servicos serviços',
+                          '${p.nota} · $servicos '
+                          '${p.servicos == 1 ? 'serviço' : 'serviços'}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -552,7 +553,10 @@ class _EncontradoPageState extends State<EncontradoPage> {
           children: [
             _Caixa(valor: p.nota, rotulo: 'Nota', estrela: true),
             const SizedBox(width: 8),
-            _Caixa(valor: servicos, rotulo: 'Serviços'),
+            _Caixa(
+              valor: servicos,
+              rotulo: p.servicos == 1 ? 'Serviço' : 'Serviços',
+            ),
             const SizedBox(width: 8),
             // RN-93: à distância não há chegada; mostra o tempo de resposta.
             widget.distancia

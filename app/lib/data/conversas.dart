@@ -1253,11 +1253,23 @@ class ConversasRepo extends ChangeNotifier {
     if (c.canal case final id?) aoLer?.call(id, c.ultimaEmServidor);
   }
 
+  /// Hora em que o profissional chegou, por pedido do cliente (#420).
+  Map<String, DateTime> chegadas = const {};
+
   /// Issue #95: as conversas guardadas no servidor (ao abrir o app, ao
   /// entrar e a cada consulta). A conversa do pedido acontecendo agora
   /// ([pedidoAoVivo]) segue pelo chat do pedido; as outras recebem aqui as
   /// mensagens novas.
   void doServidor(List<ConversaServidor> lista, {String? pedidoAoVivo}) {
+    chegadas = {
+      for (final s in lista)
+        if ((s.souCliente, s.pedido, s.chegouEm) case (
+          true,
+          final String p,
+          final DateTime em,
+        ))
+          p: em,
+    };
     var mudou = false;
     for (final s in lista) {
       final c =
@@ -1349,6 +1361,11 @@ class ConversasRepo extends ChangeNotifier {
     }
     _tirarConcluidos(lista, pedidoAoVivo);
     _acompanharAndamento(lista);
+    for (final p in [...pedidos.andamentos]) {
+      if (chegadas[numeroDoPedido(p)] case final em?) {
+        pedidos.acertarChegada(p, em);
+      }
+    }
     if (mudou) notifyListeners();
     mostrarFila();
   }
