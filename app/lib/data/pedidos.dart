@@ -1127,6 +1127,21 @@ class PedidosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-32: o cliente confirmou um novo valor no meio do serviço.
+  void novoValor(String profissional, String valor) {
+    final p = doProfissional(profissional);
+    if (p == null || p.valor == valor) return;
+    final certo = p.copiar(valor: valor);
+    if (andamento?.id == p.id) {
+      andamento = certo;
+    } else {
+      final i = _outros.indexWhere((o) => o.id == p.id);
+      if (i < 0) return;
+      _outros[i] = certo;
+    }
+    notifyListeners();
+  }
+
   /// RN-100: o cliente aprovou a entrega à distância; o restante é
   /// cobrado e o pedido está pago: sai de "Em andamento" e vai para
   /// "Concluídos" (com o [valor] total e a forma de [pagamento]).

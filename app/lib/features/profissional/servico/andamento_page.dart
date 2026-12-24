@@ -12,6 +12,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../data/exemplos.dart';
+import '../../../data/conversa_servidor.dart' show horaDe;
 import '../../../data/conversas_profissional.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/deslocamento.dart';
@@ -30,6 +31,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/navegacao.dart';
+import '../../../data/novo_valor.dart';
 import '../../../data/profissional.dart';
 import '../../../data/seguranca.dart';
 import '../../../data/servico_profissional.dart';
@@ -46,6 +48,7 @@ import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../data/retorno.dart';
 import '../../entrada/camera_prova_page.dart';
+import '../chamado/enviar_valor_sheet.dart' show pedirNovoValor;
 import 'cliente_cancelou_page.dart';
 import 'codigo_porta.dart';
 import 'conclusao_page.dart';
@@ -844,6 +847,47 @@ class EmAndamentoPage extends StatelessWidget {
   final ServicoAceito servico;
   final DateTime inicio;
 
+  /// RN-32: o serviço com o novo valor que o cliente já confirmou.
+  ServicoAceito get _atual => atendimentoProfissional.comNovoValor(servico);
+
+  /// RN-32/RN-240: pede o novo valor e manda. Ele só aparece como enviado
+  /// depois que o servidor guardou.
+  Future<void> _novoValor(BuildContext context) async {
+    final s = _atual;
+    final novo = await pedirNovoValor(
+      context,
+      cliente: s.primeiroNome,
+      feminino: s.feminino,
+      visita: s.visita.toDouble(),
+      servico: (s.valor - s.visita).toDouble(),
+    );
+    if (novo == null) return;
+    final servidor = enviarNovoValorNoServidor;
+    if (servidor == null) {
+      final n = atendimentoProfissional.novosValores.length + 1;
+      atendimentoProfissional.receberNovoValor(
+        NovoValor(
+          id: 'aqui-$n',
+          visita: s.visita.toDouble(),
+          servico: novo,
+          valeAte: clock.now().add(RegrasValor.validadeDo(distancia: false)),
+        ),
+      );
+      return;
+    }
+    try {
+      await servidor(novo);
+    } on ErroLogin catch (e) {
+      if (!context.mounted) return;
+      mostrarAvisoTopo(
+        context,
+        tipo: TipoAvisoTopo.erro,
+        titulo: 'O valor não foi enviado',
+        texto: e.mensagem,
+      );
+    }
+  }
+
   /// RN-31/RN-171: conclui, mas não cobra na hora: o cliente recebe a
   /// notificação e confirma. O profissional espera em "Aguardando a Ana
   /// confirmar" (e já pode ficar online).
@@ -864,11 +908,13 @@ class EmAndamentoPage extends StatelessWidget {
       provasServico.fotoServicoPronto = foto;
     }
     profissional.registrarVisita(semServico: false);
+    // RN-32: o cliente pode ter confirmado um novo valor durante a foto.
+    final feito = _atual;
     atendimentoProfissional.encerrar();
     // RN-31: o cliente recebe para confirmar.
     ponte?.enviar({'tipo': 'concluiu'});
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => ConclusaoServicoPage(servico: servico)),
+      MaterialPageRoute(builder: (_) => ConclusaoServicoPage(servico: feito)),
     );
   }
 
@@ -910,8 +956,16 @@ class EmAndamentoPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = servico;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: atendimentoProfissional,
+    builder: (context, _) => _tela(context),
+  );
+
+  Widget _tela(BuildContext context) {
+    final s = _atual;
+    final pendente = s.distancia
+        ? null
+        : atendimentoProfissional.novoValorPendente;
     final hora =
         '${inicio.hour.toString().padLeft(2, '0')}:'
         '${inicio.minute.toString().padLeft(2, '0')}';
@@ -1110,17 +1164,22 @@ class EmAndamentoPage extends StatelessWidget {
                           ),
                           const SizedBox(height: TatuMedidas.entreItens),
                         ],
-                        CartaoAcao(
-                          icone: const Icon(TablerIcons.pencil, size: 22),
-                          titulo: 'Precisa mudar o valor?',
-                          // RN-32 no meio do serviço ainda não existe no
-                          // servidor (só depois de concluir, RN-181).
-                          detalhe:
-                              'Avise ${s.feminino ? 'a' : 'o'} '
-                              '${s.primeiroNome} pelo chat. O novo valor é '
-                              'enviado depois de concluir este serviço.',
-                          onTap: () => _abrirConversa(context),
-                        ),
+                        if (s.distancia)
+                          CartaoAcao(
+                            icone: const Icon(TablerIcons.pencil, size: 22),
+                            titulo: 'Precisa mudar o valor?',
+                            detalhe:
+                                'Avise ${s.feminino ? 'a' : 'o'} '
+                                '${s.primeiroNome} pelo chat. O novo valor é '
+                                'enviado depois de concluir este serviço.',
+                            onTap: () => _abrirConversa(context),
+                          )
+                        else
+                          _CartaoNovoValor(
+                            servico: s,
+                            onMudar: () => _novoValor(context),
+                            onConversa: () => _abrirConversa(context),
+                          ),
                       ],
                     ),
                   ),
@@ -1160,10 +1219,14 @@ class EmAndamentoPage extends StatelessWidget {
                     )
                   else ...[
                     Text(
-                      // RN-31: o cliente confirma antes de ser cobrado.
-                      'Ao concluir, ${s.feminino ? 'a' : 'o'} '
-                      '${s.cliente.split(' ').first} confirma e é cobrad'
-                      '${s.feminino ? 'a' : 'o'}.',
+                      pendente != null
+                          // RN-32: sem confirmação, vale o combinado.
+                          ? 'O novo valor ainda não foi confirmado. Se '
+                                'concluir agora, vale ${reais(s.valor)}.'
+                          // RN-31: o cliente confirma antes de ser cobrado.
+                          : 'Ao concluir, ${s.feminino ? 'a' : 'o'} '
+                                '${s.primeiroNome} confirma e é cobrad'
+                                '${s.feminino ? 'a' : 'o'}.',
                       textAlign: TextAlign.center,
                       style: TatuTexto.nota,
                     ),
@@ -1391,4 +1454,73 @@ class _NoLocal extends CustomPainter {
 
   @override
   bool shouldRepaint(_NoLocal oldDelegate) => false;
+}
+
+/// RN-32/RN-240: "Precisa mudar o valor?": manda, espera a resposta ou diz
+/// por que não dá mais.
+class _CartaoNovoValor extends StatelessWidget {
+  const _CartaoNovoValor({
+    required this.servico,
+    required this.onMudar,
+    required this.onConversa,
+  });
+
+  final ServicoAceito servico;
+  final VoidCallback onMudar;
+  final VoidCallback onConversa;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = atendimentoProfissional;
+    final s = servico;
+    final ela = '${s.feminino ? 'a' : 'o'} ${s.primeiroNome}';
+    if (a.novoValorPendente case final n?) {
+      return CartaoAcao(
+        icone: const Icon(
+          TablerIcons.clock,
+          size: 22,
+          color: TatuColors.warningTexto,
+        ),
+        titulo: 'Novo valor: ${reais(n.total)}',
+        detalhe:
+            'Aguardando $ela confirmar. '
+            'Vale até ${horaDe(n.valeAte)}.',
+        onTap: onConversa,
+      );
+    }
+    final parou = a.avisoNovoValor(
+      cliente: s.primeiroNome,
+      feminino: s.feminino,
+    );
+    if (parou != null) {
+      return CartaoAcao(
+        icone: const Icon(
+          TablerIcons.pencil,
+          size: 22,
+          color: TatuColors.textDisabled,
+        ),
+        titulo: 'Precisa mudar o valor?',
+        corTitulo: TatuColors.textDisabled,
+        detalhe: parou,
+        onTap: onConversa,
+      );
+    }
+    final ultimo = a.novosValores.lastOrNull;
+    final quem = '${s.feminino ? 'A' : 'O'} ${s.primeiroNome}';
+    return CartaoAcao(
+      icone: const Icon(TablerIcons.pencil, size: 22),
+      titulo: 'Precisa mudar o valor?',
+      detalhe: switch (ultimo?.situacao) {
+        SituacaoNovoValor.recusada =>
+          '$quem recusou ${reais(ultimo!.total)}. Vale o combinado. Dá para '
+              'mandar mais um.',
+        SituacaoNovoValor.confirmada =>
+          '$quem confirmou ${reais(ultimo!.total)}.',
+        SituacaoNovoValor.expirada || SituacaoNovoValor.pendente =>
+          '${reais(ultimo!.total)} venceu sem resposta. Vale o combinado.',
+        null => 'Mande o novo total e $ela confirma.',
+      },
+      onTap: onMudar,
+    );
+  }
 }

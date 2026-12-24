@@ -33,5 +33,10 @@ jobs:
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
             -f supabase/tests/nome_da_profissao.sql 2>&1 | tee saida.txt
           grep -q "RESULTADO: tudo certo" saida.txt
+      - name: Novo valor no meio do serviço
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
+            -f supabase/tests/novo_valor_no_servico.sql 2>&1 | tee saida.txt
+          grep -q "RESULTADO: tudo certo" saida.txt
       - name: Sandbox
         run: bash supabase/sandbox/testar.sh

@@ -1,4 +1,5 @@
 import 'meus_retornos.dart';
+import 'novo_valor.dart';
 import 'conexao.dart';
 import '../core/som/som_mensagem.dart';
 
@@ -237,8 +238,11 @@ class ValorExpirado {
     required this.total,
     required this.em,
     required this.ancora,
+    this.recusado = false,
   });
 
+  /// RN-32: o cliente recusou o novo valor.
+  final bool recusado;
   final double total;
   final DateTime em;
 
@@ -257,6 +261,7 @@ class ValorProposta {
     this.pedido,
     this.descricao,
     this.novo = false,
+    this.noServico = false,
     this.distancia = false,
     this.parcelas = 1,
     this.sinal = 0,
@@ -299,6 +304,14 @@ class ValorProposta {
 
   /// RN-87: valor novo numa conversa que já teve serviço concluído.
   final bool novo;
+
+  /// RN-32: novo valor no meio do serviço (o total novo). Recusado ou
+  /// vencido, vale o [anterior].
+  final bool noServico;
+  ValorProposta? anterior;
+
+  /// O número deste novo valor no servidor.
+  String? idProposta;
 
   /// RN-95: serviço à distância (só Serviço, sem visita).
   final bool distancia;
@@ -418,6 +431,10 @@ class Conversa {
 
   /// RN-229: valores que expiraram porque veio outro (linhas cinza).
   final valoresExpirados = <ValorExpirado>[];
+
+  /// RN-32: novos valores do serviço que já foram respondidos ou venceram
+  /// (uma leitura atrasada do servidor não os traz de volta).
+  final novosValoresFechados = <String>{};
 
   /// RN-230: onde cada card (plano, retorno…) fica na conversa: depois de
   /// quantas mensagens.
@@ -761,13 +778,9 @@ class ConversasRepo extends ChangeNotifier {
     return libera.isAfter(agora ?? clock.now()) ? libera : null;
   }
 
-  /// O cliente confirma o valor: fica reservado e só é cobrado no fim.
-  /// À distância, começa a entrega e o sinal é cobrado agora (RN-103).
-  /// RN-222/RN-223: confirma o valor reservando no [cartao] (o padrão,
-  /// se nulo) ou com o Pix pago ([pix]). Reserva recusada: nada muda no
-  /// atendimento (o profissional não sai) e o card mostra "Cartão
-  /// recusado". Devolve se o pagamento ficou garantido.
-  bool confirmarValor(Conversa c, {Cartao? cartao, bool pix = false}) {
+  /// RN-223: reserva o valor do card. Falso = recusado, vencido ou já não
+  /// vale (nada muda no que estava combinado).
+  bool reservarValor(Conversa c, {Cartao? cartao, bool pix = false}) {
     final v = c.valor;
     if (v == null) return false;
     if (v.pagamento?.expirado ?? false) return false;
@@ -787,6 +800,18 @@ class ConversasRepo extends ChangeNotifier {
       notifyListeners();
       return false;
     }
+    return true;
+  }
+
+  /// O cliente confirma o valor: fica reservado e só é cobrado no fim.
+  /// À distância, começa a entrega e o sinal é cobrado agora (RN-103).
+  /// RN-222/RN-223: confirma o valor reservando no [cartao] (o padrão,
+  /// se nulo) ou com o Pix pago ([pix]). Reserva recusada: nada muda no
+  /// atendimento (o profissional não sai) e o card mostra "Cartão
+  /// recusado". Devolve se o pagamento ficou garantido.
+  bool confirmarValor(Conversa c, {Cartao? cartao, bool pix = false}) {
+    if (!reservarValor(c, cartao: cartao, pix: pix)) return false;
+    final v = c.valor!;
     v.pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
     v.situacao = SituacaoValor.confirmado;
     // RN-140: valor novo confirmado, a ligação volta a existir.
@@ -830,6 +855,11 @@ class ConversasRepo extends ChangeNotifier {
     if (p == null || !p.pendente) return;
     if ((agora ?? clock.now()).isBefore(p.prazo)) return;
     p.situacao = SituacaoPagamento.expirado;
+    // RN-223: só a parte nova para; o combinado continua.
+    if (c.valor!.noServico) {
+      _fecharNovoValor(c);
+      return notifyListeners();
+    }
     c.mensagens.add(
       MensagemChat.marcador('Valor expirado sem pagamento · nada foi cobrado'),
     );
@@ -1152,6 +1182,100 @@ class ConversasRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// RN-32/RN-240: novo valor no meio do serviço, ou o que aconteceu com
+  /// ele no servidor. O combinado continua valendo até a confirmação.
+  void receberNovoValorNoServico(
+    Conversa c,
+    NovoValor n, {
+    bool antigo = false,
+  }) {
+    final v = c.valor;
+    final este = v?.idProposta == n.id;
+    final enviado = n.valeAte.subtract(
+      RegrasValor.validadeDo(distancia: false),
+    );
+    // RN-230: no lugar da conversa em que foi enviado.
+    final depois = c.mensagens.indexWhere((m) => m.em.isAfter(enviado));
+    ValorProposta novo() => ValorProposta(
+      visita: n.visita,
+      servico: n.servico,
+      noServico: true,
+      enviadoEm: enviado,
+      ancora: antigo && depois >= 0 ? depois : c.mensagens.length,
+    )..idProposta = n.id;
+    switch (n.situacao) {
+      case SituacaoNovoValor.pendente:
+        if (este || !n.esperando || c.novosValoresFechados.contains(n.id)) {
+          return;
+        }
+        // O anterior venceu: encolhe.
+        if (v != null &&
+            v.noServico &&
+            v.situacao != SituacaoValor.confirmado) {
+          _fecharNovoValor(c);
+        }
+        c.valor = novo()..anterior = c.valor;
+        if (!antigo && vendo != c) {
+          c.naoLidas++;
+          avisarNoTopo(c, 'Enviou um novo valor: ${reais(n.total)}');
+        }
+      case SituacaoNovoValor.confirmada:
+        // Já confirmado aqui, ou a lista já trouxe o total novo.
+        if (v != null &&
+            v.situacao == SituacaoValor.confirmado &&
+            v.total == n.total) {
+          return;
+        }
+        // Confirmado em outro aparelho desta conta.
+        final certo = este ? v! : (novo()..anterior = v);
+        c.valor = certo
+          ..situacao = SituacaoValor.confirmado
+          ..pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
+        pedidos.novoValor(c.nome, reais(n.total));
+      case SituacaoNovoValor.recusada || SituacaoNovoValor.expirada:
+        c.novosValoresFechados.add(n.id);
+        if (!este) return;
+        _fecharNovoValor(c, recusado: n.situacao == SituacaoNovoValor.recusada);
+    }
+    notifyListeners();
+  }
+
+  /// RN-32: o novo valor do serviço [p] que espera a resposta (nulo = não
+  /// tem).
+  ValorProposta? novoValorDe(PedidoAndamento p) => conversas
+      .where((c) => c.nome == p.profissional)
+      .map((c) => c.valor)
+      .where(
+        (v) =>
+            v != null &&
+            v.noServico &&
+            v.situacao == SituacaoValor.aguardandoVoce &&
+            v.valeAte.isAfter(clock.now()),
+      )
+      .firstOrNull;
+
+  /// O cliente recusou aqui (o servidor já guardou).
+  void recusarNovoValor(Conversa c) {
+    if (!(c.valor?.noServico ?? false)) return;
+    _fecharNovoValor(c, recusado: true);
+    notifyListeners();
+  }
+
+  /// Encolhe o novo valor numa linha e volta o combinado.
+  void _fecharNovoValor(Conversa c, {bool recusado = false}) {
+    final v = c.valor!;
+    c.valoresExpirados.add(
+      ValorExpirado(
+        total: v.total,
+        em: recusado ? clock.now() : v.expiradoEm ?? clock.now(),
+        ancora: v.ancora,
+        recusado: recusado,
+      ),
+    );
+    if (v.idProposta case final id?) c.novosValoresFechados.add(id);
+    c.valor = v.anterior;
+  }
+
   void profissionalResponde(Conversa c) {
     final v = c.valor;
     if (v == null || v.situacao != SituacaoValor.pediuOutro) return;
@@ -1195,6 +1319,12 @@ class ConversasRepo extends ChangeNotifier {
       return;
     }
     if ((agora ?? clock.now()).isBefore(v.valeAte)) return;
+    if (v.noServico) {
+      // RN-32: venceu: continua valendo o combinado.
+      v.expiradoEm = v.valeAte;
+      _fecharNovoValor(c);
+      return notifyListeners();
+    }
     v
       ..situacao = SituacaoValor.expirado
       ..expiradoEm = v.valeAte;
@@ -1541,7 +1671,8 @@ class ConversasRepo extends ChangeNotifier {
     if (etapa == null || total == null) return false;
     var mudou = false;
     final v = c.valor;
-    if (v == null || v.situacao != SituacaoValor.confirmado) {
+    // RN-32: o novo valor do serviço ainda espera a resposta aqui.
+    if (v == null || (v.situacao != SituacaoValor.confirmado && !v.noServico)) {
       c.valor = ValorProposta(
         visita: s.visita,
         servico: total - s.visita,

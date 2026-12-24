@@ -5,6 +5,7 @@ import '../../../data/aviso_limite_chat.dart';
 import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
+import '../../../data/novo_valor.dart';
 import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
@@ -269,6 +270,7 @@ class _ChatPageState extends State<ChatPage> {
   /// RN-222/RN-223: confirma reservando no cartão. Recusado, o card
   /// mostra "Cartão recusado" e o prazo para pagar começa a contar.
   Future<void> _confirmarValor(ValorProposta v, {bool pix = false}) async {
+    if (v.noServico) return _confirmarNoServico(v, pix: pix);
     // RN-181: no servidor, confirmar o novo valor cria o atendimento novo.
     if (v.idServidor case final id? when confirmarNovoValor != null) {
       return _confirmarNovoValor(v, id, pix: pix);
@@ -631,7 +633,7 @@ class _ChatPageState extends State<ChatPage> {
       // RN-87: numa conversa que já teve serviço, é um valor novo.
       // C112 · RN-229: com a hora em que chegou.
       NotaChat(
-        '${_c.primeiroNome} enviou ${v.novo ? 'um novo valor' : 'um valor'}'
+        '${_c.primeiroNome} enviou ${v.novo || v.noServico ? 'um novo valor' : 'um valor'}'
         ' · ${horaMinuto(v.enviadoEm)}',
       ),
       const SizedBox(height: TatuMedidas.entreItens),
@@ -644,7 +646,10 @@ class _ChatPageState extends State<ChatPage> {
             // D01 · RN-251: na 1ª confirmação da conta, "Antes de
             // confirmar" (no local; à distância não há deslocamento).
             onConfirmar: () async {
-              if (!_c.distancia && !await antesDeConfirmar(context, v.total)) {
+              // RN-32: no meio do serviço, ele já confirmou o primeiro.
+              if (!_c.distancia &&
+                  !v.noServico &&
+                  !await antesDeConfirmar(context, v.total)) {
                 return;
               }
               if (!mounted) return;
@@ -656,10 +661,17 @@ class _ChatPageState extends State<ChatPage> {
             onPix: () => _pagarComPix(v),
             onTrocar: () => _escolherPagamento(v),
             // RN-181: o novo valor é sim ou nada; o resto é conversa.
-            onPedirOutro: v.rodada < maxRodadasValor && v.idServidor == null
+            onPedirOutro:
+                !v.noServico &&
+                    v.rodada < maxRodadasValor &&
+                    v.idServidor == null
                 ? _pedirOutro
                 : null,
-            onRecusar: v.idServidor == null ? _recusar : null,
+            onRecusar: v.noServico
+                ? _recusarNoServico
+                : v.idServidor == null
+                ? _recusar
+                : null,
           ),
           SituacaoValor.pediuOutro => CartaoValorPedido(
             valor: v,
@@ -760,7 +772,12 @@ class _ChatPageState extends State<ChatPage> {
     for (final e in _c.valoresExpirados) {
       por(e.ancora ?? n, [
         const SizedBox(height: 18),
-        CartaoValorExpirado(nome: _c.nome, total: e.total, em: e.em),
+        CartaoValorExpirado(
+          nome: _c.nome,
+          total: e.total,
+          em: e.em,
+          recusado: e.recusado,
+        ),
       ]);
     }
     final v = _c.valor;
@@ -768,6 +785,15 @@ class _ChatPageState extends State<ChatPage> {
     // (não sobra "Confirmar" num pedido que acabou).
     final valorAberto =
         _c.cancelamento != null && v?.situacao != SituacaoValor.confirmado;
+    // RN-32/RN-212: o combinado antes do novo valor continua na conversa.
+    for (final a in [
+      for (var a = v?.anterior; a != null; a = a.anterior) a,
+    ].reversed) {
+      por(a.ancora ?? v?.ancora ?? n, [
+        const SizedBox(height: TatuMedidas.entreSecoes),
+        CartaoValorConfirmado(valor: a),
+      ]);
+    }
     if (v != null && !valorAberto) por(v.ancora ??= n, _valor());
     return m;
   }
@@ -843,6 +869,72 @@ class _ChatPageState extends State<ChatPage> {
   }
 
   /// RN-300: "Recusar valor" no 3º valor: chamar outro ou cancelar.
+  /// RN-32: recusa o novo valor do serviço; vale o combinado.
+  Future<void> _recusarNoServico() async {
+    final v = _c.valor;
+    if (v == null || !v.noServico) return;
+    final sim = await confirmar(
+      context,
+      titulo: 'Recusar o novo valor?',
+      texto:
+          'O serviço continua pelo combinado: '
+          '${reais(v.anterior?.total ?? 0)}.',
+      confirmar: 'Recusar',
+      cancelar: 'Voltar',
+      iconeAviso: false,
+    );
+    if (!sim || !mounted || _c.valor != v) return;
+    if (await _responderNoServico(v, aceito: false)) {
+      conversas.recusarNovoValor(_c);
+    }
+  }
+
+  /// RN-32/RN-223: reserva o total novo e só mostra confirmado depois que o
+  /// servidor guardou. Cartão recusado: só o novo valor para.
+  Future<void> _confirmarNoServico(ValorProposta v, {required bool pix}) async {
+    if (!conversas.reservarValor(
+      _c,
+      pix: pix,
+      cartao: pix ? null : cartaoDoValor(v),
+    )) {
+      return _contarPrazoPagamento();
+    }
+    if (!await _responderNoServico(v, aceito: true)) return;
+    _prazoPagamento?.cancel();
+    conversas.receberNovoValorNoServico(
+      _c,
+      NovoValor(
+        id: v.idProposta!,
+        visita: v.visita,
+        servico: v.servico,
+        valeAte: v.valeAte,
+        situacao: SituacaoNovoValor.confirmada,
+      ),
+    );
+  }
+
+  Future<bool> _responderNoServico(
+    ValorProposta v, {
+    required bool aceito,
+  }) async {
+    final servidor = responderNovoValorNoServidor;
+    if (servidor == null) return true;
+    if (_confirmando) return false;
+    _confirmando = true;
+    try {
+      await servidor(v.idProposta!, aceito: aceito);
+      return true;
+    } on ErroLogin catch (e) {
+      if (!mounted) return false;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+      return false;
+    } finally {
+      _confirmando = false;
+    }
+  }
+
   Future<void> _recusar() async {
     final ela = '${_c.artigo} ${_c.primeiroNome}';
     final chamarOutro = await perguntar(
@@ -1164,7 +1256,9 @@ class _ChatPageState extends State<ChatPage> {
   /// Valor confirmado que está reservado (nulo = ainda sem valor).
   double? get _reserva {
     final v = _c.valor;
-    return v != null && v.situacao == SituacaoValor.confirmado ? v.total : null;
+    // RN-32: com um novo valor esperando, o reservado é o combinado.
+    if (v?.situacao == SituacaoValor.confirmado) return v!.total;
+    return v?.anterior?.total;
   }
 
   /// 16c/16d · RN-320: a folha mostra o custo antes de confirmar; depois,

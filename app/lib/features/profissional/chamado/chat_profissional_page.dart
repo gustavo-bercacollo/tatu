@@ -77,6 +77,7 @@ import '../../../data/retorno_v98.dart';
 import '../../entrada/retorno_ligado.dart' show abrirRetorno;
 import '../servico/conclusao_page.dart';
 
+import '../../../data/novo_valor.dart';
 import '../../../data/plano_fixo.dart';
 import '../../../data/pagamento.dart';
 import '../plano_fixo/plano_fixo_profissional.dart';
@@ -103,6 +104,14 @@ StreamSubscription<Recado> ligarLadoProfissional(Ponte p) =>
       if (r['tipo'] == 'encerrada_sem_resposta') {
         return atendimentoProfissional.encerradaSemResposta();
       }
+      // RN-32: novo valor no meio do serviço, ou a resposta do cliente.
+      if (r['tipo'] == 'novo_valor') {
+        final n = NovoValor.doRecado(r);
+        if (n != null && r['cliente'] != true) {
+          atendimentoProfissional.receberNovoValor(n);
+        }
+        return;
+      }
       final chats = _abertos.where((c) => c._ehDaqui(r));
       if (chats.isEmpty) conversasProfissional.receberComChatFechado(r);
       if (r['tipo'] != 'msg' || chats.any((c) => c._naTela())) return;
@@ -123,10 +132,19 @@ void _avisarNoTopo(Recado r) {
   if (r['antigo'] == true || _abertos.any((c) => c._naTela())) return;
   if (atendimentoNaTela) return;
   final valor = reais((r['total'] as num? ?? 0).toDouble());
+  final novo = r['tipo'] == 'novo_valor' && r['cliente'] != true
+      ? NovoValor.doRecado(r)
+      : null;
   final texto = switch (r['tipo']) {
     'contraproposta' => 'Pediu outro valor: $valor',
     'confirmado' => 'Confirmou o valor de $valor',
     'recusado' => 'Recusou o valor. Nada foi cobrado',
+    'novo_valor' => switch (novo?.situacao) {
+      SituacaoNovoValor.confirmada =>
+        'Confirmou o novo valor de ${reais(novo!.total)}',
+      SituacaoNovoValor.recusada => 'Recusou o novo valor. Vale o combinado',
+      _ => null,
+    },
     'cancelou_atendimento' => 'Cancelou o pedido. Você continua online',
     'conclusao_confirmada' => 'Confirmou o serviço',
     _ => null,
@@ -1212,7 +1230,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => ConclusaoServicoPage(
-            servico: s,
+            servico: atendimentoProfissional.comNovoValor(s),
             concluidoEm: _daLista?.servidor?.profissionalConcluiuEm,
           ),
         ),
@@ -1541,6 +1559,52 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   }
 
   /// Onde cada aviso do retorno ficou: não anda depois que apareceu.
+  /// RN-32: os novos valores do serviço, no lugar da conversa em que foram
+  /// enviados (antes da mensagem [i]).
+  List<Widget> _novosValores(List<MensagemComHora?> horas, int i) {
+    if (_concluida) return const [];
+    final ela = '${_chamado.feminino ? 'a' : 'o'} $_nome';
+    return [
+      for (final n in atendimentoProfissional.novosValores)
+        if (_ancorasNovoValor.putIfAbsent(n.id, () {
+              final em = n.valeAte.subtract(
+                RegrasValor.validadeDo(distancia: false),
+              );
+              final depois = horas.indexWhere(
+                (h) => h?.em.isAfter(em) ?? false,
+              );
+              return depois < 0 ? _mensagens.length : depois;
+            }) ==
+            i) ...[
+          const SizedBox(height: TatuMedidas.entreItens + 4),
+          _MeuValor(
+            rodada: 1,
+            titulo: 'Novo valor',
+            valor: n.total,
+            detalhe: n.visita > 0
+                ? 'Visita ${reais(n.visita)} · Serviço ${reais(n.servico)}'
+                : '',
+            icone: switch (n.situacao) {
+              SituacaoNovoValor.confirmada => TablerIcons.check,
+              SituacaoNovoValor.recusada => TablerIcons.x,
+              _ => TablerIcons.clock,
+            },
+            situacao: switch (n.situacao) {
+              SituacaoNovoValor.confirmada => 'Confirmado',
+              SituacaoNovoValor.recusada => 'Recusado. Vale o combinado',
+              SituacaoNovoValor.pendente when n.esperando =>
+                'Aguardando $ela confirmar · até ${horaDe(n.valeAte)}',
+              _ => 'Venceu sem resposta. Vale o combinado',
+            },
+            aviso: n.esperando,
+          ),
+          const SizedBox(height: TatuMedidas.entreItens),
+        ],
+    ];
+  }
+
+  final _ancorasNovoValor = <String, int>{};
+
   final _ancorasRetorno = <DateTime, int>{};
 
   /// RN-231: do retorno, só uma linha de aviso com "Ver", antes da mensagem
@@ -1810,6 +1874,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           ],
           if (_concluida && i == _antes) ..._marco(),
           if (fim == null) ..._avisosDoRetorno(i),
+          if (fim == null) ..._novosValores(horas, i),
           if (cartaoNoMeio && i == ancora) ...[
             const SizedBox(height: TatuMedidas.entreSecoes),
             ...cartao,
@@ -1868,6 +1933,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           ],
         ] else if (!cartaoNoMeio)
           ...cartao,
+        if (fim == null) ..._novosValores(horas, _mensagens.length),
         if (fim == null && (cancelado?.semResposta ?? false)) ...[
           // RN-325: encerrada pelo Tatu, sem custo.
           const SizedBox(height: TatuMedidas.entreSecoes),

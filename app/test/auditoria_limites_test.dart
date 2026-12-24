@@ -10,6 +10,7 @@ import 'package:tatu/data/pausa_conta.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
+import 'package:tatu/data/novo_valor.dart';
 
 /// Auditoria (v52): limites e base técnica (RN-237 a RN-248).
 void main() {
@@ -48,11 +49,22 @@ void main() {
 
   test('RN-240: um novo valor por vez; 2 recusados desativam', () {
     final a = atendimentoProfissional;
-    expect(a.enviarNovoValor(), isTrue);
-    expect(a.enviarNovoValor(), isFalse); // já tem um pendente
-    a.respostaNovoValor(aceito: false);
-    expect(a.enviarNovoValor(), isTrue);
-    a.respostaNovoValor(aceito: false);
+    void chega(String id, SituacaoNovoValor s) => a.receberNovoValor(
+      NovoValor(
+        id: id,
+        visita: 40,
+        servico: 110,
+        valeAte: DateTime.now().add(const Duration(minutes: 30)),
+        situacao: s,
+      ),
+    );
+    expect(a.podeEnviarNovoValor, isTrue);
+    chega('1', SituacaoNovoValor.pendente);
+    expect(a.podeEnviarNovoValor, isFalse); // já tem um pendente
+    chega('1', SituacaoNovoValor.recusada);
+    expect(a.podeEnviarNovoValor, isTrue);
+    chega('2', SituacaoNovoValor.pendente);
+    chega('2', SituacaoNovoValor.recusada);
     expect(a.podeEnviarNovoValor, isFalse);
     expect(
       a.avisoNovoValor(cliente: 'Ana', feminino: true),

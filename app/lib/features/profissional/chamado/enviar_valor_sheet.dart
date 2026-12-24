@@ -320,6 +320,132 @@ class _FolhaValorState extends State<_FolhaValor> {
   }
 }
 
+/// RN-32 · Folha "Novo valor", no meio do serviço: a visita combinada não
+/// muda; ele digita só o novo valor do Serviço, maior que o de agora.
+/// Devolve o Serviço novo (nulo = fechou sem enviar).
+Future<double?> pedirNovoValor(
+  BuildContext context, {
+  required String cliente,
+  required bool feminino,
+  required double visita,
+  required double servico,
+}) => mostrarFolha<double>(
+  context,
+  builder: (_) => _FolhaNovoValor(
+    cliente: cliente,
+    feminino: feminino,
+    visita: visita,
+    servico: servico,
+  ),
+);
+
+class _FolhaNovoValor extends StatefulWidget {
+  const _FolhaNovoValor({
+    required this.cliente,
+    required this.feminino,
+    required this.visita,
+    required this.servico,
+  });
+
+  final String cliente;
+  final bool feminino;
+  final double visita;
+
+  /// O Serviço combinado agora.
+  final double servico;
+
+  @override
+  State<_FolhaNovoValor> createState() => _FolhaNovoValorState();
+}
+
+class _FolhaNovoValorState extends State<_FolhaNovoValor> {
+  final _campo = TextEditingController();
+  final _foco = FocusNode();
+
+  @override
+  void dispose() {
+    _campo.dispose();
+    _foco.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final novo = (int.tryParse(soDigitos(_campo.text)) ?? 0).toDouble();
+    final maior = novo > widget.servico;
+    final total = widget.visita + novo;
+    final taxa = total * taxaTatu;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            TatuMedidas.margemCadastro,
+            10,
+            TatuMedidas.margemCadastro,
+            TatuMedidas.base,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const AlcaFolha(),
+                const SizedBox(height: 22),
+                const Text('Novo valor', style: TatuTexto.tituloFolha),
+                const SizedBox(height: 6),
+                Text(
+                  'Só vale se ${widget.feminino ? 'a' : 'o'} '
+                  '${widget.cliente} confirmar. Até lá, continua o combinado.',
+                  style: TatuTexto.corpo,
+                ),
+                const SizedBox(height: TatuMedidas.entreItens + 4),
+                _Recebe(
+                  'Combinado agora',
+                  reais(widget.visita + widget.servico),
+                ),
+                const SizedBox(height: TatuMedidas.entreItens),
+                _CampoValor(
+                  rotulo: 'Novo valor do serviço',
+                  controller: _campo,
+                  foco: _foco,
+                  autofocus: true,
+                  onMudar: () => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Precisa ser maior que ${reais(widget.servico)}.',
+                  style: TatuTexto.nota,
+                ),
+                const SizedBox(height: TatuMedidas.entreItens + 4),
+                if (widget.visita > 0) ...[
+                  _Recebe('Visita (não muda)', reais(widget.visita)),
+                  const SizedBox(height: 8),
+                ],
+                _Recebe('Novo total', maior ? reais(total) : '–'),
+                const SizedBox(height: 8),
+                _Recebe(
+                  'Você recebe',
+                  maior ? reais(total - taxa) : '–',
+                  forte: true,
+                ),
+                const SizedBox(height: TatuMedidas.entreSecoes),
+                FilledButton(
+                  onPressed: maior
+                      ? () => Navigator.of(context).pop(novo)
+                      : null,
+                  child: Text('Enviar para ${widget.cliente}'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Caixa cinza com rótulo e valor grande; borda preta quando em foco.
 class _CampoValor extends StatelessWidget {
   const _CampoValor({

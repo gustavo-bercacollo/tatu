@@ -10,7 +10,9 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
+import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/nota_icone.dart';
+import '../mensagens/cartao_valor.dart' show horaMinuto;
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../data/conversas.dart';
 
@@ -35,9 +37,15 @@ class ServicoEmAndamento extends StatelessWidget {
   final Widget? direita;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: conversas,
+    builder: (context, _) => _tela(context),
+  );
+
+  Widget _tela(BuildContext context) {
     final p = pedido;
     final ela = p.feminino;
+    final novo = conversas.novoValorDe(p);
     final i = p.iniciadoEm;
     final hora = i == null
         ? '--:--'
@@ -181,34 +189,49 @@ class ServicoEmAndamento extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
-                _Cartao(
-                  child: Row(
-                    children: [
-                      const Icon(TablerIcons.pencil, size: 22),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Novo valor?',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                if (novo != null)
+                  // RN-32/RN-168: ela mandou: responde no chat.
+                  CartaoAcao(
+                    icone: const Icon(
+                      TablerIcons.pencil,
+                      size: 22,
+                      color: TatuColors.warningTexto,
+                    ),
+                    titulo: 'Novo valor: ${reais(novo.total)}',
+                    detalhe:
+                        'Confirme ou recuse no chat até '
+                        '${horaMinuto(novo.valeAte)}.',
+                    onTap: onMensagem,
+                  )
+                else
+                  _Cartao(
+                    child: Row(
+                      children: [
+                        const Icon(TablerIcons.pencil, size: 22),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Novo valor?',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Se ${ela ? 'a' : 'o'} ${p.primeiroNome} '
-                              'mandar, você aprova no chat.',
-                              style: TatuTexto.nota,
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                'Se ${ela ? 'a' : 'o'} ${p.primeiroNome} '
+                                'mandar, você aprova no chat.',
+                                style: TatuTexto.nota,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),

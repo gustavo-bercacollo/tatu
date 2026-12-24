@@ -464,6 +464,7 @@ void main() {
         'Não deu para chamar',
         'Não deu para encerrar',
         'Não deu para abrir',
+        'O valor não foi enviado',
         'Sem conexão',
       ],
       'cancelado': ['Pedido cancelado', 'Plano cancelado'],
@@ -490,7 +491,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(39));
+    expect(chamadas, hasLength(40));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [
