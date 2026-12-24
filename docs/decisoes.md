@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **O plano fixo continua no app na 1ª versão**; a entrada não é escondida (muda a decisão de 11/12/2026) | Pedido do Gustavo | RN-144, #112 |
 | 24/12/2026 | **Código na porta, tempo de espera, mensagem e ligar em uma tela só** | Eram duas telas para o mesmo momento | RN-80, RN-81 |
 | 24/12/2026 | **A Home pede a localização de quem chega, depois do oi** | Sem ela, o app dizia que não havia ninguém na região sem saber onde a pessoa estava | RN-271, RN-313 |
 | 24/12/2026 | **"Quer trabalhar no Tatu?" mostra uma tela para cada situação da região** | A tela dizia "um dos primeiros" para todo mundo e ficava vazia | RN-276 |
@@ -43,7 +44,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 | 15/12/2026 | **Verificação pelo Didit:** cliente só CPF e nascimento na Receita (no 1º Chamar); profissional CPF + selfie comparada com a base oficial, documento só como plano B; antecedentes criminais federais na aprovação | Menos etapas (sem foto de documento), conferência em segundos, custo baixo e pago uma vez | #208 |
 | 15/12/2026 | **Busca até 20 km em 4 etapas (2, 5, 10, 20); profissional escolhe até onde vai; teto do deslocamento R$ 25** | 3 km era pouco para o começo, com poucos profissionais | RN-19, RN-250, RN-356 |
 | 15/12/2026 | **Domínio `apptatu.com.br` (Registro.br); o e-mail do código sai por `mail.apptatu.com.br` pelo Resend** | O subdomínio protege a reputação do domínio principal e deixa ele livre para e-mail comum | RN-345, `arquitetura.md` |
-| 11/12/2026 | **Primeira versão só com o serviço no local**, no Android, numa região. Plano fixo, retorno e "Algo errado" completo ficam para depois, com a entrada escondida no app (o à distância voltou para o M1 em 24/12/2026) | Lançar antes; o app crescia mais rápido do que era testado | `roteiro.md` |
+| 11/12/2026 | **Primeira versão só com o serviço no local**, no Android, numa região. Plano fixo, retorno e "Algo errado" completo ficam para depois, com a entrada escondida no app (o à distância voltou para o M1 e o plano fixo ficou no app em 24/12/2026) | Lançar antes; o app crescia mais rápido do que era testado | `roteiro.md` |
 | 11/12/2026 | **Marcos M1 a M5** no GitHub (Milestones), quadro em Kanban (Ideias → Desenhando → Aprovado → Programando → Testar no celular → Pronto) e rotina semanal | Organizar um projeto de uma pessoa só com duas sessões do Claude | `roteiro.md`, `como-trabalhamos.md` |
 | 11/12/2026 | **Fluxograma retirado** (`docs/fluxo/` e as capturas) | Telas demais para alguém seguir; custava caro manter. Para investidor: vídeo curto do fluxo principal (M4) | — |
 | 11/12/2026 | **Telas antigas apagadas** de `design/` (o histórico fica no git) | Só ficam telas do app atual e as desenhadas para o "Depois" | — |

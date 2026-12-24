@@ -23,10 +23,10 @@ Versão 1.2 · 24/12/2026 · decidido pelo Gustavo
 - Segurança: botão de segurança, 190, contatos de confiança e alerta.
 - Avisos no celular (push), suporte, limites de uso.
 - Direitos de dados (baixar e excluir conta), termos e política com aceite.
+- Plano fixo: continua no app (decisão de 24/12/2026).
 - Serviço à distância: entra ainda no M1, mais para a frente. Agora a prioridade é o serviço no local; a entrada continua no app.
 
 **Fica para depois** (marco "Depois"; as telas prontas são guardadas e a entrada fica escondida no app):
-- plano fixo;
 - retorno e "Algo errado" completo (na 1ª versão, problema depois do serviço vai pelo suporte);
 - gorjeta;
 - anúncio na Home (saiu do app em 18/12/2026; guardado na #289, marco M5);
