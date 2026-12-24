@@ -1208,6 +1208,7 @@ class _HomeClientePageState extends State<HomeClientePage> {
         else
           Semantics(
             button: true,
+            identifier: 'perfil-cliente',
             label: 'Perfil',
             child: GestureDetector(
               onTap: () => Navigator.of(context).push(

@@ -7,3 +7,7 @@ __pycache__/
 .env
 painel/build/
 painel/.dart_tool/
+
+# Gerado por tool/sandbox.py defines
+/sandbox.env
+/resultado/

@@ -1,0 +1,53 @@
+# Passo 1 (docs/time-e-pipeline.md): o mesmo roteiro no Android e no iPhone
+# virtuais. Abre, entra como cliente e mostra a Home; sai, entra como
+# profissional e mostra o Início. Só contra a sandbox.
+# Quem roda: .github/workflows/celulares.yml
+appId: com.tatu.tatu
+name: Entrar com as duas contas
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+- startRecording: tatu
+- extendedWaitUntil:
+    visible: ".*Preciso de um serviço.*"
+    timeout: 60000
+- takeScreenshot: 1-abertura
+- tapOn: ".*Preciso de um serviço.*"
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: cliente@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 2-home-cliente
+- tapOn:
+    id: perfil-cliente
+- scrollUntilVisible:
+    element: "Sair da conta"
+- tapOn: "Sair da conta"
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: profissional@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+- tapOn:
+    id: perfil-cliente
+- tapOn: "Trocar para modo profissional"
+- extendedWaitUntil:
+    visible:
+      id: perfil-profissional
+    timeout: 40000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 3-inicio-profissional
+- stopRecording
