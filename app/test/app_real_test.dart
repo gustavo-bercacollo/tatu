@@ -25,7 +25,9 @@ import 'package:tatu/data/pagamentos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
 import 'package:tatu/data/regiao.dart';
+import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/data/meus_retornos.dart';
+import 'package:tatu/data/onde_estou.dart';
 import 'package:tatu/data/seguranca.dart';
 import 'package:tatu/features/cliente/chamar/procurando_page.dart';
 import 'package:tatu/features/cliente/home_page.dart';
@@ -45,6 +47,7 @@ void main() {
   });
 
   tearDown(() {
+    ondeEstou.restaurar();
     Conexao.provar = null;
     conexao.definir(false);
     // Os outros testes usam os exemplos.
@@ -142,9 +145,14 @@ void main() {
     t.view.physicalSize = const Size(393, 852);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
+    // #407: a pessoa não deixou usar a localização.
+    final estado = estadoLocalizacao;
+    estadoLocalizacao = () async => EstadoLocalizacao.negada;
+    addTearDown(() => estadoLocalizacao = estado);
     await t.pumpWidget(
       MaterialApp(theme: tatuTheme(), home: const HomeClientePage()),
     );
+    await t.pump();
     await t.pump();
     expect(find.text('Escolha o endereço'), findsOneWidget);
     expect(find.textContaining('profissionais ativos'), findsNothing);
