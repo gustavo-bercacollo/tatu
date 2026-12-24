@@ -601,6 +601,31 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('#334: quem saiu por segurança aparece como saída', (t) async {
+    final f = Falso();
+    f.listaAlertas.add(
+      AlertaPainel.deJson({
+        'id': 's1',
+        'tipo': 'saida',
+        'modo': 'cliente',
+        'criado_em': DateTime.now().toUtc().toIso8601String(),
+        'encerrado_em': DateTime.now().toUtc().toIso8601String(),
+        'nome': 'Bia Rocha',
+        'celular': '11988887777',
+        'outro_nome': 'Carlos Souza',
+      }),
+    );
+    await entrar(t, f);
+    await t.tap(find.text('Suporte'));
+    await t.pumpAndSettle();
+    expect(find.text('Saiu por segurança · Bia Rocha'), findsOneWidget);
+    expect(find.textContaining('Fale com Bia Rocha'), findsOneWidget);
+    expect(find.textContaining('Alerta silencioso'), findsNothing);
+    expect(find.textContaining('O alerta foi encerrado'), findsNothing);
+    expect(find.textContaining('Sem posição'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('#333: falha nos alertas aparece', (t) async {
     final f = Falso()..alertasFalham = true;
     await entrar(t, f);
