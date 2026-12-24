@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · Main protegida: só entra por PR com os quatro testes verdes, também para o dono (`arquitetura.md`, seção 7).
 - 24/12/2026 · Repasse semanal decidido (RN-35, #125, regras v111; só a regra, o app ainda não mudou), gasto zero até a publicação, repositório público por enquanto e aviso de direitos (`LICENSE`, J-23).
 - 24/12/2026 · Oi para quem não tem conta (#390, RN-370, regras v110): na caixa da Home, "Oi, eu sou o Tatu" na primeira vez neste celular e, nas outras, "Bom dia", "Boa tarde" ou "Boa noite". Quem tem conta nunca vê esse oi. No ar em 24/12/2026 (link e APK).
 - 24/12/2026 · Passo 1 de 6, parte E (#382): iPhone virtual no GitHub, com o mesmo roteiro do Android e sem conta da Apple. iOS mínimo 15.5 (ML Kit) e os dois textos de permissão da localização. O app é montado com a assinatura local do Xcode: sem ela, o iPhone nega o cofre de senhas e o login não fica guardado. Selfie no iPhone: #391.

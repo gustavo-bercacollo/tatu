@@ -96,6 +96,8 @@ supabase/ banco, funções e testes do servidor
 
 ## 7. Como publicar
 
+**Main protegida (24/12/2026):** código só entra por PR, com "testes (comum)", "testes (app)", "testes (painel)" e "funcoes" verdes; vale também para o dono, sem aprovação de outra pessoa, sem force push e sem apagar. "do-zero" (workflow Banco) não é obrigatório: só roda quando o banco muda e travaria os outros PRs. Mudou o nome de um teste no workflow → mudar também na proteção. A `gh-pages` fica livre.
+
 | Onde | Como |
 |---|---|
 | Painel do time (`painel.apptatu.com.br`) | `cd painel` → `flutter build web --release --no-web-resources-cdn`; copiar `build/web` para o repositório `tatu-painel` (só o site compilado; GitHub Pages pela branch `main`, com o arquivo `CNAME` e `.nojekyll`) e dar push. DNS: CNAME `painel` → `gustavo-bercacollo.github.io` no Registro.br. Usa só a chave pública; quem pode ver e decidir é o servidor (tabela `time_tatu`; `papel` = `gestor` vê o Dashboard; contas fora dos números em `contas_teste`) |
