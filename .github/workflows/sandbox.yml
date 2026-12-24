@@ -2,6 +2,10 @@
 name: Sandbox
 
 on:
+  # Provisório: a 1ª vez, antes de entrar no main.
+  push:
+    branches: [feat/sandbox]
+    paths: [supabase/sandbox/**, tool/sandbox.py, .github/workflows/sandbox.yml]
   workflow_dispatch:
     inputs:
       acao:
@@ -24,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
-        if: inputs.acao == 'migrar'
+        if: inputs.acao != 'zerar'
         with:
           version: 3.8.0
       - name: Atualizar o banco
-        if: inputs.acao == 'migrar'
+        if: inputs.acao != 'zerar'
         run: python3 tool/sandbox.py migrar
       - name: Zerar
         run: python3 tool/sandbox.py zerar
