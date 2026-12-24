@@ -13,6 +13,14 @@ tempo ${LIMITE:-600} ~/.maestro/bin/maestro test "../app/maestro/${ROTEIRO:-entr
   -e SANDBOX_URL="$SUPABASE_URL" -e SANDBOX_CHAVE="$SUPABASE_CHAVE" \
   -e SANDBOX_TOKEN="$SANDBOX_TOKEN"
 saida=$?
+# Por que parou; se o celular virtual caiu, a madrugada tenta de novo.
+if [ $saida -ne 0 ]; then
+  vivo=vivo
+  if [ "${CELULAR:-}" = android ]; then
+    [ "$(tempo 20 adb shell echo oi | tr -d '\r')" = oi ] || vivo=caiu
+  fi
+  python3 ../tool/robos.py motivo $vivo
+fi
 if [ "${CELULAR:-}" = android ]; then
   tempo 20 adb logcat -d > android.log
   tempo 20 adb logcat -b crash -d > android-quedas.log
