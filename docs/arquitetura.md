@@ -57,7 +57,7 @@ supabase/ banco, funções e testes do servidor
 ## 3. Ambientes
 
 - **Hoje:** um projeto Supabase só, usado para teste.
-- **M1:** dois projetos, **teste** e **produção**. O app passa a escolher o projeto pelo `chaves.json` de cada build (hoje o endereço está fixo em `login.dart`). Nada é testado em produção.
+- **M1:** dois projetos, **teste** e **produção**. O app e o Painel escolhem o projeto no build (#106): `--dart-define=SUPABASE_URL=...` e `SUPABASE_CHAVE=...` (ou no `chaves.json`); sem eles, vale o servidor de hoje. Nada é testado em produção.
 
 ## 4. Banco de dados
 
@@ -78,7 +78,7 @@ supabase/ banco, funções e testes do servidor
 | Chave do Resend (só envio, só o domínio `mail.apptatu.com.br`), remetente e segredo do gancho | Segredos das funções: `RESEND_API_KEY`, `EMAIL_REMETENTE`, `SEND_EMAIL_HOOK_SECRET` |
 | Segredo do `enviar-avisos` | Vault do Supabase (RN-353) |
 | Chaves públicas do app: Maps e Firebase | `app/chaves.json`, fora do git |
-| Endereço e chave publishable do Supabase (pública por natureza; a segurança é a RLS) | No código, `app/lib/data/login.dart` |
+| Endereço e chave publishable do Supabase (pública por natureza; a segurança é a RLS) | No código, só em `comum/lib/servidor/login.dart` (padrão do build; #106) |
 
 ## 6. App
 

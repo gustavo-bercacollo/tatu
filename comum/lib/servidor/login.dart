@@ -269,9 +269,18 @@ class LoginEmailSupabase implements Login {
   }) : _cliente = _ClienteObservado(cliente ?? http.Client()),
        _guarda = guarda ?? GuardaMemoria();
 
-  static const _url = 'https://qtnbnzkitctrywskjlcj.supabase.co';
-  // Chave pública: pode ficar no app, quem protege os dados é o RLS.
-  static const _chave = 'sb_publishable_LdRGHlC3u4rbhHtT9-CCdQ_eOq1tIJA';
+  // #106: o servidor vem do build (`--dart-define=SUPABASE_URL=...` e
+  // `SUPABASE_CHAVE`). Sem nada, é o servidor de hoje. Este é o único lugar
+  // com o endereço escrito (`comum/test/endereco_servidor_test.dart`).
+  static const _url = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://qtnbnzkitctrywskjlcj.supabase.co',
+  );
+  // Chave pública: pode ficar no app, quem protege os dados é o RLS. Outro
+  // servidor sem a chave dele fica sem chave: nunca usa a do servidor de hoje.
+  static const _chave = bool.hasEnvironment('SUPABASE_URL')
+      ? String.fromEnvironment('SUPABASE_CHAVE')
+      : 'sb_publishable_LdRGHlC3u4rbhHtT9-CCdQ_eOq1tIJA';
 
   final http.Client _cliente;
   final GuardaSessao _guarda;
@@ -369,8 +378,11 @@ class LoginEmailSupabase implements Login {
   }
 
   /// RN-372: o canal ao vivo (Realtime) usa a mesma chave e a mesma sessão.
-  static const enderecoAoVivo =
-      'wss://qtnbnzkitctrywskjlcj.supabase.co/realtime/v1';
+  static final enderecoAoVivo =
+      '${_url.replaceFirst('http', 'ws')}/realtime/v1';
+
+  /// #106: o servidor deste build.
+  static const endereco = _url;
   static const chavePublica = _chave;
 
   /// A sessão para o canal ao vivo, renovada quando está para vencer. Nulo
