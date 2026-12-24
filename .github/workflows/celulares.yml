@@ -73,7 +73,9 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Sem Vulkan: com ele, sem placa de vídeo, o programa do celular
+          # virtual fecha ao desenhar a Home (#306).
+          emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan -noaudio -no-boot-anim -camera-back none
           script: |
             adb install app-profile.apk
             bash tool/celular_robo.sh
@@ -82,4 +84,5 @@ jobs:
         with:
           name: video-android
           path: resultado
+          include-hidden-files: true
           retention-days: 14
