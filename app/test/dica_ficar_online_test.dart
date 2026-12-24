@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tatu/core/localizacao_fundo.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/guarda_dica.dart';
 import 'package:tatu/data/profissional.dart';
@@ -15,6 +16,22 @@ Future<void> _abrirHome(WidgetTester t) async {
     MaterialApp(theme: tatuTheme(), home: const HomeProfissionalPage()),
   );
   await t.pump(const Duration(seconds: 1));
+}
+
+/// Android: conferir a permissão demora mais que um quadro da tela.
+class _FundoAndroid extends SemLocalizacaoFundo {
+  _FundoAndroid({required this.sempre});
+  final bool sempre;
+
+  Future<bool> _depois(bool v) =>
+      Future.delayed(const Duration(milliseconds: 100), () => v);
+
+  @override
+  bool get possivel => true;
+  @override
+  Future<bool> temSempre() => _depois(sempre);
+  @override
+  Future<bool> jaExplicou() => _depois(false);
 }
 
 final _dica = find.textContaining('para começar?');
@@ -74,4 +91,28 @@ void main() {
     expect(_dica, findsOneWidget);
     expect(botao().onPressed, isNotNull);
   });
+
+  for (final sempre in [true, false]) {
+    testWidgets('Tocar em "Ficar online" com a dica na tela liga na 1ª vez '
+        '(permissão "sempre": $sempre)', (t) async {
+      localizacaoFundo = _FundoAndroid(sempre: sempre);
+      addTearDown(() => localizacaoFundo = SemLocalizacaoFundo());
+      await _abrirHome(t);
+      expect(_dica, findsOneWidget);
+      await t.tap(find.text('Ficar online').last);
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      if (!sempre) {
+        // RN-337: na 1ª vez, explica antes.
+        await t.tap(find.text('Agora não'));
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+      }
+      expect(profissional.online, isTrue);
+      expect(_dica, findsNothing);
+      profissional.ficarOnline(false);
+      await t.pump(const Duration(seconds: 1));
+    });
+  }
 }
