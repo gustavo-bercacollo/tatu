@@ -37,9 +37,9 @@ Future<void> _carregarInter() async {
 Conversa _distanciaComSinal() {
   final c = conversas.comecar(
     nome: 'Bia Lopes',
-    profissao: 'Designer',
+    profissao: 'Designer gráfico',
     feminino: true,
-    servico: 'Designer',
+    servico: 'Designer gráfico',
     rua: 'À distância',
     distancia: true,
   );
@@ -96,10 +96,7 @@ void main() {
         estadoDaConta(pausada: true, suspensa: true),
         EstadoConta.suspensa,
       );
-      expect(
-        RegrasSuspensao.encerraAtendimentos(EstadoConta.suspensa),
-        isTrue,
-      );
+      expect(RegrasSuspensao.encerraAtendimentos(EstadoConta.suspensa), isTrue);
     });
   });
 
@@ -171,8 +168,10 @@ void main() {
         parcelas: 6,
       );
       expect(
-        RegrasSuspensao.profissionalSuspenso(a, DateTime(2026))
-            .parcelasCanceladas,
+        RegrasSuspensao.profissionalSuspenso(
+          a,
+          DateTime(2026),
+        ).parcelasCanceladas,
         6,
       );
       const pago = AtendimentoAberto(

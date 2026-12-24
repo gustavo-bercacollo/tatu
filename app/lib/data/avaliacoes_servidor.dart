@@ -443,5 +443,13 @@ String haQuanto(DateTime d, DateTime agora) {
 }
 
 /// "Encanador" → "Encanadora" para profissional mulher.
-String profissaoNoGenero(String servico, {required bool feminino}) =>
-    feminino && servico.endsWith('or') ? '${servico}a' : servico;
+String profissaoNoGenero(String servico, {required bool feminino}) => !feminino
+    ? servico
+    : servico.endsWith('or')
+    ? '${servico}a'
+    : switch (servico) {
+        'Montador de móveis' => 'Montadora de móveis',
+        'Designer gráfico' => 'Designer gráfica',
+        'Professor particular' => 'Professora particular',
+        _ => servico,
+      };

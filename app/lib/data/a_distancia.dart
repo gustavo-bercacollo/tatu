@@ -167,8 +167,8 @@ class ADistanciaRepo extends ChangeNotifier {
       {'nome': 'Gabriel', 'iniciais': 'GL'},
     ],
     'profissoes': {
-      'Designer': {'online': 18, 'atendem': 43},
-      'Professor': {'online': 12, 'atendem': 50},
+      'Designer gráfico': {'online': 18, 'atendem': 43},
+      'Professor particular': {'online': 12, 'atendem': 50},
       'Programador': {'online': 9, 'atendem': 38},
       'Editor de vídeo': {'online': 6, 'atendem': 20},
       'Advogado': {'online': 5, 'atendem': 30},

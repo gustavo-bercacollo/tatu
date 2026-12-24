@@ -4,25 +4,35 @@ import 'catalogo_servicos.dart';
 import 'leitura_catalogo.dart';
 
 /// Serviços da Home, em ordem de prioridade (RN-318: entram nas 2 linhas
-/// os que couberem inteiros; a ordem segue os desenhos da Home).
+/// os que couberem inteiros; a ordem segue os desenhos da Home). RN-161:
+/// sempre o nome do catálogo; o nome curto do botão é o [nomeNaHome].
 const servicosHome = [
   'Encanador',
   'Eletricista',
   'Pedreiro',
   'Pintor',
-  'Montador',
+  'Montador de móveis',
 ];
 
 /// RN-92/RN-318: serviços da Home no modo "À distância", em ordem de
 /// prioridade.
 const servicosDistanciaHome = [
-  'Designer',
+  'Designer gráfico',
   'Programador',
-  'Professor',
+  'Professor particular',
   'Advogado',
   'Contador',
   'Tradutor',
 ];
+
+/// RN-161: nome curto que o botão da Home mostra, por causa da largura. Só
+/// para mostrar: o que se grava e se envia é o nome do catálogo.
+String nomeNaHome(String profissao) => switch (profissao) {
+  'Montador de móveis' => 'Montador',
+  'Designer gráfico' => 'Designer',
+  'Professor particular' => 'Professor',
+  _ => profissao,
+};
 
 /// RN-256: os 3 níveis de certeza da IA.
 enum Certeza { certeza, duvida, semPalpite }
@@ -207,7 +217,7 @@ class SugestaoServicoMock extends SugestaoServico {
       'telhado',
     ],
     'Pintor': ['pintar', 'pintura', 'tinta', 'mofo'],
-    'Montador': [
+    'Montador de móveis': [
       'montar',
       'móvel',
       'movel',
@@ -225,9 +235,22 @@ class SugestaoServicoMock extends SugestaoServico {
   };
 
   static const _palavrasDistancia = {
-    'Designer': ['logo', 'design', 'arte', 'banner', 'identidade', 'cardápio'],
+    'Designer gráfico': [
+      'logo',
+      'design',
+      'arte',
+      'banner',
+      'identidade',
+      'cardápio',
+    ],
     'Programador': ['site', 'aplicativo', 'app', 'sistema', 'planilha'],
-    'Professor': ['aula', 'prova', 'reforço', 'inglês', 'matemática'],
+    'Professor particular': [
+      'aula',
+      'prova',
+      'reforço',
+      'inglês',
+      'matemática',
+    ],
     'Contador': ['imposto', 'nota fiscal', 'mei', 'declaração', 'contab'],
     'Advogado': ['processo', 'contrato', 'jurídic', 'trabalhista', 'advog'],
   };
@@ -249,13 +272,13 @@ class SugestaoServicoMock extends SugestaoServico {
     'Luz ou tomada': [Palpite('Eletricista')],
     'Porta ou fechadura': _porta,
     'Móvel ou montagem': [
-      Palpite('Montador', 'Montar ou desmontar um móvel'),
+      Palpite('Montador de móveis', 'Montar ou desmontar um móvel'),
       Palpite('Marceneiro', 'Consertar ou fazer um móvel'),
     ],
     'Limpeza': [Palpite('Diarista')],
-    'Design': [Palpite('Designer')],
+    'Design': [Palpite('Designer gráfico')],
     'Programação': [Palpite('Programador')],
-    'Aulas': [Palpite('Professor')],
+    'Aulas': [Palpite('Professor particular')],
     'Contabilidade': [Palpite('Contador')],
     'Vídeo e foto': [
       Palpite('Editor de vídeo', 'Cortar e finalizar um vídeo'),
@@ -365,13 +388,7 @@ class SugestaoServicoMock extends SugestaoServico {
     (distancia ? _palavrasDistancia : _palavras).forEach((servico, palavras) {
       final p = palavras.where(texto.contains).length;
       if (p == 0) return;
-      // O nome curto do app ("Montador") junta a nota do nome do catálogo
-      // ("Montador de móveis").
-      final doCatalogo = catalogoServicos.encontrar(servico)?.nome;
-      final junto = doCatalogo == null || doCatalogo == servico
-          ? 0.0
-          : notas.remove(doCatalogo) ?? 0.0;
-      notas[servico] = (notas[servico] ?? 0) + junto + 3.0 * p;
+      notas[servico] = (notas[servico] ?? 0) + 3.0 * p;
     });
     final ordem = notas.entries.map((e) => (e.key, e.value)).toList()
       ..sort((a, b) => b.$2.compareTo(a.$2));

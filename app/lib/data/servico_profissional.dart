@@ -270,7 +270,7 @@ const chamadoExemplo = ChamadoNovo();
 
 /// Chamado à distância de exemplo (RN-93).
 const chamadoDistanciaExemplo = ChamadoNovo(
-  profissao: 'Designer',
+  profissao: 'Designer gráfico',
   titulo: 'Logo para loja de bolos',
   descricao:
       'Preciso de um logo simples e colorido para a minha loja de bolos.',
