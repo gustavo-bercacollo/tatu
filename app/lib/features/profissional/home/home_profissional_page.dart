@@ -488,6 +488,7 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
+      identifier: 'perfil-profissional',
       label: 'Perfil',
       child: Material(
         color: TatuColors.bg,

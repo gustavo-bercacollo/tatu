@@ -1,0 +1,18 @@
+# Da Home sem conta até digitar o código (EMAIL e SANDBOX_TOKEN de fora).
+appId: com.tatu.tatu
+---
+- extendedWaitUntil:
+    visible: "Entrar"
+    timeout: 40000
+- tapOn: "Entrar"
+- tapOn: "Usar e-mail"
+- extendedWaitUntil:
+    visible: "Qual é o seu e-mail?"
+    timeout: 15000
+- inputText: ${EMAIL}
+- tapOn: "Continuar"
+- extendedWaitUntil:
+    visible: "Digite o código"
+    timeout: 20000
+- runScript: codigo.js
+- inputText: ${output.codigo}

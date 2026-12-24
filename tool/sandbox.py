@@ -2,6 +2,7 @@
 
     py tool/sandbox.py migrar   aplica as migrações e o preparo da sandbox
     py tool/sandbox.py zerar    apaga tudo e recria as duas contas inventadas
+    py tool/sandbox.py defines  escreve sandbox.env, para montar o app da sandbox
     py tool/sandbox.py token    cria a senha da rodada, para ler o código
 
 Roda no GitHub (.github/workflows/sandbox.yml). A senha do banco vem do
@@ -91,7 +92,16 @@ def token(dados):
         f.write(f"SANDBOX_TOKEN={novo}\n")
 
 
-ACOES = {"migrar": migrar, "zerar": zerar, "token": token}
+def defines(dados):
+    # O app da sandbox: só o endereço dela, sem mapa nem Firebase.
+    (RAIZ / "sandbox.env").write_text(
+        f"SUPABASE_URL=https://{dados['projeto']}.supabase.co\n"
+        f"SUPABASE_CHAVE={dados['chave_publica']}\n",
+        encoding="utf-8",
+    )
+
+
+ACOES = {"defines": defines, "migrar": migrar, "zerar": zerar, "token": token}
 
 
 def main(argumentos):
