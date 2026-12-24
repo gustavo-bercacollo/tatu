@@ -1,0 +1,32 @@
+# Quando o banco ou a sandbox mudam: cria um banco do zero, aplica todas as
+# migrações e testa a trava da sandbox (#382). Os outros testes do banco em
+# todo PR são a #348.
+name: Banco
+
+on:
+  pull_request:
+    paths: ["supabase/**", "tool/*sandbox.py", ".github/workflows/banco.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  do-zero:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.8.0
+      - name: Trava do "zerar a sandbox"
+        run: python3 -m unittest tool/test_sandbox.py
+      - name: Todas as migrações, do zero
+        run: supabase db start
+      - name: Endereço do servidor
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
+            -f supabase/tests/endereco_do_servidor.sql 2>&1 | tee saida.txt
+          grep -q "RESULTADO: tudo certo" saida.txt
+      - name: Sandbox
+        run: bash supabase/sandbox/testar.sh

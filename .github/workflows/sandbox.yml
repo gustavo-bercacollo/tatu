@@ -1,0 +1,34 @@
+# À mão (Actions → Sandbox → Run workflow): atualiza ou zera a sandbox.
+name: Sandbox
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: O que fazer
+        type: choice
+        options: [zerar, migrar]
+        default: zerar
+
+permissions:
+  contents: read
+
+concurrency: sandbox
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SANDBOX_DB_SENHA: ${{ secrets.SANDBOX_DB_SENHA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        if: inputs.acao == 'migrar'
+        with:
+          version: 3.8.0
+      - name: Atualizar o banco
+        if: inputs.acao == 'migrar'
+        run: python3 tool/sandbox.py migrar
+      - name: Zerar
+        run: python3 tool/sandbox.py zerar

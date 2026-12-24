@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · Passo 1 de 6, parte C (#382): sandbox. O banco não tem mais o endereço do servidor escrito nas funções (migração `20261224000005`; **falta aplicar no servidor de hoje**, onde nada muda); `tool/sandbox.py` atualiza e zera a sandbox, com trava; o código de entrada é lido no servidor dela, sem e-mail. Todas as migrações rodam do zero.
 - 24/12/2026 · Passo 1 de 6, parte B (#106): o endereço e a chave pública do servidor vêm do build, no app e no Painel (`SUPABASE_URL`, `SUPABASE_CHAVE`); sem eles, o servidor de hoje. Teste garante que o endereço só existe em um arquivo.
 - 24/12/2026 · Passo 1 de 6, parte A: plano do time e da pipeline registrado (`docs/time-e-pipeline.md`), iPhone na 1ª versão junto com o Android (roteiro 1.2), fila com etiquetas nas issues do M1 e "Como conferir" nos modelos de issue.
 - 24/12/2026 · Botão "Ligar" (#338, RN-140, regras v109): abria uma chamada que ninguém recebia; agora mostra "Ligação não disponível no momento". O botão continua no lugar, para os dois lados. Falta publicar.
