@@ -188,7 +188,11 @@ class _DigitarCodigoState extends State<DigitarCodigo>
 
   void _envioFalhou(Object e) {
     if (!mounted) return;
-    if (e is ErroLimite) {
+    // Limite de trocas de e-mail (#368): quem abriu a tela é que avisa. Como
+    // nada foi enviado, não gasta o limite de códigos deste aparelho.
+    if (e is ErroLimite && e.codigo == 'muitas_trocas_email') {
+      if (widget.contarEnvio) limitesUso.desfazerEnvio(widget.destino);
+    } else if (e is ErroLimite) {
       setState(() => _limite = e.mensagem);
       return;
     }

@@ -254,6 +254,31 @@ void main() {
     expect(find.text('Confirme que é você'), findsOneWidget);
   });
 
+  testWidgets('4ª troca em 30 dias: diz quando dá, sem gastar códigos (#368)', (
+    t,
+  ) async {
+    supabase
+      ..falha = 429
+      ..corpoFalha =
+          '{"msg":"muitas_trocas_email 2027-01-22T15:00:00.123456+00:00"}';
+    await abrir(t);
+    // Mais vezes que o limite de códigos do aparelho.
+    for (var i = 0; i < 4; i++) {
+      await tocarContinuar(t);
+      expect(find.text('Qual é o novo e-mail?'), findsOneWidget);
+      expect(
+        find.text(
+          'Você já trocou de e-mail 3 vezes. Tente de novo em 22 de janeiro.',
+        ),
+        findsOneWidget,
+      );
+    }
+    expect(t.widget<TatuField>(find.byType(TatuField)).comErro, isFalse);
+    expect(limitesUso.codigoLiberadoEm('ana@email.com'), isNull);
+    expect(supabase.caixa, isEmpty);
+    expect(conta.email, 'ana@email.com');
+  });
+
   testWidgets('O mesmo e-mail não envia código', (t) async {
     await abrir(t, 'ANA@email.com');
     expect(find.text('Este já é o seu e-mail.'), findsOneWidget);
