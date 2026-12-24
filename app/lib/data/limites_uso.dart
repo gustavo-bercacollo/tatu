@@ -59,6 +59,14 @@ class LimitesUsoRepo extends ChangeNotifier {
     return true;
   }
 
+  /// O servidor recusou e nenhum código saiu: o último envio não conta.
+  void desfazerEnvio(String destino) {
+    final daqui = _codigos[destino];
+    if (daqui == null || daqui.isEmpty) return;
+    _codigosAparelho.remove(daqui.removeLast());
+    notifyListeners();
+  }
+
   /// RN-345: códigos errados seguidos, por e-mail ou número.
   final _errosCodigo = <String, int>{};
   final _codigoBloqueado = <String, DateTime>{};
