@@ -1,0 +1,154 @@
+# Passo 2 (#399), lado do cliente: chama, combina o valor, passa o código da
+# porta, confirma a conclusão e avalia. O outro celular roda, ao mesmo tempo,
+# pedido-profissional.yaml. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Pedido inteiro, cliente
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+- startRecording: cliente
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: cliente@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+# Só chama com o profissional online.
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: online
+- tapOn: "Encanador"
+# A Home relê quem está perto de minuto em minuto: até lá, um profissional
+# que acabou de chegar à região ainda não aparece ("Avisar quando chegar").
+- extendedWaitUntil:
+    visible: "Chamar encanador"
+    timeout: 90000
+- takeScreenshot: c1-home
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Chamar encanador"
+      ESPERA: 5000
+- extendedWaitUntil:
+    visible: "Aceitar Paulo"
+    timeout: 120000
+- takeScreenshot: c2-encontrado
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Aceitar Paulo"
+      ESPERA: 5000
+# RN-222: sem cartão, "Confirmar" abre a folha de pagamento.
+- extendedWaitUntil:
+    visible: "Confirmar R.*"
+    timeout: 180000
+- takeScreenshot: c3-valor
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Confirmar R.*"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Adicionar cartão"
+      ESPERA: 15000
+# A folha leva à tela Pagamento, ainda vazia, que tem o próprio botão.
+- extendedWaitUntil:
+    visible: "Nenhuma forma de pagamento"
+    timeout: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Adicionar cartão"
+      ESPERA: 15000
+- extendedWaitUntil:
+    visible: "Novo cartão"
+    timeout: 15000
+# Cartão de teste publicado; não cobra ninguém.
+# O CPF não pode ser 529.982.247-25: no app ele simula um menor de idade.
+- tapOn: "Número do cartão"
+- inputText: "4242424242424242"
+- tapOn: "Validade"
+- inputText: "1230"
+- tapOn: "CVV"
+- inputText: "123"
+- hideKeyboard
+- tapOn: "Nome no cartão"
+- inputText: "CLARA TESTE"
+- hideKeyboard
+- tapOn: "CPF do titular"
+- inputText: "11144477735"
+- hideKeyboard
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Salvar cartão"
+      ESPERA: 5000
+- extendedWaitUntil:
+    visible: "FORMAS DE PAGAMENTO"
+    timeout: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Voltar"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Pronto"
+      ESPERA: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Confirmar R.*"
+      ESPERA: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Entendi, confirmar.*"
+      ESPERA: 15000
+# RN-39: só o cliente vê o código; ele conta ao profissional.
+- extendedWaitUntil:
+    visible: "Código [0-9]+"
+    timeout: 240000
+- takeScreenshot: c4-codigo
+- copyTextFrom:
+    text: "Código [0-9]+"
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: codigo
+      DIZER: ${maestro.copiedText.replace(/\D/g, '')}
+- extendedWaitUntil:
+    visible: "Sim, confirmar"
+    timeout: 240000
+- takeScreenshot: c5-concluido
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Sim, confirmar"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "5 estrelas"
+      ESPERA: 60000
+- takeScreenshot: c6-avaliar
+- tapOn: "Enviar avaliação"
+- extendedWaitUntil:
+    visible: ".*Avaliação enviada.*"
+    timeout: 30000
+- takeScreenshot: c7-fim
+- stopRecording

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Roda o roteiro num celular virtual já ligado (.github/workflows/celulares.yml).
+# Roda o roteiro (ROTEIRO, de app/maestro/) num celular virtual já ligado (.github/workflows/celulares.yml).
 # As fotos, o vídeo e o registro ficam em resultado/.
 set -uo pipefail
 mkdir -p resultado && cd resultado
@@ -9,7 +9,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
 # O tempo máximo existe porque, se o celular virtual cai, o Maestro espera
 # para sempre.
 tempo() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-tempo 600 ~/.maestro/bin/maestro test ../app/maestro/entrar.yaml --debug-output debug \
+tempo ${LIMITE:-600} ~/.maestro/bin/maestro test "../app/maestro/${ROTEIRO:-entrar}.yaml" --debug-output debug \
   -e SANDBOX_URL="$SUPABASE_URL" -e SANDBOX_CHAVE="$SUPABASE_CHAVE" \
   -e SANDBOX_TOKEN="$SANDBOX_TOKEN"
 saida=$?

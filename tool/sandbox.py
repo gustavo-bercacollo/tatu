@@ -13,10 +13,11 @@ supabase/sandbox/projeto.json passa, e o servidor de hoje nunca passa. O banco
 confere de novo (private.exigir_sandbox e private.sandbox_zerar).
 """
 
+import hashlib
+import hmac
 import json
 import os
 import re
-import secrets
 import subprocess
 import sys
 from pathlib import Path
@@ -80,7 +81,12 @@ def zerar(dados):
 
 
 def token(dados):
-    novo = secrets.token_hex(24)
+    # Os dois celulares rodam em máquinas separadas e chegam à mesma senha
+    # sem passar uma para a outra.
+    rodada = f"{os.environ['GITHUB_RUN_ID']}-{os.environ['GITHUB_RUN_ATTEMPT']}"
+    novo = hmac.new(
+        os.environ["SANDBOX_DB_SENHA"].encode(), rodada.encode(), hashlib.sha256
+    ).hexdigest()[:48]
     print(f"::add-mask::{novo}", flush=True)
     psql(
         dados,

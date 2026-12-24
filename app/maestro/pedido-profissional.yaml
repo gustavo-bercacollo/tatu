@@ -1,0 +1,138 @@
+# Passo 2 (#399), lado do profissional: fica online, aceita, manda o valor,
+# chega, digita o código da porta, conclui com foto e avalia. O outro celular
+# roda, ao mesmo tempo, pedido-cliente.yaml. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Pedido inteiro, profissional
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+- startRecording: profissional
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: profissional@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+- tapOn:
+    id: perfil-cliente
+- tapOn: ".*Trocar para modo profissional"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Ficar online"
+      ESPERA: 40000
+# RN-337: na 1ª vez, explica a localização com o app fechado.
+- tapOn:
+    text: "Agora não"
+    optional: true
+- extendedWaitUntil:
+    visible: "Ficar offline"
+    timeout: 40000
+# "Ficar offline" aparece antes de o servidor aceitar (issue #191).
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: "Ficar offline"
+- takeScreenshot: p1-online
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: online
+      DIZER: sim
+- extendedWaitUntil:
+    visible: "Aceitar chamado"
+    timeout: 300000
+- takeScreenshot: p2-chamado
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Aceitar chamado"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Enviar valor"
+      ESPERA: 120000
+- extendedWaitUntil:
+    visible: "Quanto vai custar?"
+    timeout: 15000
+- tapOn: "Visita"
+- inputText: "50"
+- tapOn: "Serviço"
+- inputText: "100"
+- takeScreenshot: p3-valor
+- hideKeyboard
+- tapOn: "Enviar para .*"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Estou a caminho"
+      ESPERA: 240000
+- extendedWaitUntil:
+    visible: "Cheguei"
+    timeout: 60000
+- takeScreenshot: p4-a-caminho
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Cheguei"
+      ESPERA: 5000
+# "Cheguei" já abre o teclado do código.
+- extendedWaitUntil:
+    visible: ".*tempo de espera.*"
+    timeout: 30000
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: codigo
+# As teclas ficam embaixo do link; o número já digitado, em cima.
+- evalScript: ${output.i = 0}
+- repeat:
+    while:
+      true: ${output.i < output.recado.length}
+    commands:
+      - tapOn:
+          text: ${output.recado.charAt(output.i)}
+          below: ".*tempo de espera.*"
+      - evalScript: ${output.i = output.i + 1}
+- extendedWaitUntil:
+    visible: "Em andamento"
+    timeout: 60000
+- takeScreenshot: p5-em-andamento
+- tapOn: "Concluir.*"
+# RN-40: a foto do serviço pronto é obrigatória.
+- extendedWaitUntil:
+    visible: "Tirar foto"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Tirar foto"
+- extendedWaitUntil:
+    visible: "Avaliar .*"
+    timeout: 240000
+- takeScreenshot: p6-confirmado
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Avaliar .*"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "5 estrelas"
+      ESPERA: 30000
+- tapOn: "Enviar avaliação"
+- extendedWaitUntil:
+    visible: ".*Avaliação enviada.*"
+    timeout: 30000
+- takeScreenshot: p7-fim
+- stopRecording
