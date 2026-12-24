@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **Código na porta, tempo de espera, mensagem e ligar em uma tela só** | Eram duas telas para o mesmo momento | RN-80, RN-81 |
 | 24/12/2026 | **A Home pede a localização de quem chega, depois do oi** | Sem ela, o app dizia que não havia ninguém na região sem saber onde a pessoa estava | RN-271, RN-313 |
 | 24/12/2026 | **"Quer trabalhar no Tatu?" mostra uma tela para cada situação da região** | A tela dizia "um dos primeiros" para todo mundo e ficava vazia | RN-276 |
 | 24/12/2026 | **Sem valor de ganho enquanto houver pouco pedido** | Valor baixo desanima, e valor inventado engana | RN-276 |

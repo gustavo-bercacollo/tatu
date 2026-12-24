@@ -131,23 +131,24 @@ void main() {
     await _abrir(t, const ACaminhoPage(perto: true));
     await t.tap(find.text('Cheguei'));
     await t.pump();
-    await t.tap(find.text('A Ana não está? Ver tempo de espera'));
-    await t.pump();
     await t.pump(const Duration(minutes: 2));
     expect(find.text('8:00'), findsOneWidget);
     atendimentoProfissional.moverPara(500);
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Tempo de espera · parado'), findsOneWidget);
+    expect(find.text('Tempo de espera'), findsNothing);
     expect(find.text('Você saiu do endereço'), findsOneWidget);
     await t.pump(const Duration(minutes: 1));
-    // Parado: continua 8:00 (o segundo de antes de sair já contou).
-    expect(find.text('7:59'), findsOneWidget);
     expect(find.text('Volte em 3:59'), findsOneWidget);
     // Voltou: continua de onde parou.
     atendimentoProfissional.moverPara(50);
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Tempo de espera'), findsOneWidget);
     expect(find.text('Você saiu do endereço'), findsNothing);
+    // Contou só o segundo antes de sair e o de depois de voltar.
+    expect(
+      find.text('7:59').evaluate().length + find.text('7:58').evaluate().length,
+      1,
+    );
     // Longe por mais de 5 min: acaba e conta 1 abandono.
     atendimentoProfissional.moverPara(500);
     await t.pump(const Duration(seconds: 1));

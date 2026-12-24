@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../core/theme/tatu_colors.dart';
+import '../../../core/theme/tatu_theme.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/codigo_porta.dart';
+import '../../../data/deslocamento.dart' show minSeg;
+import '../../../data/limites.dart';
+import '../../../data/prazos.dart';
 import '../../../data/servico_profissional.dart';
 import '../../../shared/widgets/aviso_topo.dart';
-import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/mapa_falso.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
 import '../../../shared/widgets/mapa_ruas.dart';
@@ -17,22 +20,34 @@ import '../../../data/conversas_profissional.dart';
 
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
-/// P50–P51 · RN-39/RN-167: depois do "Cheguei", o profissional pede o
+/// RN-80/RN-253: a espera pelo cliente, contada por quem abre a tela.
+/// [voltarEm] preenchido = longe do endereço (o tempo parou).
+typedef EsperaNaPorta = ({Duration restante, Duration? voltarEm});
+
+/// na-porta D1–D5 · RN-39/RN-167: depois do "Cheguei", o profissional pede o
 /// código ao cliente e digita. Certo: o serviço começa sozinho
 /// ([onIniciou]). Errado: caixas em vermelho e as tentativas que
-/// restam; 3 erros bloqueiam e oferecem o suporte. A espera do cliente
-/// (RN-80) continua contando: "Ver tempo de espera" ([onVerEspera]).
+/// restam; 3 erros bloqueiam e oferecem o suporte. #422: a espera
+/// (RN-80, [espera]), a mensagem e a ligação ficam nesta mesma tela.
 class DigitarCodigoView extends StatefulWidget {
   const DigitarCodigoView({
     super.key,
     required this.servico,
-    required this.onVerEspera,
+    required this.espera,
     required this.onIniciou,
+    required this.onNaoApareceu,
+    required this.onMensagem,
+    required this.onLigar,
   });
 
   final ServicoAceito servico;
-  final VoidCallback onVerEspera;
+  final EsperaNaPorta espera;
   final ValueChanged<DateTime> onIniciou;
+
+  /// RN-81: "Cliente não apareceu".
+  final VoidCallback onNaoApareceu;
+  final VoidCallback onMensagem;
+  final VoidCallback onLigar;
 
   @override
   State<DigitarCodigoView> createState() => _DigitarCodigoViewState();
@@ -124,7 +139,6 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
   @override
   Widget build(BuildContext context) {
     final s = widget.servico;
-    final a = s.feminino ? 'a' : 'o';
     final nome = s.primeiroNome;
     final restam = _conferencia?.restam ?? RegrasCodigo.tentativas;
     final vermelho = _errou || _bloqueado;
@@ -196,85 +210,111 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
                             top: Radius.circular(TatuMedidas.raioFolha),
                           ),
                         ),
-                        padding: const EdgeInsets.fromLTRB(
-                          TatuMedidas.margem,
-                          10,
-                          TatuMedidas.margem,
-                          TatuMedidas.entreItens,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const AlcaFolha(),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Peça o código para $a $nome',
-                              style: TatuTexto.tituloFolha,
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Digitou, o serviço começa sozinho.',
-                              style: TatuTexto.nota,
-                            ),
-                            const SizedBox(height: TatuMedidas.entreItens + 4),
-                            Row(
-                              children: [
-                                for (
-                                  var i = 0;
-                                  i < RegrasCodigo.digitos;
-                                  i++
-                                ) ...[
-                                  if (i > 0) const SizedBox(width: 8),
+                        clipBehavior: Clip.antiAlias,
+                        // Tela baixa ou letra maior: esta parte rola e o
+                        // teclado fica inteiro.
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.fromLTRB(
+                            TatuMedidas.margem,
+                            TatuMedidas.topo,
+                            TatuMedidas.margem,
+                            // Sem o teclado, a folha encosta no fim da tela.
+                            TatuMedidas.entreItens +
+                                (_bloqueado
+                                    ? MediaQuery.paddingOf(context).bottom
+                                    : 0),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
                                   Expanded(
-                                    child: _Caixa(
-                                      digito: i < _digitos.length
-                                          ? _digitos[i]
-                                          : '',
-                                      atual: !vermelho && i == _digitos.length,
-                                      erro: vermelho,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _bloqueado
+                                              ? 'Código bloqueado'
+                                              : 'Peça o código',
+                                          style: TatuTexto.tituloFolha,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Semantics(
+                                          liveRegion: _errou || _bloqueado,
+                                          child: Text(
+                                            _bloqueado
+                                                ? 'Foram ${RegrasCodigo.tentativas} '
+                                                      'códigos incorretos.'
+                                                : _errou
+                                                ? 'Incorreto. ${restam == 1 ? 'Resta 1 tentativa' : 'Restam $restam tentativas'}.'
+                                                : 'Está no app ${s.feminino ? 'da' : 'do'} $nome.',
+                                            style: TatuTexto.nota.copyWith(
+                                              color: _errou && !_bloqueado
+                                                  ? TatuColors.danger
+                                                  : null,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
+                                  _BotaoRedondo(
+                                    icone: TablerIcons.message_circle,
+                                    rotulo: 'Mensagem para $nome',
+                                    onTap: widget.onMensagem,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _BotaoRedondo(
+                                    icone: TablerIcons.phone,
+                                    rotulo: 'Ligar para $nome',
+                                    onTap: widget.onLigar,
+                                  ),
                                 ],
-                              ],
-                            ),
-                            const SizedBox(height: TatuMedidas.entreItens + 4),
-                            Text(
-                              _bloqueado
-                                  ? 'Código incorreto ${RegrasCodigo.tentativas} '
-                                        'vezes. Por segurança, novas tentativas '
-                                        'estão bloqueadas.'
-                                  : _errou
-                                  ? 'Código incorreto. Confira com $a $nome · '
-                                        '${restam == 1 ? 'resta 1 tentativa' : 'restam $restam tentativas'}.'
-                                  : 'O código está no app ${s.feminino ? 'da' : 'do'} '
-                                        '$nome.',
-                              style:
-                                  (vermelho
-                                          ? TatuTexto.legenda
-                                          : TatuTexto.nota)
-                                      .copyWith(
-                                        color: vermelho
-                                            ? TatuColors.danger
-                                            : null,
+                              ),
+                              const SizedBox(
+                                height: TatuMedidas.entreItens + 4,
+                              ),
+                              Row(
+                                children: [
+                                  for (
+                                    var i = 0;
+                                    i < RegrasCodigo.digitos;
+                                    i++
+                                  ) ...[
+                                    if (i > 0) const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _Caixa(
+                                        digito: i < _digitos.length
+                                            ? _digitos[i]
+                                            : '',
+                                        atual:
+                                            !vermelho && i == _digitos.length,
+                                        erro: vermelho,
                                       ),
-                            ),
-                            const SizedBox(height: TatuMedidas.entreItens + 4),
-                            // RN-167: bloqueado, oferece o suporte.
-                            if (_bloqueado) ...[
-                              FilledButton(
-                                onPressed: () => abrirSuporteDoChamado(context),
-                                child: const Text('Falar com o suporte'),
+                                    ),
+                                  ],
+                                ],
                               ),
                               const SizedBox(height: TatuMedidas.entreItens),
+                              _Espera(
+                                espera: widget.espera,
+                                onNaoApareceu: widget.onNaoApareceu,
+                              ),
+                              // RN-167: bloqueado, oferece o suporte.
+                              if (_bloqueado) ...[
+                                const SizedBox(height: TatuMedidas.entreItens),
+                                FilledButton(
+                                  onPressed: () =>
+                                      abrirSuporteDoChamado(context),
+                                  child: const Text('Falar com o suporte'),
+                                ),
+                              ],
                             ],
-                            // RN-80: a espera do cliente continua contando.
-                            _Link(
-                              '${s.feminino ? 'A' : 'O'} $nome não está? '
-                              'Ver tempo de espera',
-                              onTap: widget.onVerEspera,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -314,31 +354,123 @@ class _Caixa extends StatelessWidget {
   );
 }
 
-class _Link extends StatelessWidget {
-  const _Link(this.texto, {required this.onTap});
+class _BotaoRedondo extends StatelessWidget {
+  const _BotaoRedondo({
+    required this.icone,
+    required this.rotulo,
+    required this.onTap,
+  });
 
-  final String texto;
+  final IconData icone;
+  final String rotulo;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(
-          texto,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: TatuColors.verified,
-          ),
+    label: rotulo,
+    child: Material(
+      color: TatuColors.fill,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: TatuMedidas.botaoRedondo,
+          child: Icon(icone, size: 20),
         ),
       ),
     ),
   );
+}
+
+/// Embaixo das caixas: o tempo de espera (RN-80), "Você saiu do endereço"
+/// (RN-253) ou, com o tempo contado, "Cliente não apareceu" (RN-81). A
+/// altura é a mesma nos três, para nada sair do lugar.
+class _Espera extends StatelessWidget {
+  const _Espera({required this.espera, required this.onNaoApareceu});
+
+  final EsperaNaPorta espera;
+  final VoidCallback onNaoApareceu;
+
+  @override
+  Widget build(BuildContext context) {
+    final voltarEm = espera.voltarEm;
+    final longe = voltarEm != null;
+    final acabou = !longe && espera.restante == Duration.zero;
+    final passou =
+        1 -
+        espera.restante.inMilliseconds / Prazos.esperaCliente.inMilliseconds;
+    final laranja = longe ? TatuColors.warningTexto : null;
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      child: ConstrainedBox(
+        key: ValueKey(acabou),
+        constraints: const BoxConstraints(minHeight: TatuMedidas.alturaBotao),
+        child: acabou
+            ? SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: tatuBotaoSecundario(),
+                  onPressed: onNaoApareceu,
+                  child: const Text('Cliente não apareceu'),
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Letra muito grande: o tempo desce para a linha de baixo.
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        longe ? 'Você saiu do endereço' : 'Tempo de espera',
+                        style: TatuTexto.nota.copyWith(
+                          color: laranja,
+                          fontWeight: longe ? FontWeight.w600 : null,
+                        ),
+                      ),
+                      Text(
+                        longe
+                            ? 'Volte em ${minSeg(voltarEm)}'
+                            : minSeg(espera.restante),
+                        style: TatuTexto.corpo.copyWith(
+                          fontWeight: longe ? FontWeight.w600 : FontWeight.w700,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: laranja ?? TatuColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: passou.clamp(0, 1).toDouble(),
+                      minHeight: 5,
+                      backgroundColor: TatuColors.circle,
+                      color: longe ? TatuColors.warning : TatuColors.action,
+                    ),
+                  ),
+                  if (longe) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'O tempo parou. Longe por '
+                      '${Limites.voltarAoEndereco.inMinutes} min, o '
+                      'atendimento acaba.',
+                      style: TatuTexto.nota.copyWith(color: laranja),
+                    ),
+                  ],
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// Teclado numérico do desenho (1–9, 0 e apagar).

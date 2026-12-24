@@ -71,18 +71,18 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  /// "Mensagem" fica na tela de espera, quando ninguém atende a porta.
+  /// "Mensagem" fica na tela do código (#422).
   Future<void> verEspera(WidgetTester t) async {
     await t.tap(find.text('Cheguei'));
     await t.pump();
-    await t.tap(find.textContaining('Ver tempo de espera'));
     await t.pumpAndSettle();
   }
 
   testWidgets('no local: "Mensagem" abre a conversa e volta', (t) async {
     await abrir(t, ACaminhoPage(servico: servico, perto: true));
     await verEspera(t);
-    await tocar(t, 'Mensagem');
+    await t.tap(find.bySemanticsLabel(RegExp('Mensagem para')));
+    await t.pumpAndSettle();
     expect(
       t
           .widget<ChatProfissionalPage>(find.byType(ChatProfissionalPage))
@@ -127,8 +127,7 @@ void main() {
     conversasProfissional.conversas.clear();
     await abrir(t, ACaminhoPage(servico: servico, perto: true));
     await verEspera(t);
-    await t.ensureVisible(find.text('Mensagem'));
-    await t.tap(find.text('Mensagem'));
+    await t.tap(find.bySemanticsLabel(RegExp('Mensagem para')));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Não deu para abrir'), findsOneWidget);
     expect(find.byType(ChatProfissionalPage), findsNothing);
@@ -139,7 +138,8 @@ void main() {
   testWidgets('cancelar pelo chat volta ao Início', (t) async {
     await abrir(t, ACaminhoPage(servico: servico, perto: true));
     await verEspera(t);
-    await tocar(t, 'Mensagem');
+    await t.tap(find.bySemanticsLabel(RegExp('Mensagem para')));
+    await t.pumpAndSettle();
     await t.tap(find.bySemanticsLabel('Opções da conversa'));
     await t.pumpAndSettle();
     await tocar(t, 'Cancelar atendimento');

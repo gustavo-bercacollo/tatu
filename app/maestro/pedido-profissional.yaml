@@ -88,13 +88,13 @@ name: Pedido inteiro, profissional
       ESPERA: 5000
 # "Cheguei" já abre o teclado do código.
 - extendedWaitUntil:
-    visible: ".*tempo de espera.*"
+    visible: "Tempo de espera"
     timeout: 30000
 - runScript:
     file: recado.js
     env:
       CHAVE: codigo
-# As teclas ficam embaixo do link; o número já digitado, em cima.
+# As teclas ficam embaixo do tempo; o número já digitado, em cima.
 - evalScript: ${output.i = 0}
 - repeat:
     while:
@@ -102,7 +102,7 @@ name: Pedido inteiro, profissional
     commands:
       - tapOn:
           text: ${output.recado.charAt(output.i)}
-          below: ".*tempo de espera.*"
+          below: "Tempo de espera"
       - evalScript: ${output.i = output.i + 1}
 - extendedWaitUntil:
     visible: "Em andamento"

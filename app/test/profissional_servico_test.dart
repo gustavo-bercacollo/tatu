@@ -34,22 +34,17 @@ void main() {
     // Longe: "Cheguei" ainda não funciona.
     await t.tap(find.text('Cheguei'));
     await t.pump();
-    expect(find.text('Aguardando a Ana'), findsNothing);
+    expect(find.text('Peça o código'), findsNothing);
     await t.pump(const Duration(seconds: 6));
     expect(find.text('Quase lá'), findsOneWidget);
     expect(find.text('Você chegou perto da Ana'), findsOneWidget);
     await t.tap(find.text('Cheguei'));
     await t.pump();
     // RN-39: pede o código; sem botão de começar.
-    expect(find.text('Peça o código para a Ana'), findsOneWidget);
+    expect(find.text('Peça o código'), findsOneWidget);
     expect(find.text('Iniciar serviço'), findsNothing);
-    // RN-80: a espera continua contando.
-    await t.tap(find.text('A Ana não está? Ver tempo de espera'));
-    await t.pump();
-    expect(find.text('Aguardando a Ana'), findsOneWidget);
-    expect(find.textContaining('ela foi avisada'), findsOneWidget);
-    await t.tap(find.text('Digitar o código'));
-    await t.pump();
+    // RN-80: a espera conta na mesma tela.
+    expect(find.text('Tempo de espera'), findsOneWidget);
     for (final d in ['4', '8', '2', '1']) {
       await t.tap(find.text(d).last);
       await t.pump();

@@ -55,22 +55,17 @@ void main() {
     await _abrir(t, const ACaminhoPage(perto: true));
     await t.tap(find.text('Cheguei'));
     await t.pump();
-    // RN-80: a espera conta enquanto o código não é digitado.
-    await t.tap(find.text('A Ana não está? Ver tempo de espera'));
-    await t.pump();
-    // RN-80: contador de 10 min; "Cliente não apareceu" desativado.
-    expect(find.text('Aguardando a Ana'), findsOneWidget);
+    // RN-80: contador de 10 min; "Cliente não apareceu" ainda não existe.
+    expect(find.text('Peça o código'), findsOneWidget);
     expect(find.text('10:00'), findsOneWidget);
-    expect(find.text('Libera depois de 10 min de espera.'), findsOneWidget);
-    await t.tap(find.text('Cliente não apareceu'));
-    await t.pump();
-    expect(find.text('A Ana não apareceu?'), findsNothing);
+    expect(find.text('Cliente não apareceu'), findsNothing);
 
     await t.pump(const Duration(minutes: 2, seconds: 18));
     expect(find.text('7:42'), findsOneWidget);
     await t.pump(const Duration(minutes: 8));
-    expect(find.text('0:00'), findsOneWidget);
-    expect(find.text('A espera acabou.'), findsOneWidget);
+    await t.pumpAndSettle();
+    // RN-81: entra no lugar do tempo.
+    expect(find.text('Tempo de espera'), findsNothing);
 
     // RN-81: confirma e encerra cobrando só a visita.
     await t.tap(find.text('Cliente não apareceu'));
@@ -79,7 +74,7 @@ void main() {
     expect(find.text('Esperar mais'), findsOneWidget);
     await t.tap(find.text('Esperar mais'));
     await t.pumpAndSettle();
-    expect(find.text('Aguardando a Ana'), findsOneWidget);
+    expect(find.text('Peça o código'), findsOneWidget);
     await t.tap(find.text('Cliente não apareceu'));
     await t.pumpAndSettle();
     // RN-81/RN-250: recebe o deslocamento (1,2 km → R$ 6), sem a visita.

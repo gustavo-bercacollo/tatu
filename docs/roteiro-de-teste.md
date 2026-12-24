@@ -53,6 +53,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 ## 5. Andamento no local
 - [ ] B: "Estou a caminho". A vê que saiu.
 - [ ] B: "Cheguei". A vê o código.
+- [ ] B vê na mesma tela o código, o tempo, mensagem e ligar. Depois de 10 minutos, "Cliente não apareceu" entra no lugar do tempo.
 - [ ] B digita o código errado: conta o erro. Três erros bloqueiam.
 - [ ] Sem internet, B digita o código da porta: pílula **vermelha**.
 - [ ] B digita o código certo: o serviço começa.
