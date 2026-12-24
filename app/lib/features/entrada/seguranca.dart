@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../data/guardado/guardados.dart';
@@ -11,6 +10,7 @@ import '../../data/atendimento_profissional.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../core/vibracao.dart';
 import '../../core/theme/tatu_theme.dart';
 import '../../data/ajuda.dart';
 import '../../data/seguranca.dart';
@@ -88,7 +88,7 @@ class _BotaoEscudoState extends State<BotaoEscudo> {
     _disparou = false;
     _segurando = Timer(BotaoEscudo.segurarPor, () {
       _disparou = true;
-      HapticFeedback.heavyImpact();
+      Vibracao.forte();
       _acionarAlerta(context, widget.servico).ignore();
     });
   }
@@ -350,6 +350,9 @@ Future<void> _acionarAlerta(BuildContext context, Atendimento a) async {
   final n = SegurancaRepo.contatosRecebem ? seguranca.contatos.length : 0;
   mostrarAvisoTopo(
     context,
+    tipo: saiu ? TipoAvisoTopo.certo : TipoAvisoTopo.erro,
+    seguranca: true,
+    duracao: saiu ? null : const Duration(seconds: 7),
     titulo: saiu ? 'Alerta enviado' : 'O alerta ainda não saiu',
     texto: !saiu
         ? 'Continuamos tentando. Em perigo, ligue 190.'

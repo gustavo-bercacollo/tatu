@@ -192,4 +192,18 @@ class TatuMedidas {
 
   /// #287: ida (ou volta) do pulso dos anéis do mapa do profissional.
   static const duracaoPulsoMapa = Duration(milliseconds: 1800);
+
+  // Aviso no topo (RN-374): pílula branca no meio da tela.
+  static const topoPilula = 10.0; // barra do celular → pílula
+  static const larguraPilula = 340.0; // no máximo
+  static const raioPilula = 27.0;
+  static const iconePilula = 30.0;
+  static const glifoPilula = 19.0;
+  static const fotoPilula = 36.0; // mensagem (RN-360)
+  static const vaoPilula = 10.0; // ícone → texto
+  static const descidaPilula = 110.0;
+  static const aparecePilula = Duration(milliseconds: 120);
+
+  /// Desfoque 30 do desenho (no Flutter, a mesma sombra pede 25).
+  static const desfoquePilula = 25.0;
 }

@@ -22,6 +22,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Trocar o e-mail: o campo abre vazio. O código do atual chega; certo, o do novo sai sozinho. No fim, Dados da conta mostra o novo.
 - [ ] Escrever "nome@gmailcom": aparece "Você quis dizer nome@gmail.com?" e o toque corrige.
 - [ ] Ir ao Gmail no meio e voltar: o pop-up continua no mesmo passo.
+- [ ] Mudar um dado da conta: pílula com ✓ verde, sem tampar o botão de voltar.
 
 ## 2. Profissional (Fase 2 e 3a)
 - [ ] B termina o cadastro e vê "Cadastro aprovado!".
@@ -39,6 +40,8 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] Mensagens vão e voltam na hora.
 - [ ] A escreve: B vê "digitando…" na lista, no topo e nos pontinhos. A para: some em 5 s.
 - [ ] B está com o app aberto em outra tela: a mensagem de A mostra dois risquinhos. B abre a conversa: ficam azuis.
+- [ ] Receber mensagem em outra tela: pílula com a foto; tocar abre a conversa.
+- [ ] Cancelar um pedido: pílula **cinza**.
 - [ ] B sem internet: um risquinho só. A internet volta: dois.
 - [ ] Mensagem com telefone ou link é bloqueada.
 - [ ] B manda o valor; A pede outro; B aceita ou manda outro (até 3).
@@ -49,6 +52,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] B: "Estou a caminho". A vê que saiu.
 - [ ] B: "Cheguei". A vê o código.
 - [ ] B digita o código errado: conta o erro. Três erros bloqueiam.
+- [ ] Sem internet, B digita o código da porta: pílula **vermelha**.
 - [ ] B digita o código certo: o serviço começa.
 - [ ] B: "Concluir serviço". A recebe para confirmar.
 - [ ] A: "Sim, confirmar". B vê a confirmação.

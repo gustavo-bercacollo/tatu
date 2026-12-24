@@ -35,6 +35,7 @@ class ReciboPage extends StatelessWidget {
     recibos.enviarEmail(pedido, conta.email!);
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Recibo enviado',
       texto: 'Enviamos para ${conta.email}.',
     );
@@ -106,6 +107,7 @@ class ReciboPage extends StatelessWidget {
               recibos.gerarPdf(p);
               mostrarAvisoTopo(
                 context,
+                tipo: TipoAvisoTopo.certo,
                 titulo: 'PDF pronto',
                 texto: 'Recibo ${p.numero}, com o termo de garantia.',
               );

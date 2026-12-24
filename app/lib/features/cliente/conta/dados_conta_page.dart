@@ -22,8 +22,8 @@ class DadosContaPage extends StatelessWidget {
     if (salvou != true || !context.mounted) return;
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Celular atualizado',
-      texto: conta.celularFormatado ?? '',
     );
   }
 

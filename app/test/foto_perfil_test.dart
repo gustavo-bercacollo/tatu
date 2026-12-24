@@ -95,7 +95,7 @@ void main() {
 
     expect(perfil.foto, isNotNull);
     expect(perfil.avatar, isNull);
-    expect(find.text('Sua nova foto já aparece no app.'), findsOneWidget);
+    expect(find.text('Foto atualizada'), findsOneWidget);
     await _fecharAviso(t);
   });
 }

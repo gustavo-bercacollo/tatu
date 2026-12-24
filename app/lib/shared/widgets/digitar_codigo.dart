@@ -9,6 +9,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../core/theme/tatu_texto.dart';
+import '../../core/vibracao.dart';
 import '../../data/limites_servidor.dart';
 import '../../data/limites_uso.dart';
 import '../../data/login.dart';
@@ -385,7 +386,7 @@ class _DigitarCodigoState extends State<DigitarCodigo>
       final carga = widget.carregar?.call() ?? Future<void>.value();
       if (!jaBrilhou) {
         demora.cancel();
-        HapticFeedback.lightImpact().ignore();
+        Vibracao.leve();
         setState(() {
           _pulsar = false;
           _estado = EstadoCaixas.certo;
@@ -426,7 +427,7 @@ class _DigitarCodigoState extends State<DigitarCodigo>
   void _errado() {
     limitesUso.codigoErrado(widget.destino);
     if (!mounted) return;
-    HapticFeedback.errorNotification().ignore();
+    Vibracao.erro();
     setState(() {
       _pulsar = false;
       _aviso = _Aviso.errado;

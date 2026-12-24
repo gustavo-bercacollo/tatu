@@ -87,6 +87,7 @@ class TempoAcabouPage extends StatelessWidget {
     irParaAba(context, AbaCliente.inicio);
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.cancelado,
       titulo: 'Pedido cancelado',
       texto: 'Nada foi cobrado.',
     );

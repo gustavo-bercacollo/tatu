@@ -63,8 +63,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Digite o código'), findsNothing);
     expect(find.text('Dados da conta'), findsOneWidget);
-    // Na linha e no aviso.
-    expect(find.text('+55 (11) 97777-6666'), findsNWidgets(2));
+    expect(find.text('+55 (11) 97777-6666'), findsOneWidget);
     final linhas = t.widgetList<LinhaDado>(find.byType(LinhaDado));
     expect(linhas.firstWhere((l) => l.rotulo == 'Celular').confirmado, isFalse);
     expect(linhas.firstWhere((l) => l.rotulo == 'E-mail').confirmado, isTrue);

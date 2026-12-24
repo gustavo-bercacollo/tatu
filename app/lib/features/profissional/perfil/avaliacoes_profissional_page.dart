@@ -430,7 +430,12 @@ class _ContestarAvaliacaoPageState extends State<ContestarAvaliacaoPage> {
       if (!mounted) return;
       setState(() => _enviando = false);
       if (erro != null) {
-        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        mostrarAvisoTopo(
+          context,
+          tipo: TipoAvisoTopo.erro,
+          titulo: 'Não deu para enviar',
+          texto: erro,
+        );
         return;
       }
     }

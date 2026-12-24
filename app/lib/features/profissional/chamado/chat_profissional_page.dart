@@ -140,6 +140,7 @@ void _avisarNoTopo(Recado r) {
         conversasProfissional.aoVivo,
     texto,
     pedido: p,
+    doAtendimento: true,
   );
 }
 

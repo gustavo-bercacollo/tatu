@@ -442,8 +442,8 @@ class _FolhaOutrosState extends State<_FolhaOutros> {
                 ? _sugerir
                 : () => mostrarAvisoTopo(
                     context,
+                    tipo: TipoAvisoTopo.certo,
                     titulo: 'Sugestão enviada',
-                    texto: 'Obrigado! Vamos avaliar esse serviço.',
                   ),
           ),
         ),
@@ -570,6 +570,7 @@ class _FolhaSugerirState extends State<_FolhaSugerir> {
     Navigator.of(context).pop(s.nome);
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Sugestão enviada',
       texto: '${s.nome} fica em análise.',
     );
