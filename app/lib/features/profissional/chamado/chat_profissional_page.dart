@@ -1199,7 +1199,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     );
     if (_esperaConfirmar) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => ConclusaoServicoPage(servico: s)),
+        MaterialPageRoute(
+          builder: (_) => ConclusaoServicoPage(
+            servico: s,
+            concluidoEm: _daLista?.servidor?.profissionalConcluiuEm,
+          ),
+        ),
       );
       return;
     }

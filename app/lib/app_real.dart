@@ -157,6 +157,8 @@ void comecarSemExemplos() {
   PedidosRepo.demoSaida = false;
   PedidosRepo.demoCodigo = false;
   PedidosRepo.demoConclusao = false;
+  // #336: quem confirma no fim das 2 horas é o servidor.
+  PedidosRepo.confirmaSozinho = false;
   ConclusaoServicoPage.clienteConfirmaEm = null;
   // RN-137/RN-138: ditado de verdade (sem a frase de exemplo).
   ditado = DitadoAparelho();

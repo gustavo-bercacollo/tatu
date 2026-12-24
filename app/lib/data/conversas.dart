@@ -1327,6 +1327,7 @@ class ConversasRepo extends ChangeNotifier {
       c.vistosServidor = s.totalMensagens;
       if (_receberNovoValor(c, s)) mudou = true;
     }
+    _tirarConcluidos(lista, pedidoAoVivo);
     _acompanharAndamento(lista);
     if (mudou) notifyListeners();
     mostrarFila();
@@ -1537,7 +1538,9 @@ class ConversasRepo extends ChangeNotifier {
               ? s.chegouEm ?? agora
               : null,
           iniciadoEm: etapa == 4 ? s.iniciadoEm ?? agora : null,
-          concluidoEm: s.situacao == 'aguardando_confirmacao' ? agora : null,
+          concluidoEm: s.situacao == 'aguardando_confirmacao'
+              ? s.profissionalConcluiuEm ?? agora
+              : null,
         ),
       );
       mudou = true;
@@ -1568,6 +1571,27 @@ class ConversasRepo extends ChangeNotifier {
       }
     }
   }
+
+  /// RN-31: o servidor já concluiu o pedido (as 2 horas acabaram com o app
+  /// fechado): sai de "Em andamento". O card de Concluídos vem do servidor.
+  void _tirarConcluidos(List<ConversaServidor> lista, String? aoVivo) {
+    final feitos = {
+      for (final s in lista)
+        if (s.souCliente && s.concluido && s.pedido != aoVivo) s.pedido,
+    };
+    if (feitos.isEmpty) return;
+    var saiu = false;
+    for (final p in [...pedidos.andamentos]) {
+      if (p.aguardandoConfirmacao && feitos.contains(numeroDoPedido(p))) {
+        pedidos.concluidoNoServidor(p);
+        saiu = true;
+      }
+    }
+    if (saiu) aoConcluir?.call();
+  }
+
+  /// Um serviço foi concluído pelo servidor: relê o histórico.
+  static void Function()? aoConcluir;
 
   /// Volta a acompanhar o pedido em andamento, mesmo sem abrir o chat: "a
   /// caminho", a posição, "cheguei" e o código vêm do servidor. Confere a

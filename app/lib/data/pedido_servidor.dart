@@ -59,7 +59,8 @@ import 'package:clock/clock.dart';
 /// 'a_caminho' (RN-76), 'cheguei' (RN-80) e 'concluiu' (RN-31); o código
 /// da porta é conferido no servidor ([codigoNoServidor], RN-39/RN-167).
 /// O cliente recebe 'codigo_porta', 'a_caminho', 'cheguei',
-/// 'codigo_certo' e 'concluiu', e manda 'conclusao_confirmada', que
+/// 'codigo_certo', 'concluiu' e 'confirmou_sozinho' (RN-31: o servidor
+/// confirmou no fim das 2 horas), e manda 'conclusao_confirmada', que
 /// chega ao profissional. O cliente manda 'cancelou_atendimento' (RN-320,
 /// até o código da porta); o profissional recebe o mesmo recado com o
 /// deslocamento calculado no servidor (RN-321), sem o motivo.
@@ -1070,7 +1071,10 @@ class PonteServidor implements Ponte {
       _codigoAvisado = true;
       _emitir({'tipo': 'codigo_porta', 'codigo': codigo});
     }
-    _andamento(situacao as String?);
+    _andamento(
+      situacao as String?,
+      concluiuEm: j['profissional_concluiu_em'] as String?,
+    );
     _porNoMapa(situacao).ignore();
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
@@ -1122,7 +1126,7 @@ class PonteServidor implements Ponte {
 
   /// Avisa cada etapa nova, uma vez, na ordem (mesmo se uma consulta
   /// pulou alguma).
-  void _andamento(String? situacao) {
+  void _andamento(String? situacao, {String? concluiuEm}) {
     final i = _etapas.indexOf(situacao ?? '');
     if (i <= _etapa) return;
     for (var k = _etapa + 1; k <= i; k++) {
@@ -1132,6 +1136,8 @@ class PonteServidor implements Ponte {
               'chegou' => 'cheguei',
               'em_servico' => 'codigo_certo',
               'aguardando_confirmacao' => 'concluiu',
+              // RN-31: o tempo acabou e o servidor confirmou.
+              'concluido' => 'confirmou_sozinho',
               _ => null,
             }
           : switch (_etapas[k]) {
@@ -1143,7 +1149,12 @@ class PonteServidor implements Ponte {
               'aguardando_confirmacao' => 'ja_saiu',
               _ => null,
             };
-      if (tipo != null) _dizer({'tipo': tipo});
+      if (tipo == null) continue;
+      _dizer({
+        'tipo': tipo,
+        if (tipo == 'concluiu') 'em': ?concluiuEm,
+        if (tipo == 'confirmou_sozinho') 'pedido': ?pedidoEmConversa,
+      });
     }
     _etapa = i;
     // #238: a caminho, a posição de verdade (cliente lê; profissional

@@ -47,6 +47,7 @@ class ConversaServidor {
     this.saiuEm,
     this.chegouEm,
     this.iniciadoEm,
+    this.profissionalConcluiuEm,
     this.novoValor,
     this.peloChat = false,
     this.canceladoEm,
@@ -71,6 +72,9 @@ class ConversaServidor {
   final DateTime? saiuEm;
   final DateTime? chegouEm;
   final DateTime? iniciadoEm;
+
+  /// RN-31: quando o profissional concluiu (conta as 2 horas).
+  final DateTime? profissionalConcluiuEm;
 
   /// RN-355: guardada só com as últimas mensagens; quantas ficaram de fora
   /// (o servidor conta todas).

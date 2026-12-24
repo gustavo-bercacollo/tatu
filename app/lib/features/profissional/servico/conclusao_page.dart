@@ -18,6 +18,7 @@ import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import 'avaliar_cliente_page.dart';
 import '../../../data/conversas_profissional.dart';
+import '../../../data/pedidos.dart';
 
 /// P52–P53 · RN-31/RN-171: depois de "Concluir serviço", nada é cobrado
 /// na hora. O profissional vê "Aguardando a Ana confirmar" com o tempo
@@ -28,7 +29,11 @@ class ConclusaoServicoPage extends StatefulWidget {
     super.key,
     this.servico = servicoExemplo,
     this.confirmado = false,
+    this.concluidoEm,
   });
+
+  /// Quando ele concluiu (do servidor, ao reabrir); nulo = agora.
+  final DateTime? concluidoEm;
 
   final ServicoAceito servico;
 
@@ -48,7 +53,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
   bool _naFrente() => mounted && ModalRoute.of(context)?.isCurrent == true;
 
   late bool _confirmado = widget.confirmado;
-  final _concluidoEm = clock.now();
+  late final DateTime _concluidoEm;
   Timer? _relogio;
   Timer? _cliente;
   StreamSubscription<Recado>? _recados;
@@ -56,6 +61,7 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
   @override
   void initState() {
     super.initState();
+    _concluidoEm = widget.concluidoEm ?? clock.now();
     telasDoAtendimento.add(_naFrente);
     if (_confirmado) return;
     // RN-31: o cliente tocou em "Sim, confirmar".
@@ -64,8 +70,11 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
     });
     _relogio = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
-      // RN-31: 2 horas sem resposta, confirma sozinho.
-      if (_falta == Duration.zero) return _confirmar();
+      // RN-31: 2 horas sem resposta, confirma sozinho. No app de verdade é
+      // o servidor que confirma (#336) e avisa por aqui.
+      if (PedidosRepo.confirmaSozinho && _falta == Duration.zero) {
+        return _confirmar();
+      }
       setState(() {});
     });
     final em = ConclusaoServicoPage.clienteConfirmaEm;

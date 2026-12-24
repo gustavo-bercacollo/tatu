@@ -953,6 +953,24 @@ void main() {
       expect(servidor.dadosDe('confirmar_conclusao'), {'p_pedido': 'ped1'});
     });
 
+    test('#336: a hora da conclusão e a confirmação do servidor', () async {
+      await clienteEscolheu();
+      const em = '2026-12-05T12:00:00+00:00';
+      servidor.respostas['conversa_do_pedido'] = {
+        ...conversa('aguardando_confirmacao'),
+        'profissional_concluiu_em': em,
+      };
+      await _passar();
+      expect(recebidos.last, {'tipo': 'concluiu', 'em': em});
+      servidor.respostas['conversa_do_pedido'] = conversa('concluido');
+      await _passar();
+      expect(recebidos.last, {'tipo': 'confirmou_sozinho', 'pedido': 'ped1'});
+      expect(
+        recebidos.where((r) => r['tipo'] == 'confirmou_sozinho'),
+        hasLength(1),
+      );
+    });
+
     test(
       'profissional: etapas vão ao servidor e a confirmação volta',
       () async {

@@ -1169,20 +1169,44 @@ class PedidosRepo extends ChangeNotifier {
   /// RN-31/RN-171: o profissional tocou em "Concluir serviço". Nada é
   /// cobrado ainda: o cliente recebe a notificação e confirma. Sem
   /// resposta em [Prazos.confirmarConclusao], confirma sozinho.
-  void profissionalConcluiu() {
+  /// [em]: a hora no servidor (o app pode saber só depois).
+  void profissionalConcluiu({DateTime? em}) {
     final p = andamento;
     if (p == null || p.distancia || p.etapasFeitas != 4) return;
     if (p.concluidoEm != null) return;
     _pararRelogios();
-    andamento = p.copiar(concluidoEm: clock.now());
+    andamento = p.copiar(concluidoEm: em ?? clock.now());
     if (notificacoes.ligado('pagamento')) {
       avisos.add('${p.artigoNome} concluiu o serviço');
     }
-    _prazoConfirmar = Timer(
-      // 2 horas de verdade, também no protótipo.
-      Prazos.confirmarConclusao,
-      () => confirmarConclusao(automatico: true),
-    );
+    if (confirmaSozinho) {
+      _prazoConfirmar = Timer(
+        // 2 horas de verdade, também no protótipo.
+        Prazos.confirmarConclusao,
+        () => confirmarConclusao(automatico: true),
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Protótipo: o próprio app confirma no fim das 2 horas. No app de
+  /// verdade quem confirma é o servidor (#336), também com o app fechado.
+  static bool confirmaSozinho = true;
+
+  /// RN-31: o servidor confirmou [p] sozinho. Com [aoVivo] e o pedido
+  /// aberto, segue para a avaliação; senão só sai de "Em andamento" (o
+  /// card de Concluídos vem do servidor).
+  void concluidoNoServidor(PedidoAndamento p, {bool aoVivo = false}) {
+    if (!p.aguardandoConfirmacao) return;
+    if (andamento?.id != p.id) {
+      _outros.removeWhere((o) => o.id == p.id);
+    } else if (aoVivo) {
+      confirmarConclusao(automatico: true, avisar: false);
+      return;
+    } else {
+      _pararRelogios();
+      _tirarAtual();
+    }
     notifyListeners();
   }
 
@@ -1193,12 +1217,16 @@ class PedidosRepo extends ChangeNotifier {
   /// RN-31: "Sim, confirmar" (ou 2 h sem resposta): cobra (captura a
   /// reserva) e o pedido vai para "Concluídos". As 24 h para contestar
   /// contam a partir daqui (RN-171). Devolve o pedido concluído.
-  PedidoConcluido? confirmarConclusao({bool automatico = false}) {
+  /// [avisar]: falso quando foi o servidor que confirmou.
+  PedidoConcluido? confirmarConclusao({
+    bool automatico = false,
+    bool avisar = true,
+  }) {
     final p = andamento;
     if (p == null || !p.aguardandoConfirmacao) return null;
     _pararRelogios();
     // RN-31: o profissional fica sabendo (no app de verdade, pelo servidor).
-    ponte?.enviar({'tipo': 'conclusao_confirmada'});
+    if (avisar) ponte?.enviar({'tipo': 'conclusao_confirmada'});
     final feito = _concluido(p, valor: p.valor, pagamento: p.pagamento);
     concluidos = [feito, ...concluidos];
     // RN-226: cobra a reserva; se as novas tentativas falharem, fica a
@@ -1231,6 +1259,8 @@ class PedidosRepo extends ChangeNotifier {
     );
     _tirarAtual();
     notifyListeners();
+    // Só a tela aberta agora usa: outro pedido, aberto depois, não.
+    confirmadoSozinho = null;
     return feito;
   }
 
