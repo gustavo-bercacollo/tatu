@@ -86,11 +86,10 @@ name: Pedido inteiro, profissional
     env:
       TEXTO: "Cheguei"
       ESPERA: 5000
-- runFlow:
-    file: tocar.yaml
-    env:
-      TEXTO: "Digitar o código"
-      ESPERA: 30000
+# "Cheguei" já abre o teclado do código.
+- extendedWaitUntil:
+    visible: ".*tempo de espera.*"
+    timeout: 30000
 - runScript:
     file: recado.js
     env:
