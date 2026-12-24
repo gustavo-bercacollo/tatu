@@ -10,6 +10,7 @@ create table private.trocas_email (
   codigo text not null,
   criado_em timestamptz not null default now()
 );
+alter table private.trocas_email enable row level security;
 
 create function public.guardar_codigo_troca(p_auth uuid, p_novo text, p_codigo text)
 returns void
