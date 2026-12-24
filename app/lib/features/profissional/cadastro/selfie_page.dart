@@ -9,6 +9,7 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/login.dart';
 import '../../../data/profissional.dart';
 import '../../../data/verificacao_selfie.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/tela_permissao.dart';
@@ -49,6 +50,7 @@ class AntesDaSelfiePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TelaPermissao(
+    passo: ParteCadastro.selfie,
     icone: iconeRostoSelfie(),
     titulo: 'Agora uma selfie',
     texto:

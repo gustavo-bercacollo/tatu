@@ -1,3 +1,4 @@
+import 'conexao.dart';
 import 'exemplos.dart';
 import 'foto_perfil.dart';
 import 'login.dart';
@@ -43,33 +44,6 @@ class ProfissionalPerto {
   String get primeiroNome => nome.split(' ').first;
 }
 
-/// RN-276: um pedido "agora", sem nada que identifique o cliente.
-@immutable
-class PedidoAgora {
-  const PedidoAgora(this.tipo, this.bairro, this.haMinutos);
-
-  final String tipo;
-  final String bairro;
-  final int haMinutos;
-}
-
-@immutable
-class DemandaProfissao {
-  const DemandaProfissao({
-    required this.pedidosSemana,
-    this.valorMedio,
-    this.agora = const [],
-  });
-
-  final int pedidosSemana;
-
-  /// Média dos últimos 30 dias (nula = poucos dados).
-  final int? valorMedio;
-  final List<PedidoAgora> agora;
-
-  bool get poucosDados => pedidosSemana < 5 || valorMedio == null;
-}
-
 class RegiaoRepo extends ChangeNotifier {
   /// #249: lê de novo quem está perto (ligado em `app_real.dart`).
   void Function()? reler;
@@ -92,6 +66,7 @@ class RegiaoRepo extends ChangeNotifier {
   /// Fase 3: lê do servidor o que há perto do ponto (sem conta também,
   /// RN-271). Sem conexão, mantém o que tinha.
   Future<void> carregar(double lat, double lng) async {
+    _confirmado = false;
     if (_servidor == null && !_esperando) {
       _esperando = true;
       notifyListeners();
@@ -103,6 +78,7 @@ class RegiaoRepo extends ChangeNotifier {
       });
       if (j is! Map) return;
       _servidor = Map<String, dynamic>.from(j);
+      _confirmado = true;
       _esperando = false;
       notifyListeners();
     } on ErroLogin {
@@ -110,6 +86,16 @@ class RegiaoRepo extends ChangeNotifier {
       // esperando (nunca "o Tatu não chegou aqui" sem o servidor dizer).
     }
   }
+
+  /// RN-276: o servidor respondeu sobre o endereço de agora.
+  bool _confirmado = false;
+
+  /// RN-276: o servidor confirmou que ninguém do [servico] atende ali. Sem
+  /// localização, sem internet ou sem resposta, falso.
+  bool ninguemAtende(String servico) =>
+      !conexao.semInternet &&
+      (_confirmado || Exemplos.ligados || atendemForcados != null) &&
+      atendem(servico) == 0;
 
   /// RN-355 (2): quem está perto vem só do servidor; até a 1ª resposta,
   /// o card mostra o esqueleto.
@@ -119,6 +105,7 @@ class RegiaoRepo extends ChangeNotifier {
 
   /// Endereço sem posição (ou nenhum): nada contado.
   void semPosicao() {
+    _confirmado = false;
     if (_servidor == null && !_esperando) return;
     _esperando = false;
     _servidor = null;
@@ -246,43 +233,11 @@ class RegiaoRepo extends ChangeNotifier {
           ProfissionalPerto('Marcos Alves', 5, 2.4, servicos: 58, minutos: 11),
         ].take(ativos(servico)).toList();
 
-  DemandaProfissao demanda(String profissao) => !Exemplos.ligados
-      ? const DemandaProfissao(pedidosSemana: 0)
-      : switch (profissao) {
-          'Encanador' => const DemandaProfissao(
-            pedidosSemana: 34,
-            valorMedio: 180,
-            agora: [
-              PedidoAgora('Vazamento na pia', 'Botafogo', 5),
-              PedidoAgora('Trocar torneira', 'Flamengo', 12),
-              PedidoAgora('Chuveiro sem água quente', 'Catete', 20),
-            ],
-          ),
-          'Eletricista' => const DemandaProfissao(
-            pedidosSemana: 27,
-            valorMedio: 160,
-            agora: [
-              PedidoAgora('Tomada sem energia', 'Flamengo', 8),
-              PedidoAgora('Disjuntor caindo', 'Botafogo', 15),
-            ],
-          ),
-          'Diarista' => const DemandaProfissao(
-            pedidosSemana: 41,
-            valorMedio: 170,
-            agora: [PedidoAgora('Faxina completa', 'Botafogo', 3)],
-          ),
-          'Pintor' => const DemandaProfissao(
-            pedidosSemana: 11,
-            valorMedio: 420,
-            agora: [PedidoAgora('Pintar um quarto', 'Catete', 31)],
-          ),
-          _ => const DemandaProfissao(pedidosSemana: 2),
-        };
-
   void restaurar() {
     ativosForcados = null;
     atendemForcados = null;
     _servidor = null;
+    _confirmado = false;
     _esperando = false;
   }
 }

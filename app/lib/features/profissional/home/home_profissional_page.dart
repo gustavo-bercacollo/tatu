@@ -846,7 +846,10 @@ class _LembretePix extends StatelessWidget {
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 2),
-                Text('Para cobrar pelo app.', style: TatuTexto.nota),
+                Text(
+                  'Pode ser o seu CPF, sem digitar nada.',
+                  style: TatuTexto.nota,
+                ),
               ],
             ),
           ),
@@ -860,9 +863,9 @@ class _LembretePix extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PixPage(doPerfil: true)),
-            ),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const PixPage())),
             child: const Text('Cadastrar'),
           ),
         ],

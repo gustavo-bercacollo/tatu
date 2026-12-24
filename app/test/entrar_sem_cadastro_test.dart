@@ -8,7 +8,6 @@ import 'package:tatu/data/limites_uso.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/regiao.dart';
 import 'package:tatu/features/cliente/home_page.dart';
-import 'package:tatu/features/profissional/cadastro/quanto_ganhar_page.dart';
 import 'package:tatu/shared/widgets/perto_de_voce.dart';
 
 /// Entrar sem cadastro (RN-271 a RN-278).
@@ -163,17 +162,5 @@ void main() {
             .height,
     };
     expect(alturas, hasLength(1));
-  });
-
-  testWidgets('RN-276/RN-277: demanda e 3 passos', (t) async {
-    await _abrir(t, const QuantoGanharPage());
-    expect(find.text('Quanto você pode ganhar no Tatu?'), findsOneWidget);
-    expect(find.text('34'), findsOneWidget);
-    expect(find.text('R\$ 180'), findsOneWidget);
-    expect(find.text('Vazamento na pia'), findsOneWidget);
-    await t.tap(find.text('Quero atender esses pedidos'));
-    await t.pumpAndSettle();
-    expect(find.text('3 passos para receber pedidos'), findsOneWidget);
-    expect(find.text('depois'), findsOneWidget);
   });
 }

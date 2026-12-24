@@ -88,10 +88,7 @@ void main() {
 
     // No perfil (Profissões): "Em análise".
     await t.pumpWidget(
-      MaterialApp(
-        theme: tatuTheme(),
-        home: const ProfissoesPage(doPerfil: true),
-      ),
+      MaterialApp(theme: tatuTheme(), home: const ProfissoesPage()),
     );
     await t.pumpAndSettle();
     expect(find.text('Afinador de piano'), findsOneWidget);
@@ -118,10 +115,7 @@ void main() {
 
     s.situacao = 'recusada';
     await t.pumpWidget(
-      MaterialApp(
-        theme: tatuTheme(),
-        home: const ProfissoesPage(doPerfil: true),
-      ),
+      MaterialApp(theme: tatuTheme(), home: const ProfissoesPage()),
     );
     await t.pumpAndSettle();
     expect(find.text('Não entrou'), findsOneWidget);
@@ -130,10 +124,14 @@ void main() {
 
   test('RN-162: nome curto ou repetido não entra na fila', () {
     expect(sugestoesProfissao.sugerir('ab', profissional: 'Rafael'), isNull);
-    expect(sugestoesProfissao.sugerir('Afinador', profissional: 'Rafael'),
-        isNotNull);
-    expect(sugestoesProfissao.sugerir('afinador', profissional: 'Rafael'),
-        isNull);
+    expect(
+      sugestoesProfissao.sugerir('Afinador', profissional: 'Rafael'),
+      isNotNull,
+    );
+    expect(
+      sugestoesProfissao.sugerir('afinador', profissional: 'Rafael'),
+      isNull,
+    );
     expect(sugestoesProfissao.filaSuporte, hasLength(1));
   });
 

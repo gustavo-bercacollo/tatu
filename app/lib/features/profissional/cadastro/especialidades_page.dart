@@ -4,15 +4,16 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/profissional.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
 import '../../../shared/widgets/icone_profissao.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import 'como_atende_page.dart';
-import 'profissoes_page.dart';
+import 'dados_page.dart';
 import '../../../data/profissoes_reguladas.dart';
 import 'registro_page.dart';
 
-/// P05 · Passo 2: especialidades de uma profissão (até 3).
+/// T10 · RN-277: especialidades de uma profissão (até 3).
 /// Com [edicao], o botão é "Salvar" e volta para quem abriu.
 class EspecialidadesPage extends StatefulWidget {
   const EspecialidadesPage({
@@ -140,7 +141,7 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
         MaterialPageRoute(
           builder: (_) => widget.indice < total - 1
               ? EspecialidadesPage(indice: widget.indice + 1)
-              : const ProfissoesPage(),
+              : const DadosProfissionalPage(),
         ),
       ),
     );
@@ -154,8 +155,11 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
     // RN-97: depois das especialidades, como atende nesta profissão.
     nav.push(
       MaterialPageRoute(
-        builder: (_) =>
-            ComoAtendePage(indice: widget.indice, onContinuar: continuar),
+        builder: (_) => ComoAtendePage(
+          indice: widget.indice,
+          cadastro: true,
+          onContinuar: continuar,
+        ),
       ),
     );
   }
@@ -172,19 +176,19 @@ class _EspecialidadesPageState extends State<EspecialidadesPage> {
     final total = profissional.profissoes.length;
     final n = _escolhidas.length;
     return CadastroScaffold(
-      passo: 2,
-      etiquetaPasso: total > 1 && !widget.edicao
-          ? EtiquetaCinza(
-              // RN-227: junto de texto.
-              iconeWidget: IconeProfissao(_prof.nome),
-              texto: '${_prof.nome} · ${widget.indice + 1} de $total',
-            )
-          : null,
-      titulo: 'O que você faz como ${_prof.nome.toLowerCase()}?',
+      passo: widget.edicao ? null : ParteCadastro.especialidades,
+      etiquetaPasso: EtiquetaCinza(
+        // RN-227: junto de texto.
+        iconeWidget: IconeProfissao(_prof.nome),
+        texto: total > 1 && !widget.edicao
+            ? '${_prof.nome} · ${widget.indice + 1} de $total'
+            : _prof.nome,
+      ),
+      titulo: 'Suas especialidades',
       subtitulo: _semLista
           ? 'Ainda não temos especialidades para esta profissão. '
                 'Você pode seguir assim.'
-          : 'Escolha até 3. São as que o cliente vê no seu perfil.',
+          : 'Escolha até 3. O cliente vê no seu perfil.',
       notaAcimaBotao: _semLista
           ? null
           : '$n de $maxEspecialidades ${n == 1 ? 'escolhida' : 'escolhidas'}',

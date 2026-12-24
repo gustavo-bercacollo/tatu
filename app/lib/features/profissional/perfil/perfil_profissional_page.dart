@@ -242,10 +242,7 @@ class PerfilProfissionalPage extends StatelessWidget {
                           valorSufixo: p.profissoes.length > 1
                               ? ' +${p.profissoes.length - 1}'
                               : null,
-                          onTap: () => _abrir(
-                            context,
-                            const ProfissoesPage(doPerfil: true),
-                          ),
+                          onTap: () => _abrir(context, const ProfissoesPage()),
                         ),
                         ItemLista(
                           icone: TablerIcons.photo,
@@ -280,8 +277,7 @@ class PerfilProfissionalPage extends StatelessWidget {
                               : p.soGuardado
                               ? null
                               : 'Cadastrar',
-                          onTap: () =>
-                              _abrir(context, const PixPage(doPerfil: true)),
+                          onTap: () => _abrir(context, const PixPage()),
                         ),
                         ItemLista(
                           icone: TablerIcons.rosette_discount_check,

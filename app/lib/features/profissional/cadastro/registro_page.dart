@@ -8,6 +8,7 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/profissional.dart';
 import '../../../data/profissoes_reguladas.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/nota_icone.dart';
@@ -23,14 +24,14 @@ class RegistroProfissionalPage extends StatefulWidget {
     super.key,
     required this.profissao,
     required this.onEnviar,
-    this.passo = 2,
+    this.passo = ParteCadastro.especialidades,
   });
 
   final String profissao;
   final VoidCallback onEnviar;
 
   /// Nulo fora do cadastro (ex.: pelo Perfil).
-  final int? passo;
+  final double? passo;
 
   @override
   State<RegistroProfissionalPage> createState() =>

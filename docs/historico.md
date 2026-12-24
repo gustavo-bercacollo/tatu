@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · "Quer trabalhar no Tatu?" e cadastro em 3 barrinhas (#406, RN-276/RN-277, regras v114): serviços escolhidos uma vez só, tela da região (concorrência zero, perto de casa ou à distância), sem Pix, sem a folha "3 passos" e sem a revisão. Sem Pix, a conclusão diz que o dinheiro está esperando. Conta que já é de profissional mantém o cadastro do servidor. Telas novas em `design/worker/01 - Cadastro/quer-trabalhar/`; saíram as 5 que elas substituem. Falta publicar.
 - 24/12/2026 · Plural das profissões (#404): 15 estavam errados ("motoristas particular", "garçoms / garçonete"). "Banho e tosa", "Frete e mudança" e "Limpeza de estofados" viram "profissional de…" também no singular. Um teste confere as 75 do catálogo. Falta publicar.
 - 24/12/2026 · Oi com exclamação para quem não tem conta (#403, RN-370, regras v113): "Oi, eu sou o Tatu!", "Bom dia!", "Boa tarde!" e "Boa noite!". "Oi, [nome]" não muda. Falta publicar.
 - 24/12/2026 · Passo 2 de 6, partes B e C (#399): o pedido inteiro roda sozinho de madrugada; se falhar, chega um aviso só por motivo, criado pelo robô do GitHub (`tool/robos.py`). Celular virtual que cai tenta de novo uma vez.

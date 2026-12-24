@@ -96,6 +96,11 @@ class TatuMedidas {
       52.0; // quadrado cinza na seleção (RN-227)
   static const iconeProfissaoCard =
       40.0; // círculo cinza em cards e listas (RN-227)
+  // Tela da região do cadastro (RN-276): cartão grande, cartão por caso e
+  // duas profissões no mesmo cartão.
+  static const iconeRegiao = 48.0;
+  static const iconeRegiaoMenor = 44.0;
+  static const iconeRegiaoPar = 32.0;
   static const iconeProfissaoTexto = 16.0; // junto de texto (RN-227)
   static const relogioEspera = 52.0; // relógio dos 3 min no painel (RN-302)
   static const relogioEsperaPequeno = 20.0; // relógio na faixa preta (RN-303)

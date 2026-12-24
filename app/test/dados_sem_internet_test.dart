@@ -167,7 +167,7 @@ void main() {
 
   testWidgets('Onde receber e Dados da conta: nenhum CPF inventado', (t) async {
     profissionalGuardado();
-    await abrir(t, const PixPage(doPerfil: true));
+    await abrir(t, const PixPage());
     expect(find.text('Sem internet'), findsOneWidget);
     expect(find.text('Salvar e continuar'), findsNothing);
     expect(find.textContaining('000.000'), findsNothing);

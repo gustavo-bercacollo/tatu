@@ -17,10 +17,12 @@ import '../../../shared/widgets/tatu_field.dart';
 import '../../cliente/perfil_page.dart' show sairDaConta;
 import '../../entrada/codigo_page.dart';
 import '../../../shared/widgets/nota_icone.dart';
-import 'servicos_page.dart';
+import '../../../shared/widgets/barrinhas_cadastro.dart';
+import 'resultado_page.dart' show abrirHomeProfissional;
+import 'verificacao_page.dart';
 import '../../../shared/campo_texto.dart';
 
-/// P02 · Passo 1: nome, CPF e celular (código por SMS). RN-328: quem já
+/// T12 · RN-277: nome, CPF, nascimento e o contato do código. RN-328: quem já
 /// tem conta (é cliente) vê tudo preenchido, com o CPF travado, e não
 /// recebe outro código.
 class DadosProfissionalPage extends StatefulWidget {
@@ -74,9 +76,16 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(texto)));
 
-  /// Fase 2: grava nome e CPF na conta (RN-01) e segue para os serviços.
+  /// Fase 2: grava nome e CPF na conta (RN-01) e segue para a selfie.
   Future<void> _salvarNoServidor(BuildContext c) async {
     try {
+      // RN-276: a conta já é de profissional: vale o que o servidor tem, e
+      // o que foi escolhido agora é descartado. Sem resposta, não segue.
+      await profissional.carregarDoServidor();
+      if (profissional.verificacao != Verificacao.naoEnviada) {
+        if (c.mounted) abrirHomeProfissional(c);
+        return;
+      }
       final n = lerData(_nascimento.text);
       await login.chamarFuncao('salvar_meus_dados', {
         'p_cpf': soDigitos(_cpf.text),
@@ -95,9 +104,15 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
       return;
     }
     if (!c.mounted) return;
-    Navigator.of(c).pushReplacement(
-      rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()),
+    final selfie = rotaDepoisDoCodigo<void>(
+      (_) => const VerificacaoIntroPage(),
     );
+    // Do código não se volta para ele; dos dados, sim.
+    if (c == context) {
+      Navigator.of(c).push(selfie);
+    } else {
+      Navigator.of(c).pushReplacement(selfie);
+    }
   }
 
   /// Fase 2: com login de verdade. Já logado, só grava; sem conta, entra
@@ -117,6 +132,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
         builder: (_) => CodigoPage.email(
           destino: email,
           envio: envio,
+          passo: ParteCadastro.codigo,
           entrarNoServidor: true,
           onConfirmado: _salvarNoServidor,
         ),
@@ -129,7 +145,11 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   /// RN-192: CPF com dívida de retorno não abre outra conta.
   bool get _cpfComDivida => provasServico.cpfComDivida(_cpf.text);
   bool get _cpfOk => cpfValido(_cpf.text) && !_cpfComDivida;
-  bool get _celularOk => soDigitos(_celular.text).length == 11;
+
+  /// T12: sem SMS (#88), o login é pelo e-mail e o celular não é pedido
+  /// aqui; quem já tem um na conta vê o dele (RN-328).
+  late final _pedeCelular = !login.ativo || _celular.text.isNotEmpty;
+  bool get _celularOk => !_pedeCelular || soDigitos(_celular.text).length == 11;
 
   /// #200: quem já tem CPF na conta já deu a data (RN-328).
   bool get _pedeNascimento => !_daConta;
@@ -163,15 +183,16 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
     // RN-328: o celular da conta já foi confirmado: sem outro código.
     if (conta.logada && soDigitos(_celular.text) == conta.celular) {
       Navigator.of(context)
-          .push(rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()));
+          .push(rotaDepoisDoCodigo((_) => const VerificacaoIntroPage()));
       return;
     }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CodigoPage(
           destino: formatarCelular(_celular.text),
+          passo: ParteCadastro.codigo,
           onConfirmado: (ctx) => Navigator.of(ctx).pushReplacement(
-            rotaDepoisDoCodigo((_) => const ServicosProfissionalPage()),
+            rotaDepoisDoCodigo((_) => const VerificacaoIntroPage()),
           ),
         ),
       ),
@@ -182,7 +203,7 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
   Widget build(BuildContext context) {
     final cpfCompleto = soDigitos(_cpf.text).length == 11;
     return CadastroScaffold(
-      passo: 1,
+      passo: ParteCadastro.dados,
       titulo: 'Seus dados',
       subtitulo: _daConta
           ? 'Vieram da sua conta. Confira se está tudo certo.'
@@ -252,19 +273,21 @@ class _DadosProfissionalPageState extends State<DadosProfissionalPage> {
             onChanged: (_) => setState(() {}),
           ),
         ],
-        const SizedBox(height: TatuMedidas.entreItens),
-        TatuField(
-          label: 'Celular com DDD',
-          hintText: '(00) 00000-0000',
-          controller: _celular,
-          keyboardType: TextInputType.phone,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            MascaraFormatter(moldeCelular),
-          ],
-          onChanged: (_) => setState(() {}),
-        ),
+        if (_pedeCelular) ...[
+          const SizedBox(height: TatuMedidas.entreItens),
+          TatuField(
+            label: 'Celular com DDD',
+            hintText: '(00) 00000-0000',
+            controller: _celular,
+            keyboardType: TextInputType.phone,
+            autofillHints: const [AutofillHints.telephoneNumber],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              MascaraFormatter(moldeCelular),
+            ],
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
         if (_pedeEmail) ...[
           const SizedBox(height: TatuMedidas.entreItens),
           TatuField(

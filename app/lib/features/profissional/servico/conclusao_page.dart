@@ -17,6 +17,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import 'avaliar_cliente_page.dart';
+import 'frase_pix.dart';
 import '../../../data/conversas_profissional.dart';
 import '../../../data/pedidos.dart';
 
@@ -230,18 +231,21 @@ class _ConclusaoServicoPageState extends State<ConclusaoServicoPage> {
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Text(
-                    _confirmado
-                        ? '${reais(liquido)} no seu Pix em '
-                              '${Prazos.repasse.inHours} horas (taxa de '
-                              '${(taxaTatu * 100).round()}%).'
-                        // RN-171: pode ficar online enquanto espera.
-                        : 'Se $a $nome não responder em '
-                              '${Prazos.confirmarConclusao.inHours} horas,\n'
-                              'confirmamos sozinho.\n'
-                              '${profissional.online ? 'Você continua online para outros chamados.' : 'Você já pode ficar online para outros chamados.'}',
-                    style: TatuTexto.nota.copyWith(fontSize: 14),
-                  ),
+                  child: _confirmado
+                      ? FrasePix(
+                          liquido,
+                          complemento:
+                              ' (taxa de ${(taxaTatu * 100).round()}%).',
+                          style: TatuTexto.nota.copyWith(fontSize: 14),
+                        )
+                      // RN-171: pode ficar online enquanto espera.
+                      : Text(
+                          'Se $a $nome não responder em '
+                          '${Prazos.confirmarConclusao.inHours} horas,\n'
+                          'confirmamos sozinho.\n'
+                          '${profissional.online ? 'Você continua online para outros chamados.' : 'Você já pode ficar online para outros chamados.'}',
+                          style: TatuTexto.nota.copyWith(fontSize: 14),
+                        ),
                 ),
               ],
             ),

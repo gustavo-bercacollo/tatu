@@ -6,10 +6,10 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../shared/widgets/cadastro_scaffold.dart';
 import '../../../shared/widgets/nota_icone.dart';
-import 'dados_page.dart';
+import 'servicos_page.dart';
 
-/// Passos do cadastro do profissional (barra de progresso).
-const passosCadastro = ['Dados', 'Serviços', 'Receber', 'Verificação'];
+/// RN-277: as 3 partes do cadastro do profissional.
+const passosCadastro = ['Serviços', 'Seus dados', 'Selfie'];
 
 /// P01 · Boas-vindas do profissional: vem de "Quero trabalhar" ou
 /// "Trocar para modo profissional" (sem cadastro).
@@ -22,9 +22,9 @@ class BoasVindasProfissionalPage extends StatelessWidget {
       titulo: 'Trabalhe com o que você sabe fazer',
       subtitulo: 'Receba chamados de clientes perto de você, quando quiser.',
       botao: 'Começar cadastro',
-      onBotao: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const DadosProfissionalPage())),
+      onBotao: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ServicosProfissionalPage()),
+      ),
       notaBotao: 'Tenha em mãos um documento com foto.',
       children: const [
         ItemVantagem(
@@ -51,7 +51,7 @@ class BoasVindasProfissionalPage extends StatelessWidget {
   }
 }
 
-/// Barra do cadastro em 4 partes (Dados, Serviços, Receber, Verificação).
+/// Barra do cadastro em 3 partes (Serviços, Seus dados e Selfie).
 class ProgressoCadastro extends StatelessWidget {
   const ProgressoCadastro({super.key, required this.feitos});
 

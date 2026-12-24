@@ -48,7 +48,7 @@ String plural(String servico, int n) {
   if (_servicos.contains(s)) {
     return '${n == 1 ? 'profissional' : 'profissionais'} de $s';
   }
-  if (n == 1) return s;
+  if (n == 1) return s == 'dj e som' ? 'DJ e som' : s;
   if (_plurais[s] case final certo?) return certo;
   final i = s.indexOf(' ');
   final w = i < 0 ? s : s.substring(0, i);
