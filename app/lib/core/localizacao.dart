@@ -31,7 +31,13 @@ class Posicao {
 /// Trocado nos testes.
 Future<Posicao?> Function() pegarPosicao = _gps;
 
-Future<Posicao?> _gps() async {
+/// #407: a leitura que o app faz sozinho: no Android, sem o aviso "Precisão
+/// de local" do Google (ele só cabe quando a pessoa toca em "Usar
+/// localização atual"). Nos testes, vale a [pegarPosicao] trocada.
+Future<Posicao?> pegarPosicaoSemAviso() =>
+    identical(pegarPosicao, _gps) ? _gps(semAviso: true) : pegarPosicao();
+
+Future<Posicao?> _gps({bool semAviso = false}) async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) {
       semLocalizacao.value = true;
@@ -47,7 +53,7 @@ Future<Posicao?> _gps() async {
       return null;
     }
     semLocalizacao.value = false;
-    final p = await _ler();
+    final p = await _ler(semAviso);
     return ultimaPosicao.value = Posicao(
       p.latitude,
       p.longitude,
@@ -89,14 +95,14 @@ const _recente = Duration(minutes: 5);
 /// Duas telas pedindo juntas usam a mesma leitura (um aviso só).
 Future<Position>? _lendo;
 
-Future<Position> _ler() =>
-    _lendo ??= _lerAgora().whenComplete(() => _lendo = null);
+Future<Position> _ler(bool semAviso) =>
+    _lendo ??= _lerAgora(semAviso).whenComplete(() => _lendo = null);
 
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
 const _limite = Duration(seconds: 20);
 
-Future<Position> _lerAgora() async {
+Future<Position> _lerAgora(bool semAviso) async {
   if (!_android) {
     return Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
@@ -106,7 +112,7 @@ Future<Position> _lerAgora() async {
     );
   }
   await _lerEscolha();
-  if (!soGpsDoAparelho) {
+  if (!soGpsDoAparelho && !semAviso) {
     try {
       return await _lerPeloGoogle();
     } on TimeoutException {

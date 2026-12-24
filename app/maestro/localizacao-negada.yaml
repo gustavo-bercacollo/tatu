@@ -29,15 +29,6 @@ name: Localização negada
     visible: "Onde vai ser o serviço.*"
     timeout: 15000
 - assertNotVisible: "Don.t allow|Não permitir"
-# Abre de novo: o aviso não volta. Sem gravar: fechar e abrir o app durante
-# a gravação derrubou o celular virtual duas vezes, sempre aqui.
+# Abrir o app de novo derruba o celular virtual do GitHub (sem placa de vídeo).
+# Que o aviso não volta fica em test/localizacao_na_home_test.dart.
 - stopRecording
-- stopApp
-- launchApp:
-    permissions:
-      all: deny
-- extendedWaitUntil:
-    visible: ".*Onde você está.*"
-    timeout: 40000
-- assertNotVisible: "Don.t allow|Não permitir"
-- takeScreenshot: negada-de-novo

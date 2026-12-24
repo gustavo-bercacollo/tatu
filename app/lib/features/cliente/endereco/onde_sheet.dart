@@ -84,7 +84,7 @@ class _OndeServicoState extends State<OndeServico> {
       WidgetsBinding.instance.addPostFrameCallback(
         // #407: sem trazer o aviso do celular de volta.
         (_) => ondeEstou.podeLer().then((pode) {
-          if (pode) enderecos.lerGps().ignore();
+          if (pode) enderecos.lerGps(sozinho: true).ignore();
         }).ignore(),
       );
     }

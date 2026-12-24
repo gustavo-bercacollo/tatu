@@ -327,7 +327,7 @@ class _QuaseLaState extends State<QuaseLa> {
         // #407: sem trazer o aviso do celular de volta.
         (_) => ondeEstou.podeLer().then((pode) {
           if (pode && enderecos.atual == null) {
-            enderecos.usarLocalizacao().ignore();
+            enderecos.usarLocalizacao(sozinho: true).ignore();
           }
         }).ignore(),
       );

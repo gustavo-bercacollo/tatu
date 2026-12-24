@@ -120,7 +120,7 @@ class OndeEstou extends ChangeNotifier {
     try {
       if (!await pode()) return _mudar(true);
       _contarLimite();
-      final g = await enderecos.lerGps();
+      final g = await enderecos.lerGps(sozinho: true);
       if (g == null) return _mudar(true);
       _espera?.cancel();
       final r = g.rua;

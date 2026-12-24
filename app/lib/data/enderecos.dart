@@ -232,18 +232,29 @@ class EnderecosRepo extends ChangeNotifier {
   /// RN-327: lê a rua do GPS (para "Usar localização atual") sem trocar
   /// o endereço em uso. Nulo = sem permissão ou sem posição. Quem pede
   /// junto usa a mesma leitura (o Google cobra por busca de rua).
-  Future<({double lat, double lng, ResultadoEndereco? rua})?> lerGps() =>
-      _lendoGps ??= _lerGps().whenComplete(() => _lendoGps = null);
+  /// [sozinho] = o app lê por conta própria, sem nenhum aviso (#407).
+  Future<({double lat, double lng, ResultadoEndereco? rua})?> lerGps({
+    bool sozinho = false,
+  }) async {
+    if (_lendoGps case final outra?) {
+      final g = await outra;
+      if (g != null || sozinho) return g;
+    }
+    return _lendoGps ??= _lerGps(sozinho).whenComplete(() => _lendoGps = null);
+  }
+
   Future<({double lat, double lng, ResultadoEndereco? rua})?>? _lendoGps;
 
-  Future<({double lat, double lng, ResultadoEndereco? rua})?> _lerGps() async {
+  Future<({double lat, double lng, ResultadoEndereco? rua})?> _lerGps(
+    bool sozinho,
+  ) async {
     if (!localizacaoPermitida) return null;
     if (Exemplos.ligados) {
       gps = localAtual;
       notifyListeners();
       return (lat: 0.0, lng: 0.0, rua: localAtual);
     }
-    final p = await pegarPosicao();
+    final p = await (sozinho ? pegarPosicaoSemAviso() : pegarPosicao());
     if (p == null) return null;
     var r = await mapas.enderecoDe(p.lat, p.lng);
     // #407: com a localização aproximada, a rua pode estar errada: fica só
@@ -260,10 +271,10 @@ class EnderecosRepo extends ChangeNotifier {
   /// Fase 3: no app de verdade, o GPS do aparelho e o endereço dele pelo
   /// serviço de mapas. RN-274: nunca "Localização atual" no lugar da rua;
   /// sem rua, ela fica vazia e o cadastro pede "Confirme o endereço".
-  Future<bool> usarLocalizacao() async {
+  Future<bool> usarLocalizacao({bool sozinho = false}) async {
     if (!localizacaoPermitida) return false;
     if (!Exemplos.ligados) {
-      final g = await lerGps();
+      final g = await lerGps(sozinho: sozinho);
       if (g == null) return false;
       final r = g.rua;
       _usar(
