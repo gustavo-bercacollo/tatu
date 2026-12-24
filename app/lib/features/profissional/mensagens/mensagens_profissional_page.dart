@@ -231,7 +231,12 @@ class _Grupo extends StatelessWidget {
 }
 
 /// Abre o chat de uma conversa (lista de Mensagens e toque no aviso).
-void abrirConversaProfissional(BuildContext context, ConversaProfissional c) {
+/// [doAtendimento]: aberta pela tela do atendimento (#380).
+void abrirConversaProfissional(
+  BuildContext context,
+  ConversaProfissional c, {
+  bool doAtendimento = false,
+}) {
   conversasProfissional.marcarLida(c);
   Navigator.of(context).push(
     MaterialPageRoute(
@@ -244,6 +249,7 @@ void abrirConversaProfissional(BuildContext context, ConversaProfissional c) {
         conversa: c.aoVivo == null ? null : c,
         escolheuVoce: c.aoVivo != null,
         servidor: c.historico == null ? null : c,
+        doAtendimento: doAtendimento,
       ),
     ),
   );
