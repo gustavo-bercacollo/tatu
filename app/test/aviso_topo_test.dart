@@ -490,7 +490,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(38));
+    expect(chamadas, hasLength(39));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [
