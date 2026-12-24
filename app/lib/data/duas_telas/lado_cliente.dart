@@ -75,7 +75,12 @@ class LadoCliente {
       _ => (null, false),
     };
     if (texto == null || (!etapa && conversas.vendo == c)) return;
-    conversas.avisarNoTopo(c, texto, abreAtendimento: etapa);
+    conversas.avisarNoTopo(
+      c,
+      texto,
+      abreAtendimento: etapa,
+      doAtendimento: true,
+    );
   }
 
   void _receber(Recado r) {

@@ -412,7 +412,12 @@ class ConversasProfissionalRepo extends ChangeNotifier {
   ConversaProfissional? Function()? conversaNaTela;
 
   /// #278: som e aviso no topo, fora da conversa.
-  void avisarMensagem(ConversaProfissional? c, String texto, {String? pedido}) {
+  void avisarMensagem(
+    ConversaProfissional? c,
+    String texto, {
+    String? pedido,
+    bool doAtendimento = false,
+  }) {
     SomMensagem.tocar();
     if (c == null) return;
     avisoMensagem.chegou(
@@ -422,6 +427,8 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         foto: c.foto,
         pedido: c.idPedido ?? pedido,
         doProfissional: true,
+        jaNaTela: () =>
+            conversaNaTela?.call() == c || (doAtendimento && atendimentoNaTela),
       ),
     );
   }

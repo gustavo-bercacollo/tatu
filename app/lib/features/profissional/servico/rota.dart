@@ -41,7 +41,11 @@ Future<void> abrirRota(
   final app = escolha.app;
   if (app == null) {
     Clipboard.setData(ClipboardData(text: s.rua)).ignore();
-    mostrarAvisoTopo(context, titulo: 'Endereço copiado', texto: s.rua);
+    mostrarAvisoTopo(
+      context,
+      tipo: TipoAvisoTopo.certo,
+      titulo: 'Endereço copiado',
+    );
     return;
   }
   if (escolha.sempre) navegacao.escolher(app);

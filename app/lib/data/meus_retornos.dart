@@ -161,6 +161,7 @@ class MeusRetornos extends ChangeNotifier {
           pedido: r.pedidoId,
           doProfissional: !r.souCliente,
           abreRetorno: true,
+          jaNaTela: () => naTela.any((f) => f(r.pedidoId)),
         ),
       );
     }

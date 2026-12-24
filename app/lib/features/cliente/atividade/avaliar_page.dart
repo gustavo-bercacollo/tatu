@@ -118,7 +118,12 @@ class _AvaliarPageState extends State<AvaliarPage> {
       if (!mounted) return;
       setState(() => _enviando = false);
       if (erro != null) {
-        mostrarAvisoTopo(context, titulo: 'Não deu para enviar', texto: erro);
+        mostrarAvisoTopo(
+          context,
+          tipo: TipoAvisoTopo.erro,
+          titulo: 'Não deu para enviar',
+          texto: erro,
+        );
         return;
       }
     }
@@ -160,9 +165,8 @@ class _AvaliarPageState extends State<AvaliarPage> {
     }
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: _anterior == null ? 'Avaliação enviada' : 'Avaliação editada',
-      texto:
-          'Obrigado por avaliar ${p.feminino ? 'a' : 'o'} ${p.primeiroNome}.',
     );
     nav.pop();
   }

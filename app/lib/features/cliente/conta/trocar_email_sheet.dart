@@ -24,8 +24,8 @@ Future<void> trocarEmail(BuildContext context) async {
   if (await pedirEmail(context) == null || !context.mounted) return;
   mostrarAvisoTopo(
     context,
+    tipo: TipoAvisoTopo.certo,
     titulo: 'E-mail atualizado',
-    texto: 'Use o novo e-mail para entrar.',
   );
 }
 

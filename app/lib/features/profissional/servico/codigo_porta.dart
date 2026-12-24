@@ -106,8 +106,9 @@ class _DigitarCodigoViewState extends State<DigitarCodigoView> {
       setState(() => _digitos = '');
       mostrarAvisoTopo(
         context,
+        tipo: TipoAvisoTopo.erro,
         titulo: 'Sem conexão',
-        texto: 'Não deu para conferir o código. Tente de novo.',
+        texto: 'O código não foi conferido. Tente de novo.',
       );
       return;
     }

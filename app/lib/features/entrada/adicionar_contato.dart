@@ -22,7 +22,7 @@ import '../../shared/widgets/tatu_field.dart';
 import '../../shared/campo_texto.dart';
 
 /// RN-329 (telas 61 a 64): "Adicionar contato" em Contatos de confiança.
-/// Adicionou? Mostra o aviso "[Nome] foi adicionada e recebeu um SMS.".
+/// Adicionou? Mostra o aviso "[Nome] foi adicionada" (RN-374).
 Future<void> abrirAdicionarContato(BuildContext context) async {
   final novo = await mostrarFolha<ContatoConfianca>(
     context,
@@ -30,9 +30,11 @@ Future<void> abrirAdicionarContato(BuildContext context) async {
   );
   if (novo == null || !context.mounted) return;
   final adicionado = novo.feminino ?? false ? 'adicionada' : 'adicionado';
-  mostrarAvisoEmbaixo(
+  mostrarAvisoTopo(
     context,
-    '${novo.primeiroNome} foi $adicionado e recebeu um SMS.',
+    tipo: TipoAvisoTopo.certo,
+    titulo: '${novo.primeiroNome} foi $adicionado',
+    texto: 'Recebeu um SMS avisando.',
   );
 }
 

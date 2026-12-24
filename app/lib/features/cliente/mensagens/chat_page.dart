@@ -876,6 +876,7 @@ class _ChatPageState extends State<ChatPage> {
     // O aviso fica no overlay de cima, então continua depois de sair.
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.cancelado,
       titulo: 'Pedido cancelado',
       texto: 'Nada foi cobrado.',
     );
@@ -1333,6 +1334,7 @@ class _ChatPageState extends State<ChatPage> {
     if (planosFixos.atualizarPagamentoVisita(p, v)) {
       mostrarAvisoTopo(
         context,
+        tipo: TipoAvisoTopo.certo,
         titulo: 'Visita confirmada',
         texto:
             '${_c.artigo == 'a' ? 'A' : 'O'} ${_c.primeiroNome} vai na '
