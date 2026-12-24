@@ -14,6 +14,7 @@ class MensagemChegou {
     this.pedido,
     this.abreAtendimento = false,
     this.abreRetorno = false,
+    this.abreEncerrado = false,
     this.jaNaTela,
   });
 
@@ -23,6 +24,9 @@ class MensagemChegou {
 
   /// RN-367: tocar abre a página do retorno, nunca o chat.
   final bool abreRetorno;
+
+  /// #335: tocar abre o pedido encerrado, com o valor cobrado.
+  final bool abreEncerrado;
 
   /// Tocar abre o acompanhamento do pedido, não a conversa.
   final bool abreAtendimento;

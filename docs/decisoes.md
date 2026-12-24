@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **"Encerrar e cobrar só a visita" não pede confirmação do cliente** | Ele já aceitou o valor da visita no chat, e o código da porta prova que o profissional foi. Quem não concordar reclama pela Ajuda | RN-33 |
 | 23/12/2026 | **Aviso no topo vira uma pílula branca,** com o ícone conforme o que aconteceu | O cartão preto tampava o topo da tela e mostrava ✓ verde até quando dava errado, inclusive no alerta de segurança | RN-374 |
 | 23/12/2026 | **Trocar e-mail num pop-up só,** com o campo vazio e os códigos saindo sozinhos | O e-mail atual no campo só atrapalhava, e as duas telas de código iguais confundiam | RN-373 |
 | 22/12/2026 | **Chat com "digitando…" e risquinhos,** ao vivo | A conversa fica parecida com o que todo mundo já conhece, e ninguém precisa sair do Tatu para falar | RN-372 |

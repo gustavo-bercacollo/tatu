@@ -33,7 +33,11 @@ class ServicoFeito {
     this.em,
     this.foto,
     this.canceladoPorMim = false,
+    this.soVisita = false,
   });
+
+  /// RN-33: não houve serviço; recebeu só a visita (#335).
+  final bool soVisita;
 
   /// O pedido no servidor (nulo nos exemplos).
   final String? id;

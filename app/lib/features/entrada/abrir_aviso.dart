@@ -2,21 +2,26 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../data/avaliacoes_servidor.dart';
 import '../../data/aviso_mensagem.dart';
 import '../../data/avisos_push.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 import '../../data/conversas_servidor.dart';
+import '../../data/ganhos.dart';
+import '../../data/login.dart';
 import '../../data/meus_retornos.dart';
 import '../../data/modo_app.dart';
 import '../../data/pedidos.dart';
 import '../../data/profissional.dart';
 import '../../data/sugestoes_profissao.dart';
 import '../cliente/atividade/pedido_andamento_page.dart';
+import '../cliente/atividade/pedido_concluido_page.dart';
 import '../cliente/chamar/retomar_pedido.dart';
 import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
 import '../cliente/mensagens/mensagens_page.dart';
+import '../profissional/atividade/detalhes_chamado_page.dart';
 import '../profissional/chamado/chat_profissional_page.dart';
 import '../profissional/home/home_profissional_page.dart';
 import '../profissional/mensagens/mensagens_profissional_page.dart';
@@ -60,6 +65,9 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   if (tela == 'retorno' && pedido != null) {
     return _abrirRetorno(pedido, dados['modo'] == 'profissional');
   }
+  if (tela == 'encerrado' && pedido != null) {
+    return _abrirEncerrado(pedido, dados['modo'] == 'profissional');
+  }
   if (pedido == null || (tela != 'chat' && tela != 'pedido')) return;
   final doProfissional = dados['modo'] == 'profissional';
   for (var i = 0; i < tentativasAviso; i++) {
@@ -93,12 +101,56 @@ Future<void> _abrirRetorno(String pedido, bool doProfissional) async {
   }
 }
 
+/// #335: atendimento encerrado sem conclusão: abre o detalhe do pedido, com
+/// o que foi cobrado.
+Future<void> _abrirEncerrado(String pedido, bool doProfissional) async {
+  for (var i = 0; i < tentativasAviso; i++) {
+    try {
+      await (doProfissional ? carregarServicos() : carregarHistorico());
+    } on ErroLogin {
+      // Sem internet agora: tenta de novo.
+    }
+    final meu = ganhos.servicos.where((s) => s.id == pedido).firstOrNull;
+    final feito = pedidos.concluidos
+        .where((p) => p.idServidor == pedido && p.cancelado)
+        .firstOrNull;
+    final nav = chaveNavegacao.currentState;
+    if (nav != null && (doProfissional ? meu != null : feito != null)) {
+      await _noModo(
+        nav,
+        doProfissional ? ModoApp.profissional : ModoApp.cliente,
+      );
+      final n = chaveNavegacao.currentState;
+      if (n == null ||
+          !n.mounted ||
+          _naFrente(
+            n.context,
+            (w) =>
+                w is PedidoCanceladoDetalhePage &&
+                w.pedido.idServidor == pedido,
+          )) {
+        return;
+      }
+      await n.push(
+        MaterialPageRoute<void>(
+          builder: (_) => doProfissional
+              ? DetalhesChamadoPage(servico: meu!)
+              : PedidoCanceladoDetalhePage(pedido: feito!),
+        ),
+      );
+      return;
+    }
+    await Future<void>.delayed(intervaloAviso);
+  }
+}
+
 /// #278: tocou no aviso do topo: abre a conversa de quem escreveu, mesmo
 /// com outro chat na frente.
 Future<void> abrirMensagem(MensagemChegou m) async {
   final nav = chaveNavegacao.currentState;
   final pedido = m.pedido;
   if (nav == null || pedido == null) return;
+  if (m.abreEncerrado) return _abrirEncerrado(pedido, m.doProfissional);
   if (m.abreRetorno) return _abrirRetorno(pedido, m.doProfissional);
   // #285: "Está a caminho", "Chegou"…: o acompanhamento do pedido.
   final p = m.abreAtendimento ? pedidos.doProfissional(m.nome) : null;

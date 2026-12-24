@@ -729,9 +729,7 @@ class _CartaoConcluido extends StatelessWidget {
                     // RN-322: cancelado sem custo "—"; com deslocamento, o
                     // valor cobrado.
                     p.cancelado
-                        ? (p.deslocamento > 0
-                              ? reaisInteiros(p.deslocamento)
-                              : '—')
+                        ? (p.cobrado ? reaisInteiros(p.cobradoSemServico) : '—')
                         : reaisInteiros(lerReais(p.valor)),
                     style: const TextStyle(
                       fontSize: 17,

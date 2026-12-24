@@ -25,6 +25,7 @@ import 'acompanhar.dart';
 import 'avaliar_page.dart';
 import 'servico_em_andamento.dart';
 import 'na_porta_page.dart' show mostrarAusencia;
+import 'pedido_concluido_page.dart' show PedidoCanceladoDetalhePage;
 import 'pedido_cancelado_page.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/ligacao.dart';
@@ -126,6 +127,17 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       pedidos.consumirImprevisto();
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => ImprevistoPage(pedido: imp)),
+      );
+      return;
+    }
+    // RN-33: encerrou cobrando só a visita: o pedido, com o valor certo.
+    final visita = pedidos.soVisita;
+    if (mounted && visita != null) {
+      pedidos.consumirSoVisita();
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PedidoCanceladoDetalhePage(pedido: visita),
+        ),
       );
       return;
     }

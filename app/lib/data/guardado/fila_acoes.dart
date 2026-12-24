@@ -30,6 +30,9 @@ class FilaAcoes extends ChangeNotifier {
   /// #334: "Sair agora" (RN-55).
   static String sair(String pedido) => 'sair:$pedido';
 
+  /// #335: encerrou o atendimento sem concluir.
+  static String encerrar(String pedido) => 'encerrar:$pedido';
+
   final _itens = <_Acao>[];
   Timer? _timer;
   Future<bool>? _tentando;

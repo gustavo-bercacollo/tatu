@@ -20,6 +20,7 @@ import 'pagamentos.dart';
 import 'retorno.dart';
 import '../shared/formatadores.dart';
 import 'seguranca.dart';
+import 'fim_atendimento.dart';
 import 'foto_perfil.dart';
 import 'rota.dart';
 
@@ -338,6 +339,7 @@ class PedidoAndamento {
     DateTime? concluidoEm,
     int? minutosReais,
     double? kmReal,
+    double? km,
     Posicao? lugar,
     Posicao? onde,
     Rota? rota,
@@ -368,7 +370,7 @@ class PedidoAndamento {
     distancia: distancia,
     sinal: sinal ?? this.sinal,
     confirmadoEm: confirmadoEm ?? this.confirmadoEm,
-    km: km,
+    km: km ?? this.km,
     id: id ?? this.id,
     iniciadoEm: iniciadoEm ?? this.iniciadoEm,
     concluidoEm: concluidoEm ?? this.concluidoEm,
@@ -504,6 +506,7 @@ class PedidoConcluido {
     this.idServidor,
     this.deslocamento = 0,
     this.kmDeslocamento,
+    this.visitaCobrada = 0,
     this.etapas = const [],
     this.foto,
     this.mulher,
@@ -519,19 +522,28 @@ class PedidoConcluido {
   /// Km do deslocamento cobrado ("Deslocamento · 7 km").
   final double? kmDeslocamento;
 
+  /// RN-33: não houve serviço e só a visita foi cobrada (#335).
+  final double visitaCobrada;
+
+  /// Cobrado num pedido cancelado: o deslocamento ou a visita.
+  double get cobradoSemServico => deslocamento + visitaCobrada;
+
   /// RN-322/RN-323: "O que aconteceu", na ordem (vazio = o servidor não
   /// mandou; a seção não aparece).
   final List<EtapaFeita> etapas;
 
   /// RN-322: houve cobrança (recibo só nesse caso).
-  bool get cobrado => !cancelado || deslocamento > 0;
+  bool get cobrado => !cancelado || cobradoSemServico > 0;
 
-  /// O que foi cobrado (no cancelado, só o deslocamento).
-  String get totalCobrado => cancelado ? reais(deslocamento) : valor;
+  /// O que foi cobrado (no cancelado, só o deslocamento ou a visita).
+  String get totalCobrado => cancelado ? reais(cobradoSemServico) : valor;
 
   /// O que aparece como serviço no recibo.
-  String get descricaoCobrada =>
-      cancelado ? 'Deslocamento · pedido cancelado' : descricao;
+  String get descricaoCobrada => !cancelado
+      ? descricao
+      : visitaCobrada > 0
+      ? 'Visita · pedido cancelado'
+      : 'Deslocamento · pedido cancelado';
 
   /// Fase 6: o pedido no servidor (para avaliar). Nulo nos exemplos e no
   /// modo duas telas.
@@ -604,6 +616,28 @@ class PedidoConcluido {
   final bool? mulher;
   bool get feminino => mulher ?? profissao.endsWith('a');
 
+  /// #335: encerrado sem serviço; foi cobrada só a [visita].
+  PedidoConcluido soVisita(double visita) => PedidoConcluido(
+    servico: servico,
+    profissao: profissao,
+    profissional: profissional,
+    descricao: descricao,
+    endereco: endereco,
+    pagamento: pagamento,
+    valor: valor,
+    dia: dia,
+    hora: hora,
+    mes: mes,
+    ano: ano,
+    numero: numero,
+    cancelado: true,
+    visitaCobrada: visita,
+    online: online,
+    idServidor: idServidor,
+    foto: foto,
+    mulher: mulher,
+  );
+
   PedidoConcluido avaliado(AvaliacaoEnviada a) => PedidoConcluido(
     servico: servico,
     profissao: profissao,
@@ -629,6 +663,7 @@ class PedidoConcluido {
     idServidor: idServidor,
     deslocamento: deslocamento,
     kmDeslocamento: kmDeslocamento,
+    visitaCobrada: visitaCobrada,
     etapas: etapas,
     foto: foto,
     mulher: mulher,
@@ -1064,7 +1099,9 @@ class PedidosRepo extends ChangeNotifier {
     if (p == null || p.chegouEm != null) return;
     _pararRelogios();
     andamento = p.copiar(etapasFeitas: 3, chegouEm: clock.now());
-    _prazoEspera = Timer(Prazos.naDemo(Prazos.esperaCliente), clienteAusente);
+    if (encerraAusente) {
+      _prazoEspera = Timer(Prazos.naDemo(Prazos.esperaCliente), clienteAusente);
+    }
     if (demoCodigo) {
       _prazoCodigo = Timer(
         Prazos.naDemo(const Duration(minutes: 2)),
@@ -1287,6 +1324,45 @@ class PedidosRepo extends ChangeNotifier {
     ausente = p;
     _tirarAtual();
     conta.registrarAusencia();
+    notifyListeners();
+  }
+
+  /// Protótipo: a espera acaba sozinha. No app de verdade só o profissional
+  /// encerra, pelo servidor (#335).
+  static bool encerraAusente = true;
+
+  /// RN-33: o profissional encerrou e só a visita foi cobrada; a tela
+  /// aberta mostra o pedido com o valor certo.
+  PedidoConcluido? soVisita;
+  void consumirSoVisita() => soVisita = null;
+
+  /// #335: o [profissional] encerrou o atendimento sem concluir. Só mexe no
+  /// pedido de número [pedido], se os dois são conhecidos.
+  void encerradoPeloProfissional(
+    String profissional,
+    FimAtendimento fim, {
+    double cobrado = 0,
+    double? km,
+    String? pedido,
+  }) {
+    final p = doProfissional(profissional);
+    if (p == null) return;
+    if (pedido != null && p.idServidor != null && p.idServidor != pedido) {
+      return;
+    }
+    if (fim == FimAtendimento.longe) return profissionalCancelou(profissional);
+    if (!identical(p, andamento)) {
+      _outros.remove(p);
+      return notifyListeners();
+    }
+    if (fim == FimAtendimento.naoApareceu) {
+      if (km != null) andamento = p.copiar(km: km);
+      return clienteAusente();
+    }
+    _pararRelogios();
+    seguranca.encerrarAlerta(cliente: true);
+    soVisita = _concluido(p, valor: '', pagamento: '').soVisita(cobrado);
+    _tirarAtual();
     notifyListeners();
   }
 

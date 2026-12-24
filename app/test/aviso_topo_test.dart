@@ -456,9 +456,15 @@ void main() {
         'Texto salvo',
         'Aviso enviado',
         'Deslocamento recebido',
+        'Visita cobrada',
         'Endereço copiado',
       ],
-      'erro': ['Não deu para enviar', 'Não deu para chamar', 'Sem conexão'],
+      'erro': [
+        'Não deu para enviar',
+        'Não deu para chamar',
+        'Não deu para encerrar',
+        'Sem conexão',
+      ],
       'cancelado': ['Pedido cancelado', 'Plano cancelado'],
       'info': [
         'Denúncia já enviada',
@@ -467,8 +473,6 @@ void main() {
       ],
       'saiu ? certo : erro': ['Alerta enviado'],
       'ligou ? certo : info': ['Avisos ativados'],
-      // Só "Visita cobrada" passa por aqui.
-      'certo ': ['titulo: titulo'],
     };
     final chamadas = <String>[];
     for (final f in Directory('lib/features').listSync(recursive: true)) {
@@ -484,7 +488,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(36));
+    expect(chamadas, hasLength(37));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [

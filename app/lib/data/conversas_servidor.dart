@@ -228,6 +228,7 @@ ConversaServidor? conversaDoServidor(Map m) {
     canceladoPor: p['cancelado_por'] as String?,
     deslocamento: ((p['deslocamento_centavos'] as num?) ?? 0) / 100,
     deslocamentoKm: (p['deslocamento_km'] as num?)?.toDouble(),
+    visitaCobrada: ((p['visita_cobrada_centavos'] as num?) ?? 0) / 100,
     mensagens: [
       if (mensagens is List)
         for (final x in mensagens)

@@ -16,7 +16,9 @@ import '../../../data/conversas_profissional.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/deslocamento.dart';
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/fim_atendimento.dart';
 import '../../../data/limites.dart';
+import '../../../data/login.dart';
 import '../../../data/pagamento.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
@@ -54,6 +56,36 @@ import '../../entrada/ligacao_page.dart';
 void _emBreve(BuildContext context, String o) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text('$o: em breve')));
+
+/// #335: pede o fim ao servidor. Nulo = ele recusou (já avisado) e nada
+/// muda na tela; [valor] nulo = sem internet, vai sozinho depois. Sem
+/// servidor (exemplos), vale o [local].
+Future<({double? valor})?> _encerrarComServidor(
+  BuildContext context,
+  FimAtendimento fim,
+  double local,
+) async {
+  final servidor = encerrarNoServidor;
+  if (servidor == null) return (valor: local);
+  try {
+    final valor = await servidor(fim);
+    // A conversa vai para "Anteriores" (só leitura).
+    if (atendimentoProfissional.chamado case final c?) {
+      conversasProfissional.cancelar(c);
+    }
+    return (valor: valor);
+  } on ErroLogin catch (e) {
+    if (context.mounted) {
+      mostrarAvisoTopo(
+        context,
+        tipo: TipoAvisoTopo.erro,
+        titulo: 'Não deu para encerrar',
+        texto: e.mensagem,
+      );
+    }
+    return null;
+  }
+}
 
 /// P24 · A caminho do cliente: rota no mapa, endereço, "Abrir rota" e
 /// "Cheguei", que só libera perto do local (protótipo: depois de
@@ -165,8 +197,20 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
 
   /// #238: posição nova: o mapa e o "chegou perto" acompanham.
   void _andou() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (atendimentoProfissional.acabouPorDistancia) return _saiuDoEndereco();
+    // #335: vale o tempo contado pelo servidor.
+    final e = atendimentoProfissional.espera;
+    if (e != null && _chegouEm != null && e != _esperaLida) {
+      _esperaLida = e;
+      _esperado = e.contada;
+      _contandoDesde = e.longeHa == null ? e.lida : null;
+      _longeDesde = e.longeHa == null ? null : e.lida.subtract(e.longeHa!);
+    }
+    setState(() {});
   }
+
+  ({Duration contada, Duration? longeHa, DateTime lida})? _esperaLida;
 
   /// 23d · RN-321: abre a tela cheia "A [cliente] cancelou".
   void _clienteCancelou() {
@@ -214,7 +258,12 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
       _contandoDesde = agora;
       _longeDesde = null;
     }
-    if (longe && _voltarEm == Duration.zero) _saiuDoEndereco();
+    // No app de verdade quem encerra é o servidor (#335).
+    if (longe &&
+        _voltarEm == Duration.zero &&
+        atendimentoProfissional.espera == null) {
+      _saiuDoEndereco();
+    }
   }
 
   /// RN-253: quanto falta para voltar ao endereço (zero = acabou).
@@ -248,7 +297,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
     _relogioEspera?.cancel();
     atendimentoProfissional.encerrar();
     profissional.registrarAbandono();
-    pedidos.profissionalSaiuDoEndereco();
+    // Na mesma conta podem existir pedidos dela como cliente: só no exemplo.
+    if (encerrarNoServidor == null) pedidos.profissionalSaiuDoEndereco();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       mostrarAvisoTopo(
@@ -262,6 +312,8 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
       );
       Navigator.of(context).popUntil((r) => r.isFirst);
     });
+    // O aviso do servidor chega sem nada mudar na tela: pede um quadro.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   /// RN-81/RN-250: a espera acabou e o cliente não apareceu: encerra o
@@ -285,16 +337,29 @@ class _ACaminhoPageState extends State<ACaminhoPage> {
       cancelar: 'Esperar mais',
       iconeAviso: false,
     );
-    if (!sim || !mounted) return;
+    if (!sim || !mounted || _encerrou) return;
+    _encerrou = true;
+    final r = await _encerrarComServidor(
+      context,
+      FimAtendimento.naoApareceu,
+      d.valor,
+    );
+    if (r == null) {
+      _encerrou = false;
+      return;
+    }
+    if (!mounted) return;
     _relogioEspera?.cancel();
     atendimentoProfissional.encerrar();
     profissional.registrarNaoApareceu();
-    mostrarAvisoTopo(
-      context,
-      tipo: TipoAvisoTopo.certo,
-      titulo: 'Deslocamento recebido',
-      texto: '$a ${s.primeiroNome} pagou $valor de deslocamento.',
-    );
+    if (r.valor case final cobrado?) {
+      mostrarAvisoTopo(
+        context,
+        tipo: TipoAvisoTopo.certo,
+        titulo: 'Deslocamento recebido',
+        texto: '$a ${s.primeiroNome} pagou ${reais(cobrado)} de deslocamento.',
+      );
+    }
     Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
@@ -761,25 +826,6 @@ class EmAndamentoPage extends StatelessWidget {
   final ServicoAceito servico;
   final DateTime inicio;
 
-  /// Fecha o atendimento e volta para a Home com o aviso no topo.
-  void _encerrar(
-    BuildContext context, {
-    required bool semServico,
-    required String titulo,
-    required String texto,
-  }) {
-    profissional.registrarVisita(semServico: semServico);
-    atendimentoProfissional.encerrar();
-    // O aviso fica no Overlay raiz e continua na Home.
-    mostrarAvisoTopo(
-      context,
-      tipo: TipoAvisoTopo.certo,
-      titulo: titulo,
-      texto: texto,
-    );
-    Navigator.of(context).popUntil((r) => r.isFirst);
-  }
-
   /// RN-31/RN-171: conclui, mas não cobra na hora: o cliente recebe a
   /// notificação e confirma. O profissional espera em "Aguardando a Ana
   /// confirmar" (e já pode ficar online).
@@ -825,12 +871,24 @@ class EmAndamentoPage extends StatelessWidget {
       esquerda: true,
     );
     if (!sim || !context.mounted) return;
-    _encerrar(
+    final r = await _encerrarComServidor(
       context,
-      semServico: true,
-      titulo: 'Visita cobrada',
-      texto: '$nome pagou ${reais(s.visita)} pela visita.',
+      FimAtendimento.soVisita,
+      s.visita.toDouble(),
     );
+    if (r == null || !context.mounted) return;
+    profissional.registrarVisita(semServico: true);
+    atendimentoProfissional.encerrar();
+    // O aviso fica no Overlay raiz e continua na Home.
+    if (r.valor case final cobrado?) {
+      mostrarAvisoTopo(
+        context,
+        tipo: TipoAvisoTopo.certo,
+        titulo: 'Visita cobrada',
+        texto: '$nome pagou ${reais(cobrado)} pela visita.',
+      );
+    }
+    Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   @override

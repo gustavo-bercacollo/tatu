@@ -4,6 +4,7 @@ import '../../shared/formatadores.dart';
 import '../aviso_mensagem.dart';
 import '../conversas.dart';
 import '../pedidos.dart';
+import '../fim_atendimento.dart';
 import 'ponte.dart';
 
 class LadoCliente {
@@ -59,7 +60,9 @@ class LadoCliente {
   /// em outra tela (o valor, em [ConversasRepo.receberValor]).
   void _avisarNoTopo(Recado r) {
     final c = _conversa;
-    if (c == null || r['antigo'] == true || atendimentoNaTela) return;
+    if (c == null || r['antigo'] == true) return;
+    if (r['tipo'] == 'encerrado') return _avisarEncerrado(c, r);
+    if (atendimentoNaTela) return;
     final (texto, etapa) = switch (r['tipo']) {
       'a_caminho' => ('Está a caminho', true),
       'cheguei' => ('Chegou. Passe o código para começar', true),
@@ -80,6 +83,30 @@ class LadoCliente {
       texto,
       abreAtendimento: etapa,
       doAtendimento: true,
+    );
+  }
+
+  /// #335: o profissional encerrou sem concluir. Só a visita cobrada
+  /// aparece sempre: as outras duas já têm tela cheia.
+  void _avisarEncerrado(Conversa c, Recado r) {
+    final fim = FimAtendimento.de(r['fim']);
+    if (fim == null) return;
+    final sempre = fim == FimAtendimento.soVisita;
+    if (!sempre && (atendimentoNaTela || conversas.vendo == c)) return;
+    final cobrado = reaisInteiros(r['cobrado'] as num? ?? 0);
+    conversas.avisarNoTopo(
+      c,
+      switch (fim) {
+        FimAtendimento.soVisita =>
+          '${c.artigo.toUpperCase()} ${c.primeiroNome} encerrou o '
+              'atendimento. Você paga só a visita: $cobrado.',
+        FimAtendimento.naoApareceu =>
+          'Você não estava no local. Você paga só o deslocamento: $cobrado.',
+        FimAtendimento.longe => 'Teve um imprevisto. Nada foi cobrado',
+      },
+      doAtendimento: true,
+      encerrado: true,
+      sempre: sempre,
     );
   }
 
@@ -121,6 +148,7 @@ class LadoCliente {
         tipo != 'valor' &&
         tipo != 'aceitou_proposta' &&
         tipo != 'encerrada_sem_resposta' &&
+        tipo != 'encerrado' &&
         tipo != 'profissional_cancelou') {
       return;
     }
@@ -131,6 +159,20 @@ class LadoCliente {
         // RN-44: nada cobrado; a reserva é liberada.
         conversas.profissionalCancelou(c);
         pedidos.profissionalCancelou(c.nome);
+      case 'encerrado':
+        final fim = FimAtendimento.de(r['fim']);
+        if (fim == null) return;
+        final cobrado = (r['cobrado'] as num? ?? 0).toDouble();
+        final km = (r['km'] as num?)?.toDouble();
+        conversas.profissionalCancelou(c, cobrado: cobrado, km: km);
+        pedidos.encerradoPeloProfissional(
+          c.nome,
+          fim,
+          cobrado: cobrado,
+          km: km,
+          pedido: r['pedido'] as String?,
+        );
+        ConversasRepo.aoConcluir?.call();
       case 'encerrada_sem_resposta':
         conversas.encerrarSemResposta(c); // RN-325
       case 'msg':

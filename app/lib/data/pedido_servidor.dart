@@ -23,6 +23,8 @@ import 'enderecos.dart';
 import 'escolha_cliente.dart';
 import 'espera_cliente.dart';
 import 'foto_perfil.dart';
+import 'avaliacoes_servidor.dart' show carregarServicos;
+import 'fim_atendimento.dart';
 import 'limites_servidor.dart';
 import 'login.dart';
 import 'profissional.dart';
@@ -66,11 +68,14 @@ import 'package:clock/clock.dart';
 /// deslocamento calculado no servidor (RN-321), sem o motivo.
 /// O profissional manda 'profissional_cancelou' (RN-44); o cliente recebe
 /// o mesmo recado.
+/// #335: 'encerrado' (com 'fim', 'cobrado' e 'km') chega ao cliente quando
+/// o profissional encerra sem concluir ([encerrarNoServidor]).
 /// Negociação parada há 30 min: os dois recebem 'encerrada_sem_resposta'
 /// (RN-325; o servidor encerra sozinho).
 class PonteServidor implements Ponte {
   PonteServidor({bool ouvirProfissional = true}) {
     codigoNoServidor = _conferirCodigo;
+    encerrarNoServidor = _encerrarNoServidor;
     confirmarNovoValor = _confirmarNovoValor;
     reabrirConversaProfissional = (p, {desde}) {
       // Sempre de novo, mesmo já ouvindo este pedido: a tela nova do chat
@@ -751,13 +756,46 @@ class PonteServidor implements Ponte {
   }
 
   /// Profissional a caminho: manda onde está a cada 15 s até chegar.
-  void _mandarPosicaoACaminho([String? pedido]) {
+  void _mandarPosicaoACaminho([String? pedido]) =>
+      _mandarPosicao(pedido: pedido);
+
+  /// #335: [esperando] na porta: o servidor conta o tempo de espera e
+  /// encerra se ele ficar longe (RN-253). Esta posição não é guardada nem
+  /// vai para o cliente.
+  Future<void> _enviarEspera(String p, Posicao g) async {
+    try {
+      final r = await login.chamarFuncao('esperar_no_endereco', {
+        'p_pedido': p,
+        'p_lat': g.lat,
+        'p_lng': g.lng,
+      });
+      if (pedidoEmConversa != p) return;
+      if (r case {'espera': final num espera}) {
+        atendimentoProfissional.esperaDoServidor(
+          contada: Duration(seconds: espera.toInt()),
+          longeHa: switch (r['longe']) {
+            final num s => Duration(seconds: s.toInt()),
+            _ => null,
+          },
+        );
+      } else {
+        // Acabou (longe demais, código certo ou cancelado).
+        _pararPosicao();
+        _lerConversa();
+      }
+    } on ErroLogin {
+      // Sem internet agora: vai na próxima.
+    }
+  }
+
+  void _mandarPosicao({String? pedido, bool esperando = false}) {
     _pararPosicao();
     final p = pedido ?? pedidoEmConversa;
     if (p == null) return;
     DateTime? ultima;
     Future<void> enviar(Posicao g) async {
       ultima = clock.now();
+      if (esperando) return _enviarEspera(p, g);
       atendimentoProfissional.noMapa(eu: g);
       _rotaAte(p, g).ignore();
       try {
@@ -789,7 +827,10 @@ class PonteServidor implements Ponte {
     mandar().whenComplete(() {
       // Depois da 1ª leitura (a permissão já foi resolvida).
       if (_posicao != relogio) return;
-      localizacaoFundo.ligarCaminho((g) => enviar(g).ignore());
+      localizacaoFundo.ligarCaminho(
+        (g) => enviar(g).ignore(),
+        noLocal: esperando,
+      );
     }).ignore();
   }
 
@@ -1098,7 +1139,31 @@ class PonteServidor implements Ponte {
             !_cancelamentoAvisado &&
             x['por'] == 'profissional') {
       _cancelamentoAvisado = true;
-      _dizer({'tipo': 'profissional_cancelou'});
+      final fim = x['encerramento'];
+      _dizer(
+        fim == null
+            ? {'tipo': 'profissional_cancelou'}
+            // #335: encerrou sem concluir: o que foi cobrado vem do servidor.
+            : {
+                'tipo': 'encerrado',
+                'fim': fim,
+                'cobrado':
+                    (((x['deslocamento_centavos'] as num?) ?? 0) +
+                        ((x['visita_centavos'] as num?) ?? 0)) /
+                    100,
+                'km': (x['km'] as num?)?.toDouble(),
+                'pedido': ?pedidoEmConversa,
+              },
+      );
+    }
+    // RN-253: o servidor encerrou porque ele ficou longe do endereço.
+    if (j['cancelamento'] case final Map x
+        when !_souCliente &&
+            !_antiga &&
+            !_cancelamentoAvisado &&
+            x['encerramento'] == FimAtendimento.longe.nome) {
+      _cancelamentoAvisado = true;
+      atendimentoProfissional.encerradoPorDistancia();
     }
     // RN-325: negociação parada há 30 min, encerrada pelo Tatu (os dois).
     if (j['cancelamento'] case final Map x
@@ -1161,8 +1226,29 @@ class PonteServidor implements Ponte {
     // que reabriu o app volta a mandar).
     if (situacao == 'a_caminho' && _posicao == null) {
       _souCliente ? _seguirPosicao() : _mandarPosicaoACaminho();
+    } else if (situacao == 'chegou' && !_souCliente) {
+      // RN-253: a espera na porta só conta perto do endereço.
+      _mandarPosicao(esperando: true);
     } else if (situacao != 'a_caminho' && situacao != 'valor_confirmado') {
       _pararPosicao();
+    }
+  }
+
+  /// #335: "Encerrar e cobrar só a visita" e "Cliente não apareceu".
+  Future<double?> _encerrarNoServidor(FimAtendimento fim) async {
+    final p = pedidoEmConversa, funcao = fim.funcao;
+    if (p == null || funcao == null) {
+      throw ErroLogin(mensagensDoServidor['pedido_nao_encontrado']!);
+    }
+    try {
+      final r = await login.chamarFuncao(funcao, {'p_pedido': p});
+      _lerConversa();
+      carregarServicos().catchError((Object _) {}).ignore();
+      return ((r as Map)['centavos'] as num) / 100;
+    } on ErroSemConexao {
+      // Repetir não cobra duas vezes: vai sozinho quando a internet voltar.
+      filaAcoes.enviar(FilaAcoes.encerrar(p), funcao, {'p_pedido': p});
+      return null;
     }
   }
 
@@ -1257,6 +1343,7 @@ class PonteServidor implements Ponte {
 
   void fechar() {
     if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
+    if (encerrarNoServidor == _encerrarNoServidor) encerrarNoServidor = null;
     if (confirmarNovoValor == _confirmarNovoValor) confirmarNovoValor = null;
     _anexos.clear();
     profissional.removeListener(_conferirOnline);
