@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../shared/formatadores.dart';
 import 'conta.dart';
+import 'pedido_servidor.dart' show pedidoEmConversa;
 import 'pedidos.dart';
 import 'servico_profissional.dart';
 import 'exemplos.dart';
@@ -73,6 +74,7 @@ class Atendimento {
         pedido: s.pedido,
         chegouAs: chegouAs,
         descricao: s.descricao,
+        idServidor: pedidoEmConversa,
       );
 
   factory Atendimento.doPedido(PedidoAndamento p) => Atendimento(
@@ -317,6 +319,14 @@ class SegurancaRepo extends ChangeNotifier {
   /// O servidor recebeu o alerta (começa a mandar a posição).
   static void Function(String id)? aoAlertaSair;
   static void Function(String id)? aoEncerrarAlerta;
+
+  /// Servidor (#334, RN-55): encerra o atendimento, bloqueia a outra pessoa
+  /// e avisa o time. Sem internet, sai quando ela voltar.
+  static void Function(bool cliente, String? pedido)? aoSair;
+
+  /// A saída ainda não chegou ao Tatu (sem internet)?
+  static bool Function(bool cliente, String? pedido) saidaEsperando = (_, _) =>
+      false;
 
   /// De quanto em quanto tempo tenta de novo o alerta que não saiu.
   static Duration tentarDeNovo = const Duration(seconds: 5);

@@ -20,6 +20,9 @@ abstract final class AlertaServidor {
     SegurancaRepo.aoAlertar = _acionar;
     SegurancaRepo.aoAlertaSair = _mandarPosicoes;
     SegurancaRepo.aoEncerrarAlerta = _encerrar;
+    SegurancaRepo.aoSair = _sair;
+    SegurancaRepo.saidaEsperando = (cliente, pedido) =>
+        filaAcoes.esperando(_alvoSaida(cliente, pedido));
   }
 
   static Future<String?> _acionar(bool cliente, String? pedido) async {
@@ -34,6 +37,18 @@ abstract final class AlertaServidor {
       // Qualquer falha é "não saiu": o app nunca diz que avisou sem saber.
       return null;
     }
+  }
+
+  static String _alvoSaida(bool cliente, String? pedido) =>
+      FilaAcoes.sair(pedido ?? (cliente ? 'cliente' : 'profissional'));
+
+  /// #334, RN-55 (`20261224000002_sair_do_atendimento.sql`). Pela fila:
+  /// quem sai por segurança não pode depender da internet daquela hora.
+  static void _sair(bool cliente, String? pedido) {
+    filaAcoes.enviar(_alvoSaida(cliente, pedido), 'sair_do_atendimento', {
+      'p_modo': cliente ? 'cliente' : 'profissional',
+      'p_pedido': pedido,
+    });
   }
 
   static void _encerrar(String id) {

@@ -27,6 +27,9 @@ class FilaAcoes extends ChangeNotifier {
   static String cancelar(String pedido) => 'cancelar:$pedido';
   static String desistir(String pedido) => 'desistir:$pedido';
 
+  /// #334: "Sair agora" (RN-55).
+  static String sair(String pedido) => 'sair:$pedido';
+
   final _itens = <_Acao>[];
   Timer? _timer;
   Future<bool>? _tentando;
