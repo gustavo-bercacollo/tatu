@@ -1094,11 +1094,12 @@ class PedidosRepo extends ChangeNotifier {
 
   /// RN-80: o profissional tocou em "Cheguei": o cliente vê a porta e
   /// começa a espera de [Prazos.esperaCliente].
-  void chegou() {
+  /// [em]: a hora do servidor, quando já se sabe (#420).
+  void chegou({DateTime? em}) {
     final p = andamento;
     if (p == null || p.chegouEm != null) return;
     _pararRelogios();
-    andamento = p.copiar(etapasFeitas: 3, chegouEm: clock.now());
+    andamento = p.copiar(etapasFeitas: 3, chegouEm: em ?? clock.now());
     if (encerraAusente) {
       _prazoEspera = Timer(Prazos.naDemo(Prazos.esperaCliente), clienteAusente);
     }
@@ -1107,6 +1108,21 @@ class PedidosRepo extends ChangeNotifier {
         Prazos.naDemo(const Duration(minutes: 2)),
         codigoDigitado,
       );
+    }
+    notifyListeners();
+  }
+
+  /// #420: a hora da chegada é a do servidor, a mesma que o profissional
+  /// vê; a de quando o aviso chegou aqui atrasa alguns segundos.
+  void acertarChegada(PedidoAndamento p, DateTime em) {
+    if (!p.naPorta || p.chegouEm == em) return;
+    final certo = p.copiar(chegouEm: em);
+    if (andamento?.id == p.id) {
+      andamento = certo;
+    } else {
+      final i = _outros.indexWhere((o) => o.id == p.id);
+      if (i < 0) return;
+      _outros[i] = certo;
     }
     notifyListeners();
   }
