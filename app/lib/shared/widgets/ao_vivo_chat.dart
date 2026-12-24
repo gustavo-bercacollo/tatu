@@ -187,7 +187,8 @@ bool _mexe(BuildContext context) =>
     Brilho.animar && !MediaQuery.disableAnimationsOf(context);
 
 /// RN-372: três pontinhos no fim da conversa enquanto a outra pessoa
-/// escreve. Com "reduzir movimento" (e nos testes), ficam parados.
+/// escreve. Com "reduzir movimento", não pulam: acendem um depois do outro,
+/// no mesmo ritmo. Só nos testes ficam parados ([Brilho.animar]).
 class BalaoDigitando extends StatefulWidget {
   const BalaoDigitando({super.key, required this.nome});
 
@@ -199,6 +200,9 @@ class BalaoDigitando extends StatefulWidget {
   static const _salto = 520;
   static const _atraso = 160;
 
+  /// Com "reduzir movimento": o ponto apagado.
+  static const _apagado = 0.35;
+
   @override
   State<BalaoDigitando> createState() => _BalaoDigitandoState();
 }
@@ -208,16 +212,16 @@ class _BalaoDigitandoState extends State<BalaoDigitando>
   late final _controle = AnimationController(
     vsync: this,
     duration: BalaoDigitando.ciclo,
+    // O ritmo é o mesmo com as animações do aparelho desligadas.
+    animationBehavior: AnimationBehavior.preserve,
   );
+  bool _pula = true;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_mexe(context)) {
-      if (!_controle.isAnimating) _controle.repeat();
-    } else {
-      _controle.stop();
-    }
+    _pula = !MediaQuery.disableAnimationsOf(context);
+    if (Brilho.animar && !_controle.isAnimating) _controle.repeat();
   }
 
   @override
@@ -226,7 +230,13 @@ class _BalaoDigitandoState extends State<BalaoDigitando>
     super.dispose();
   }
 
-  /// 0 = embaixo; 1 = no alto.
+  double _opacidade(int ponto) {
+    if (!_controle.isAnimating) return 1;
+    final base = _pula ? 0.5 : BalaoDigitando._apagado;
+    return base + (1 - base) * _altura(ponto);
+  }
+
+  /// 0 = embaixo (ou apagado); 1 = no alto (ou aceso).
   double _altura(int ponto) {
     final ms =
         _controle.value * BalaoDigitando.ciclo.inMilliseconds -
@@ -260,15 +270,13 @@ class _BalaoDigitandoState extends State<BalaoDigitando>
               children: [
                 for (var i = 0; i < 3; i++)
                   Transform.translate(
-                    offset: Offset(0, -6 * _altura(i)),
+                    offset: Offset(0, _pula ? -6 * _altura(i) : 0),
                     child: Container(
                       width: TatuMedidas.pontoDigitando,
                       height: TatuMedidas.pontoDigitando,
                       decoration: BoxDecoration(
                         color: TatuColors.textSecondary.withValues(
-                          alpha: _controle.isAnimating
-                              ? 0.5 + 0.5 * _altura(i)
-                              : 1,
+                          alpha: _opacidade(i),
                         ),
                         shape: BoxShape.circle,
                       ),

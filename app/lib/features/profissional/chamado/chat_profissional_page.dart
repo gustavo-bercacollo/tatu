@@ -1886,6 +1886,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ],
         if (fim == null && aoVivo.digitando(_daLista?.canal))
           Padding(
+            // Entrar mensagem antes na lista não recomeça o movimento.
+            key: const ValueKey('digitando'),
             padding: const EdgeInsets.only(top: 18),
             child: BalaoDigitando(nome: _nome),
           ),
