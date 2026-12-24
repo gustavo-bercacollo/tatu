@@ -83,3 +83,72 @@ jobs:
           name: video-android
           path: resultado
           retention-days: 14
+
+  app-iphone:
+    name: Montar o iPhone
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: python3 tool/sandbox.py defines
+      # Sem assinatura: o iPhone virtual não precisa da conta da Apple.
+      - run: flutter build ios --simulator --debug --no-codesign --dart-define-from-file=../sandbox.env
+        working-directory: app
+      - run: ditto -c -k --keepParent app/build/ios/iphonesimulator/Runner.app Runner.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-sandbox
+          path: Runner.zip
+          retention-days: 3
+
+  iphone:
+    name: iPhone virtual
+    # Depois do Android: os dois usam as mesmas contas da sandbox.
+    needs: [app-iphone, android]
+    if: always() && needs.app-iphone.result == 'success'
+    runs-on: macos-latest
+    timeout-minutes: 35
+    concurrency: sandbox
+    env:
+      SANDBOX_DB_SENHA: ${{ secrets.SANDBOX_DB_SENHA }}
+      MAESTRO_VERSION: 2.14.0
+      CELULAR: iphone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@v4
+        with:
+          name: iphone-sandbox
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - name: Ligar o iPhone virtual
+        run: |
+          ditto -x -k Runner.zip .
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          todos = [d for ds in json.load(sys.stdin)['devices'].values() for d in ds]
+          print([d for d in todos if d['name'].startswith('iPhone')][-1]['udid'])")
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl spawn "$id" defaults write -g AppleLanguages -array pt-BR
+          xcrun simctl install "$id" Runner.app
+      # O Mac do GitHub não traz o psql.
+      - run: |
+          brew install -q libpq
+          echo "$(brew --prefix libpq)/bin" >> "$GITHUB_PATH"
+      - run: python3 tool/sandbox.py zerar
+      - run: python3 tool/sandbox.py token
+      - run: bash tool/celular_robo.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video-iphone
+          path: resultado
+          retention-days: 14
