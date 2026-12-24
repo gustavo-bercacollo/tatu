@@ -17,6 +17,10 @@ if [ "${CELULAR:-}" = android ]; then
   tempo 20 adb logcat -d > android.log
   tempo 20 adb logcat -b crash -d > android-quedas.log
 fi
+if [ "${CELULAR:-}" = iphone ]; then
+  tempo 60 xcrun simctl spawn booted log show --last 6m --style compact \
+    --predicate 'process == "Runner"' | grep -iE 'flutter|34018|keychain|error' | tail -400 > iphone.log
+fi
 # Fotos e vídeo saem da pasta escondida do Maestro.
 find debug \( -name '*.png' -o -name '*.mp4' \) -exec cp {} . \;
 # O registro do Maestro repete as variáveis: a senha da rodada não sai daqui.

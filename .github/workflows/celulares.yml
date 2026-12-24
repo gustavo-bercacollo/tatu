@@ -99,8 +99,9 @@ jobs:
           channel: stable
           cache: true
       - run: python3 tool/sandbox.py defines
-      # Sem assinatura: o iPhone virtual não precisa da conta da Apple.
-      - run: flutter build ios --simulator --debug --no-codesign --dart-define-from-file=../sandbox.env
+      # Assinatura local do Xcode (sem conta da Apple). Sem ela, o iPhone nega
+      # o cofre de senhas e o login não fica guardado.
+      - run: flutter build ios --simulator --debug --dart-define-from-file=../sandbox.env
         working-directory: app
       - run: ditto -c -k --keepParent app/build/ios/iphonesimulator/Runner.app Runner.zip
       - uses: actions/upload-artifact@v4
@@ -144,7 +145,7 @@ jobs:
           xcrun simctl install "$id" Runner.app
       # O Mac do GitHub não traz o psql.
       - run: |
-          brew install -q libpq
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install -q libpq
           echo "$(brew --prefix libpq)/bin" >> "$GITHUB_PATH"
       - run: python3 tool/sandbox.py zerar
       - run: python3 tool/sandbox.py token
@@ -154,4 +155,5 @@ jobs:
         with:
           name: video-iphone
           path: resultado
+          include-hidden-files: true
           retention-days: 14
