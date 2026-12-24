@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tatu_texto.dart';
 
 /// RN-370 · Dentro da caixa da Home, quando o app abre: o oi ("Oi, Ana"; sem
-/// conta, "Oi, eu sou o Tatu" ou "Bom dia") por 1,5 segundo, que troca para a pergunta. É só desenho: não segura o toque e o
+/// conta, "Oi, eu sou o Tatu!" ou "Bom dia!") por 1,5 segundo, que troca para a pergunta. É só desenho: não segura o toque e o
 /// leitor de tela não lê (quem fala a pergunta é o campo, embaixo).
 class OiNaCaixa extends StatefulWidget {
   const OiNaCaixa({
