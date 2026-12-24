@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 24/12/2026 (v110)
+Atualizado em 24/12/2026 (v111)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -147,7 +147,7 @@ Todo dinheiro sai do cliente e passa pelo app. O Tatu só paga do próprio bolso
 | RN-32 | Se o serviço for maior que o descrito, o profissional manda um novo valor pelo chat. Se o cliente aceita, a reserva sobe. Se recusa, o profissional faz só o combinado ou encerra cobrando só a visita. Limite de novos valores: RN-240. |
 | RN-33 | A visita é cobrada quando o cliente está no local e o serviço não acontece. Se o cliente não estiver, vale só a taxa de deslocamento (RN-250). "Encerrar e cobrar só a visita" **não pede confirmação do cliente**: ele já aceitou o valor da visita no chat, e o código da porta (RN-39) prova que o profissional foi. O servidor só aceita com o código já digitado e visita maior que zero; encerra na hora, registra só a visita aceita e libera o resto da reserva. O cliente é avisado na hora, no topo do app e no celular: "A Ana encerrou o atendimento. Você paga só a visita: R$ 50." Tocar abre o pedido, com o valor cobrado. Se não concordar, reclama pela Ajuda, em "Pagamento ou cobrança". Conta como visita sem serviço (RN-63). "Concluir serviço" continua com a confirmação do cliente (RN-31). |
 | RN-34 | O Tatu cobra comissão sobre todo serviço, visita incluída. Valor de exemplo: 10%. |
-| RN-35 | O dinheiro fica retido por 24 horas depois da conclusão e então cai no Pix do profissional, já sem a comissão. |
+| RN-35 | O dinheiro fica retido por 24 horas depois da conclusão e então é liberado, já sem a comissão. O que está liberado vai para o Pix do profissional uma vez por semana, toda terça-feira (exemplo), tudo num Pix só e de graça. Quem quiser antes recebe o que já está liberado pagando só o custo do Pix (R$ 2,00, exemplo). Valor preso por retorno (RN-185) ou por dívida (RN-192) não sai em nenhum dos dois. |
 | RN-36 | Reembolso volta pelo mesmo meio do pagamento: estorno no cartão ou devolução do Pix. |
 | RN-87 | Cada valor combinado é um pagamento. O profissional pode enviar um novo valor na mesma conversa quantas vezes precisar: outro dia, outra etapa ou outro serviço. |
 | RN-88 | O Tatu cobra a comissão em cada valor combinado. |
@@ -572,7 +572,7 @@ O que ainda não foi decidido. Quando decidir, a regra sobe para a seção certa
 - [ ] **Parcelamento.** (#125) Valor mínimo, número de parcelas e quem paga os juros (o Tatu não paga). Hoje: a partir de R$ 300, até 6 vezes, como exemplo.
 - [ ] **Valor da comissão.** (#125) 10% é exemplo.
 - [ ] **Visão anual em Ganhos.** (#151) Hoje Ganhos mostra hoje, semana e mês. Avaliar depois se o profissional precisa do total do ano (RN-174).
-- [ ] **Prazos finais.** (#125) Tempo do profissional para aceitar um chamado, tempo do cliente para aceitar (hoje 3 minutos), retenção antes do repasse (hoje 24 horas).
+- [ ] **Prazos finais.** (#125) Tempo do profissional para aceitar um chamado, tempo do cliente para aceitar (hoje 3 minutos), retenção antes do repasse (hoje 24 horas), dia do repasse semanal (exemplo: terça-feira) e custo do Pix antecipado (exemplo: R$ 2,00).
 - [ ] **Recuperação de conta.** (#136) O que fazer quando a pessoa perde o celular: recuperar pelo e-mail, selfie para profissional, "Sair de todos os aparelhos".
 - [ ] **Conta bancária.** (#125) Hoje o profissional recebe só por Pix. Avaliar conta bancária depois.
 - [ ] **Abandono à distância.** (#146) O que acontece quando o profissional aceita e não responde no chat. Sugestão: mesmo "Ainda vai?" da RN-77 e contar como abandono.
