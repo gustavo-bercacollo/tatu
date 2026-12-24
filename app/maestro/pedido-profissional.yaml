@@ -10,10 +10,11 @@ name: Pedido inteiro, profissional
 - launchApp:
     clearState: true
 - startRecording: profissional
-- extendedWaitUntil:
-    visible: ".*Preciso de um serviço.*"
-    timeout: 60000
-- tapOn: ".*Preciso de um serviço.*"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
 - runFlow:
     file: entrar_com_codigo.yaml
     env:
@@ -25,10 +26,11 @@ name: Pedido inteiro, profissional
 - tapOn:
     id: perfil-cliente
 - tapOn: ".*Trocar para modo profissional"
-- extendedWaitUntil:
-    visible: "Ficar online"
-    timeout: 40000
-- tapOn: "Ficar online"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Ficar online"
+      ESPERA: 40000
 # RN-337: na 1ª vez, explica a localização com o app fechado.
 - tapOn:
     text: "Agora não"
@@ -50,11 +52,16 @@ name: Pedido inteiro, profissional
     visible: "Aceitar chamado"
     timeout: 300000
 - takeScreenshot: p2-chamado
-- tapOn: "Aceitar chamado"
-- extendedWaitUntil:
-    visible: "Enviar valor"
-    timeout: 120000
-- tapOn: "Enviar valor"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Aceitar chamado"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Enviar valor"
+      ESPERA: 120000
 - extendedWaitUntil:
     visible: "Quanto vai custar?"
     timeout: 15000
@@ -65,19 +72,25 @@ name: Pedido inteiro, profissional
 - takeScreenshot: p3-valor
 - hideKeyboard
 - tapOn: "Enviar para .*"
-- extendedWaitUntil:
-    visible: "Estou a caminho"
-    timeout: 240000
-- tapOn: "Estou a caminho"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Estou a caminho"
+      ESPERA: 240000
 - extendedWaitUntil:
     visible: "Cheguei"
     timeout: 60000
 - takeScreenshot: p4-a-caminho
-- tapOn: "Cheguei"
-- extendedWaitUntil:
-    visible: "Digitar o código"
-    timeout: 30000
-- tapOn: "Digitar o código"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Cheguei"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Digitar o código"
+      ESPERA: 30000
 - runScript:
     file: recado.js
     env:
@@ -108,11 +121,16 @@ name: Pedido inteiro, profissional
     visible: "Avaliar .*"
     timeout: 240000
 - takeScreenshot: p6-confirmado
-- tapOn: "Avaliar .*"
-- extendedWaitUntil:
-    visible: "5 estrelas"
-    timeout: 30000
-- tapOn: "5 estrelas"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Avaliar .*"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "5 estrelas"
+      ESPERA: 30000
 - tapOn: "Enviar avaliação"
 - extendedWaitUntil:
     visible: ".*Avaliação enviada.*"

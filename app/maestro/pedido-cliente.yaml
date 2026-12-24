@@ -10,10 +10,11 @@ name: Pedido inteiro, cliente
 - launchApp:
     clearState: true
 - startRecording: cliente
-- extendedWaitUntil:
-    visible: ".*Preciso de um serviço.*"
-    timeout: 60000
-- tapOn: ".*Preciso de um serviço.*"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
 - runFlow:
     file: entrar_com_codigo.yaml
     env:
@@ -34,22 +35,35 @@ name: Pedido inteiro, cliente
     visible: "Chamar encanador"
     timeout: 90000
 - takeScreenshot: c1-home
-- tapOn: "Chamar encanador"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Chamar encanador"
+      ESPERA: 5000
 - extendedWaitUntil:
     visible: "Aceitar Paulo"
     timeout: 120000
 - takeScreenshot: c2-encontrado
-- tapOn: "Aceitar Paulo"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Aceitar Paulo"
+      ESPERA: 5000
 # RN-222: sem cartão, "Confirmar" abre a folha de pagamento.
 - extendedWaitUntil:
     visible: "Confirmar R.*"
     timeout: 180000
 - takeScreenshot: c3-valor
-- tapOn: "Confirmar R.*"
-- extendedWaitUntil:
-    visible: "Adicionar cartão"
-    timeout: 15000
-- tapOn: "Adicionar cartão"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Confirmar R.*"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Adicionar cartão"
+      ESPERA: 15000
 - extendedWaitUntil:
     visible: "Novo cartão"
     timeout: 15000
@@ -68,18 +82,21 @@ name: Pedido inteiro, cliente
 - inputText: "52998224725"
 - hideKeyboard
 - tapOn: "Salvar cartão"
-- extendedWaitUntil:
-    visible: "Pronto"
-    timeout: 15000
-- tapOn: "Pronto"
-- extendedWaitUntil:
-    visible: "Confirmar R.*"
-    timeout: 15000
-- tapOn: "Confirmar R.*"
-- extendedWaitUntil:
-    visible: "Entendi, confirmar.*"
-    timeout: 15000
-- tapOn: "Entendi, confirmar.*"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Pronto"
+      ESPERA: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Confirmar R.*"
+      ESPERA: 15000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Entendi, confirmar.*"
+      ESPERA: 15000
 # RN-39: só o cliente vê o código; ele conta ao profissional.
 - extendedWaitUntil:
     visible: "Código [0-9]+"
@@ -96,11 +113,16 @@ name: Pedido inteiro, cliente
     visible: "Sim, confirmar"
     timeout: 240000
 - takeScreenshot: c5-concluido
-- tapOn: "Sim, confirmar"
-- extendedWaitUntil:
-    visible: "5 estrelas"
-    timeout: 60000
-- tapOn: "5 estrelas"
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Sim, confirmar"
+      ESPERA: 5000
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "5 estrelas"
+      ESPERA: 60000
 - takeScreenshot: c6-avaliar
 - tapOn: "Enviar avaliação"
 - extendedWaitUntil:

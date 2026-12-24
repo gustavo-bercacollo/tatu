@@ -1,0 +1,10 @@
+# Espera TEXTO aparecer (até ESPERA ms) e a tela parar de se mexer; só então
+# toca. Tocar com a tela ainda entrando perde o toque.
+appId: com.tatu.tatu
+---
+- extendedWaitUntil:
+    visible: ${TEXTO}
+    timeout: ${ESPERA}
+- waitForAnimationToEnd:
+    timeout: 2500
+- tapOn: ${TEXTO}
