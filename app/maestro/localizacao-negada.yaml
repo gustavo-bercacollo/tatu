@@ -29,7 +29,10 @@ name: Localização negada
     visible: "Onde vai ser o serviço.*"
     timeout: 15000
 - assertNotVisible: "Don.t allow|Não permitir"
-# Abre de novo: o aviso não volta.
+# Abre de novo: o aviso não volta. Sem gravar: fechar e abrir o app durante
+# a gravação derrubou o celular virtual duas vezes, sempre aqui.
+- stopRecording
+- stopApp
 - launchApp:
     permissions:
       all: deny
@@ -38,4 +41,3 @@ name: Localização negada
     timeout: 40000
 - assertNotVisible: "Don.t allow|Não permitir"
 - takeScreenshot: negada-de-novo
-- stopRecording
