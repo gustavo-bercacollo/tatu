@@ -340,6 +340,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     codigo = null;
     posicoesEnviadas = 0;
     metrosDoEndereco = 0;
+    espera = null;
     metrosAteCliente = null;
     lugar = null;
     eu = null;
@@ -480,6 +481,29 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   void moverPara(double metros) {
     metrosDoEndereco = metros;
     notifyListeners();
+  }
+
+  /// #335: a espera contada pelo servidor (nula = contada na tela, nos
+  /// exemplos): quanto já valeu, há quanto tempo está longe e quando chegou.
+  ({Duration contada, Duration? longeHa, DateTime lida})? espera;
+
+  void esperaDoServidor({required Duration contada, Duration? longeHa}) {
+    if (!ativo) return;
+    espera = (contada: contada, longeHa: longeHa, lida: clock.now());
+    metrosDoEndereco = longeHa == null ? 0 : Limites.raioEsperaMetros + 1;
+    notifyListeners();
+  }
+
+  /// RN-253: o servidor encerrou por distância. A tela da espera, se
+  /// estiver aberta, avisa e fecha.
+  bool acabouPorDistancia = false;
+
+  void encerradoPorDistancia() {
+    if (!ativo) return;
+    acabouPorDistancia = true;
+    notifyListeners();
+    acabouPorDistancia = false;
+    encerrar();
   }
 
   void iniciar(DateTime quando) {

@@ -458,7 +458,12 @@ void main() {
         'Deslocamento recebido',
         'Endereço copiado',
       ],
-      'erro': ['Não deu para enviar', 'Não deu para chamar', 'Sem conexão'],
+      'erro': [
+        'Não deu para enviar',
+        'Não deu para chamar',
+        'Não deu para encerrar',
+        'Sem conexão',
+      ],
       'cancelado': ['Pedido cancelado', 'Plano cancelado'],
       'info': [
         'Denúncia já enviada',
@@ -484,7 +489,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(36));
+    expect(chamadas, hasLength(37));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [

@@ -92,7 +92,7 @@ class DetalhesChamadoPage extends StatelessWidget {
             nota: nota,
             linhas: [
               LinhaRotuloValor(
-                rotulo: 'Serviços',
+                rotulo: s.soVisita ? 'Visita' : 'Serviços',
                 valor: reais(s.servicos),
                 riscado: s.cancelado,
                 compacta: true,
@@ -105,7 +105,7 @@ class DetalhesChamadoPage extends StatelessWidget {
                   valor: reais(s.valor),
                   compacta: true,
                 )
-              else if (!s.cancelado)
+              else if (!s.cancelado && !s.soVisita)
                 // RN-141/RN-143: gorjeta sem taxa.
                 LinhaRotuloValor(
                   rotulo: 'Gorjetas (100% suas)',

@@ -700,7 +700,7 @@ Cada caso tem o mesmo formato:
 
 #### S-38 · Cobraram a visita e o serviço não foi feito
 **Quem:** cliente · **P2** · **Chega por:** Pagamento ou cobrança
-- **O app já faz:** a visita é cobrada quando o cliente está no local e o serviço não acontece (RN-33); se o cliente recusa um novo valor, o profissional faz só o combinado ou encerra cobrando só a visita (RN-32).
+- **O app já faz:** a visita é cobrada quando o cliente está no local e o serviço não acontece (RN-33); só depois do código da porta, sem pedir confirmação, com aviso na hora para o cliente; se o cliente recusa um novo valor, o profissional faz só o combinado ou encerra cobrando só a visita (RN-32).
 - **Analisar:** se o código foi digitado; o chat (o que foi combinado, o que aconteceu); fotos; se houve novo valor recusado.
 - **Sim:** o cliente não estava (então vale só o deslocamento, não a visita) ou o profissional não chegou ao endereço → devolver a diferença ou tudo.
 - **Não:** profissional chegou, o cliente estava lá e o serviço não aconteceu por qualquer motivo (ex.: não aceitou o valor do serviço depois da avaliação) → a visita fica. Explicar que ela paga a ida e o tempo do profissional.

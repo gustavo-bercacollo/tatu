@@ -54,6 +54,7 @@ class ConversaServidor {
     this.canceladoPor,
     this.deslocamento = 0,
     this.deslocamentoKm,
+    this.visitaCobrada = 0,
   });
 
   final NovoValorServidor? novoValor;
@@ -67,6 +68,9 @@ class ConversaServidor {
   final String? canceladoPor;
   final double deslocamento;
   final double? deslocamentoKm;
+
+  /// RN-33: encerrado cobrando só a visita (#335).
+  final double visitaCobrada;
 
   /// #243: as horas das etapas do último pedido.
   final DateTime? saiuEm;

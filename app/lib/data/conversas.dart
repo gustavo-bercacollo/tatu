@@ -715,12 +715,20 @@ class ConversasRepo extends ChangeNotifier {
 
   /// RN-44: o profissional cancelou: nada é cobrado e a reserva (se
   /// havia valor confirmado) é liberada.
-  void profissionalCancelou(Conversa c, {DateTime? agora}) {
+  /// #335: encerrou sem concluir: [cobrado] é a visita ou o deslocamento.
+  void profissionalCancelou(
+    Conversa c, {
+    DateTime? agora,
+    double cobrado = 0,
+    double? km,
+  }) {
     if (c.cancelamento != null) return;
     final v = c.valor;
     c.cancelamento = CancelamentoPedido(
       em: agora ?? clock.now(),
       porVoce: false,
+      cobrado: cobrado,
+      km: km,
       reserva: v != null && v.situacao == SituacaoValor.confirmado
           ? v.total
           : null,
@@ -1093,6 +1101,8 @@ class ConversasRepo extends ChangeNotifier {
     String texto, {
     bool abreAtendimento = false,
     bool doAtendimento = false,
+    bool encerrado = false,
+    bool sempre = false,
   }) {
     SomMensagem.tocar();
     avisoMensagem.chegou(
@@ -1103,9 +1113,11 @@ class ConversasRepo extends ChangeNotifier {
         pedido: c.idPedido ?? pedidoEmConversa,
         doProfissional: false,
         abreAtendimento: abreAtendimento,
+        abreEncerrado: encerrado,
         jaNaTela: () =>
-            (!abreAtendimento && vendo == c) ||
-            (doAtendimento && atendimentoNaTela),
+            !sempre &&
+            ((!abreAtendimento && vendo == c) ||
+                (doAtendimento && atendimentoNaTela)),
       ),
     );
   }
@@ -1422,7 +1434,7 @@ class ConversasRepo extends ChangeNotifier {
       em: em,
       porVoce: s.canceladoPor == 'cliente',
       semResposta: s.canceladoPor == 'tatu',
-      cobrado: s.deslocamento,
+      cobrado: s.deslocamento + s.visitaCobrada,
       km: s.deslocamentoKm,
       reserva: s.valor,
     );

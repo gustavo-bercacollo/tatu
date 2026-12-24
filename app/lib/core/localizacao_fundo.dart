@@ -33,7 +33,8 @@ abstract class LocalizacaoFundo {
   /// #261: a caminho do cliente, a posição segue com outro app aberto
   /// (Waze…). Basta a permissão "durante o uso": começa com o Tatu na
   /// tela e fica o aviso fixo. Enquanto vale, a do online espera.
-  void ligarCaminho(void Function(Posicao p) aoMudar);
+  /// [noLocal]: esperando na porta (RN-253); só muda o texto do aviso.
+  void ligarCaminho(void Function(Posicao p) aoMudar, {bool noLocal = false});
   void desligarCaminho();
 }
 
@@ -57,7 +58,7 @@ class SemLocalizacaoFundo implements LocalizacaoFundo {
   @override
   void desligar() {}
   @override
-  void ligarCaminho(void Function(Posicao p) aoMudar) {}
+  void ligarCaminho(void Function(Posicao p) aoMudar, {bool noLocal = false}) {}
   @override
   void desligarCaminho() {}
 }
@@ -71,6 +72,7 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
   StreamSubscription<Position>? _assinatura;
   void Function(Posicao p)? _online;
   void Function(Posicao p)? _caminho;
+  bool _noLocal = false;
   Future<void> _fila = Future.value();
 
   @override
@@ -136,8 +138,9 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
   }
 
   @override
-  void ligarCaminho(void Function(Posicao p) aoMudar) {
+  void ligarCaminho(void Function(Posicao p) aoMudar, {bool noLocal = false}) {
     _caminho = aoMudar;
+    _noLocal = noLocal;
     _refazer();
   }
 
@@ -150,21 +153,27 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
 
   /// O aviso fixo do Android. O Android só usa a forma do ícone pequeno: o
   /// ícone do app, que é um quadrado cheio, virava um quadrado preto (#322).
-  static ForegroundNotificationConfig avisoFixo({required bool aCaminho}) =>
-      ForegroundNotificationConfig(
-        notificationIcon: const AndroidResource(
-          name: 'ic_aviso',
-          defType: 'drawable',
-        ),
-        notificationTitle: aCaminho
-            ? 'Você está a caminho'
-            : 'Você está online no Tatu',
-        notificationText: aCaminho
-            ? 'O cliente acompanha sua chegada no mapa.'
-            : 'Recebendo chamados perto de você.',
-        setOngoing: true,
-        enableWakeLock: true,
-      );
+  static ForegroundNotificationConfig avisoFixo({
+    required bool aCaminho,
+    bool noLocal = false,
+  }) => ForegroundNotificationConfig(
+    notificationIcon: const AndroidResource(
+      name: 'ic_aviso',
+      defType: 'drawable',
+    ),
+    notificationTitle: noLocal
+        ? 'Você está no endereço'
+        : aCaminho
+        ? 'Você está a caminho'
+        : 'Você está online no Tatu',
+    notificationText: noLocal
+        ? 'O tempo de espera está contando.'
+        : aCaminho
+        ? 'O cliente acompanha sua chegada no mapa.'
+        : 'Recebendo chamados perto de você.',
+    setOngoing: true,
+    enableWakeLock: true,
+  );
 
   /// O aparelho só tem uma escuta por vez: a de agora acaba antes de
   /// começar a outra (uma de cada vez, na ordem).
@@ -182,7 +191,10 @@ class LocalizacaoFundoAparelho implements LocalizacaoFundo {
         accuracy: LocationAccuracy.high,
         forceLocationManager: soGpsDoAparelho,
         intervalDuration: caminho != null ? intervaloCaminho : intervalo,
-        foregroundNotificationConfig: avisoFixo(aCaminho: caminho != null),
+        foregroundNotificationConfig: avisoFixo(
+          aCaminho: caminho != null,
+          noLocal: caminho != null && _noLocal,
+        ),
       ),
     ).listen((p) => aoMudar(Posicao(p.latitude, p.longitude)), onError: (_) {});
   }

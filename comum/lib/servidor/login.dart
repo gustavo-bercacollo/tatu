@@ -86,6 +86,10 @@ const mensagensDoServidor = {
   'profissional_ocupado':
       'O profissional está em outro serviço agora. Tente daqui a pouco.',
   'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
+  // #335: encerrar sem concluir.
+  'espera_nao_acabou': 'A espera na porta ainda não acabou.',
+  'longe_do_endereco': 'Volte ao endereço do cliente para encerrar.',
+  'sem_visita': 'Este valor não tem visita para cobrar.',
   // RN-144/RN-238: plano fixo.
   'plano_ja_existe': 'Vocês já têm um plano fixo. Abra a conversa para ver.',
   'proposta_recente':

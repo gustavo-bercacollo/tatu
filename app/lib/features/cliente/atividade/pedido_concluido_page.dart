@@ -117,7 +117,14 @@ class PedidoCanceladoDetalhePage extends StatelessWidget {
                   valor: reais(p.deslocamento),
                   compacta: true,
                 ),
-              if (p.deslocamento > 0 && p.pagamento.isNotEmpty)
+              // RN-33: não houve serviço; a visita combinada foi cobrada.
+              if (p.visitaCobrada > 0)
+                LinhaRotuloValor(
+                  rotulo: 'Visita',
+                  valor: reais(p.visitaCobrada),
+                  compacta: true,
+                ),
+              if (p.cobrado && p.pagamento.isNotEmpty)
                 LinhaRotuloValor(
                   rotulo: 'Pagamento',
                   valor: p.pagamento,
@@ -125,7 +132,7 @@ class PedidoCanceladoDetalhePage extends StatelessWidget {
                 ),
               LinhaRotuloValor(
                 rotulo: 'Total',
-                valor: reais(p.deslocamento),
+                valor: p.totalCobrado,
                 destaque: true,
                 compacta: true,
               ),

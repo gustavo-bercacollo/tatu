@@ -159,6 +159,8 @@ void comecarSemExemplos() {
   PedidosRepo.demoConclusao = false;
   // #336: quem confirma no fim das 2 horas é o servidor.
   PedidosRepo.confirmaSozinho = false;
+  // #335: só o profissional encerra, pelo servidor.
+  PedidosRepo.encerraAusente = false;
   ConclusaoServicoPage.clienteConfirmaEm = null;
   // RN-137/RN-138: ditado de verdade (sem a frase de exemplo).
   ditado = DitadoAparelho();
@@ -387,11 +389,12 @@ void avisarAcaoEsperando(String alvo) {
       alvo.startsWith('sair:')) {
     return;
   }
-  _avisoCurto(
-    alvo.startsWith('cancelar:')
-        ? 'Sem internet. Seu pedido é cancelado assim que ela voltar.'
-        : 'Sem internet. A mudança é salva assim que ela voltar.',
-  );
+  _avisoCurto(switch (alvo.split(':').first) {
+    'cancelar' => 'Sem internet. Seu pedido é cancelado assim que ela voltar.',
+    'encerrar' =>
+      'Sem internet. O atendimento é encerrado assim que ela voltar.',
+    _ => 'Sem internet. A mudança é salva assim que ela voltar.',
+  });
 }
 
 /// Issue #169: o servidor não aceitou: a tela volta ao que vale na conta.
@@ -403,6 +406,7 @@ void desfazerAcaoRecusada(String alvo, String mensagem) {
     'endereco' || 'endereco_em_uso' => carregarEnderecos(),
     'notificacoes' => carregarNotificacoes(),
     'contato' => carregarContatos(),
+    'encerrar' => carregarConversas(),
     _ => Future<void>.value(),
   };
   ler.catchError((Object _) {}).ignore();
