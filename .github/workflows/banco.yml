@@ -20,7 +20,7 @@ jobs:
         with:
           version: 3.8.0
       - name: Trava do "zerar a sandbox"
-        run: python3 -m unittest tool/test_sandbox.py
+        run: python3 -m unittest tool/test_sandbox.py tool/test_robos.py
       - name: Todas as migrações, do zero
         run: supabase db start
       - name: Endereço do servidor

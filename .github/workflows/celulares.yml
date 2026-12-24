@@ -1,4 +1,5 @@
-# À mão (Actions → Celulares virtuais → Run workflow), sempre na sandbox:
+# Sozinho, toda madrugada (o pedido inteiro; se falhar, avisa o Gustavo), e à
+# mão (Actions → Celulares virtuais → Run workflow). Sempre na sandbox:
 #   entrar   as duas contas entram, no Android e depois no iPhone
 #   pedido   dois Androids ao mesmo tempo, cliente e profissional, fazem um
 #            pedido inteiro (#399)
@@ -6,6 +7,8 @@
 name: Celulares virtuais
 
 on:
+  schedule:
+    - cron: '23 6 * * *' # 3h23 em Brasília
   workflow_dispatch:
     inputs:
       teste:
@@ -13,6 +16,14 @@ on:
         type: choice
         options: [entrar, pedido]
         default: entrar
+      avisar:
+        description: Avisar o Gustavo se o pedido falhar
+        type: boolean
+        default: false
+      tentativa:
+        description: 2 = o celular virtual caiu e esta é a segunda vez
+        type: string
+        default: '1'
 
 permissions:
   contents: read
@@ -75,13 +86,13 @@ jobs:
       # Os dois lados do pedido, cada um na sua máquina, ao mesmo tempo.
       fail-fast: false
       matrix:
-        roteiro: ${{ fromJSON(inputs.teste == 'pedido' && '["pedido-cliente", "pedido-profissional"]' || '["entrar"]') }}
+        roteiro: ${{ fromJSON((github.event_name == 'schedule' || inputs.teste == 'pedido') && '["pedido-cliente", "pedido-profissional"]' || '["entrar"]') }}
     env:
       SANDBOX_DB_SENHA: ${{ secrets.SANDBOX_DB_SENHA }}
       MAESTRO_VERSION: 2.14.0
       CELULAR: android
       ROTEIRO: ${{ matrix.roteiro }}
-      LIMITE: ${{ inputs.teste == 'pedido' && 1200 || 600 }}
+      LIMITE: ${{ (github.event_name == 'schedule' || inputs.teste == 'pedido') && 1200 || 600 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -122,9 +133,32 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+  aviso:
+    name: Aviso
+    needs: [apk, zerar, android]
+    if: always() && (github.event_name == 'schedule' || (inputs.teste == 'pedido' && inputs.avisar))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESULTADOS: ${{ toJSON(needs) }}
+      TENTATIVA: ${{ inputs.tentativa }}
+      LINK: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: video-pedido-*
+          path: videos
+      - run: python3 tool/robos.py decidir videos
+
   app-iphone:
     name: Montar o iPhone
-    if: inputs.teste != 'pedido'
+    if: github.event_name != 'schedule' && inputs.teste != 'pedido'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
