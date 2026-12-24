@@ -3,10 +3,6 @@
 name: Celulares virtuais
 
 on:
-  # Provisório: até entrar no main.
-  push:
-    branches: [feat/android-virtual, feat/iphone-virtual]
-    paths: [app/**, tool/celular_robo.sh, .github/workflows/celulares.yml]
   workflow_dispatch:
 
 permissions:
