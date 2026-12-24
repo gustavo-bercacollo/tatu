@@ -13,7 +13,7 @@ recusa() { # descrição, trecho esperado do erro, comando...
   echo "ok: recusou $nome"
 }
 igual() { [ "$2" = "$3" ] || { echo "FALHOU: $1: veio '$2', esperado '$3'"; exit 1; }; echo "ok: $1"; }
-preparar() { psql -X -q -v projeto=$P -f preparar.sql; }
+preparar() { psql -X -q -v projeto=$P -f preparar.sql >/dev/null; }
 
 igual "banco do zero não chama ninguém" "$(q 'select endereco from private.servidor')" ""
 
@@ -41,7 +41,8 @@ igual "profissional aprovado" "$(q "select f.verificacao || ' ' || x.situacao fr
 igual "os números das regras continuam" "$(q "select count(*) > 10 from public.configuracoes")" t
 
 # O código de entrada.
-gancho() { psql -X -qAt -v ON_ERROR_STOP=1 -c "set role supabase_auth_admin" -c \
+# (só o supabase_admin local troca para o usuário do Auth)
+gancho() { PGUSER=supabase_admin psql -X -qAt -v ON_ERROR_STOP=1 -c "set role supabase_auth_admin" -c \
   "select public.sandbox_guardar_codigo('{\"user\":{\"email\":\"cliente@robo.invalid\"},\"email_data\":{\"token\":\"123456\"}}')"; }
 gancho
 q "update private.sandbox set token_hash = sha256('senha'), token_vale_ate = now() + interval '1 hour'"
