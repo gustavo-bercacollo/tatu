@@ -456,6 +456,7 @@ void main() {
         'Texto salvo',
         'Aviso enviado',
         'Deslocamento recebido',
+        'Visita cobrada',
         'Endereço copiado',
       ],
       'erro': [
@@ -472,8 +473,6 @@ void main() {
       ],
       'saiu ? certo : erro': ['Alerta enviado'],
       'ligou ? certo : info': ['Avisos ativados'],
-      // Só "Visita cobrada" passa por aqui.
-      'certo ': ['titulo: titulo'],
     };
     final chamadas = <String>[];
     for (final f in Directory('lib/features').listSync(recursive: true)) {
