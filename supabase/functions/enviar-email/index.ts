@@ -6,7 +6,8 @@
 // 1. Confere a assinatura do gancho (segredo SEND_EMAIL_HOOK_SECRET).
 // 2. Conta os envios por e-mail no banco (`contar_codigo_email`: 3 a cada
 //    15 min e 10 por dia). Passou: 429 com a hora de liberar; o app mostra
-//    "Muitos códigos pedidos · Peça outro às [hora]".
+//    "Muitos códigos pedidos · Peça outro às [hora]". Troca de e-mail:
+//    antes, `pode_trocar_email` (3 por conta a cada 30 dias, #368).
 // 3. Manda o e-mail com o modelo docs/email/codigo-de-acesso.html. Na troca
 //    de e-mail (#337) vai só o do e-mail atual; o do novo fica guardado no
 //    banco. Quando o atual confirma, o banco chama esta função de novo (com
@@ -24,6 +25,7 @@ import {
   enviosDoGancho,
   type Gancho,
   textoDoMotivo,
+  trocaDeEmail,
 } from "./envios.ts";
 import { modeloCodigo } from "./modelo.ts";
 
@@ -103,6 +105,15 @@ Deno.serve(async (req) => {
   }
 
   const { agora, depois } = enviosDoGancho(dados);
+
+  // #368: até 3 trocas por conta a cada 30 dias. Só a troca; entrar, não.
+  if (trocaDeEmail(dados)) {
+    const { data: troca, error } = await banco.rpc("pode_trocar_email", {
+      p_auth: dados.user.id,
+    });
+    if (error) return erro(500, "erro_limite");
+    if (!troca.ok) return erro(429, `muitas_trocas_email ${troca.libera_em}`);
+  }
 
   // RN-345: o limite vale aqui, antes de mandar.
   const { data: conta, error: erroConta } = await banco.rpc(

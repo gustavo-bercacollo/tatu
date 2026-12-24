@@ -490,7 +490,7 @@ class _FolhaEmailState extends State<_FolhaEmail>
       envio: etapa.envio,
       aoFalharEnvio: (e) => _voltarAoEmail(
         erro: e.mensagem,
-        noCampo: e is! ErroSemConexao && e is! ErroServidor,
+        noCampo: e is! ErroSemConexao && e is! ErroServidor && e is! ErroLimite,
       ),
       conferir: (codigo) => _conferir(destino, codigo),
       mandarDeNovo: servidor == null ? null : () => _reenviar(etapa.passo),

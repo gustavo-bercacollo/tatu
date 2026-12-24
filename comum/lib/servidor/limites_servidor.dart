@@ -9,6 +9,9 @@ const textosLimite = {
   'muitos_codigos':
       'Muitos códigos pedidos. Peça outro às [hora]. O último código que '
       'enviamos ainda vale.',
+  // #368 (RN-373).
+  'muitas_trocas_email':
+      'Você já trocou de e-mail 3 vezes. Tente de novo em [dia].',
   'muitos_pedidos': 'Muitos pedidos seguidos. Tente de novo às [hora].',
   'pedidos_abertos':
       'Você já tem 3 pedidos abertos. Termine ou cancele um deles para fazer '
@@ -55,6 +58,27 @@ String dataBrasilia(DateTime d) {
       '${b.month.toString().padLeft(2, '0')}';
 }
 
+const _meses = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/// Dia de Brasília por extenso ("22 de janeiro").
+String diaBrasilia(DateTime d) {
+  final b = d.toUtc().subtract(const Duration(hours: 3));
+  return '${b.day} de ${_meses[b.month - 1]}';
+}
+
 /// Hora de Brasília ("14:35"), que é a do aviso (RN-344: "no dia" vai de
 /// 00:00 a 23:59 de Brasília, UTC−3 o ano todo).
 String horaBrasilia(DateTime d) {
@@ -73,6 +97,11 @@ DateTime inicioDoDiaBrasilia(DateTime agora) {
 /// sem o "às [hora]" vira "mais tarde".
 String textoLimite(String codigo, DateTime? liberaEm) {
   final t = textosLimite[codigo] ?? textosLimite['muitas_acoes']!;
+  if (t.contains('[dia]')) {
+    return liberaEm == null
+        ? t.replaceAll('em [dia]', 'mais tarde')
+        : t.replaceAll('[dia]', diaBrasilia(liberaEm));
+  }
   if (t.contains('[data]')) {
     return liberaEm == null
         ? t.replaceAll('em [data]', 'mais tarde')

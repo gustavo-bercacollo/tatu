@@ -743,13 +743,16 @@ class LoginEmailSupabase implements Login {
     if (_renovacao != null) await _guarda.gravar(_renovacao!);
   }
 
-  /// RN-345: o gancho do e-mail manda `muitos_codigos <hora>`.
+  /// RN-345: o gancho do e-mail manda `muitos_codigos <hora>` ou, na troca
+  /// de e-mail, `muitas_trocas_email <dia>` (#368).
   static ErroLimite _muitosCodigos(String corpo) {
     final hora = RegExp(r'\d{4}-\d{2}-\d{2}T[\d:.+\-Z]+')
         .firstMatch(corpo)
         ?.group(0);
     return ErroLimite(
-      'muitos_codigos',
+      corpo.contains('muitas_trocas_email')
+          ? 'muitas_trocas_email'
+          : 'muitos_codigos',
       hora == null ? null : DateTime.tryParse(hora),
     );
   }

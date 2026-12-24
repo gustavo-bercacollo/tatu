@@ -44,6 +44,7 @@ Versão 1.0 · 10/12/2026 · regras v80 (RN-344 a RN-353) · base: código do re
 | Ação | Limite | Onde vale | Quem passa vê |
 |---|---|---|---|
 | Pedir código | 3 a cada 15 min e 10 por dia, por e-mail (Novo no servidor). Por aparelho: app (já). 60 s entre envios (Supabase, já) | Gancho de envio de e-mail (D-L1) | Tela L1 |
+| Trocar o e-mail (#368) | 3 trocas a cada 30 dias, por conta (`limite_trocas_email`). Os códigos também contam no limite acima | Gancho de envio de e-mail | "Você já trocou de e-mail 3 vezes. Tente de novo em [dia]." |
 | Conferir código | 5 erros: 15 min sem tentar (RN-02). App conta por e-mail (Novo); servidor: 30 por IP a cada 5 min (Supabase, já) | App + Supabase | Tela L2 |
 | Renovar sessão | 150 por IP a cada 5 min (Supabase, já). App renova no máximo 1 vez por erro (já) | Supabase | (nada) |
 
@@ -186,6 +187,7 @@ Números de exemplo, configuráveis (RN-247). Como contar: "últimos N minutos" 
 | --- | --- | --- | --- | --- | --- |
 | "Muitos códigos pedidos" | 4ª vez | Códigos pedidos para o mesmo e-mail ou número, ou no mesmo aparelho | Últimos 15 minutos | 15 min depois do 1º dos 3 | RN-345 |
 | "Muitos códigos pedidos" | 11ª vez | Os mesmos | No dia | Meia-noite | RN-345 |
+| "Você já trocou de e-mail 3 vezes" | 4ª troca | Trocas de e-mail concluídas da mesma conta | Últimos 30 dias | 30 dias depois da 1ª das 3 | RN-345, RN-373 |
 | "Muitas tentativas erradas" | 5º erro | Códigos errados seguidos do mesmo e-mail ou número | Até acertar | 15 min depois do 5º erro | RN-02, RN-345 |
 | "Muitos pedidos seguidos" | 6º pedido | Pedidos novos da conta | Últimos 60 minutos | 60 min depois do 1º dos 5 | RN-248, RN-346 |
 | "Você já tem 3 pedidos abertos" | 4º pedido | Pedidos abertos agora (buscando, esperando a escolha, pausado ou em atendimento) | Agora | Quando um termina ou é cancelado | RN-346 |

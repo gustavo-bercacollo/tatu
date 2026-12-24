@@ -7,6 +7,7 @@ import {
   fraseEntrar,
   fraseIgnorar,
   textoDoMotivo,
+  trocaDeEmail,
 } from "./envios.ts";
 import { modeloCodigo } from "./modelo.ts";
 
@@ -73,4 +74,15 @@ test("o modelo tem as frases que mudam, e elas mudam", () => {
   assert.ok(atual.includes("trocar o e-mail da sua conta"));
   assert.ok(!atual.includes(fraseIgnorar));
   assert.ok(!textoDoMotivo(modeloCodigo, "trocar_novo").includes(fraseEntrar));
+});
+
+test("#368: só trocar um e-mail que já existe passa pelo limite de trocas", () => {
+  const gancho = (tipo: string, email?: string) => ({
+    user: { email, new_email: "b@t.invalid" },
+    email_data: { token: "111111", email_action_type: tipo },
+  });
+  assert.equal(trocaDeEmail(gancho("email_change", "a@t.invalid")), true);
+  assert.equal(trocaDeEmail(gancho("email_change")), false);
+  assert.equal(trocaDeEmail(gancho("email_change", "")), false);
+  assert.equal(trocaDeEmail(gancho("magiclink", "a@t.invalid")), false);
 });

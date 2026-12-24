@@ -30,6 +30,11 @@ export type Envio = {
 /** `agora` sai já; `depois` espera o e-mail atual confirmar. */
 export type Envios = { agora: Envio; depois?: Envio };
 
+/** Troca de verdade: pôr o primeiro e-mail da conta não conta (#368). */
+export function trocaDeEmail({ user, email_data: d }: Gancho): boolean {
+  return d.email_action_type === "email_change" && !!user.email;
+}
+
 export function enviosDoGancho({ user, email_data: d }: Gancho): Envios {
   if (d.email_action_type !== "email_change" || !user.new_email) {
     return { agora: { para: user.email!, codigo: d.token, motivo: "entrar" } };
