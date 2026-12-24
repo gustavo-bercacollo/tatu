@@ -56,7 +56,12 @@ supabase/ banco, funções e testes do servidor
 
 ## 3. Ambientes
 
-- **Hoje:** um projeto Supabase só, usado para teste.
+- **Hoje:** um projeto Supabase usado para teste (link e APK) e a sandbox.
+- **Sandbox** (#382; plano em `docs/time-e-pipeline.md`): projeto só dos robôs, com dados inventados. Nada sai dela: as funções do servidor não são publicadas lá e `private.servidor` fica vazio, então e-mail, aviso, SMS, Didit e IA não funcionam. O número do projeto está em `supabase/sandbox/projeto.json`; a senha do banco, só no segredo `SANDBOX_DB_SENHA` do GitHub.
+  - **Zerar ou atualizar:** GitHub → Actions → Sandbox → Run workflow (`zerar` ou `migrar`). O comando é `tool/sandbox.py`; ele confere o número do projeto e se recusa em qualquer outro.
+  - **Código de entrada:** o gancho de e-mail do Auth aponta para `public.sandbox_guardar_codigo` (`supabase/sandbox/preparar.sql`, fora das migrações), que guarda o código em vez de mandar. O teste lê com uma senha que vale só para a rodada.
+  - **Teste:** `.github/workflows/banco.yml` monta um banco do zero com todas as migrações e testa a trava.
+- **Endereço do servidor no banco:** as funções que chamam Edge Functions leem de `private.servidor`. Projeto novo começa vazio (nada é chamado); na produção, pôr o endereço dela depois das migrações.
 - **M1:** dois projetos, **teste** e **produção**. O app e o Painel escolhem o projeto no build (#106): `--dart-define=SUPABASE_URL=...` e `SUPABASE_CHAVE=...` (ou no `chaves.json`); sem eles, vale o servidor de hoje. Nada é testado em produção.
 
 ## 4. Banco de dados
