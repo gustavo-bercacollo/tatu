@@ -156,9 +156,10 @@ void main() {
     await t.pump();
     expect(find.textContaining('encanadores ativos'), findsNothing);
     expect(find.text('Luiza Souza'), findsNothing);
-    // RN-313 e RN-314: sem profissionais no servidor = região sem cobertura.
-    expect(find.text('Ainda sem encanador na sua região'), findsOneWidget);
-    expect(find.text('Chamar encanador'), findsNothing);
-    expect(find.text('Avisar quando chegar'), findsWidgets);
+    // #407: sem saber onde a pessoa está, nunca "ninguém na sua região".
+    expect(find.text('Onde você está?'), findsOneWidget);
+    expect(find.text('Ainda sem encanador na sua região'), findsNothing);
+    expect(find.text('Avisar quando chegar'), findsNothing);
+    expect(find.text('Chamar encanador'), findsOneWidget);
   });
 }

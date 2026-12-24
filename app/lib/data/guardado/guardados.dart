@@ -154,7 +154,7 @@ class Guardados extends ChangeNotifier {
     if (cofre?.conta == null || conta.pessoaId != cofre?.conta) return;
     cofre?.guardar('enderecos', {
       'salvos': [for (final e in enderecos.salvos) e.toJson()],
-      'atual': enderecos.atual?.toJson(),
+      'atual': enderecos.escolhido?.toJson(),
     }).ignore();
   }
 

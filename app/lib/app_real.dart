@@ -35,6 +35,7 @@ import 'data/ditado.dart';
 import 'data/ditado_aparelho.dart';
 import 'data/enderecos.dart';
 import 'data/enderecos_servidor.dart';
+import 'data/onde_estou.dart';
 import 'data/notificacoes_servidor.dart';
 import 'data/contatos_servidor.dart';
 import 'data/planos_servidor.dart';
@@ -213,8 +214,16 @@ void comecarSemExemplos() {
   mapas = MapasGoogle();
   enderecos.addListener(atualizarRegiao);
   regiao.reler = atualizarRegiao;
+  // #407: a Home sem endereço procura a pessoa.
+  ondeEstou.ligado = true;
+  ondeEstou.guarda = GuardaPerguntaPreferencias();
   // #249: voltou para o app: números novos na hora.
-  AppLifecycleListener(onResume: atualizarRegiao);
+  AppLifecycleListener(
+    onResume: () {
+      atualizarRegiao();
+      ondeEstou.voltou().ignore();
+    },
+  );
   // RN-316/RN-317: online à distância, de todo o Brasil (a Home lê ao
   // abrir a aba e a cada minuto).
   ADistanciaRepo.doServidor = true;

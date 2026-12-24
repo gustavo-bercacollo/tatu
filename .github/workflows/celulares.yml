@@ -3,6 +3,8 @@
 #   entrar   as duas contas entram, no Android e depois no iPhone
 #   pedido   dois Androids ao mesmo tempo, cliente e profissional, fazem um
 #            pedido inteiro (#399)
+#   localizacao   a Home de quem chega, com a localização permitida e negada
+#            (#407), em dois Androids
 # Os vídeos ficam na rodada.
 name: Celulares virtuais
 
@@ -14,7 +16,7 @@ on:
       teste:
         description: O que testar
         type: choice
-        options: [entrar, pedido]
+        options: [entrar, pedido, localizacao]
         default: entrar
       avisar:
         description: Avisar o Gustavo se o pedido falhar
@@ -86,7 +88,7 @@ jobs:
       # Os dois lados do pedido, cada um na sua máquina, ao mesmo tempo.
       fail-fast: false
       matrix:
-        roteiro: ${{ fromJSON((github.event_name == 'schedule' || inputs.teste == 'pedido') && '["pedido-cliente", "pedido-profissional"]' || '["entrar"]') }}
+        roteiro: ${{ fromJSON((github.event_name == 'schedule' || inputs.teste == 'pedido') && '["pedido-cliente", "pedido-profissional"]' || inputs.teste == 'localizacao' && '["localizacao-permitida", "localizacao-negada"]' || '["entrar"]') }}
     env:
       SANDBOX_DB_SENHA: ${{ secrets.SANDBOX_DB_SENHA }}
       MAESTRO_VERSION: 2.14.0
@@ -158,7 +160,7 @@ jobs:
 
   app-iphone:
     name: Montar o iPhone
-    if: github.event_name != 'schedule' && inputs.teste != 'pedido'
+    if: github.event_name != 'schedule' && inputs.teste == 'entrar'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

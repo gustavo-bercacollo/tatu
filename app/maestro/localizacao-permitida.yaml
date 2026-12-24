@@ -1,0 +1,25 @@
+# #407: quem chega sem conta e deixa usar a localização vê quem está perto
+# sem digitar nada. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Localização permitida
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- startRecording: localizacao-permitida
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
+# O servidor respondeu para o lugar da pessoa (com gente ou sem ninguém).
+- extendedWaitUntil:
+    visible: ".*(Agora perto de você|O Tatu ainda não chegou aqui).*"
+    timeout: 40000
+- assertNotVisible: ".*Onde você está.*"
+- takeScreenshot: permitida
+- stopRecording

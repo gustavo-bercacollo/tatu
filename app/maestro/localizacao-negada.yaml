@@ -1,0 +1,41 @@
+# #407: quem não deixa usar a localização vê "Onde você está?", nunca "O Tatu
+# ainda não chegou aqui", e o aviso não volta sozinho. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Localização negada
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
+- startRecording: localizacao-negada
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: ".*Preciso de um serviço.*"
+      ESPERA: 60000
+# O aviso do Android, no idioma do celular virtual.
+- runFlow:
+    file: tocar.yaml
+    env:
+      TEXTO: "Don.t allow|Não permitir"
+      ESPERA: 20000
+- extendedWaitUntil:
+    visible: ".*Onde você está.*"
+    timeout: 15000
+- assertNotVisible: ".*O Tatu ainda não chegou aqui.*"
+- takeScreenshot: negada
+- tapOn: ".*Onde você está.*"
+- extendedWaitUntil:
+    visible: "Onde vai ser o serviço.*"
+    timeout: 15000
+- assertNotVisible: "Don.t allow|Não permitir"
+# Abre de novo: o aviso não volta.
+- launchApp:
+    permissions:
+      all: deny
+- extendedWaitUntil:
+    visible: ".*Onde você está.*"
+    timeout: 40000
+- assertNotVisible: "Don.t allow|Não permitir"
+- takeScreenshot: negada-de-novo
+- stopRecording

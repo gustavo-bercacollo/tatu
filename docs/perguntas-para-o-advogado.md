@@ -59,11 +59,13 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | Nº | Pergunta | Regras ligadas | Resposta |
 | --- | --- | --- | --- |
 | J-23 | O texto do arquivo LICENSE está certo para um repositório público com todos os direitos reservados? | `LICENSE` | |
+| J-24 | Quem ainda não tem conta permite a localização e o app usa só na hora, sem guardar, para contar os profissionais perto. A base legal pode ser o consentimento dado no aviso do celular? O texto da Política basta? | RN-271, RN-278, Política 10 | |
 
 ## Histórico
 
 | Data | O que mudou |
 | --- | --- |
+| 24/12/2026 | J-24 incluída (localização de quem não tem conta). |
 | 24/12/2026 | J-23 incluída (aviso de direitos do código). |
 | 23/12/2026 | J-22 incluída ("digitando…" e risquinhos no chat). |
 | 22/12/2026 | J-21 incluída (antecedentes criminais). Os números J-19 e J-20 não foram usados. |

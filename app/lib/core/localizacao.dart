@@ -7,9 +7,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Um ponto no mapa (graus).
 @immutable
 class Posicao {
-  const Posicao(this.lat, this.lng);
+  const Posicao(this.lat, this.lng, {this.precisao = 0});
   final double lat;
   final double lng;
+
+  /// Raio de erro em metros (0 = não se sabe).
+  final double precisao;
+
+  /// #407: só a localização aproximada: serve para saber quem está perto,
+  /// não para dizer a rua.
+  bool get aproximada => precisao > 100;
 
   @override
   bool operator ==(Object other) =>
@@ -41,7 +48,11 @@ Future<Posicao?> _gps() async {
     }
     semLocalizacao.value = false;
     final p = await _ler();
-    return ultimaPosicao.value = Posicao(p.latitude, p.longitude);
+    return ultimaPosicao.value = Posicao(
+      p.latitude,
+      p.longitude,
+      precisao: p.accuracy,
+    );
   } catch (_) {
     return null;
   }
@@ -153,6 +164,40 @@ Future<bool> _liberada() async {
     return p == LocationPermission.always || p == LocationPermission.whileInUse;
   } catch (_) {
     return true; // não deu para conferir: não atrapalha
+  }
+}
+
+/// #407: o que o aparelho deixa agora, sem pedir nada.
+enum EstadoLocalizacao { liberada, podePerguntar, desligada, negada }
+
+/// Trocado nos testes.
+Future<EstadoLocalizacao> Function() estadoLocalizacao = _estado;
+
+Future<EstadoLocalizacao> _estado() async {
+  try {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      return EstadoLocalizacao.desligada;
+    }
+    return switch (await Geolocator.checkPermission()) {
+      LocationPermission.always ||
+      LocationPermission.whileInUse => EstadoLocalizacao.liberada,
+      LocationPermission.deniedForever => EstadoLocalizacao.negada,
+      _ => EstadoLocalizacao.podePerguntar,
+    };
+  } catch (_) {
+    return EstadoLocalizacao.negada;
+  }
+}
+
+/// #407: mostra o aviso do celular. Trocado nos testes.
+Future<bool> Function() perguntarLocalizacao = _perguntar;
+
+Future<bool> _perguntar() async {
+  try {
+    final p = await Geolocator.requestPermission();
+    return p == LocationPermission.always || p == LocationPermission.whileInUse;
+  } catch (_) {
+    return false;
   }
 }
 

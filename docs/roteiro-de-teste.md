@@ -170,3 +170,12 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] Mandar 21 mensagens em 1 minuto na mesma conversa: a 21ª não vai e aparece "Muitas mensagens seguidas".
 - [ ] Mandar várias mensagens seguidas: o outro recebe um aviso só, "[nome] mandou N mensagens".
 - [ ] Os avisos no celular continuam chegando normalmente (a função de avisos agora exige o segredo do banco).
+
+## Localização na Home (#407, 24/12/2026)
+- [ ] App recém-instalado, "Preciso de um serviço": o oi aparece e, depois, o aviso do celular. Em nenhum momento aparece "O Tatu ainda não chegou aqui".
+- [ ] Permitir: a rua entra no topo e o cartão mostra quem está perto, sem digitar nada.
+- [ ] Permitir só a aproximada: aparece o bairro, e "Chamar" pede para confirmar o endereço.
+- [ ] Não permitir: "Onde você está?"; tocar, colocar um endereço e ver os profissionais dele.
+- [ ] Abrir de novo sem ter permitido: o aviso não volta sozinho.
+- [ ] Localização do celular desligada: em até 10 segundos aparece "Onde você está?".
+- [ ] Com endereço salvo, ou na aba "À distância": nenhum aviso.

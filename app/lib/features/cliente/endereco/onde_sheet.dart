@@ -11,6 +11,7 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/enderecos.dart';
 import '../../../data/exemplos.dart';
 import '../../../data/mapas.dart';
+import '../../../data/onde_estou.dart';
 import '../../../shared/widgets/campo_busca.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/linha_icone.dart';
@@ -81,7 +82,10 @@ class _OndeServicoState extends State<OndeServico> {
     // RN-327: a rua do GPS já aparece em "Usar localização atual".
     if (enderecos.gps == null) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => enderecos.lerGps().ignore(),
+        // #407: sem trazer o aviso do celular de volta.
+        (_) => ondeEstou.podeLer().then((pode) {
+          if (pode) enderecos.lerGps().ignore();
+        }).ignore(),
       );
     }
   }
