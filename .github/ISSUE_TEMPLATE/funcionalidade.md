@@ -17,5 +17,5 @@ labels: funcionalidade
 ## Origem
 <!-- De onde veio: arquivo e trecho, RN, conversa. -->
 
-## Pronto quando
+## Como conferir (quando faço isto, acontece aquilo)
 - [ ] 

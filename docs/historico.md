@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 24/12/2026 · Passo 1 de 6, parte A: plano do time e da pipeline registrado (`docs/time-e-pipeline.md`), iPhone na 1ª versão junto com o Android (roteiro 1.2), fila com etiquetas nas issues do M1 e "Como conferir" nos modelos de issue.
 - 24/12/2026 · Botão "Ligar" (#338, RN-140, regras v109): abria uma chamada que ninguém recebia; agora mostra "Ligação não disponível no momento". O botão continua no lugar, para os dois lados. Falta publicar.
 - 24/12/2026 · O serviço à distância entra no M1, mais para a frente (roteiro 1.1; #112 e #146).
 - 24/12/2026 · Pontinhos de "digitando" (#378, RN-372): ficavam parados quando o aparelho está com as animações desligadas, porque o app mandava parar. Agora, nesse caso, não pulam, mas acendem um depois do outro; com as animações ligadas, pulam como antes. O movimento também não recomeça mais quando entra mensagem na conversa. Falta publicar.

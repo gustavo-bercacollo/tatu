@@ -6,6 +6,8 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 24/12/2026 | **iPhone lança junto com o Android** | Os dois saem na mesma hora; todo teste vale para os dois e para um conversando com o outro | `roteiro.md`, `time-e-pipeline.md` |
+| 24/12/2026 | **Robôs testam antes do Gustavo** | Só chega nele o que já passou; ele olha o que robô não sente: beleza, sensação e uso na rua | `time-e-pipeline.md` |
 | 24/12/2026 | **O serviço à distância entra no M1,** mais para a frente; não é escondido no app | Faz parte do Tatu desde o começo; agora a prioridade é o serviço no local | `roteiro.md` |
 | 24/12/2026 | **O botão "Ligar" continua na tela;** tocar avisa "Ligação não disponível no momento" | A ligação vai existir; o aviso evita que alguém espere à toa | RN-140 |
 | 24/12/2026 | **"Encerrar e cobrar só a visita" não pede confirmação do cliente** | Ele já aceitou o valor da visita no chat, e o código da porta prova que o profissional foi. Quem não concordar reclama pela Ajuda | RN-33 |

@@ -15,5 +15,5 @@ labels: bug
 ## Celular e versão
 <!-- Modelo do celular, Android, APK ou link, data de quando baixou. Print se tiver. -->
 
-## Pronto quando
+## Como conferir (quando faço isto, acontece aquilo)
 - [ ] 

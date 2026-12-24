@@ -1,6 +1,6 @@
 # Tatu · Como trabalhamos
 
-Versão 1.0 · 11/12/2026
+Versão 1.1 · 24/12/2026
 
 Projeto de uma pessoa só (Gustavo) com duas sessões do Claude. Este documento diz quem faz o quê, por onde cada coisa passa e quando está pronta.
 
@@ -21,6 +21,7 @@ Projeto de uma pessoa só (Gustavo) com duas sessões do Claude. Este documento 
 | O que o app faz (fonte única) | `docs/regras-de-negocio.md` (RN-xx, com versão vXX) |
 | O que vem primeiro e quando | `docs/roteiro.md` e os Milestones M1 a M5 do GitHub |
 | Tarefas | Issues do GitHub, no quadro (Project) "Tatu" |
+| O time, a sandbox, os testes, a fila e o "como conferir" | `docs/time-e-pipeline.md` |
 | Decisões tomadas e o porquê | `docs/decisoes.md` |
 | Decisões em aberto | Regras, seção 10, e issues com a etiqueta `decisão` |
 | Como o sistema é montado | `docs/arquitetura.md` |

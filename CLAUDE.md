@@ -11,7 +11,7 @@ Ao abrir uma sessão nova: ler este arquivo e o `PROGRESSO.md`, e continuar de o
 ## Fontes da verdade
 1. `docs/guia-de-design.md`: só o visual (princípios, cores, tipografia, medidas, tema em Dart `TatuColors` / `tatuTheme()`, componentes, textos-chave). **Ler antes de construir telas.**
 2. `design/user/` (cliente) e `design/worker/` (profissional): telas em SVG (e PNG) 393×852, por assunto, numeradas na ordem do fluxo. Ficam só as telas do app atual e as aprovadas para algo que ainda vai ser feito.
-3. `docs/roteiro.md` (o que vem primeiro: marcos M1 a M5), `docs/como-trabalhamos.md` (quem faz o quê, colunas do quadro, "pronto quer dizer"), `docs/decisoes.md` (decisões tomadas e o porquê) e `docs/arquitetura.md` (serviços, segredos, como publicar, como testar no computador).
+3. `docs/roteiro.md` (o que vem primeiro: marcos M1 a M5), `docs/como-trabalhamos.md` (quem faz o quê, colunas do quadro, "pronto quer dizer"), `docs/time-e-pipeline.md` (o time, a sandbox, os testes, a ordem dos 6 passos, a fila e o "como conferir"), `docs/decisoes.md` (decisões tomadas e o porquê) e `docs/arquitetura.md` (serviços, segredos, como publicar, como testar no computador).
 4. `docs/Manifesto-Tatu.pdf`: visão, mercado, negócio.
 5. `docs/termos-de-uso.md` e `docs/politica-de-privacidade.md`: fonte única dos textos legais; o app lê esses arquivos (nunca copiar o texto à mão para o código). O app empacota uma cópia em `app/assets/docs/` (com o catálogo e as profissões reguladas; o Android não leva arquivos de fora de `app/`): depois de mudar algum deles, rodar `py tool/copiar_docs.py` em `app/` (`test/docs_iguais_test.dart` falha se esquecer). Toda mudança de regra que afete cliente ou profissional atualiza os dois documentos na mesma mudança e sobe a versão (RN-150, RN-151).
 
@@ -38,7 +38,7 @@ Minimalista, iPhone/Mac. Fundo branco, cinzas translúcidos, texto preto, botão
 - **App:** Flutter / Dart, um app só com modo cliente e modo profissional (decidido). Se precisar separar depois: dois entrypoints no mesmo projeto.
 - **Fase atual (desde 05/12/2026): app de verdade, sem mocks.** Os dados de exemplo saem; cada parte passa a usar o servidor. Parte ainda sem servidor fica vazia, nunca com dado inventado.
 - **Servidor: Supabase** (decidido em 05/12/2026; substitui o FastAPI + MongoDB). Postgres com RLS, Auth (código por e-mail/celular, RN-02), Realtime (chamados, chat, valor), Storage (fotos e arquivos), PostGIS para o raio, Edge Functions para o que não pode ficar no app (distribuir chamados, aceite único, pagamentos). Banco em `supabase/migrations/`; projeto `qtnbnzkitctrywskjlcj`.
-- Hospedagem inicial: plano gratuito do Supabase. Publicar primeiro no Android.
+- Hospedagem inicial: plano gratuito do Supabase. Android e iPhone lançam juntos (decidido em 24/12/2026).
 
 ## Estrutura
 ```
@@ -83,6 +83,7 @@ supabase/      migrations/ (banco, RLS, funções), functions/ (Edge Functions),
 ## Como trabalhar
 - Uma tela ou componente por vez. Cada tela a partir do SVG correspondente, com os estados do guia (vazio, carregando, erro).
 - Só programe o que é do marco atual (aba "Marco atual" do quadro). Uma issue em "Programando" por vez. PR com "Fecha #N". Ideia nova vira issue no "Depois".
+- **A fila** (24/12/2026; `docs/time-e-pipeline.md`, seções 7 e 8): coisa nova vira issue e entra na fila (`1-urgente`, `2-próximo`, `3-depois`), não é feita na hora; responder em uma linha onde ela entra. Issue sem "como conferir" não começa. Só passa na frente o que é `1-urgente` ou quando o Gustavo disser "faz agora" (avisar em uma linha o que atrasa).
 - Cada PR atualiza o `PROGRESSO.md` (curto) e acrescenta uma linha no topo de `docs/historico.md`.
 - Economia de uso (pedido do Gustavo, 25/11/2026): tarefas simples que só leem e resumem (procurar onde algo está, listar arquivos, ler um zip ou documento grande e trazer só o que importa, conferir se uma RN aparece no app) vão para o subagente `tarefa-simples` (`.claude/agents/tarefa-simples.md`, modelo Haiku, só leitura). Edição, decisão, testes, build, commit e publicação continuam na sessão principal. Não usar subagente para algo que se resolve em 1–2 buscas diretas: abrir um subagente também gasta.
 - Time de decisão (pedido do Gustavo, 22/12/2026), em `.claude/agents/`: `qa-tester` (bugs, casos e testes que faltam), `produto` (RN, marco atual, redundância), `design-ux` (guia e padronização), `seguranca-dados` (Supabase/RLS, LGPD, fraude) e `usuarios` (personagens cliente e profissional). Só leem e opinam (posição, por quê, riscos, proposta). Para uma decisão, a sessão principal chama só os que importam, em paralelo, junta onde concordam e discordam e leva ao Gustavo uma recomendação; ele decide o que sobrar. Não chamar o time para conserto simples nem para o que as regras já decidem.
