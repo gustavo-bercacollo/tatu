@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 24/12/2026 (v115)
+Atualizado em 24/12/2026 (v116)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -144,7 +144,7 @@ Todo dinheiro sai do cliente e passa pelo app. O Tatu só paga do próprio bolso
 | RN-29 | Pagamento só pelo app: cartão ou Pix. Não existe pagamento "por fora" nem em dinheiro. |
 | RN-30 | Ao confirmar o valor, o total fica reservado no cartão padrão. Não é cobrado ainda. |
 | RN-31 | Quando o profissional toca em "Concluir serviço", o cliente confirma ("A [nome] concluiu o serviço. Está tudo certo?"). "Sim, confirmar" cobra na hora; "Algo errado" segura o valor e abre a contestação (RN-45). Sem resposta em 2 horas (exemplo), a conclusão é confirmada sozinha e o cliente é cobrado. Não existe tela de pagamento nem botão "Pagar". |
-| RN-32 | Se o serviço for maior que o descrito, o profissional manda um novo valor pelo chat. Se o cliente aceita, a reserva sobe. Se recusa, o profissional faz só o combinado ou encerra cobrando só a visita. Limite de novos valores: RN-240. |
+| RN-32 | Se o serviço for maior que o descrito, o profissional manda um novo valor pelo chat. Se o cliente aceita, a reserva sobe. Se recusa, o profissional faz só o combinado ou encerra cobrando só a visita. O novo valor é sempre maior que o combinado, e a visita não muda. Se o serviço for concluído antes da resposta, vale o combinado. Só no local. Limite de novos valores: RN-240; validade: RN-229. |
 | RN-33 | A visita é cobrada quando o cliente está no local e o serviço não acontece. Se o cliente não estiver, vale só a taxa de deslocamento (RN-250). "Encerrar e cobrar só a visita" **não pede confirmação do cliente**: ele já aceitou o valor da visita no chat, e o código da porta (RN-39) prova que o profissional foi. O servidor só aceita com o código já digitado e visita maior que zero; encerra na hora, registra só a visita aceita e libera o resto da reserva. O cliente é avisado na hora, no topo do app e no celular: "A Ana encerrou o atendimento. Você paga só a visita: R$ 50." Tocar abre o pedido, com o valor cobrado. Se não concordar, reclama pela Ajuda, em "Pagamento ou cobrança". Conta como visita sem serviço (RN-63). "Concluir serviço" continua com a confirmação do cliente (RN-31). |
 | RN-34 | O Tatu cobra comissão sobre todo serviço, visita incluída. Valor de exemplo: 10%. |
 | RN-35 | O dinheiro fica retido por 24 horas depois da conclusão e então é liberado, já sem a comissão. O que está liberado vai para o Pix do profissional uma vez por semana, toda terça-feira (exemplo), tudo num Pix só e de graça. Quem quiser antes recebe o que já está liberado pagando só o custo do Pix (R$ 2,00, exemplo). Valor preso por retorno (RN-185) ou por dívida (RN-192) não sai em nenhum dos dois. |

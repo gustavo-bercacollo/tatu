@@ -66,6 +66,27 @@ class ServicoAceito {
   final bool feminino;
 
   String get primeiroNome => cliente.split(' ').first;
+
+  /// RN-32: o mesmo serviço, com o total novo que o cliente confirmou.
+  ServicoAceito comValor(double valor) => ServicoAceito(
+    cliente: cliente,
+    notaCliente: notaCliente,
+    rua: rua,
+    referencia: referencia,
+    descricao: descricao,
+    valor: valor,
+    visita: visita,
+    observacao: observacao,
+    distanciaKm: distanciaKm,
+    minutos: minutos,
+    feminino: feminino,
+    bairro: bairro,
+    celularCliente: celularCliente,
+    pedido: pedido,
+    distancia: distancia,
+    sinal: sinal,
+    codigo: codigo,
+  );
 }
 
 /// Serviço de exemplo para a demonstração.

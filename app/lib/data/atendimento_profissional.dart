@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../core/localizacao.dart';
 
 import 'package:flutter/foundation.dart';
@@ -7,6 +9,8 @@ import 'package:clock/clock.dart';
 import 'codigo_porta.dart';
 import 'base_tecnica.dart';
 import 'limites.dart';
+import 'novo_valor.dart';
+import 'pedido_servidor.dart' show pedidoEmConversa;
 import 'prazos.dart';
 import 'regras_distancia.dart';
 import 'servico_profissional.dart';
@@ -97,15 +101,28 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   /// RN-99: prévias protegidas enviadas (sem limite).
   int previas = 0;
 
-  /// RN-240: novo valor durante o serviço esperando o cliente (só um por
-  /// vez) e quantos o cliente já recusou neste atendimento.
-  bool novoValorPendente = false;
-  int novosValoresRecusados = 0;
+  /// RN-32/RN-240: os novos valores mandados neste serviço, na ordem. A
+  /// situação é a do servidor.
+  final _novosValores = <NovoValor>[];
+  Timer? _venceNovoValor;
+
+  List<NovoValor> get novosValores => [
+    for (final n in _novosValores)
+      if (n.pedido == null || n.pedido == pedidoEmConversa) n,
+  ];
+
+  /// O que ainda espera o cliente (só um por vez).
+  NovoValor? get novoValorPendente =>
+      novosValores.where((n) => n.esperando).firstOrNull;
+
+  int get novosValoresRecusados => novosValores
+      .where((n) => n.situacao == SituacaoNovoValor.recusada)
+      .length;
 
   /// RN-240: "Novo valor" ativo? (Não vale para serviço novo depois de
   /// concluído, RN-181: esse começa outro atendimento.)
   bool get podeEnviarNovoValor =>
-      !novoValorPendente &&
+      novoValorPendente == null &&
       novosValoresRecusados < Limites.novosValoresRecusados;
 
   /// RN-240: texto do "Novo valor" desativado (nulo = ativo ou só
@@ -117,25 +134,57 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
             '$novosValoresRecusados valores. Conclua o combinado ou encerre '
             'cobrando a visita.';
 
-  /// RN-32/RN-240: manda um novo valor no meio do serviço.
-  bool enviarNovoValor() {
-    if (!podeEnviarNovoValor) return false;
-    novoValorPendente = true;
-    registroAtendimentos.registrar(
-      servico?.cliente ?? chamado?.cliente ?? '',
-      'novo valor',
-      quem: 'profissional',
-    );
+  /// Chegou um novo valor ou a resposta dele. Falso = nada mudou.
+  bool receberNovoValor(NovoValor n) {
+    final i = _novosValores.indexWhere((x) => x.id == n.id);
+    if (i >= 0 && _novosValores[i].situacao == n.situacao) return false;
+    if (i < 0) {
+      _novosValores.add(n);
+    } else {
+      _novosValores[i] = n;
+    }
+    // RN-246: entra na linha do tempo.
+    final cliente = servico?.cliente ?? chamado?.cliente ?? '';
+    switch (n.situacao) {
+      case SituacaoNovoValor.pendente:
+        registroAtendimentos.registrar(
+          cliente,
+          'novo valor',
+          quem: 'profissional',
+        );
+      case SituacaoNovoValor.confirmada:
+        registroAtendimentos.registrar(
+          cliente,
+          'novo valor confirmado',
+          quem: 'cliente',
+        );
+      case SituacaoNovoValor.recusada:
+        registroAtendimentos.registrar(
+          cliente,
+          'novo valor recusado',
+          quem: 'cliente',
+        );
+      case SituacaoNovoValor.expirada:
+    }
+    if (servico case final s?) servico = comNovoValor(s);
+    // RN-229: venceu sem resposta: a tela libera mandar outro.
+    _venceNovoValor?.cancel();
+    if (novoValorPendente case final p?) {
+      _venceNovoValor = Timer(
+        p.valeAte.difference(clock.now()) + const Duration(milliseconds: 50),
+        notifyListeners,
+      );
+    }
     notifyListeners();
     return true;
   }
 
-  /// RN-32/RN-240: o cliente respondeu o novo valor.
-  void respostaNovoValor({required bool aceito}) {
-    if (!novoValorPendente) return;
-    novoValorPendente = false;
-    if (!aceito) novosValoresRecusados++;
-    notifyListeners();
+  /// O serviço com o último novo valor confirmado (ou como estava).
+  ServicoAceito comNovoValor(ServicoAceito s) {
+    final n = novosValores
+        .where((n) => n.situacao == SituacaoNovoValor.confirmada)
+        .lastOrNull;
+    return n == null || n.total == s.valor ? s : s.comValor(n.total);
   }
 
   /// RN-101: ainda pode mandar entrega?
@@ -335,8 +384,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     chegouEm = null;
     entregas = 0;
     previas = 0;
-    novoValorPendente = false;
-    novosValoresRecusados = 0;
+    _venceNovoValor?.cancel();
+    _novosValores.clear();
     codigo = null;
     posicoesEnviadas = 0;
     metrosDoEndereco = 0;
@@ -419,7 +468,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   /// já tinha saído; fica na etapa em que estava (#243).
   void irAteCliente(ServicoAceito s, {bool continuando = false}) {
     metrosAteCliente = null;
-    servico = s;
+    servico = comNovoValor(s);
     if (!continuando || etapa == EtapaAtendimento.combinando) {
       etapa = EtapaAtendimento.aCaminho;
     }

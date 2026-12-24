@@ -27,6 +27,7 @@ import 'avaliacoes_servidor.dart' show carregarServicos;
 import 'fim_atendimento.dart';
 import 'limites_servidor.dart';
 import 'login.dart';
+import 'novo_valor.dart';
 import 'profissional.dart';
 import 'servico_profissional.dart';
 import 'mapas.dart';
@@ -77,6 +78,8 @@ class PonteServidor implements Ponte {
     codigoNoServidor = _conferirCodigo;
     encerrarNoServidor = _encerrarNoServidor;
     confirmarNovoValor = _confirmarNovoValor;
+    enviarNovoValorNoServidor = _enviarNovoValor;
+    responderNovoValorNoServidor = _responderNovoValor;
     reabrirConversaProfissional = (p, {desde}) {
       // Sempre de novo, mesmo já ouvindo este pedido: a tela nova do chat
       // precisa receber outra vez o valor e a etapa (#118: na 2ª vez que
@@ -180,6 +183,24 @@ class PonteServidor implements Ponte {
   Future<String?> _confirmarNovoValor(String valor) async =>
       await login.chamarFuncao('confirmar_novo_valor', {'p_valor': valor})
           as String?;
+
+  /// RN-32: novo valor no meio do serviço. O card aparece quando o servidor
+  /// guardou (pela conversa do pedido).
+  Future<void> _enviarNovoValor(double servico) async {
+    await login.chamarFuncao('enviar_valor_no_servico', {
+      'p_pedido': pedidoEmConversa,
+      'p_servico_centavos': _centavos(servico),
+      'p_chave': novaChave(),
+    });
+    await _lerConversa();
+  }
+
+  Future<void> _responderNovoValor(String id, {required bool aceito}) async {
+    await login.chamarFuncao('responder_valor_no_servico', {
+      'p_valor': id,
+      'p_aceito': aceito,
+    });
+  }
 
   static int _centavos(Object? v) => ((v as num? ?? 0) * 100).round();
 
@@ -1103,8 +1124,25 @@ class PonteServidor implements Ponte {
         avisarRecebidas({conversa: em}).ignore();
       }
     }
-    for (final v in j['propostas'] as List? ?? const []) {
-      if (v is Map) _proposta(v);
+    final propostas = [
+      for (final v in j['propostas'] as List? ?? const [])
+        if (v is Map) v,
+    ];
+    // RN-32: com um novo valor confirmado no serviço, o combinado antes dele
+    // fica "substituída"; ao reabrir o app, o profissional ainda precisa
+    // dele para refazer a conversa.
+    final trocado = propostas.any(
+      (v) => v['tipo'] == 'novo_valor' && v['situacao'] == 'confirmada',
+    );
+    final combinada = !trocado || _souCliente
+        ? null
+        : propostas.where((v) => v['tipo'] != 'novo_valor').lastOrNull;
+    for (final v in propostas) {
+      _proposta(
+        identical(v, combinada) && v['situacao'] == 'substituida'
+            ? {...v, 'situacao': 'confirmada'}
+            : v,
+      );
     }
     final situacao = j['situacao'];
     // RN-39: o código da porta (só o cliente recebe).
@@ -1283,6 +1321,20 @@ class PonteServidor implements Ponte {
     final tipo = v['tipo'];
     final visita = ((v['visita_centavos'] as num?) ?? 0) / 100;
     final servico = ((v['servico_centavos'] as num?) ?? 0) / 100;
+    // RN-32/RN-240: novo valor no meio do serviço, nos dois lados.
+    if (tipo == 'novo_valor') {
+      return _dizer({
+        'tipo': 'novo_valor',
+        'id': id,
+        'situacao': situacao,
+        'visita': visita,
+        'servico': servico,
+        'vale_ate': v['vale_ate'],
+        // Os dois lados ouvem a mesma ponte.
+        'cliente': _souCliente,
+        'pedido': ?pedidoEmConversa,
+      });
+    }
     if (_souCliente) {
       if (!minha && tipo == 'valor' && situacao == 'pendente') {
         _dizer({'tipo': 'valor', 'visita': visita, 'servico': servico});
@@ -1345,6 +1397,12 @@ class PonteServidor implements Ponte {
     if (codigoNoServidor == _conferirCodigo) codigoNoServidor = null;
     if (encerrarNoServidor == _encerrarNoServidor) encerrarNoServidor = null;
     if (confirmarNovoValor == _confirmarNovoValor) confirmarNovoValor = null;
+    if (enviarNovoValorNoServidor == _enviarNovoValor) {
+      enviarNovoValorNoServidor = null;
+    }
+    if (responderNovoValorNoServidor == _responderNovoValor) {
+      responderNovoValorNoServidor = null;
+    }
     _anexos.clear();
     profissional.removeListener(_conferirOnline);
     _fecharConversa();

@@ -5,6 +5,7 @@ import '../aviso_mensagem.dart';
 import '../conversas.dart';
 import '../pedidos.dart';
 import '../fim_atendimento.dart';
+import '../novo_valor.dart';
 import 'ponte.dart';
 import '../pedido_servidor.dart';
 
@@ -149,6 +150,7 @@ class LadoCliente {
     }
     if (tipo != 'msg' &&
         tipo != 'valor' &&
+        tipo != 'novo_valor' &&
         tipo != 'aceitou_proposta' &&
         tipo != 'encerrada_sem_resposta' &&
         tipo != 'encerrado' &&
@@ -191,6 +193,11 @@ class LadoCliente {
           servico: (r['servico'] as num).toDouble(),
           antigo: r['antigo'] == true,
         );
+      case 'novo_valor':
+        // RN-32: no meio do serviço.
+        final n = NovoValor.doRecado(r);
+        if (n == null || r['cliente'] == false) return;
+        conversas.receberNovoValorNoServico(c, n, antigo: r['antigo'] == true);
       case 'aceitou_proposta':
         final visita = c.valor?.visita ?? 0;
         final total = (r['total'] as num).toDouble();

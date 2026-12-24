@@ -179,3 +179,11 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] Abrir de novo sem ter permitido: o aviso não volta sozinho.
 - [ ] Localização do celular desligada: em até 10 segundos aparece "Onde você está?".
 - [ ] Com endereço salvo, ou na aba "À distância": nenhum aviso.
+
+## Novo valor no meio do serviço (2 celulares, #417)
+
+- [ ] Com o serviço em andamento, o profissional toca em "Precisa mudar o valor?", digita um valor maior e envia: o cliente recebe o aviso, também com o app fechado.
+- [ ] O cliente confirma no chat: o total muda nos dois celulares e na conclusão.
+- [ ] O cliente recusa: continua o combinado nos dois.
+- [ ] Na 2ª recusa, o cartão do profissional fica apagado e diz por quê.
+- [ ] Concluir com um novo valor esperando: cobra o combinado, e o cliente não consegue mais confirmar.

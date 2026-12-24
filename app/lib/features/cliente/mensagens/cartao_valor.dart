@@ -324,8 +324,11 @@ class CartaoValorRecebido extends StatelessWidget {
         // C17b · RN-312: rótulo e o prazo num selo laranja (RN-229).
         Row(
           children: [
-            const Expanded(
-              child: Text('VALOR DO SERVIÇO', style: TatuTexto.secao),
+            Expanded(
+              child: Text(
+                valor.noServico ? 'NOVO VALOR' : 'VALOR DO SERVIÇO',
+                style: TatuTexto.secao,
+              ),
             ),
             _Selo(
               icone: TablerIcons.clock,
@@ -399,8 +402,12 @@ class CartaoValorRecebido extends StatelessWidget {
         if (onPedirOutro == null && onRecusar != null) ...[
           const SizedBox(height: 6),
           Text(
-            'Último valor. Se recusar, a conversa com $nome termina sem '
-            'custo.',
+            valor.noServico
+                // RN-32: no meio do serviço.
+                ? 'Se recusar, continua valendo '
+                      '${reais(valor.anterior?.total ?? 0)}.'
+                : 'Último valor. Se recusar, a conversa com $nome termina '
+                      'sem custo.',
             style: TatuTexto.nota,
           ),
         ],
@@ -497,7 +504,11 @@ class CartaoValorExpirado extends StatelessWidget {
     required this.em,
     this.onPedirDeNovo,
     this.pedidoEnviado,
+    this.recusado = false,
   });
+
+  /// RN-32: novo valor do serviço que o cliente recusou.
+  final bool recusado;
 
   /// "Luiza Souza" (o avatar) e o primeiro nome no texto.
   final String nome;
@@ -543,7 +554,8 @@ class CartaoValorExpirado extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Valor expirado · ${horaMinuto(em)}',
+                    '${recusado ? 'Valor recusado' : 'Valor expirado'} · '
+                    '${horaMinuto(em)}',
                     style: const TextStyle(
                       fontSize: 12,
                       color: TatuColors.textoTerciario,

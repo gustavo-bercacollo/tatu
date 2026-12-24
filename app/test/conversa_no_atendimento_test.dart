@@ -4,6 +4,7 @@ import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/data/atendimento_profissional.dart';
 import 'package:tatu/data/conversas_profissional.dart';
 import 'package:tatu/data/navegacao.dart';
+import 'package:tatu/data/novo_valor.dart';
 import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/servico_profissional.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
@@ -98,14 +99,20 @@ void main() {
     expect(atendimentoProfissional.ativo, isTrue);
   });
 
-  testWidgets('em serviço: "Precisa mudar o valor?" abre a conversa', (
-    t,
-  ) async {
+  // #417: com um novo valor esperando, o cartão leva à conversa.
+  testWidgets('em serviço: o novo valor pendente abre a conversa', (t) async {
     atendimentoProfissional.iniciar(DateTime.now());
     await abrir(t, EmAndamentoPage(servico: servico, inicio: DateTime.now()));
-    // O servidor só aceita novo valor depois de concluir: o texto diz isso.
-    expect(find.textContaining('depois de concluir este'), findsOneWidget);
-    await tocar(t, 'Precisa mudar o valor?');
+    atendimentoProfissional.receberNovoValor(
+      NovoValor(
+        id: 'n1',
+        visita: 40,
+        servico: 210,
+        valeAte: DateTime.now().add(const Duration(hours: 3)),
+      ),
+    );
+    await t.pumpAndSettle();
+    await tocar(t, r'Novo valor: R$ 250,00');
     expect(find.byType(ChatProfissionalPage), findsOneWidget);
     // Passado o prazo de saída, não pergunta "Ainda vai?".
     await t.pump(const Duration(hours: 1));
@@ -113,6 +120,7 @@ void main() {
     expect(atendimentoProfissional.etapa, EtapaAtendimento.emServico);
     await tocar(t, 'Ver atendimento');
     expect(find.byType(EmAndamentoPage), findsOneWidget);
+    atendimentoProfissional.restaurar();
   });
 
   testWidgets('sem a conversa ainda: avisa, em vez de abrir outra', (t) async {
