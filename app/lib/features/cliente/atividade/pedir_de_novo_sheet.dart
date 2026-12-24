@@ -17,6 +17,7 @@ import '../chamar/chamar.dart';
 import '../chamar/conferir_antes.dart';
 import '../chamar/procurando_page.dart';
 import '../endereco/onde_sheet.dart';
+import '../../../data/partes.dart';
 import '../../../data/plano_fixo.dart';
 import '../plano_fixo/plano_fixo.dart';
 
@@ -232,7 +233,8 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
             ),
             // RN-144: quem chama sempre a mesma pessoa pode tornar o
             // serviço fixo daqui (só sem plano com ela).
-            if (planosFixos.planoCom(p.profissional) == null) ...[
+            if (Partes.planoFixo &&
+                planosFixos.planoCom(p.profissional) == null) ...[
               const SizedBox(height: TatuMedidas.entreItens),
               _Opcao(
                 selecionado: _fixo,

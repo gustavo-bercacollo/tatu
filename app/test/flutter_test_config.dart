@@ -10,6 +10,7 @@ import 'package:tatu/data/limite_chat.dart';
 import 'package:tatu/data/limites.dart';
 import 'package:tatu/data/raio_busca.dart';
 import 'package:tatu/data/limites_uso.dart';
+import 'package:tatu/data/partes.dart';
 import 'package:tatu/data/retorno.dart';
 import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
 import 'package:tatu/features/cliente/oi_na_caixa.dart';
@@ -53,6 +54,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   setUp(() {
     Limites.restaurar();
     RaioBusca.restaurar();
+    // #112: as telas do plano fixo continuam testadas; o teste das partes
+    // escondidas desliga.
+    Partes.planoFixo = true;
     limiteChat.restaurar();
     limitesUso.restaurar();
     aceitesChamado.restaurar();

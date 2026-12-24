@@ -59,6 +59,9 @@ class SecaoDicas {
   final String frase;
   final IconData icone;
   final List<ArtigoDica> artigos;
+
+  SecaoDicas com(List<ArtigoDica> artigos) =>
+      SecaoDicas(nome: nome, frase: frase, icone: icone, artigos: artigos);
 }
 
 /// "Isso ajudou?": uma resposta por pessoa e por artigo. No app de verdade

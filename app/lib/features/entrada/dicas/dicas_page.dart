@@ -40,7 +40,7 @@ void abrirArtigoDica(
   String id, {
   required bool doCliente,
 }) {
-  final secoes = doCliente ? secoesDicasCliente : secoesDicasProfissional;
+  final secoes = doCliente ? dicasCliente : dicasProfissional;
   for (final s in secoes) {
     for (final a in s.artigos) {
       if (a.id != id) continue;
@@ -56,7 +56,7 @@ void abrirSecaoDicas(
   String nome, {
   required bool doCliente,
 }) {
-  final secoes = doCliente ? secoesDicasCliente : secoesDicasProfissional;
+  final secoes = doCliente ? dicasCliente : dicasProfissional;
   for (final s in secoes) {
     if (s.nome != nome) continue;
     _ir(context, SecaoDicasPage(secao: s, doCliente: doCliente));
@@ -69,19 +69,18 @@ void abrirSecaoDicas(
 class DicasPage extends StatelessWidget {
   /// RN-280: Dicas do profissional.
   const DicasPage.profissional({super.key})
-    : secoes = secoesDicasProfissional,
-      subtitulo = 'Para ganhar mais e não perder dinheiro.',
+    : subtitulo = 'Para ganhar mais e não perder dinheiro.',
       doCliente = false;
 
   /// RN-281: Dicas do cliente.
   const DicasPage.cliente({super.key})
-    : secoes = secoesDicasCliente,
-      subtitulo = 'Para ser bem atendido e não pagar a mais.',
+    : subtitulo = 'Para ser bem atendido e não pagar a mais.',
       doCliente = true;
 
-  final List<SecaoDicas> secoes;
   final String subtitulo;
   final bool doCliente;
+
+  List<SecaoDicas> get secoes => doCliente ? dicasCliente : dicasProfissional;
 
   @override
   Widget build(BuildContext context) => TelaInterna(

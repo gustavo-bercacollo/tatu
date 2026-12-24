@@ -4,6 +4,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/dicas.dart';
+import '../../../data/partes.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/icone_profissao.dart';
 import '../../../shared/widgets/selo_verificado.dart';
@@ -857,8 +858,10 @@ Widget _pedirDeNovo(double t) {
                   ),
               ],
             ),
-            const SizedBox(width: 10),
-            pilula('Tornar fixa'),
+            if (Partes.planoFixo) ...[
+              const SizedBox(width: 10),
+              pilula('Tornar fixa'),
+            ],
           ],
         ),
       ],

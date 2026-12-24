@@ -1,9 +1,19 @@
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import 'dicas.dart';
+import 'partes.dart';
 
 /// RN-280: Dicas do profissional. O texto é o de
 /// `docs/dicas-profissional.md`: mudou lá, muda aqui (e nunca nas telas).
+
+/// #112: com o plano fixo escondido, sai o artigo dele.
+List<SecaoDicas> get dicasProfissional => [
+  for (final s in secoesDicasProfissional)
+    s.com([
+      for (final a in s.artigos)
+        if (a.id != 'fixo' || Partes.planoFixo) a,
+    ]),
+];
 
 const secoesDicasProfissional = [
   SecaoDicas(

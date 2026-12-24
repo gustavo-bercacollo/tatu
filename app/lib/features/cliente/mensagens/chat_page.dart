@@ -6,6 +6,7 @@ import '../../../data/limite_chat.dart';
 import '../../../data/duas_telas/ponte.dart';
 import '../../../data/duas_telas/lado_cliente.dart';
 import '../../../data/novo_valor.dart';
+import '../../../data/partes.dart';
 import '../../../data/pedido_servidor.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
@@ -1188,13 +1189,14 @@ class _ChatPageState extends State<ChatPage> {
             'Ver perfil $ela ${_c.primeiroNome}',
           ),
           // RN-144: tornar o profissional fixo (ou ver o plano).
-          ItemMenuContexto(
-            5,
-            TablerIcons.calendar_repeat,
-            _plano == null
-                ? 'Tornar ${_c.primeiroNome} fix${_c.artigo}'
-                : 'Ver plano fixo',
-          ),
+          if (Partes.planoFixo || _plano != null)
+            ItemMenuContexto(
+              5,
+              TablerIcons.calendar_repeat,
+              _plano == null
+                  ? 'Tornar ${_c.primeiroNome} fix${_c.artigo}'
+                  : 'Ver plano fixo',
+            ),
           // RN-140: ligar só existe durante o atendimento.
           if (_c.podeLigar)
             ItemMenuContexto(

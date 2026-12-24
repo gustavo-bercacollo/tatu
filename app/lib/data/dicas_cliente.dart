@@ -1,9 +1,27 @@
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import 'dicas.dart';
+import 'partes.dart';
 
 /// RN-281: Dicas do cliente. O texto é o de `docs/dicas-cliente.md`:
 /// mudou lá, muda aqui (e nunca nas telas).
+
+/// #112: com o plano fixo escondido, a dica fala só de "Pedir de novo".
+List<SecaoDicas> get dicasCliente => [
+  for (final s in secoesDicasCliente)
+    s.com([
+      for (final a in s.artigos)
+        a.id == 'cliente-pedirdenovo' && !Partes.planoFixo
+            ? ArtigoDica(
+                id: a.id,
+                titulo: 'Gostou? Chame de novo',
+                resumo: a.resumo,
+                dicas: a.dicas.sublist(0, 2),
+                ilustracao: a.ilustracao,
+              )
+            : a,
+    ]),
+];
 
 const secoesDicasCliente = [
   SecaoDicas(

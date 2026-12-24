@@ -6,6 +6,7 @@ import '../plano_fixo/plano_fixo.dart'
     show PlanoFixoPage, tornarFixo, textoTornarFixo;
 import '../../../shared/widgets/menu_contexto.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
+import '../../../data/partes.dart';
 import '../../../data/plano_fixo.dart';
 
 import 'package:flutter/material.dart';
@@ -231,11 +232,12 @@ class _LinhaConversaState extends State<_LinhaConversa> {
           TablerIcons.user,
           'Ver perfil $da ${c.primeiroNome}',
         ),
-        ItemMenuContexto(
-          _AcaoConversa.plano,
-          TablerIcons.calendar_repeat,
-          temPlano ? 'Ver plano fixo' : textoTornarFixo(c.nome, c.feminino),
-        ),
+        if (Partes.planoFixo || temPlano)
+          ItemMenuContexto(
+            _AcaoConversa.plano,
+            TablerIcons.calendar_repeat,
+            temPlano ? 'Ver plano fixo' : textoTornarFixo(c.nome, c.feminino),
+          ),
         const ItemMenuContexto(
           _AcaoConversa.pedirDeNovo,
           TablerIcons.refresh,
