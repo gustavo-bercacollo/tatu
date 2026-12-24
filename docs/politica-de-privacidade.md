@@ -1,6 +1,6 @@
 # Política de Privacidade do Tatu
 
-**Versão 1.11 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.12 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`) e da Lei Geral de Proteção de Dados (Lei 13.709/2018, "LGPD"). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes, confirmar os fornecedores e os prazos de guarda. Apague este aviso na versão publicada.
 
@@ -41,7 +41,7 @@ Fale com o encarregado para qualquer dúvida ou pedido sobre seus dados.
 | Localização do aparelho (quando o app está em uso) | Achar profissionais perto, mostrar a chegada, liberar "Cheguei" | Execução de contrato |
 | Localização do Profissional online com o app fechado (a cada 5 minutos, só com a permissão "Permitir sempre" e só enquanto ele está online) | Mandar chamados de clientes perto | Execução de contrato; consentimento ao permitir "sempre" |
 | Aparelho para notificações (identificador de notificação do celular ou do navegador) | Avisar sobre chamados, pedidos e mensagens com o app fechado | Execução de contrato |
-| Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado), também com outro app aberto, e a rota até o endereço (apagada quando ele chega) | Mostrar ao Cliente onde o Profissional está, o caminho e a previsão de chegada | Execução de contrato |
+| Localização do Profissional a caminho (do "Estou a caminho" até o código ser digitado), também com outro app aberto, e a rota até o endereço (apagada quando ele chega) | Mostrar ao Cliente onde o Profissional está, o caminho e a previsão de chegada, e contar o tempo de espera no endereço | Execução de contrato |
 | Localização ao vivo durante um alerta de segurança ou acompanhamento | Avisar seus contatos de confiança e a central do Tatu | Proteção da vida e da incolumidade física (art. 7º, VII); legítimo interesse |
 | Descrição do pedido, fotos e arquivos anexados | Explicar o serviço ao profissional | Execução de contrato |
 | Texto ditado por voz | Transformar sua fala em texto para você conferir e enviar | Execução de contrato; consentimento ao ativar o microfone |
@@ -198,6 +198,7 @@ Encarregado de dados: **[NOME]** · **[E-MAIL DO ENCARREGADO]**
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.12 | 24/12/2026 (rascunho) | A localização do Profissional a caminho também serve para contar o tempo de espera no endereço (RN-81, RN-253). |
 | 1.11 | 23/12/2026 (rascunho) | Chat: a outra pessoa da conversa vê quando você está digitando e se a mensagem chegou e foi lida (2; RN-372). |
 | 1.10 | 18/12/2026 (rascunho) | Rota na tela: posição do Profissional a caminho também com outro app aberto, rota apagada na chegada e Google Maps como fornecedor (2, 5; RN-37). |
 | 1.9 | 17/12/2026 (rascunho) | Sugestões ao Tatu: o que guardamos e por quanto tempo (7; RN-173). |
