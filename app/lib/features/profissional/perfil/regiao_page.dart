@@ -41,6 +41,7 @@ class _RegiaoPageState extends State<RegiaoPage> {
     Navigator.of(context).pop();
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Região salva',
       texto: 'Você recebe chamados até $_km km.',
     );

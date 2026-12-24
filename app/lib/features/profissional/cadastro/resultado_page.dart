@@ -131,6 +131,7 @@ class _EmAnalisePageState extends State<EmAnalisePage> {
     if (!mounted) return;
     mostrarAvisoTopo(
       context,
+      tipo: ligou ? TipoAvisoTopo.certo : TipoAvisoTopo.info,
       titulo: ligou ? 'Avisos ativados' : 'Avisos desligados',
       texto: ligou
           ? 'Avisamos assim que o cadastro for aprovado.'

@@ -93,4 +93,8 @@ class TatuColors {
   static const marcaDagua = Color(0x668E8E93); // marca d'água da prévia (RN-99)
   static const sombra = Color(0x2E000000); // sombra de avisos flutuantes
   static const editorTrilho = Color(0xFF48484A);
+
+  // Pílula do aviso no topo (RN-374).
+  static const contornoPilula = Color(0x0F000000); // preto 6%
+  static const sombraPilula = Color(0x24000000); // preto 14%
 }

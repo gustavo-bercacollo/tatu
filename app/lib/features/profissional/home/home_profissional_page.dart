@@ -186,8 +186,9 @@ class _HomeProfissionalPageState extends State<HomeProfissionalPage>
     if (!mounted) return;
     mostrarAvisoTopo(
       context,
-      titulo: 'Este chamado não está mais disponível',
-      texto: 'Outro profissional aceitou ou o tempo acabou.',
+      tipo: TipoAvisoTopo.info,
+      titulo: 'Chamado indisponível',
+      texto: 'Outro aceitou ou o tempo acabou.',
     );
   }
 

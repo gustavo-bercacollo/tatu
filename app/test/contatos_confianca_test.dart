@@ -201,10 +201,8 @@ void main() {
       await t.pumpAndSettle(const Duration(milliseconds: 300));
       expect(find.text('Carla Souza · irmã'), findsOneWidget);
       expect(find.text('SMS enviado'), findsOneWidget);
-      expect(
-        find.text('Carla foi adicionada e recebeu um SMS.'),
-        findsOneWidget,
-      );
+      expect(find.text('Carla foi adicionada'), findsOneWidget);
+      expect(find.text('Recebeu um SMS avisando.'), findsOneWidget);
       await t.pumpAndSettle(const Duration(seconds: 4));
     });
 

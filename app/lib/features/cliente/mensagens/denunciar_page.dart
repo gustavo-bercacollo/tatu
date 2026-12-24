@@ -75,6 +75,7 @@ class _DenunciarPageState extends State<DenunciarPage> {
         null) {
       mostrarAvisoTopo(
         context,
+        tipo: TipoAvisoTopo.info,
         titulo: 'Denúncia já enviada',
         texto: DenunciasRepo.textoRepetida,
       );

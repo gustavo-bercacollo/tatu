@@ -159,7 +159,7 @@ class DenunciasRepo extends ChangeNotifier {
       .firstOrNull;
 
   /// RN-241: texto para a denúncia repetida.
-  static const textoRepetida = 'Você já denunciou isto · em análise';
+  static const textoRepetida = 'Já está em análise.';
 
   Denuncia _registrar(Denuncia d) {
     // RN-241: repetida vira uma só (fica a primeira, em análise).

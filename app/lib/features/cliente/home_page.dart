@@ -1575,6 +1575,7 @@ class _BotaoAvisar extends StatelessWidget {
                 avisosChegada.pedir(regiao: r, profissao: servico);
                 mostrarAvisoTopo(
                   context,
+                  tipo: TipoAvisoTopo.certo,
                   titulo: 'Vamos te avisar',
                   texto:
                       'Quando o primeiro ${servico.toLowerCase()} começar a '

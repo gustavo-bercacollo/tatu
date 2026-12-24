@@ -236,4 +236,19 @@ class TatuTexto {
   /// Dígito nas caixas e no teclado numérico do profissional.
   static const digito = TextStyle(fontSize: 28, fontWeight: FontWeight.w700);
   static const tecla = TextStyle(fontSize: 26, fontWeight: FontWeight.w400);
+
+  /// Pílula do aviso no topo (RN-374).
+  static const tituloAviso = TextStyle(
+    fontSize: 15,
+    height: 20 / 15,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
+    color: TatuColors.textPrimary,
+  );
+  static const textoAviso = TextStyle(
+    fontSize: 13,
+    height: 17 / 13,
+    letterSpacing: 0,
+    color: TatuColors.textoApoio,
+  );
 }

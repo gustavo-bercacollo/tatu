@@ -78,11 +78,7 @@ class _SobrePageState extends State<SobrePage> {
     setState(() => _salvando = false);
     if (!salvou) return;
     Navigator.of(context).pop();
-    mostrarAvisoTopo(
-      context,
-      titulo: 'Texto salvo',
-      texto: 'Já aparece no seu perfil.',
-    );
+    mostrarAvisoTopo(context, tipo: TipoAvisoTopo.certo, titulo: 'Texto salvo');
   }
 
   @override

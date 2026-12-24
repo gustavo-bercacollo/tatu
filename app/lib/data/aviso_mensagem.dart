@@ -14,7 +14,12 @@ class MensagemChegou {
     this.pedido,
     this.abreAtendimento = false,
     this.abreRetorno = false,
+    this.jaNaTela,
   });
+
+  /// A novidade já está na tela? A mensagem que esperou outro aviso confere
+  /// de novo antes de aparecer (RN-360).
+  final bool Function()? jaNaTela;
 
   /// RN-367: tocar abre a página do retorno, nunca o chat.
   final bool abreRetorno;

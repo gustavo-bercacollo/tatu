@@ -560,6 +560,7 @@ class PlanoFixoPage extends StatelessWidget {
     cancelar ? planosFixos.cancelar(p) : planosFixos.pausar(p);
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.cancelado,
       titulo: cancelar ? 'Plano cancelado' : 'Plano pausado',
       texto: 'A partir do próximo ${p.periodo}.',
     );
@@ -783,6 +784,7 @@ Future<void> tornarFixo(
   } else {
     mostrarAvisoTopo(
       context,
+      tipo: TipoAvisoTopo.certo,
       titulo: 'Pedido de plano fixo enviado',
       texto: '${feminino ? 'Ela' : 'Ele'} responde com o valor por visita.',
     );
