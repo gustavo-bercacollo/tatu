@@ -17,6 +17,7 @@ import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/features/profissional/mensagens/mensagens_profissional_page.dart';
 import 'package:tatu/shared/widgets/ao_vivo_chat.dart';
 import 'package:tatu/shared/widgets/chat.dart';
+import 'package:tatu/shared/widgets/esqueleto.dart';
 
 /// RN-372: "digitando…", chegou e lida, nos dois lados.
 class _Rede implements RedeAoVivo {
@@ -131,6 +132,7 @@ void main() {
     Widget pagina, {
     double largura = 393,
     double letra = 1,
+    bool reduzir = false,
   }) async {
     t.view.physicalSize = Size(largura, 852);
     t.view.devicePixelRatio = 1;
@@ -139,7 +141,10 @@ void main() {
       MaterialApp(
         theme: tatuTheme(),
         builder: (c, f) => MediaQuery(
-          data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(letra)),
+          data: MediaQuery.of(c).copyWith(
+            textScaler: TextScaler.linear(letra),
+            disableAnimations: reduzir,
+          ),
           child: f!,
         ),
         home: pagina,
@@ -154,6 +159,30 @@ void main() {
     final c = conversasProfissional.conversas.single;
     return ChatProfissionalPage(chamado: c.chamado, conversa: c);
   }
+
+  final pontos = find.descendant(
+    of: find.byType(BalaoDigitando),
+    matching: find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration! as BoxDecoration).shape == BoxShape.circle,
+    ),
+  );
+
+  /// Quanto cada pontinho está acima do meio do balão.
+  List<double> alturas(WidgetTester t) {
+    final meio = t.getCenter(find.byType(BalaoDigitando)).dy;
+    return [for (var i = 0; i < 3; i++) meio - t.getCenter(pontos.at(i)).dy];
+  }
+
+  List<double> opacidades(WidgetTester t) => [
+    for (final p in t.widgetList<Container>(pontos))
+      (p.decoration! as BoxDecoration).color!.a,
+  ];
+
+  Matcher perto(List<double> v) =>
+      equals([for (final x in v) closeTo(x, 0.05)]);
 
   List<EstadoEnvio> riscos(WidgetTester t) => [
     for (final r in t.widgetList<Risquinho>(find.byType(Risquinho))) r.estado,
@@ -191,6 +220,98 @@ void main() {
         await t.pump(const Duration(seconds: 2));
         expect(find.byType(BalaoDigitando), findsNothing);
         expect(find.text('digitando…'), findsNothing);
+      });
+
+      testWidgets('os pontinhos pulam um depois do outro, sem parar', (
+        t,
+      ) async {
+        Brilho.animar = true;
+        addTearDown(() => Brilho.animar = false);
+        aplicar(_linha(souCliente: cliente));
+        await tela(t, chat(cliente: cliente));
+        aoVivo.sinal('c1', 'digitando');
+        await t.pump();
+        await t.pump();
+        // Cada um chega ao alto (6) no meio dos seus 520 ms, 160 ms depois
+        // do anterior.
+        await t.pump(const Duration(milliseconds: 260));
+        expect(alturas(t)[0], closeTo(6, 0.05));
+        await t.pump(const Duration(milliseconds: 160));
+        expect(alturas(t)[1], closeTo(6, 0.05));
+        await t.pump(const Duration(milliseconds: 160));
+        expect(alturas(t)[2], closeTo(6, 0.05));
+        expect(alturas(t)[0], closeTo(0, 0.05));
+        await t.pump(const Duration(milliseconds: 320));
+        expect(alturas(t), perto([0, 0, 0]));
+        // 1.200 ms depois, de novo.
+        await t.pump(const Duration(milliseconds: 560));
+        expect(alturas(t)[0], closeTo(6, 0.05));
+        aoVivo.sinal('c1', 'parou');
+        await t.pump();
+      });
+
+      testWidgets('com "reduzir movimento", acendem em ordem sem pular', (
+        t,
+      ) async {
+        Brilho.animar = true;
+        addTearDown(() => Brilho.animar = false);
+        aplicar(_linha(souCliente: cliente));
+        await tela(t, chat(cliente: cliente), reduzir: true);
+        aoVivo.sinal('c1', 'digitando');
+        await t.pump();
+        await t.pump();
+        expect(opacidades(t), perto([0.35, 0.35, 0.35]));
+        for (var i = 0; i < 3; i++) {
+          await t.pump(Duration(milliseconds: i == 0 ? 260 : 160));
+          expect(opacidades(t)[i], closeTo(1, 0.01));
+          expect(alturas(t), perto([0, 0, 0]));
+        }
+        expect(opacidades(t)[0], closeTo(0.35, 0.01));
+        await t.pump(const Duration(milliseconds: 880));
+        expect(opacidades(t)[0], closeTo(1, 0.01));
+        expect(alturas(t), perto([0, 0, 0]));
+        aoVivo.sinal('c1', 'parou');
+        await t.pump();
+      });
+
+      testWidgets('o movimento não recomeça quando a conversa atualiza', (
+        t,
+      ) async {
+        Brilho.animar = true;
+        addTearDown(() => Brilho.animar = false);
+        aplicar(_linha(souCliente: cliente));
+        await tela(t, chat(cliente: cliente));
+        aoVivo.sinal('c1', 'digitando');
+        await t.pump();
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 420));
+        final antes = alturas(t);
+        expect(antes[1], closeTo(6, 0.05));
+        final estado = t.state(find.byType(BalaoDigitando));
+        // Um sinal novo e uma mensagem minha, que empurra o balão na lista;
+        // depois a conversa volta do servidor.
+        aoVivo.sinal('c1', 'digitando');
+        await t.enterText(find.byType(TextField), 'Portão azul.');
+        await t.pump();
+        await t.tap(find.bySemanticsLabel('Enviar mensagem'));
+        await t.pump();
+        aplicar(
+          _linha(
+            souCliente: cliente,
+            recebida: '14:31',
+            mensagens: [
+              ('Oi! Vi as fotos do vazamento.', false, '14:30'),
+              ('Consegue vir hoje?', true, '14:31'),
+              ('Portão azul.', true, '14:32'),
+            ],
+          ),
+        );
+        await t.pump();
+        expect(find.text('Portão azul.'), findsOneWidget);
+        expect(t.state(find.byType(BalaoDigitando)), same(estado));
+        expect(alturas(t), perto(antes));
+        aoVivo.sinal('c1', 'parou');
+        await t.pump();
       });
 
       testWidgets('some com "parou" e quando a mensagem chega', (t) async {
@@ -636,12 +757,12 @@ void main() {
         aplicarConversas([_linha()]);
         final p = PonteServidor();
         addTearDown(() {
-        p.fechar();
-        reabrirConversaCliente = null;
-        reabrirConversaProfissional = null;
-        pedidoAcompanhado = null;
-        pedidoEmConversa = null;
-      });
+          p.fechar();
+          reabrirConversaCliente = null;
+          reabrirConversaProfissional = null;
+          pedidoAcompanhado = null;
+          pedidoEmConversa = null;
+        });
         servidor.respostas['conversa_do_pedido'] = {
           'situacao': 'negociando',
           'conversa': 'c1',
