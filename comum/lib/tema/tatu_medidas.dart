@@ -141,6 +141,7 @@ class TatuMedidas {
   static const botaoCirculo = 44.0; // Mensagem e Ligar no cartão
   static const codigoDigitarAltura = 76.0; // caixas onde o profissional digita
   static const teclaAltura = 58.0; // teclado numérico
+  static const botaoRedondo = 44.0; // mensagem e ligar, na tela do código
   static const raioTecla = 8.0;
 
   /// RN-206: parte de baixo do card da visita do plano (barra do mês ou

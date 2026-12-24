@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 24/12/2026 (v116)
+Atualizado em 24/12/2026 (v117)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -249,8 +249,8 @@ Quem cancela ou falha não transfere o custo para o outro lado nem para o Tatu.
 | RN-76 | Depois de combinar o valor, o profissional tem 10 minutos para tocar "Estou a caminho". Sem isso, o app pergunta "Ainda vai?" e o cliente vê "Ainda não saiu". |
 | RN-77 | Sem resposta ao "Ainda vai?" em 5 minutos, ou com "Não consigo ir", o pedido volta à busca automaticamente e nada é cobrado do cliente. Isso conta como abandono para o profissional. |
 | RN-78 | Se o profissional passar do dobro do tempo previsto de chegada, o cliente pode chamar outro sem pagar nada, nem a visita. |
-| RN-80 | Quando o profissional toca em "Cheguei", o cliente é avisado e os dois veem um contador de 10 minutos de espera. O tempo só conta com o profissional no endereço (RN-253). |
-| RN-81 | Se o cliente não aparecer em 10 minutos, o profissional pode tocar em "Cliente não apareceu": o chamado é encerrado e só a taxa de deslocamento é cobrada (RN-250), não a visita. |
+| RN-80 | Quando o profissional toca em "Cheguei", o cliente é avisado e os dois veem um contador de 10 minutos de espera. O tempo só conta com o profissional no endereço (RN-253). Para o profissional, o tempo fica na mesma tela do código, com mensagem e ligar. |
+| RN-81 | Se o cliente não aparecer em 10 minutos, o profissional pode tocar em "Cliente não apareceu": o chamado é encerrado e só a taxa de deslocamento é cobrada (RN-250), não a visita. O botão só aparece depois dos 10 minutos contados, no lugar do tempo. |
 | RN-250 | **Taxa de deslocamento.** R$ 5 + R$ 1 por km, até R$ 25 (exemplo, configurável, RN-247; cobre até 20 km). Os km são a rota calculada no aceite, do ponto onde o profissional estava até o endereço, e não mudam depois. Se a visita for maior que zero e menor que a taxa, cobra o valor da visita. Sai da reserva do cliente; o resto é liberado na hora. Vai 100% para o profissional, sem taxa do Tatu (só a taxa do cartão, como na gorjeta). |
 | RN-251 | **Aviso na primeira confirmação.** Na primeira vez que o cliente confirma um valor, aparece a folha "Antes de confirmar" com as 3 regras (cancelar grátis até 2 min depois da saída; depois, só o deslocamento; ausente, só o deslocamento) e o botão "Entendi, confirmar R$ X". Aparece uma vez por conta. A regra fica também nos Termos e na Ajuda. |
 | RN-252 | **Cancelar com o profissional a caminho.** Grátis até 2 minutos depois de "Estou a caminho", com "Ainda é grátis por m:ss" na folha de cancelar. Depois, cobra R$ 5 + R$ 1 por km já percorrido (rota inicial menos a que falta), até a taxa cheia (RN-250, até R$ 25), com "Cancelar agora custa R$ X · [nome] já andou N km até você". Se o profissional não se aproximou pelo menos 0,5 km, cancelar continua grátis. |

@@ -63,9 +63,8 @@ void main() {
       await _abrir(t, const ACaminhoPage(perto: true));
       await t.tap(find.text('Cheguei'));
       await t.pump();
-      expect(find.text('Peça o código para a Ana'), findsOneWidget);
-      expect(find.text('Digitou, o serviço começa sozinho.'), findsOneWidget);
-      expect(find.text('O código está no app da Ana.'), findsOneWidget);
+      expect(find.text('Peça o código'), findsOneWidget);
+      expect(find.text('Está no app da Ana.'), findsOneWidget);
       expect(find.text('Iniciar serviço'), findsNothing);
 
       await _digitar(t, '4821');
@@ -80,18 +79,12 @@ void main() {
       await t.pump();
 
       await _digitar(t, '4831');
-      expect(
-        find.text('Código incorreto. Confira com a Ana · restam 2 tentativas.'),
-        findsOneWidget,
-      );
+      expect(find.text('Incorreto. Restam 2 tentativas.'), findsOneWidget);
       await _digitar(t, '1111');
-      expect(
-        find.text('Código incorreto. Confira com a Ana · resta 1 tentativa.'),
-        findsOneWidget,
-      );
+      expect(find.text('Incorreto. Resta 1 tentativa.'), findsOneWidget);
       await _digitar(t, '2222');
       expect(find.text('Falar com o suporte'), findsOneWidget);
-      expect(find.textContaining('estão bloqueadas'), findsOneWidget);
+      expect(find.text('Foram 3 códigos incorretos.'), findsOneWidget);
       // Sem teclado: não dá para tentar de novo, nem com o código certo.
       expect(find.text('5'), findsNothing);
       expect(atendimentoProfissional.codigo!.bloqueado, isTrue);
@@ -100,8 +93,11 @@ void main() {
         ResultadoCodigo.bloqueado,
       );
       expect(atendimentoProfissional.etapa, EtapaAtendimento.noLocal);
-      // RN-80: a espera continua acessível.
-      expect(find.text('A Ana não está? Ver tempo de espera'), findsOneWidget);
+      // RN-80: a espera continua contando, com mensagem e ligar.
+      expect(find.text('Código bloqueado'), findsOneWidget);
+      expect(find.text('Tempo de espera'), findsOneWidget);
+      expect(find.bySemanticsLabel('Mensagem para Ana'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ligar para Ana'), findsOneWidget);
     });
 
     test('RN-95: à distância não tem código', () {
@@ -272,10 +268,7 @@ void main() {
       // O código do aparelho ("4821") não vale: quem confere é o servidor.
       await _digitar(t, '4821');
       await t.pump();
-      expect(
-        find.text('Código incorreto. Confira com a Ana · restam 2 tentativas.'),
-        findsOneWidget,
-      );
+      expect(find.text('Incorreto. Restam 2 tentativas.'), findsOneWidget);
       await _digitar(t, '7855');
       await t.pumpAndSettle();
       expect(find.text('Em serviço'), findsOneWidget);

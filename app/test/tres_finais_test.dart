@@ -330,8 +330,6 @@ void main() {
     testWidgets('a tela da espera segue o tempo do servidor', (t) async {
       atendimentoProfissional.aceitar(chamadoExemplo);
       await _porCima(t, const ACaminhoPage(chegou: true));
-      await t.tap(find.text('A Ana não está? Ver tempo de espera'));
-      await t.pump();
       atendimentoProfissional.esperaDoServidor(
         contada: const Duration(minutes: 4),
       );
