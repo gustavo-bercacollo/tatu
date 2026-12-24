@@ -1,0 +1,121 @@
+# Passo 2 (#399), lado do profissional: fica online, aceita, manda o valor,
+# chega, digita o código da porta, conclui com foto e avalia. O outro celular
+# roda, ao mesmo tempo, pedido-cliente.yaml. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Pedido inteiro, profissional
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+- startRecording: profissional
+- extendedWaitUntil:
+    visible: ".*Preciso de um serviço.*"
+    timeout: 60000
+- tapOn: ".*Preciso de um serviço.*"
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: profissional@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+- tapOn:
+    id: perfil-cliente
+- tapOn: ".*Trocar para modo profissional"
+- extendedWaitUntil:
+    visible: "Ficar online"
+    timeout: 40000
+- tapOn: "Ficar online"
+# RN-337: na 1ª vez, explica a localização com o app fechado.
+- tapOn:
+    text: "Agora não"
+    optional: true
+- extendedWaitUntil:
+    visible: "Ficar offline"
+    timeout: 40000
+# "Ficar offline" aparece antes de o servidor aceitar (issue #191).
+- waitForAnimationToEnd:
+    timeout: 8000
+- assertVisible: "Ficar offline"
+- takeScreenshot: p1-online
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: online
+      DIZER: sim
+- extendedWaitUntil:
+    visible: "Aceitar chamado"
+    timeout: 240000
+- takeScreenshot: p2-chamado
+- tapOn: "Aceitar chamado"
+- extendedWaitUntil:
+    visible: "Enviar valor"
+    timeout: 120000
+- tapOn: "Enviar valor"
+- extendedWaitUntil:
+    visible: "Quanto vai custar?"
+    timeout: 15000
+- tapOn: "Visita"
+- inputText: "50"
+- tapOn: "Serviço"
+- inputText: "100"
+- takeScreenshot: p3-valor
+- hideKeyboard
+- tapOn: "Enviar para .*"
+- extendedWaitUntil:
+    visible: "Estou a caminho"
+    timeout: 240000
+- tapOn: "Estou a caminho"
+- extendedWaitUntil:
+    visible: "Cheguei"
+    timeout: 60000
+- takeScreenshot: p4-a-caminho
+- tapOn: "Cheguei"
+- extendedWaitUntil:
+    visible: "Digitar o código"
+    timeout: 30000
+- tapOn: "Digitar o código"
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: codigo
+# As teclas ficam embaixo do link; o número já digitado, em cima.
+- evalScript: ${output.i = 0}
+- repeat:
+    while:
+      true: ${output.i < output.recado.length}
+    commands:
+      - tapOn:
+          text: ${output.recado.charAt(output.i)}
+          below: ".*tempo de espera.*"
+      - evalScript: ${output.i = output.i + 1}
+- extendedWaitUntil:
+    visible: "Em andamento"
+    timeout: 60000
+- takeScreenshot: p5-em-andamento
+- tapOn: "Concluir.*"
+# RN-40: a foto do serviço pronto é obrigatória.
+- extendedWaitUntil:
+    visible: "Tirar foto"
+    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn: "Tirar foto"
+- extendedWaitUntil:
+    visible: "Avaliar .*"
+    timeout: 240000
+- takeScreenshot: p6-confirmado
+- tapOn: "Avaliar .*"
+- extendedWaitUntil:
+    visible: "5 estrelas"
+    timeout: 30000
+- tapOn: "5 estrelas"
+- tapOn: "Enviar avaliação"
+- extendedWaitUntil:
+    visible: ".*Avaliação enviada.*"
+    timeout: 30000
+- takeScreenshot: p7-fim
+- stopRecording

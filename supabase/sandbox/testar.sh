@@ -55,6 +55,17 @@ q "update private.sandbox set token_vale_ate = now() - interval '1 minute'"
 recusa "ler com a senha vencida" token_invalido ler senha
 q "update private.sandbox set token_vale_ate = now() + interval '1 hour'"
 
+# O recado entre os robôs e a conta pronta para chamar.
+falar() { psql -X -qAt -v ON_ERROR_STOP=1 -c "set role anon" -c "$1"; }
+falar "select public.sandbox_dizer('codigo', '4321', 'senha')" >/dev/null
+igual "o recado chega" "$(falar "select public.sandbox_ouvir('codigo', 'senha')")" 4321
+recusa "dizer com a senha errada" token_invalido falar "select public.sandbox_dizer('codigo', '1', 'outra')"
+recusa "ouvir com a senha errada" token_invalido falar "select public.sandbox_ouvir('codigo', 'outra')"
+igual "cliente com endereço e CPF conferido" "$(q "select (select count(*) from public.enderecos_em_uso) || ' ' ||
+  (select count(*) from public.verificacoes where situacao = 'aprovado')")" "1 1"
+q "select private.sandbox_zerar('$P')"
+igual "zerar apaga os recados" "$(q 'select count(*) from private.sandbox_recados')" 0
+
 # Mesmo já preparada, se virar servidor de verdade, tudo se recusa.
 q "insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000aa', 'gente@exemplo.com')"
 recusa "zerar com gente dentro" nao_e_sandbox q "select private.sandbox_zerar('$P')"

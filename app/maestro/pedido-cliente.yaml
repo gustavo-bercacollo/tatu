@@ -1,0 +1,105 @@
+# Passo 2 (#399), lado do cliente: chama, combina o valor, passa o código da
+# porta, confirma a conclusão e avalia. O outro celular roda, ao mesmo tempo,
+# pedido-profissional.yaml. Só contra a sandbox.
+appId: com.tatu.tatu
+name: Pedido inteiro, cliente
+---
+- setLocation:
+    latitude: -23.5614
+    longitude: -46.6559
+- launchApp:
+    clearState: true
+- startRecording: cliente
+- extendedWaitUntil:
+    visible: ".*Preciso de um serviço.*"
+    timeout: 60000
+- tapOn: ".*Preciso de um serviço.*"
+- runFlow:
+    file: entrar_com_codigo.yaml
+    env:
+      EMAIL: cliente@robo.invalid
+- extendedWaitUntil:
+    visible:
+      id: perfil-cliente
+    timeout: 40000
+# Só chama com o profissional online.
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: online
+- tapOn: "Encanador"
+- takeScreenshot: c1-home
+- tapOn: "Chamar encanador"
+- extendedWaitUntil:
+    visible: "Aceitar Paulo"
+    timeout: 120000
+- takeScreenshot: c2-encontrado
+- tapOn: "Aceitar Paulo"
+# RN-222: sem cartão, "Confirmar" abre a folha de pagamento.
+- extendedWaitUntil:
+    visible: "Confirmar R.*"
+    timeout: 180000
+- takeScreenshot: c3-valor
+- tapOn: "Confirmar R.*"
+- extendedWaitUntil:
+    visible: "Adicionar cartão"
+    timeout: 15000
+- tapOn: "Adicionar cartão"
+- extendedWaitUntil:
+    visible: "Novo cartão"
+    timeout: 15000
+# Cartão de teste publicado; não cobra ninguém.
+- tapOn: "Número do cartão"
+- inputText: "4242424242424242"
+- tapOn: "Validade"
+- inputText: "1230"
+- tapOn: "CVV"
+- inputText: "123"
+- hideKeyboard
+- tapOn: "Nome no cartão"
+- inputText: "CLARA TESTE"
+- hideKeyboard
+- tapOn: "CPF do titular"
+- inputText: "52998224725"
+- hideKeyboard
+- tapOn: "Salvar cartão"
+- extendedWaitUntil:
+    visible: "Pronto"
+    timeout: 15000
+- tapOn: "Pronto"
+- extendedWaitUntil:
+    visible: "Confirmar R.*"
+    timeout: 15000
+- tapOn: "Confirmar R.*"
+- extendedWaitUntil:
+    visible: "Entendi, confirmar.*"
+    timeout: 15000
+- tapOn: "Entendi, confirmar.*"
+# RN-39: só o cliente vê o código; ele conta ao profissional.
+- extendedWaitUntil:
+    visible: "Código [0-9]+"
+    timeout: 240000
+- takeScreenshot: c4-codigo
+- copyTextFrom:
+    text: "Código [0-9]+"
+- runScript:
+    file: recado.js
+    env:
+      CHAVE: codigo
+      DIZER: ${maestro.copiedText.replace(/\D/g, '')}
+- extendedWaitUntil:
+    visible: "Sim, confirmar"
+    timeout: 240000
+- takeScreenshot: c5-concluido
+- tapOn: "Sim, confirmar"
+- extendedWaitUntil:
+    visible: "5 estrelas"
+    timeout: 60000
+- tapOn: "5 estrelas"
+- takeScreenshot: c6-avaliar
+- tapOn: "Enviar avaliação"
+- extendedWaitUntil:
+    visible: ".*Avaliação enviada.*"
+    timeout: 30000
+- takeScreenshot: c7-fim
+- stopRecording

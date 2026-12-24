@@ -54,5 +54,27 @@ class Trava(unittest.TestCase):
         self.assertEqual(rodou.call_args.kwargs["env"]["PGUSER"], f"postgres.{CERTO}")
 
 
+class SenhaDaRodada(unittest.TestCase):
+    def senha(self, rodada):
+        saida = io.StringIO()
+        ambiente = {
+            "SANDBOX_DB_SENHA": "x",
+            "GITHUB_RUN_ID": rodada,
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_ENV": os.devnull,
+        }
+        with (
+            mock.patch.object(sandbox, "psql"),
+            mock.patch.dict(os.environ, ambiente),
+            contextlib.redirect_stdout(saida),
+        ):
+            sandbox.token({})
+        return saida.getvalue()
+
+    def test_as_duas_maquinas_chegam_a_mesma_e_a_proxima_rodada_nao(self):
+        self.assertEqual(self.senha("1"), self.senha("1"))
+        self.assertNotEqual(self.senha("1"), self.senha("2"))
+
+
 if __name__ == "__main__":
     unittest.main()

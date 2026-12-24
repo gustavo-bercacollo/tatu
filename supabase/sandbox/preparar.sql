@@ -61,17 +61,52 @@ create or replace function public.sandbox_codigo(p_email text, p_token text)
 returns text
 language plpgsql security definer set search_path = '' as $$
 begin
+  perform private.sandbox_token(p_token);
+  return (select codigo from private.sandbox_codigos
+          where email = lower(p_email) and em > now() - interval '10 minutes');
+end $$;
+revoke execute on function public.sandbox_codigo(text, text) from public;
+grant execute on function public.sandbox_codigo(text, text) to anon, authenticated;
+
+-- Recado entre os dois robôs (#399): o cliente lê o código da porta na tela e
+-- conta ao profissional, como na vida real.
+create table if not exists private.sandbox_recados (
+  chave text primary key,
+  valor text not null
+);
+alter table private.sandbox_recados enable row level security;
+revoke all on private.sandbox_recados from public, anon, authenticated;
+
+create or replace function private.sandbox_token(p_token text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
   perform private.exigir_sandbox();
   if not exists (select 1 from private.sandbox
                  where token_hash = sha256(convert_to(p_token, 'UTF8'))
                    and token_vale_ate > now()) then
     raise exception 'token_invalido';
   end if;
-  return (select codigo from private.sandbox_codigos
-          where email = lower(p_email) and em > now() - interval '10 minutes');
 end $$;
-revoke execute on function public.sandbox_codigo(text, text) from public;
-grant execute on function public.sandbox_codigo(text, text) to anon, authenticated;
+revoke execute on function private.sandbox_token(text) from public, anon, authenticated;
+
+create or replace function public.sandbox_dizer(p_chave text, p_valor text, p_token text)
+returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.sandbox_token(p_token);
+  insert into private.sandbox_recados values (left(p_chave, 40), left(p_valor, 200))
+    on conflict (chave) do update set valor = excluded.valor;
+end $$;
+create or replace function public.sandbox_ouvir(p_chave text, p_token text) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.sandbox_token(p_token);
+  return (select valor from private.sandbox_recados where chave = p_chave);
+end $$;
+revoke execute on function public.sandbox_dizer(text, text, text),
+  public.sandbox_ouvir(text, text) from public;
+grant execute on function public.sandbox_dizer(text, text, text),
+  public.sandbox_ouvir(text, text) to anon, authenticated;
 
 -- Conta inventada, já com os Termos aceitos.
 create or replace function private.sandbox_conta(
@@ -132,8 +167,19 @@ begin
   update public.configuracoes set valor = 0
     where chave in ('ia_haiku_ligada', 'verif_antecedentes_ligado', 'rotas_dia_total');
 
-  perform private.sandbox_conta('cliente@robo.invalid', 'Clara Teste da Silva',
+  p := private.sandbox_conta('cliente@robo.invalid', 'Clara Teste da Silva',
     '52998224725', '11900000001');
+  -- CPF já conferido, para chamar sem o Didit (funcoes/verificar-identidade.ts).
+  insert into public.verificacoes (pessoa_id, tipo, situacao)
+    values (p, 'cpf_receita', 'aprovado');
+  -- Sem a busca do Google: o endereço já está em uso, no lugar onde os
+  -- celulares virtuais estão (app/maestro/).
+  insert into public.enderecos (pessoa_id, chave, dados) values (p, 'casa',
+    '{"id":"casa","nome":"Casa","tipo":"casa","rua":"Avenida Paulista, 1000",
+      "bairro":"Bela Vista","complemento":"","cidade":"São Paulo",
+      "lat":-23.5614,"lng":-46.6559}');
+  insert into public.enderecos_em_uso (pessoa_id, dados)
+    select pessoa_id, dados from public.enderecos where pessoa_id = p;
   p := private.sandbox_conta('profissional@robo.invalid', 'Paulo Teste de Souza',
     '11144477735', '11900000002');
   insert into public.profissionais (pessoa_id, verificacao, pix_tipo, chave_pix, sobre)
