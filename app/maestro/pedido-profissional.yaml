@@ -48,7 +48,7 @@ name: Pedido inteiro, profissional
       DIZER: sim
 - extendedWaitUntil:
     visible: "Aceitar chamado"
-    timeout: 240000
+    timeout: 300000
 - takeScreenshot: p2-chamado
 - tapOn: "Aceitar chamado"
 - extendedWaitUntil:

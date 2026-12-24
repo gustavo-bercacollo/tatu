@@ -28,6 +28,11 @@ name: Pedido inteiro, cliente
     env:
       CHAVE: online
 - tapOn: "Encanador"
+# A Home relê quem está perto de minuto em minuto: até lá, um profissional
+# que acabou de chegar à região ainda não aparece ("Avisar quando chegar").
+- extendedWaitUntil:
+    visible: "Chamar encanador"
+    timeout: 90000
 - takeScreenshot: c1-home
 - tapOn: "Chamar encanador"
 - extendedWaitUntil:

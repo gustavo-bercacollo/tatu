@@ -27,18 +27,27 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # Mudou só o roteiro do robô: usa o app já montado.
+      - uses: actions/cache@v4
+        id: pronto
+        with:
+          path: app/build/app/outputs/flutter-apk/app-profile.apk
+          key: apk-sandbox-${{ hashFiles('.github/workflows/celulares.yml', 'app/lib/**', 'app/assets/**', 'app/android/**', 'app/pubspec.*', 'comum/lib/**', 'comum/pubspec.yaml', 'tool/sandbox.py', 'supabase/sandbox/projeto.json') }}
       - uses: actions/setup-java@v4
+        if: steps.pronto.outputs.cache-hit != 'true'
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
       - uses: subosito/flutter-action@v2
+        if: steps.pronto.outputs.cache-hit != 'true'
         with:
           flutter-version: 3.47.9
           channel: stable
           cache: true
       - run: python3 tool/sandbox.py defines
-      - run: flutter build apk --profile --target-platform android-x64 --dart-define-from-file=../sandbox.env
+      - if: steps.pronto.outputs.cache-hit != 'true'
+        run: flutter build apk --profile --target-platform android-x64 --dart-define-from-file=../sandbox.env
         working-directory: app
       - uses: actions/upload-artifact@v4
         with:
