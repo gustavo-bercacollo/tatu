@@ -7,17 +7,27 @@ import '../../core/theme/tatu_colors.dart';
 import '../../core/theme/tatu_medidas.dart';
 import '../../data/ligacao.dart';
 import '../../shared/widgets/avatar_iniciais.dart';
+import '../../shared/widgets/aviso_topo.dart';
 import '../../data/conversas.dart';
 import '../../data/conversas_profissional.dart';
 
-/// RN-140: abre a ligação pelo Tatu com [nome] (nunca o número).
+/// RN-140: abre a ligação pelo Tatu com [nome] (nunca o número). Enquanto
+/// ela não existe, só avisa (#338).
 Future<void> ligarPeloTatu(
   BuildContext context,
   String nome, {
   bool profissional = false,
-}) {
+}) async {
+  if (!RegrasLigacao.existe) {
+    mostrarAvisoTopo(
+      context,
+      tipo: TipoAvisoTopo.info,
+      titulo: 'Ligação não disponível no momento',
+    );
+    return;
+  }
   ligacao.ligar(nome);
-  return Navigator.of(context).push(
+  await Navigator.of(context).push<void>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => LigacaoPage(nome: nome, profissional: profissional),

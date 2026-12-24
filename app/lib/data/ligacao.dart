@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 /// RN-140: ligação só pelo app e só durante o atendimento.
 abstract final class RegrasLigacao {
+  /// #338: ainda não há ligação de verdade (#151). O botão continua na
+  /// tela; tocar só avisa. Passa a verdadeiro quando ela existir.
+  static bool existe = false;
+
   /// O botão de ligar existe do valor confirmado até o serviço ser
   /// concluído. Antes ou depois disso, não existe (nem no menu).
   static bool disponivel({

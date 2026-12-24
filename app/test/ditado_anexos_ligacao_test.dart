@@ -95,6 +95,8 @@ void main() {
     testWidgets('indisponível antes da confirmação e depois da conclusão', (
       t,
     ) async {
+      RegrasLigacao.existe = true;
+      addTearDown(() => RegrasLigacao.existe = false);
       final c = conversas.conversas.first;
       await _abrir(t, ChatPage(conversa: c));
       // Antes de confirmar: sem telefone no topo nem no menu.
@@ -132,6 +134,34 @@ void main() {
       expect(find.bySemanticsLabel('Ligar pelo Tatu'), findsNothing);
       expect(c.podeLigar, isFalse);
     });
+
+    for (final largura in [320.0, 393.0]) {
+      testWidgets('#338: sem ligação de verdade, só avisa ($largura)', (
+        t,
+      ) async {
+        t.view.physicalSize = Size(largura, 852);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final c = conversas.conversas.first;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: tatuTheme(),
+            home: ChatPage(conversa: c),
+          ),
+        );
+        conversas.confirmarValor(c);
+        await t.pump();
+        // O botão continua; o balão "Agora dá para ligar" não promete.
+        expect(find.bySemanticsLabel('Ligar pelo Tatu'), findsOneWidget);
+        expect(find.text('Agora dá para ligar pelo Tatu.'), findsNothing);
+        await t.tap(find.bySemanticsLabel('Ligar pelo Tatu'));
+        await t.pump();
+        expect(find.text('Ligação não disponível no momento'), findsOneWidget);
+        expect(find.byType(LigacaoPage), findsNothing);
+        expect(tel.chamadas, isEmpty);
+        await t.pump(const Duration(seconds: 10));
+      });
+    }
 
     testWidgets('profissional: sem telefone antes do valor combinado', (
       t,
@@ -348,7 +378,7 @@ void main() {
       await t.pump();
       expect(find.text('Transcrito do áudio · confira'), findsNothing);
     });
-      testWidgets('celular sem ditado: avisa, sem frase inventada', (t) async {
+    testWidgets('celular sem ditado: avisa, sem frase inventada', (t) async {
       ditado = const DitadoIndisponivel();
       await _abrir(t, const HomeClientePage());
       await t.tap(find.bySemanticsLabel('Ditar'));
@@ -360,9 +390,7 @@ void main() {
       );
     });
 
-    testWidgets('negou o microfone durante a escuta: para e avisa', (
-      t,
-    ) async {
+    testWidgets('negou o microfone durante a escuta: para e avisa', (t) async {
       ditado = _DitadoQueNega();
       await _abrir(t, ChatPage(conversa: conversas.conversas.first));
       await t.tap(find.bySemanticsLabel('Ditar'));

@@ -1,6 +1,6 @@
 # Tatu · Roteiro (o que vem primeiro e quando)
 
-Versão 1.0 · 11/12/2026 · decidido pelo Gustavo
+Versão 1.1 · 24/12/2026 · decidido pelo Gustavo
 
 **Para que serve:** dizer o que entra na primeira versão, em que ordem e até quando. Tudo que não está no marco atual espera.
 
@@ -10,7 +10,7 @@ Versão 1.0 · 11/12/2026 · decidido pelo Gustavo
 
 ## A primeira versão
 
-**Só o serviço no local, no Android, numa região inicial.** A pessoa pede ajuda em casa, um profissional perto aceita, os dois combinam o valor no chat, o profissional vai, faz o serviço, o cliente paga pelo app e os dois se avaliam.
+**Serviço no local e à distância, no Android, numa região inicial.** O serviço no local vem primeiro: a pessoa pede ajuda em casa, um profissional perto aceita, os dois combinam o valor no chat, o profissional vai, faz o serviço, o cliente paga pelo app e os dois se avaliam.
 
 **Entra:**
 - Entrar com código por e-mail; cadastro do cliente e do profissional, com verificação (documento e selfie).
@@ -23,9 +23,9 @@ Versão 1.0 · 11/12/2026 · decidido pelo Gustavo
 - Segurança: botão de segurança, 190, contatos de confiança e alerta.
 - Avisos no celular (push), suporte, limites de uso.
 - Direitos de dados (baixar e excluir conta), termos e política com aceite.
+- Serviço à distância: entra ainda no M1, mais para a frente. Agora a prioridade é o serviço no local; a entrada continua no app.
 
 **Fica para depois** (marco "Depois"; as telas prontas são guardadas e a entrada fica escondida no app):
-- serviço à distância;
 - plano fixo;
 - retorno e "Algo errado" completo (na 1ª versão, problema depois do serviço vai pelo suporte);
 - iPhone;
@@ -44,7 +44,7 @@ Datas são estimativas, com 10 a 20 horas por semana. A cada marco fechado, as d
 
 | Marco | O que é | Pronto quando | Data |
 |---|---|---|---|
-| **M1 · Fluxo no local em 2 celulares** | O app faz o caminho inteiro de verdade, entre duas pessoas, em dois Android. Pagamento ainda simulado | Gustavo e outra pessoa fazem pedido, aceite, chat, valor, a caminho, código, concluir e avaliar, em 2 celulares Android, sem nada simulado além do pagamento. Push funcionando com o app fechado. E-mail próprio. Erros aparecendo no monitor | 15/01/2027 |
+| **M1 · Fluxo no local em 2 celulares** | O app faz o caminho inteiro de verdade, entre duas pessoas, em dois Android. Pagamento ainda simulado | Gustavo e outra pessoa fazem pedido, aceite, chat, valor, a caminho, código, concluir e avaliar, em 2 celulares Android, sem nada simulado além do pagamento. Push funcionando com o app fechado. E-mail próprio. Erros aparecendo no monitor. Serviço à distância funcionando (por último) | 15/01/2027 |
 | **M2 · Pagamento de verdade** | Pix e cartão até 6x, valor reservado e cobrado no fim, repasse ao Pix do profissional, comissão, recibo, reembolso e pagamento recusado | Um serviço pago de verdade, do pedido ao dinheiro no Pix do profissional, com recibo | 28/02/2027 |
 | **M3 · Jurídico pronto** (junto com o M2) | Advogado responde as perguntas pendentes; termos e política finais; CNPJ; encarregado de dados; fornecedores com nome | Termos e Política sem nenhum [COLCHETE] e revisados pelo advogado | 28/02/2027 |
 | **M4 · Teste fechado** | Pessoas conhecidas usando de verdade numa região: cerca de 10 profissionais e 30 clientes | Duas semanas de uso com pelo menos 12 testadores no teste fechado da Play Store, suporte respondendo, problemas anotados e os graves corrigidos. Vídeo curto do fluxo para investidores | 31/03/2027 |
@@ -62,4 +62,5 @@ Datas são estimativas, com 10 a 20 horas por semana. A cada marco fechado, as d
 
 | Data | Mudança |
 |---|---|
+| 24/12/2026 | O serviço à distância entra no M1, depois do que é mais importante agora. A data do M1 ainda não foi revista. |
 | 11/12/2026 | Roteiro criado: 1ª versão só no local; M1 a M5. |

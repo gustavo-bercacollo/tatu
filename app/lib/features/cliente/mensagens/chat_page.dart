@@ -67,6 +67,7 @@ import '../../../data/denuncias.dart';
 import '../../../data/encontrados.dart';
 import '../../entrada/denunciar_mensagem.dart';
 import '../../entrada/perfil_publico_page.dart';
+import '../../../data/ligacao.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/plano_fixo.dart';
 import '../plano_fixo/plano_fixo.dart';
@@ -1524,7 +1525,7 @@ class _ChatPageState extends State<ChatPage> {
                       ),
                     ),
               // C104 · RN-140: o ligar acabou de ser liberado.
-              sobre: _c.podeLigar && !_c.dicaLigarVista
+              sobre: RegrasLigacao.existe && _c.podeLigar && !_c.dicaLigarVista
                   ? BalaoLigarLiberado(
                       onFechar: () => conversas.verDicaLigar(_c),
                     )

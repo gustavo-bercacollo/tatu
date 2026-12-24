@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 24/12/2026 (v108)
+Atualizado em 24/12/2026 (v109)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -524,7 +524,7 @@ Números de exemplo, configuráveis (RN-247). Como contar: "últimos N minutos" 
 | RN-137 | Acessibilidade · ditado na descrição do pedido: o microfone (à direita na caixa) transforma a fala em texto, que aparece enquanto a pessoa fala; ela confere e edita antes de chamar. Nenhum áudio é enviado. A sugestão de serviço usa o texto. |
 | RN-138 | Acessibilidade · ditado no chat (cliente e profissional): o microfone ao lado do campo transforma a fala em texto no próprio campo; a pessoa confere e envia como mensagem de texto. O chat não tem mensagem de áudio. |
 | RN-139 | Na descrição do pedido, a caixa tem câmera e clipe à esquerda e microfone à direita. O clipe abre "Escolher da galeria" ou "Arquivo (PDF, documento)". Fotos e arquivos aparecem como miniaturas com X para excluir. Até 5 anexos por pedido (exemplo). Valem os tipos e as verificações do chat (RN-119 a RN-122). Cada arquivo tem até 10 MB (RN-351). O profissional vê os anexos no Novo chamado e abre o documento com um toque. |
-| RN-140 | Ligação só pelo app e só durante o atendimento: o botão de ligar aparece no topo do chat quando o valor é confirmado e some quando o serviço é concluído. Antes disso não existe botão de ligar (nem no menu do chat). A ligação não mostra o número de ninguém (internet ou número intermediário). |
+| RN-140 | Ligação só pelo app e só durante o atendimento: o botão de ligar aparece no topo do chat quando o valor é confirmado e some quando o serviço é concluído. Antes disso não existe botão de ligar (nem no menu do chat). A ligação não mostra o número de ninguém (internet ou número intermediário). Enquanto a ligação de verdade não existe (#151), o botão continua na tela e tocar mostra "Ligação não disponível no momento"; o balão "Agora dá para ligar pelo Tatu" não aparece. |
 
 ### Suporte
 
