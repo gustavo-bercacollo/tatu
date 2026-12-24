@@ -43,7 +43,7 @@ class CaixaAlerta extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Alerta silencioso · ${a.nome}',
+                  '${a.saida ? 'Saiu por segurança' : 'Alerta silencioso'} · ${a.nome}',
                   style: TatuTexto.tituloFolha.copyWith(
                     color: TatuColors.dangerTexto,
                   ),
@@ -58,10 +58,15 @@ class CaixaAlerta extends StatelessWidget {
                   if ((a.endereco ?? '').isNotEmpty)
                     'Atendimento: ${a.endereco}'
                         '${a.profissao == null ? '' : ' · ${a.profissao}'}',
-                  a.posicaoEm == null
-                      ? 'Sem posição do celular.'
-                      : 'Posição do celular: ${haQuanto(a.posicaoEm!, agora)}',
-                  if (a.encerradoEm != null)
+                  if (a.saida)
+                    'O atendimento foi encerrado e os dois não se encontram '
+                        'mais pelo Tatu. Fale com ${a.nome} para saber se '
+                        'está bem.'
+                  else
+                    a.posicaoEm == null
+                        ? 'Sem posição do celular.'
+                        : 'Posição do celular: ${haQuanto(a.posicaoEm!, agora)}',
+                  if (!a.saida && a.encerradoEm != null)
                     'O alerta foi encerrado no app '
                         '${haQuanto(a.encerradoEm!, agora)}. Confirme se a '
                         'pessoa está bem.',

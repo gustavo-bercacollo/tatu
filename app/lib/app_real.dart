@@ -381,7 +381,12 @@ void _avisoCurto(String texto) {
 /// Issue #169: a ação ficou para quando a internet voltar. Ficar offline
 /// aparece na própria Home; desistir não muda nada para quem desistiu.
 void avisarAcaoEsperando(String alvo) {
-  if (alvo == FilaAcoes.online || alvo.startsWith('desistir:')) return;
+  // A saída por segurança avisa na própria tela "Você saiu" (#334).
+  if (alvo == FilaAcoes.online ||
+      alvo.startsWith('desistir:') ||
+      alvo.startsWith('sair:')) {
+    return;
+  }
   _avisoCurto(
     alvo.startsWith('cancelar:')
         ? 'Sem internet. Seu pedido é cancelado assim que ela voltar.'

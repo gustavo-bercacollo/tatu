@@ -1,10 +1,14 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../../data/conversas.dart';
+import '../../data/conversas_profissional.dart';
+import '../../data/guardado/fila_acoes.dart';
 import '../../data/guardado/guardados.dart';
 import '../../shared/widgets/esqueleto.dart';
 import '../../data/atendimento_profissional.dart';
@@ -523,9 +527,17 @@ Future<void> sairDoAtendimento(BuildContext context, Atendimento s) async {
     ),
   );
   if (sair != true || !context.mounted) return;
+  // #334 (RN-55): o servidor encerra, bloqueia e avisa o time.
+  SegurancaRepo.aoSair?.call(s.doCliente, s.idServidor);
   if (s.doCliente) {
+    final c = conversas.emAndamento.where((c) => c.nome == s.outro).firstOrNull;
+    if (c != null) {
+      conversas.cancelarPedido(c, CancelamentoPedido(em: clock.now()));
+    }
     pedidos.cancelarAndamento();
   } else {
+    final c = atendimentoProfissional.chamado;
+    if (c != null) conversasProfissional.cancelar(c);
     atendimentoProfissional.encerrar();
   }
   Navigator.of(context).pushAndRemoveUntil(
@@ -591,6 +603,26 @@ class VoceSaiuPage extends StatelessWidget {
                               ),
                             ),
                             child: const Text('Preciso de ajuda · ligar 190'),
+                          ),
+                          // Nunca dizer que o Tatu sabe sem ele saber.
+                          ListenableBuilder(
+                            listenable: filaAcoes,
+                            builder: (_, _) =>
+                                SegurancaRepo.saidaEsperando(
+                                  servico.doCliente,
+                                  servico.idServidor,
+                                )
+                                ? const Padding(
+                                    padding: EdgeInsets.only(
+                                      top: TatuMedidas.entreItens,
+                                    ),
+                                    child: CaixaAviso(
+                                      'Sem internet: o Tatu ainda não sabe que '
+                                      'você saiu. Avisamos assim que ela '
+                                      'voltar. Em perigo, ligue 190.',
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
                           ),
                           const SizedBox(height: TatuMedidas.entreSecoes),
                           Center(
