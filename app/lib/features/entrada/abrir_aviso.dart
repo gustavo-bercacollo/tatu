@@ -62,6 +62,13 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   // #181: registro conferido ou não encontrado: também relê.
   if (tela == 'inicio' || tela == 'registro') {
     await profissional.carregarDoServidor();
+    // RN-305: quem não foi escolhido volta ao Início do profissional.
+    final nav = chaveNavegacao.currentState;
+    if (nav != null &&
+        dados['modo'] == 'profissional' &&
+        profissional.verificacao != Verificacao.naoEnviada) {
+      await _noModo(nav, ModoApp.profissional);
+    }
     return;
   }
   // #233: sugestão de profissão decidida.

@@ -137,6 +137,24 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('RN-305: não foi escolhido: abre o Início do profissional', (
+    t,
+  ) async {
+    profissional.demo();
+    guardaModo = GuardaModoMemoria()..modo = ModoApp.cliente;
+    await _app(t, const HomeClientePage());
+    await t.runAsync(
+      () => abrirAviso({
+        'tela': 'inicio',
+        'pedido': 'p1',
+        'modo': 'profissional',
+      }),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(HomeProfissionalPage), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   // O chamado não passa por aqui (o app abre online, RN-336).
   testWidgets('aviso de chamado não abre conversa', (t) async {
     guardaModo = GuardaModoMemoria()..modo = ModoApp.cliente;
