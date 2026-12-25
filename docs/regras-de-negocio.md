@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 24/12/2026 (v117)
+Atualizado em 24/12/2026 (v118)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -103,7 +103,7 @@ O cliente descreve o problema e toca em Chamar. O app avisa todos os profissiona
 | RN-302 | **Profissional esperando o cliente escolher** (os 3 minutos da RN-21). O chat ainda não abre. O painel do Início mostra "Aguardando a [cliente]" com o relógio, "Ela está vendo seu perfil.", o resumo do pedido (profissão, descrição, bairro, distância e tempo, sem endereço exato), a rota no mapa até o bairro e o botão "Desistir". Desistir nessa hora não tem penalidade e o pedido segue para outro profissional. Enquanto espera, ele não recebe outros chamados. |
 | RN-303 | Na espera, o profissional pode navegar pelo app. Nas outras abas aparece uma faixa preta no topo, "Aguardando a [cliente] · 2:15 ›", que volta para o painel. A faixa some quando o cliente responde. |
 | RN-304 | **Cliente escolheu:** som de mensagem, vibração e o chat abre sozinho com o selo verde "A [cliente] escolheu você" e "Combinem os detalhes e o valor por aqui." Com o app fechado, chega notificação. |
-| RN-305 | **Cliente escolheu outro, recusou ("Ver outro profissional") ou o tempo acabou:** o profissional volta a ficar online sozinho e vê no painel o aviso "A [cliente] escolheu outro profissional. Não conta contra você." (some com o X ou no próximo chamado). Não conta como recusa, cancelamento nem abandono. |
+| RN-305 | **Cliente escolheu outro, recusou ("Ver outro profissional") ou o tempo acabou:** o profissional volta a ficar online sozinho e vê no painel o aviso "A [cliente] escolheu outro profissional. Não conta contra você." (some com o X ou no próximo chamado). Com o app fechado, chega notificação dizendo o que houve: "A [cliente] escolheu outro profissional", "A [cliente] não escolheu a tempo" ou "A [cliente] cancelou o pedido", com "Não conta contra você." e, se ele está online, "Você continua recebendo chamados."; o toque abre o Início do profissional. Quem desistiu (RN-302) não recebe. Não conta como recusa, cancelamento nem abandono. |
 | RN-306 | **X na tela "Encontramos um(a) [profissão]".** O X só fecha a tela: não cancela, não recusa e não troca de profissional. A cliente volta ao Início. |
 | RN-307 | Com a tela fechada, o Início mostra uma faixa preta no topo: foto, "Encontramos a [nome]", "Escolha em m:ss" e o relógio. Um toque reabre a tela. O relógio continua correndo e o profissional continua esperando (RN-302). |
 | RN-308 | **O tempo para escolher acabou** (RN-21). O profissional é liberado na hora (RN-305) e o pedido fica **pausado**: não volta a buscar sozinho. A cliente recebe notificação (RN-343) e vê a tela "O tempo para escolher acabou" ("A [nome] foi liberada para outros chamados. Seu pedido está pausado."), com o cartão do pedido e o selo "Pausado", a linha "Buscar de novo conta como 1 das 3 trocas do pedido." e os botões "Buscar de novo" e "Cancelar pedido" (grátis, ninguém saiu de casa). O pedido fica pausado até ela tocar num dos dois. Se ela não abrir, o Início mostra uma faixa laranja, "Pedido pausado · [profissão] · o tempo para escolher acabou ›", que leva a essa tela. |

@@ -38,7 +38,8 @@ begin
     select string_agg(case when pessoa_id = pro then 'pro' else 'cli' end || ': '
         || titulo || ' | ' || corpo || ' | ' || (dados ->> 'tela') || ' '
         || (dados ->> 'modo') || ' ' || ((dados ->> 'pedido') = p::text), '; ')
-      into veio from public.avisos_push;
+      into veio from public.avisos_push
+      where pessoa_id = cli; -- o do profissional: aviso_nao_escolhido.sql
     quer := case caso
       when 'um_minuto' then 'cli: Falta 1 minuto | Falta 1 minuto para escolher o Paulo. | pedido cliente true'
       when 'acabou' then 'cli: Pedido pausado | O tempo para escolher o Paulo acabou. Toque para buscar de novo. | pedido cliente true'
