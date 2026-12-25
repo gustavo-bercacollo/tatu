@@ -154,6 +154,17 @@ void main() {
       expect(feito.valorServico, 50);
     });
 
+    test('RN-165: com a posição de verdade, "chegando" é menos de 2 min', () {
+      pedidos.aceitar(_combinado);
+      pedidos.valorConfirmado();
+      pedidos.saiu();
+      // O servidor e a rota arredondam para cima: 3 = de 2 a 3 minutos.
+      pedidos.posicaoDoProfissional(minutos: 3, km: 1.2);
+      expect(pedidos.andamento!.acompanhar(), EtapaAcompanhar.aCaminho);
+      pedidos.posicaoDoProfissional(minutos: 2, km: 0.8);
+      expect(pedidos.andamento!.acompanhar(), EtapaAcompanhar.chegando);
+    });
+
     testWidgets('RN-165: vai sair já → a caminho → chegando → chegou', (
       t,
     ) async {

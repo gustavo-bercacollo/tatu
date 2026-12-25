@@ -156,6 +156,7 @@ Em 06/12/2026, no SQL Editor, com cliente, profissional e um estranho simulados 
 - [ ] #116: A deixa o tempo de escolha acabar com o app fechado: chega "Pedido pausado" e o toque abre "O tempo para escolher acabou".
 - [ ] #116: o time responde no Painel: o aviso "Suporte do Tatu" abre o chat do suporte.
 - [ ] #116: com o chat de B aberto e o app em segundo plano, o aviso de mensagem de C abre a conversa com C.
+- [ ] #116: B a caminho, com o app de A fechado: a menos de 2 minutos chega "[B] está chegando", uma vez só, e o toque mostra o código.
 
 ## 18. Pedido pausado e reabrir o app no meio da busca (RN-308, RN-343)
 Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
