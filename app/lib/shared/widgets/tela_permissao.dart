@@ -7,6 +7,7 @@ import '../../core/theme/tatu_theme.dart';
 import 'back_circle_button.dart';
 import 'barrinhas_cadastro.dart';
 import 'opcao_selecionavel.dart';
+import 'elastico.dart';
 
 /// Tela de permissão negada (localização, câmera…): ícone num círculo,
 /// título, explicação, "Abrir Ajustes" e uma alternativa.
@@ -116,19 +117,8 @@ class TelaPermissao extends StatelessWidget {
                   else
                     const SizedBox(height: 36),
                   Expanded(
-                    child: passo == null
-                        ? corpo
-                        // RN-277: em tela baixa ou com letra maior, rola.
-                        : LayoutBuilder(
-                            builder: (context, c) => SingleChildScrollView(
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: c.maxHeight,
-                                ),
-                                child: IntrinsicHeight(child: corpo),
-                              ),
-                            ),
-                          ),
+                    // RN-277: em tela baixa ou com letra maior, rola.
+                    child: Elastico(encher: true, child: corpo),
                   ),
                   if (notaBotao != null) ...[
                     Text(

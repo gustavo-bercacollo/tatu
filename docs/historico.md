@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 25/12/2026 · Esticadinha nas outras telas que ficavam paradas (#433), depois de aprovada na Home: cadastro, permissões, boas-vindas e telas vazias, pelas peças `CadastroScaffold`, `TelaPermissao` e `EstadoVazio`. Nas abas da Atividade, arrastar para o lado continua trocando de aba. Mapa, câmera e ligação ficam de fora. Nenhuma regra muda.
 - 25/12/2026 · Esticadinha da Home do cliente refeita (#433): os elementos esticam de leve, com o mesmo efeito da aba Mensagens no Android, e a página não sai mais do lugar. `Elastico` usa o esticar do próprio Flutter, também no iPhone. Nenhuma regra muda.
 - 25/12/2026 · Home do cliente reage ao dedo (#433): arrastar para cima, para baixo ou para os lados faz a tela ceder com resistência e voltar ao lugar, no Android e no iPhone. Peça nova `Elastico` (`shared/widgets/elastico.dart`), com teste `app/test/elastico_test.dart`. Visto no Android virtual. Nenhuma regra muda.
 - 25/12/2026 · Acertos do teste do dia da visita (#147): depois do código errado, o teclado continua aberto (também no código do retorno); na Atividade do profissional, a visita de hoje não se repete em "Próximas visitas do plano" e as iniciais são só do nome do cliente; ao concluir, aparece "Visita concluída" (RN-374). Regras, Termos e Política não mudam.

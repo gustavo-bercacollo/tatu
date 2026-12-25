@@ -8,6 +8,7 @@ import '../../shared/widgets/option_card.dart';
 import '../cliente/home_page.dart';
 import '../profissional/home/home_profissional_page.dart';
 import 'celular_page.dart';
+import '../../shared/widgets/elastico.dart';
 
 /// Boas-vindas: primeira tela, comum ao cliente e ao profissional. Só
 /// direciona para a Home de cada modo; nenhum cadastro começa aqui.
@@ -27,14 +28,7 @@ class BoasVindasPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: TatuMedidas.larguraMax),
             // Rola só se a tela for baixa; senão o rodapé fica embaixo.
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: IntrinsicHeight(child: _conteudo(context)),
-                ),
-              ),
-            ),
+            child: Elastico(encher: true, child: _conteudo(context)),
           ),
         ),
       ),
