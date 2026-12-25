@@ -457,6 +457,7 @@ void main() {
         'Aviso enviado',
         'Deslocamento recebido',
         'Visita cobrada',
+        'Visita concluída',
         'Endereço copiado',
       ],
       'erro': [
@@ -491,7 +492,7 @@ void main() {
         chamadas.add(s.substring(m.end, fim));
       }
     }
-    expect(chamadas, hasLength(40));
+    expect(chamadas, hasLength(41));
     final achados = <String>{};
     for (final c in chamadas) {
       final certos = [

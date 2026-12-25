@@ -642,7 +642,10 @@ class _CampoCodigoRetornoState extends State<CampoCodigoRetorno> {
                   child: TextField(
                     controller: _texto,
                     focusNode: _foco,
-                    enabled: aberto,
+                    // Enquanto confere, o campo continua ligado (sem aceitar
+                    // números): apagado, fecharia o teclado, e o código
+                    // errado pediria outro toque.
+                    enabled: aberto || (!widget.bloqueado && _foco.hasFocus),
                     keyboardType: TextInputType.number,
                     autocorrect: false,
                     enableSuggestions: false,
@@ -653,6 +656,8 @@ class _CampoCodigoRetornoState extends State<CampoCodigoRetorno> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                       LengthLimitingTextInputFormatter(RegrasCodigo.digitos),
+                      if (!aberto)
+                        TextInputFormatter.withFunction((antes, _) => antes),
                     ],
                     onChanged: _mudou,
                   ),

@@ -45,6 +45,7 @@ class CartaoVisitaDeHoje extends StatefulWidget {
     required this.plano,
     required this.visita,
     required this.onNaoVou,
+    required this.onConcluida,
   });
 
   final PlanoFixo plano;
@@ -52,6 +53,9 @@ class CartaoVisitaDeHoje extends StatefulWidget {
 
   /// RN-147: "Não vou nesta semana" (também já a caminho).
   final VoidCallback onNaoVou;
+
+  /// O servidor aceitou a conclusão (este cartão já saiu da tela).
+  final VoidCallback onConcluida;
 
   @override
   State<CartaoVisitaDeHoje> createState() => _CartaoVisitaDeHojeState();
@@ -81,13 +85,14 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
     super.dispose();
   }
 
-  Future<void> _passo(PassoVisita passo, {String? codigo}) async {
-    if (_enviando) return;
+  Future<bool> _passo(PassoVisita passo, {String? codigo}) async {
+    if (_enviando) return false;
     setState(() => _enviando = true);
     try {
-      await agirNaVisita(_v, passo, codigo: codigo);
+      return await agirNaVisita(_v, passo, codigo: codigo);
     } on ErroLogin catch (e) {
       if (mounted) avisarErro(context, e.mensagem);
+      return false;
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -115,7 +120,9 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
       cancelar: 'Voltar',
       iconeAviso: false,
     );
-    if (sim && mounted) await _passo(PassoVisita.concluir);
+    if (!sim || !mounted) return;
+    final avisar = widget.onConcluida;
+    if (await _passo(PassoVisita.concluir)) avisar();
   }
 
   Widget _botao(String texto, VoidCallback aoTocar) =>

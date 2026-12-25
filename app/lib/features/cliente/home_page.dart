@@ -2,6 +2,7 @@ import 'plano_fixo/plano_fixo.dart' show PlanoFixoPage;
 import 'chamar/cadastro_chamar_sheet.dart';
 import '../profissional/cadastro/servicos_page.dart';
 import '../entrada/celular_page.dart';
+import '../../shared/widgets/elastico.dart';
 import '../../shared/widgets/esqueleto.dart';
 import '../../shared/widgets/perto_de_voce.dart';
 import '../../data/avisos_chegada.dart';
@@ -784,7 +785,8 @@ class _HomeClientePageState extends State<HomeClientePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
+                  // #433: arrastar sempre tem uma reação.
+                  child: Elastico(
                     padding: const EdgeInsets.fromLTRB(
                       TatuMedidas.margem,
                       14,
