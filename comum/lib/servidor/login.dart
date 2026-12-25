@@ -104,6 +104,7 @@ const mensagensDoServidor = {
   'visita_nao_encontrada': 'Esta visita não está mais disponível.',
   'visita_encerrada': 'Esta visita já passou. Atualize a tela.',
   'visita_outro_dia': 'Esta visita não é hoje.',
+  'falta_foto': 'Tire a foto do serviço pronto para concluir.',
   'em_outro_servico': 'Termine o serviço de agora antes de sair para a visita.',
   // Fase 6: avaliações.
   'nota_invalida': 'Escolha de 1 a 5 estrelas.',

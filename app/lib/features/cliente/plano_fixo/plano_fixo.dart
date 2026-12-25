@@ -631,6 +631,15 @@ class PlanoFixoPage extends StatelessWidget {
                       color: TatuColors.action,
                     ),
                   ),
+                  if (p.cobradoNoPeriodo > 0) ...[
+                    const SizedBox(height: TatuMedidas.entreItens),
+                    Text(
+                      // RN-146/RN-250.
+                      'Cobrado até agora: ${reais(p.cobradoNoPeriodo)}'
+                      '${p.visitas.any((v) => v.ausente && v.cobrado != null) ? ' (com deslocamento de visita sem ninguém em casa)' : ''}',
+                      style: TatuTexto.nota,
+                    ),
+                  ],
                   if (p.proximaVisita case final prox?) ...[
                     const SizedBox(height: TatuMedidas.entreItens),
                     Text(

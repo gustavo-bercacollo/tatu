@@ -198,6 +198,9 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 ## Dia da visita do plano fixo (2 celulares, #147)
 
 - [ ] No dia da visita, o profissional abre Atividade → a visita → "Estou a caminho": o cliente recebe o aviso, também com o app fechado, e o toque abre o plano com o código.
+- [ ] "Concluir visita" abre a câmera; voltar sem foto não conclui; com a foto, aparece "Visita concluída".
+- [ ] Na porta, depois de 10 minutos, "Ninguém atende" → "Encerrar visita": o cliente recebe "Você paga só o deslocamento: R$ X".
+- [ ] Na véspera e 1 hora antes da visita, os dois recebem o lembrete; o toque abre o plano de cada um.
 - [ ] A caminho: o cliente vê os minutos na Home, na Atividade e no plano; a menos de 2 minutos, recebe "está chegando".
 - [ ] "Cheguei" longe do endereço não deixa (com "Pagar como teste" ligado, deixa).
 - [ ] Código errado 3 vezes bloqueia e oferece o suporte; o código certo começa o serviço.
