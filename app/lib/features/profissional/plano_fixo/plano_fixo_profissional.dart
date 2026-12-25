@@ -327,6 +327,27 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
                     titulo: 'Visita concluída',
                   );
                 },
+                onNinguemAtendeu: () {
+                  if (!context.mounted) return;
+                  mostrarAvisoTopo(
+                    context,
+                    tipo: TipoAvisoTopo.certo,
+                    titulo: 'Visita encerrada',
+                    texto: 'Você recebe pelo deslocamento.',
+                  );
+                },
+              ),
+            ],
+            if (p.cobradoNoPeriodo > 0) ...[
+              const SizedBox(height: TatuMedidas.entreItens),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  // RN-146.
+                  '${p.mensal ? 'Este mês' : 'Esta semana'}: '
+                  '${reais(p.cobradoNoPeriodo)} em visitas, antes da taxa.',
+                  style: TatuTexto.nota,
+                ),
               ),
             ],
             if (proxima != null) ...[

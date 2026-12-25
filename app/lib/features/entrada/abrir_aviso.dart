@@ -28,6 +28,7 @@ import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
 import '../cliente/mensagens/mensagens_page.dart';
 import '../cliente/plano_fixo/plano_fixo.dart';
+import '../profissional/plano_fixo/plano_fixo_profissional.dart';
 import '../profissional/atividade/detalhes_chamado_page.dart';
 import '../profissional/chamado/chat_profissional_page.dart';
 import '../profissional/home/home_profissional_page.dart';
@@ -82,6 +83,9 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   }
   if (tela == 'suporte') return _abrirSuporte(dados['modo'] ?? 'cliente');
   if (tela == 'plano') return _abrirPlano(dados['plano']);
+  if (tela == 'plano_profissional') {
+    return _abrirPlano(dados['plano'], doProfissional: true);
+  }
   final pedido = dados['pedido'];
   if (tela == 'retorno' && pedido != null) {
     return _abrirRetorno(pedido, dados['modo'] == 'profissional');
@@ -106,9 +110,9 @@ Future<void> abrirAviso(Map<String, String> dados) async {
   }
 }
 
-/// #147: aviso da visita do plano fixo (cliente): abre o plano, com a etapa
-/// e o código da porta.
-Future<void> _abrirPlano(String? id) async {
+/// #147: aviso da visita do plano fixo: abre o plano do lado de quem
+/// recebeu (para o cliente, com a etapa e o código da porta).
+Future<void> _abrirPlano(String? id, {bool doProfissional = false}) async {
   if (id == null) return;
   // O que está no celular pode ser de antes do aviso.
   await carregarPlanos();
@@ -116,16 +120,28 @@ Future<void> _abrirPlano(String? id) async {
     final nav = chaveNavegacao.currentState;
     final p = planosFixos.planos.where((p) => p.idServidor == id).firstOrNull;
     if (nav != null && p != null) {
-      await _noModo(nav, ModoApp.cliente);
+      await _noModo(
+        nav,
+        doProfissional ? ModoApp.profissional : ModoApp.cliente,
+      );
       final n = chaveNavegacao.currentState;
       if (n == null ||
           !n.mounted ||
-          _naFrente(n.context, (w) => w is PlanoFixoPage && w.plano == p)) {
+          _naFrente(
+            n.context,
+            (w) =>
+                w is PlanoFixoPage && w.plano == p ||
+                w is PlanoFixoProfissionalPage && w.plano == p,
+          )) {
         return;
       }
       n
           .push(
-            MaterialPageRoute<void>(builder: (_) => PlanoFixoPage(plano: p)),
+            MaterialPageRoute<void>(
+              builder: (_) => doProfissional
+                  ? PlanoFixoProfissionalPage(plano: p)
+                  : PlanoFixoPage(plano: p),
+            ),
           )
           .ignore();
       return;

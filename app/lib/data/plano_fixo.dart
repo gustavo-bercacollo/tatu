@@ -182,6 +182,13 @@ class VisitaPlano {
   /// RN-167: 3 erros bloqueiam.
   int codigoErros = 0;
 
+  /// RN-146/RN-250: o que esta visita valeu (nulo = não cobrada): o
+  /// combinado ou, com [ausente], só o deslocamento.
+  double? cobrado;
+
+  /// RN-81: o profissional esteve lá e ninguém atendeu.
+  bool ausente = false;
+
   bool get naPorta => situacao == SituacaoVisita.aCaminho && chegouEm != null;
 
   /// A visita começou a andar e não acabou.
@@ -214,6 +221,8 @@ class VisitaPlano {
     iniciadoEm = v.iniciadoEm;
     codigo = v.codigo;
     codigoErros = v.codigoErros;
+    cobrado = v.cobrado;
+    ausente = v.ausente;
   }
 
   /// RN-146/RN-225: valor reservado na véspera.
@@ -276,12 +285,15 @@ class CobrancaPlano {
 /// RN-233: uma visita do período fechado ("07 nov" · "✓ R$ 150").
 @immutable
 class VisitaCobrada {
-  const VisitaCobrada(this.dia, {this.valor});
+  const VisitaCobrada(this.dia, {this.valor, this.deslocamento = false});
 
   final DateTime dia;
 
   /// Nulo: suspensa ou não feita (aparece apagada, sem valor).
   final double? valor;
+
+  /// RN-250: ninguém atendeu; [valor] é só o deslocamento.
+  final bool deslocamento;
 }
 
 /// RN-210: uma proposta de valor por visita.
@@ -612,6 +624,10 @@ class PlanoFixo {
 
   int get feitas =>
       visitas.where((v) => v.situacao == SituacaoVisita.feita).length;
+
+  /// RN-146: o que o período já somou.
+  double get cobradoNoPeriodo =>
+      visitas.fold(0, (soma, v) => soma + (v.cobrado ?? 0));
 
   Iterable<VisitaPlano> get proximas =>
       visitas.where((v) => v.situacao == SituacaoVisita.agendada);

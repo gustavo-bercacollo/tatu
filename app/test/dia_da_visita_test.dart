@@ -1,16 +1,21 @@
+import 'dart:typed_data';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/localizacao.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/arquivos_servidor.dart';
 import 'package:tatu/data/conta.dart';
 import 'package:tatu/data/login.dart';
 import 'package:tatu/data/modo_app.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/planos_servidor.dart';
 import 'package:tatu/data/profissional.dart';
+import 'package:tatu/data/retorno.dart' show FotoProva;
 import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
 import 'package:tatu/features/entrada/abrir_aviso.dart';
+import 'package:tatu/features/entrada/camera_prova_page.dart';
 import 'package:tatu/features/profissional/atividade/atividade_profissional_page.dart';
 import 'package:tatu/features/profissional/plano_fixo/plano_fixo_profissional.dart';
 import 'package:tatu/shared/widgets/borda_animada.dart';
@@ -25,6 +30,9 @@ class _Servidor implements Login {
   String situacao = 'agendada';
   DateTime? chegaEm, chegouEm, iniciadoEm;
   int erros = 0;
+  int? cobrado;
+  bool ausente = false;
+  String? foto;
   String? recusa;
   final passos = <String>[];
   final posicoes = <Map<String, Object?>>[];
@@ -63,6 +71,7 @@ class _Servidor implements Login {
             situacao = 'nao_vai';
           case 'concluir':
             situacao = 'feita';
+            foto = dados['p_foto'] as String?;
         }
         return 'ok';
     }
@@ -97,6 +106,8 @@ class _Servidor implements Login {
         'chegou_em': chegouEm?.toUtc().toIso8601String(),
         'iniciado_em': iniciadoEm?.toUtc().toIso8601String(),
         'codigo_erros': erros,
+        'cobrado_centavos': cobrado,
+        'ausente': ausente,
         'codigo': souCliente && situacao == 'a_caminho' ? '4821' : null,
       },
       if (!soHoje)
@@ -113,16 +124,40 @@ class _Servidor implements Login {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+class _Guarda implements Arquivos {
+  final enviados = <String>[];
+
+  @override
+  Future<void> enviar(
+    String bucket,
+    String caminho,
+    Uint8List bytes, {
+    required String tipo,
+  }) async => enviados.add('$bucket $caminho');
+
+  @override
+  Future<Uint8List> baixar(String bucket, String caminho) async => Uint8List(0);
+}
+
 void main() {
   BordaAnimada.girar = false;
   late _Servidor servidor;
   late Login antes;
+  late _Guarda guarda;
+  var fotos = 0;
+  final camera = CameraProvaPage.semCameraAoVivo;
   final gps = pegarPosicao;
 
   setUp(() {
     antes = login;
     servidor = _Servidor();
     login = servidor;
+    arquivos = guarda = _Guarda();
+    fotos = 0;
+    CameraProvaPage.semCameraAoVivo = () async {
+      fotos++;
+      return FotoProva(tiradaEm: _agora, imagem: Uint8List.fromList([1, 2]));
+    };
     conta.pessoaId = 'eu';
     planosFixos.restaurar();
     pegarPosicao = () async => null;
@@ -135,6 +170,8 @@ void main() {
       ..restaurar();
     posicaoDaVisita.conferir();
     login = antes;
+    arquivos = null;
+    CameraProvaPage.semCameraAoVivo = camera;
     conta.pessoaId = null;
     pegarPosicao = gps;
     guardaModo = GuardaModoMemoria();
@@ -187,9 +224,24 @@ void main() {
       await t.pump();
       await t.pumpAndSettle();
       expect(find.text('Em serviço'), findsOneWidget);
+      // RN-40: só conclui com a foto; voltar da câmera não conclui.
       await tocar(t, 'Concluir visita');
-      await t.tap(find.text('Concluir visita').last);
+      expect(find.text('Obrigatória para concluir'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Voltar'));
       await t.pumpAndSettle();
+      expect(servidor.passos.last, 'codigo');
+      // Sem internet depois da foto: tenta de novo com a mesma.
+      servidor.recusa = 'etapa_invalida';
+      await tocar(t, 'Concluir visita');
+      await t.tap(find.bySemanticsLabel('Tirar foto'));
+      await t.pumpAndSettle();
+      expect(find.text('Visita concluída'), findsNothing);
+      servidor.recusa = null;
+      await tocar(t, 'Concluir visita');
+      expect(fotos, 1);
+      expect(guarda.enviados, hasLength(1));
+      expect(guarda.enviados.single, startsWith('visitas v1/'));
+      expect(servidor.foto, guarda.enviados.single.split(' ').last);
       expect(servidor.passos, [
         'sair',
         'cheguei',
@@ -243,7 +295,13 @@ void main() {
       await t.pump();
       await t.pumpAndSettle();
       expect(find.text('Falar com o suporte'), findsOneWidget);
+      pegarPosicao = () async => const Posicao(-23.5, -46.6);
       await tocar(t, 'Ninguém atende');
+      expect(find.textContaining('paga só o seu deslocamento'), findsOneWidget);
+      await tocar(t, 'Encerrar visita');
+      // RN-253: o servidor confere onde ele está.
+      expect(servidor.posicoes, hasLength(1));
+      expect(find.text('Visita encerrada'), findsOneWidget);
       expect(servidor.passos.last, 'ninguem_atende');
       expect(find.text('VISITA DE HOJE'), findsNothing);
     });
@@ -282,6 +340,41 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('A Luiza está trabalhando'), findsOneWidget);
       expect(find.text('4 8 2 1'), findsNothing);
+    });
+  });
+
+  testWidgets('RN-146/RN-250: os dois veem o que o mês já somou', (t) async {
+    servidor
+      ..situacao = 'nao_vai'
+      ..ausente = true
+      ..cobrado = 1200;
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (p) => PlanoFixoProfissionalPage(plano: p));
+      expect(find.textContaining('R\$ 12,00 em visitas'), findsOneWidget);
+      planosFixos.restaurar();
+      servidor.souCliente = true;
+      await t.pumpWidget(const SizedBox());
+      await abrir(t, (p) => PlanoFixoPage(plano: p));
+      expect(
+        find.textContaining('R\$ 12,00 (com deslocamento'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  testWidgets('o lembrete do profissional abre o plano dele', (t) async {
+    guardaModo = GuardaModoMemoria()..modo = ModoApp.profissional;
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (_) => const SizedBox());
+      final aviso = {
+        'tela': 'plano_profissional',
+        'plano': 'p1',
+        'modo': 'profissional',
+      };
+      await t.runAsync(() => abrirAviso(aviso));
+      await t.pumpAndSettle();
+      expect(find.byType(PlanoFixoProfissionalPage), findsOneWidget);
+      expect(find.byType(PlanoFixoPage), findsNothing);
     });
   });
 

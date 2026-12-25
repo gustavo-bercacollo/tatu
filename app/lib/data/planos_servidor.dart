@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../core/localizacao.dart';
 import '../core/localizacao_fundo.dart';
+import 'arquivos_servidor.dart';
 import 'avaliacoes_servidor.dart' show carregarHistorico;
 import 'conta.dart';
 import 'conversas.dart';
@@ -160,21 +162,25 @@ Future<String?> _pedir(PlanoFixo p) async {
 
 /// #147: um passo do dia da visita. Só anda depois que o servidor aceita
 /// (o cliente recebe o aviso por ele); recusado ou sem internet, lança o
-/// [ErroLogin] com o texto para a tela. Falso = código errado.
+/// [ErroLogin] com o texto para a tela. Falso = código errado. Ao concluir,
+/// [foto] é a do serviço pronto (RN-40).
 Future<bool> agirNaVisita(
   VisitaPlano v,
   PassoVisita passo, {
   String? codigo,
+  Uint8List? foto,
 }) async {
   final id = v.idServidor;
   if (id == null) throw const ErroSemConexao();
   _enviando++;
   final Object? r;
   try {
+    if (passo == PassoVisita.ninguemAtende) await _conferirPorta(id);
     r = await login.chamarFuncao('agir_na_visita', {
       'p_visita': id,
       'p_acao': passo.noServidor,
       'p_codigo': ?codigo,
+      if (foto != null) 'p_foto': await _enviarFoto(id, foto),
     });
   } finally {
     _enviando--;
@@ -186,6 +192,28 @@ Future<bool> agirNaVisita(
   planosFixos.passoDaVisita(v, passo);
   carregarPlanos().ignore();
   return true;
+}
+
+/// O que já subiu não sobe de novo quando a pessoa tenta outra vez.
+final _fotosEnviadas = Expando<String>();
+
+Future<String> _enviarFoto(String visita, Uint8List foto) async {
+  if (_fotosEnviadas[foto] case final pronta?) return pronta;
+  final caminho = '$visita/${nomeNovo(foto)}';
+  await arquivos?.enviar('visitas', caminho, foto, tipo: tipoDaImagem(foto));
+  return _fotosEnviadas[foto] = caminho;
+}
+
+/// RN-253: "Ninguém atende" só vale perto do endereço. Quem confere é o
+/// servidor, pela posição de agora; sem GPS, vale a última.
+Future<void> _conferirPorta(String visita) async {
+  final g = await pegarPosicao();
+  if (g == null) return;
+  await login.chamarFuncao('enviar_posicao_visita', {
+    'p_visita': visita,
+    'p_lat': g.lat,
+    'p_lng': g.lng,
+  });
 }
 
 /// #147 · RN-165: a caminho da visita, a posição do profissional vai para o
@@ -353,8 +381,12 @@ VisitaPlano _visita(Map v) {
     ..chegouEm = data('chegou_em')
     ..iniciadoEm = data('iniciado_em')
     ..codigo = v['codigo'] as String?
-    ..codigoErros = (v['codigo_erros'] as num?)?.toInt() ?? 0;
+    ..codigoErros = (v['codigo_erros'] as num?)?.toInt() ?? 0
+    ..cobrado = _reais(v['cobrado_centavos'])
+    ..ausente = v['ausente'] == true;
 }
+
+double? _reais(Object? centavos) => centavos is num ? centavos / 100 : null;
 
 /// 'a_caminho' → [SituacaoVisita.aCaminho].
 SituacaoVisita _situacao(String s) => switch (s) {
@@ -377,7 +409,8 @@ CobrancaPlano _cobranca(Map k) {
         if (v is Map)
           VisitaCobrada(
             DateTime.parse(v['dia'] as String).toLocal(),
-            valor: v['centavos'] is num ? (v['centavos'] as num) / 100 : null,
+            valor: _reais(v['centavos']),
+            deslocamento: v['deslocamento'] == true,
           ),
     ],
   );

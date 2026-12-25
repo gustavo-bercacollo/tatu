@@ -645,18 +645,23 @@ class _VisitaPaga extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    TablerIcons.check,
-                    size: 12,
-                    color: TatuColors.onlineTexto,
-                  ),
-                  const SizedBox(width: 3),
+                  // RN-250: ninguém atendeu, só o deslocamento (cinza).
+                  if (!visita.deslocamento) ...[
+                    const Icon(
+                      TablerIcons.check,
+                      size: 12,
+                      color: TatuColors.onlineTexto,
+                    ),
+                    const SizedBox(width: 3),
+                  ],
                   Text(
                     reaisInteiros(valor),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: TatuColors.onlineTexto,
+                      color: visita.deslocamento
+                          ? TatuColors.textSecondary
+                          : TatuColors.onlineTexto,
                     ),
                   ),
                 ],

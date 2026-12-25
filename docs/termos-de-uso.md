@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.17 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.18 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -215,7 +215,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 13.1. O Cliente pode propor um **plano fixo** ao Profissional (semanal ou mensal, 1 ou 2 visitas por semana, dia e horário). O valor por visita é negociado entre as partes, em até 3 propostas; se o Cliente confirmar, o plano fica ativo.
 
-13.2. O valor de cada visita é **reservado na véspera** e **cobrado quando a visita é concluída**. Se a reserva for recusada, a visita fica suspensa até o Cliente atualizar o pagamento; sem atualização no prazo, a visita não acontece, sem cobrança e sem penalidade.
+13.2. O valor de cada visita é **reservado na véspera** e **cobrado quando a visita é concluída**. Se a reserva for recusada, a visita fica suspensa até o Cliente atualizar o pagamento; sem atualização no prazo, a visita não acontece, sem cobrança e sem penalidade. Se o Profissional esperar 10 minutos no endereço e ninguém atender, a visita termina e é cobrada só a **taxa de deslocamento**, como nos pedidos avulsos (10.5).
 
 13.3. **Limite de 2 visitas por semana.** Pelo Tatu, o mesmo Profissional pode ir **no máximo 2 vezes por semana ao mesmo endereço**, somando plano fixo e pedidos avulsos. A partir da 3ª visita semanal, a legislação pode caracterizar vínculo de emprego doméstico (Lei Complementar 150/2015), e esse tipo de contratação **não é intermediado pelo Tatu**.
 
@@ -401,6 +401,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.18 | 25/12/2026 (rascunho) | Visita do plano fixo em que ninguém atende: cobra só a taxa de deslocamento (13.2; RN-81, RN-250). |
 | 1.17 | 22/12/2026 (rascunho) | Retorno em uma tela (11.3, 11.4 a 11.4.3, 11.6 e Anexo I): horários sem limite no pedido, outros horários do Profissional, mudança até a saída, nova volta uma vez, dinheiro de volta desde o começo e quando o Tatu paga outro profissional (RN-187, RN-188, RN-213, RN-214, RN-262 a RN-267, RN-362 a RN-369). |
 | 1.16 | 18/12/2026 (rascunho) | Rota na tela do Tatu (9.1; RN-37). |
 | 1.15 | 17/12/2026 (rascunho) | Remover e adicionar profissões pelo Perfil, até 3 mudanças a cada 30 dias (6.2; RN-359). |

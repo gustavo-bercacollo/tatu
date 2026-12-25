@@ -16,6 +16,7 @@ import '../../../data/pagamento.dart' show PagamentoTeste;
 import '../../../data/plano_fixo.dart';
 import '../../../data/planos_servidor.dart';
 import '../../../data/prazos.dart';
+import '../../../data/retorno.dart' show FotoProva;
 import '../../../data/servico_profissional.dart';
 import '../../../shared/salvar_ou_avisar.dart';
 import '../../../shared/widgets/cartao_retorno.dart' show CampoCodigoRetorno;
@@ -23,6 +24,7 @@ import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../cliente/ajuda/abrir_ajuda.dart';
 import '../../cliente/plano_fixo/plano_fixo.dart';
+import '../../entrada/camera_prova_page.dart';
 import '../servico/rota.dart';
 
 /// "A caminho", "Na porta" ou "Em serviço · 25 min" (P150).
@@ -46,6 +48,7 @@ class CartaoVisitaDeHoje extends StatefulWidget {
     required this.visita,
     required this.onNaoVou,
     required this.onConcluida,
+    required this.onNinguemAtendeu,
   });
 
   final PlanoFixo plano;
@@ -57,12 +60,18 @@ class CartaoVisitaDeHoje extends StatefulWidget {
   /// O servidor aceitou a conclusão (este cartão já saiu da tela).
   final VoidCallback onConcluida;
 
+  /// RN-81: a visita acabou sem ninguém atender.
+  final VoidCallback onNinguemAtendeu;
+
   @override
   State<CartaoVisitaDeHoje> createState() => _CartaoVisitaDeHojeState();
 }
 
 class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
   bool _enviando = false;
+
+  /// RN-40: já tirada; se a internet cair, não precisa tirar de novo.
+  FotoProva? _foto;
   late final Timer _relogio;
 
   PlanoFixo get _p => widget.plano;
@@ -85,11 +94,15 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
     super.dispose();
   }
 
-  Future<bool> _passo(PassoVisita passo, {String? codigo}) async {
+  Future<bool> _passo(
+    PassoVisita passo, {
+    String? codigo,
+    FotoProva? foto,
+  }) async {
     if (_enviando) return false;
     setState(() => _enviando = true);
     try {
-      return await agirNaVisita(_v, passo, codigo: codigo);
+      return await agirNaVisita(_v, passo, codigo: codigo, foto: foto?.imagem);
     } on ErroLogin catch (e) {
       if (mounted) avisarErro(context, e.mensagem);
       return false;
@@ -110,19 +123,36 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
   }
 
   Future<void> _concluir() async {
+    // RN-40: a foto do serviço pronto, pela câmera do app, como no avulso.
+    // É ela que confirma: sem a pergunta "Concluir a visita?".
+    final foto = _foto ??= await tirarFotoProva(
+      context,
+      titulo: 'Foto do serviço pronto',
+      aviso: 'Obrigatória para concluir',
+      texto:
+          'Ela protege você se ${_p.clienteFeminina ? 'a' : 'o'} '
+          '${_p.primeiroCliente} reclamar depois.',
+    );
+    if (foto == null || !mounted) return;
+    final avisar = widget.onConcluida;
+    if (await _passo(PassoVisita.concluir, foto: foto)) avisar();
+  }
+
+  /// RN-81/RN-250: encerra e cobra só o deslocamento.
+  Future<void> _ninguemAtende() async {
     final sim = await confirmar(
       context,
-      titulo: 'Concluir a visita?',
+      titulo: 'Ninguém atendeu?',
       texto:
-          'Ela fica como feita para você e para '
-          '${_p.clienteFeminina ? 'a' : 'o'} ${_p.primeiroCliente}.',
-      confirmar: 'Concluir visita',
+          'A visita acaba aqui. ${_p.clienteFeminina ? 'A' : 'O'} '
+          '${_p.primeiroCliente} paga só o seu deslocamento.',
+      confirmar: 'Encerrar visita',
       cancelar: 'Voltar',
       iconeAviso: false,
     );
     if (!sim || !mounted) return;
-    final avisar = widget.onConcluida;
-    if (await _passo(PassoVisita.concluir)) avisar();
+    final avisar = widget.onNinguemAtendeu;
+    if (await _passo(PassoVisita.ninguemAtende)) avisar();
   }
 
   Widget _botao(String texto, VoidCallback aoTocar) =>
@@ -210,7 +240,7 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
           style: TatuTexto.nota,
         )
       else
-        _link('Ninguém atende', () => _passo(PassoVisita.ninguemAtende)),
+        _link('Ninguém atende', _ninguemAtende),
     ];
   }
 
