@@ -1095,6 +1095,8 @@ void main() {
       final m = await aCaminho();
       expect(m.pedidas, 1);
       expect(atendimentoProfissional.trecho!.minutos, 10);
+      // RN-165: com a rota, manda quanto falta (o servidor avisa o cliente).
+      expect(servidor.dadosDe('enviar_posicao_atendimento')['p_segundos'], 600);
       expect(servidor.dadosDe('guardar_rota'), {
         'p_pedido': 'ped1',
         'p_linha': linha,
@@ -1108,6 +1110,10 @@ void main() {
       final m = await aCaminho();
       expect(m.pedidas, 0);
       expect(atendimentoProfissional.trecho, isNull);
+      expect(
+        servidor.dadosDe('enviar_posicao_atendimento'),
+        isNot(contains('p_segundos')),
+      );
       expect(atendimentoProfissional.metrosAteCliente, 2400);
     });
 

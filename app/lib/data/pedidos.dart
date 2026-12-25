@@ -304,6 +304,12 @@ class PedidoAndamento {
     if (chegouEm != null) return EtapaAcompanhar.chegou;
     if (saiuEm == null) return EtapaAcompanhar.antesDeSair;
     if (semPrevisao) return EtapaAcompanhar.aCaminho;
+    // Os minutos de verdade vêm arredondados para cima: 2 = menos de 2.
+    if (minutosReais case final m?) {
+      return m <= RegrasAcompanhar.chegando.inMinutes
+          ? EtapaAcompanhar.chegando
+          : EtapaAcompanhar.aCaminho;
+    }
     return faltaChegar(agora) < RegrasAcompanhar.chegando
         ? EtapaAcompanhar.chegando
         : EtapaAcompanhar.aCaminho;

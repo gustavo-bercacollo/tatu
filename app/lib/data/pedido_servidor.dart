@@ -824,6 +824,8 @@ class PonteServidor implements Ponte {
           'p_pedido': p,
           'p_lat': g.lat,
           'p_lng': g.lng,
+          // RN-165: o servidor avisa o cliente a menos de 2 minutos.
+          'p_segundos': ?atendimentoProfissional.trecho?.segundos,
         });
         if (m is num) atendimentoProfissional.andou(m.toDouble());
       } on ErroLogin {
