@@ -100,6 +100,11 @@ const mensagensDoServidor = {
   'proposta_recente':
       'Vocês não chegaram a um valor há pouco. Dá para propor de novo 7 dias '
       'depois.',
+  // #147: o dia da visita do plano.
+  'visita_nao_encontrada': 'Esta visita não está mais disponível.',
+  'visita_encerrada': 'Esta visita já passou. Atualize a tela.',
+  'visita_outro_dia': 'Esta visita não é hoje.',
+  'em_outro_servico': 'Termine o serviço de agora antes de sair para a visita.',
   // Fase 6: avaliações.
   'nota_invalida': 'Escolha de 1 a 5 estrelas.',
   'avaliacao_longa': 'O comentário ficou longo demais.',

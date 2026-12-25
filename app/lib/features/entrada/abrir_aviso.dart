@@ -15,6 +15,8 @@ import '../../data/meus_retornos.dart';
 import '../../data/modo_app.dart';
 import '../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../data/pedidos.dart';
+import '../../data/plano_fixo.dart';
+import '../../data/planos_servidor.dart';
 import '../../data/profissional.dart';
 import '../../data/sugestoes_profissao.dart';
 import '../../data/suporte_servidor.dart';
@@ -25,6 +27,7 @@ import '../cliente/chamar/retomar_pedido.dart';
 import '../cliente/home_page.dart';
 import '../cliente/mensagens/chat_page.dart';
 import '../cliente/mensagens/mensagens_page.dart';
+import '../cliente/plano_fixo/plano_fixo.dart';
 import '../profissional/atividade/detalhes_chamado_page.dart';
 import '../profissional/chamado/chat_profissional_page.dart';
 import '../profissional/home/home_profissional_page.dart';
@@ -41,6 +44,7 @@ final chaveNavegacao = GlobalKey<NavigatorState>();
 /// - Alguém aceitou, falta 1 minuto, pausado (RN-343): a tela da busca.
 /// - Cancelado ou encerrado: o detalhe do pedido.
 /// - Resposta do suporte: o chat do suporte.
+/// - Visita do plano fixo (RN-206): a tela do plano.
 /// O aviso do chamado abre o app online (RN-336/RN-337), sem nada a fazer
 /// aqui.
 void ligarToquesNosAvisos() {
@@ -77,6 +81,7 @@ Future<void> abrirAviso(Map<String, String> dados) async {
     return;
   }
   if (tela == 'suporte') return _abrirSuporte(dados['modo'] ?? 'cliente');
+  if (tela == 'plano') return _abrirPlano(dados['plano']);
   final pedido = dados['pedido'];
   if (tela == 'retorno' && pedido != null) {
     return _abrirRetorno(pedido, dados['modo'] == 'profissional');
@@ -97,6 +102,35 @@ Future<void> abrirAviso(Map<String, String> dados) async {
       if (await _abrir(nav, pedido, doProfissional)) return;
     }
     await carregarConversas();
+    await Future<void>.delayed(intervaloAviso);
+  }
+}
+
+/// #147: aviso da visita do plano fixo (cliente): abre o plano, com a etapa
+/// e o código da porta.
+Future<void> _abrirPlano(String? id) async {
+  if (id == null) return;
+  // O que está no celular pode ser de antes do aviso.
+  await carregarPlanos();
+  for (var i = 0; i < tentativasAviso; i++) {
+    final nav = chaveNavegacao.currentState;
+    final p = planosFixos.planos.where((p) => p.idServidor == id).firstOrNull;
+    if (nav != null && p != null) {
+      await _noModo(nav, ModoApp.cliente);
+      final n = chaveNavegacao.currentState;
+      if (n == null ||
+          !n.mounted ||
+          _naFrente(n.context, (w) => w is PlanoFixoPage && w.plano == p)) {
+        return;
+      }
+      n
+          .push(
+            MaterialPageRoute<void>(builder: (_) => PlanoFixoPage(plano: p)),
+          )
+          .ignore();
+      return;
+    }
+    await carregarPlanos();
     await Future<void>.delayed(intervaloAviso);
   }
 }

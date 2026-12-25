@@ -2,6 +2,7 @@ import '../../../data/conta.dart';
 
 import 'dart:async';
 
+import '../atividade/acompanhar.dart' show CartaoCodigo;
 import '../mensagens/chat_page.dart';
 import '../../../data/conversas.dart';
 
@@ -20,6 +21,7 @@ import '../../../shared/widgets/campo_valor.dart';
 import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
 import '../../../shared/widgets/segmento.dart';
+import '../../../shared/widgets/selo_plano_fixo.dart' show fraseVisitaHoje;
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../shared/widgets/nota_icone.dart';
 import '../../../data/pagamentos.dart';
@@ -597,6 +599,12 @@ class PlanoFixoPage extends StatelessWidget {
                 label: const Text('Mensagem'),
               ),
             ),
+            if (p.visitaDeHoje() case final v? when v.andando) ...[
+              const SizedBox(height: TatuMedidas.entreSecoes),
+              const Text('VISITA DE HOJE', style: TatuTexto.secao),
+              const SizedBox(height: TatuMedidas.tituloSecao),
+              _VisitaAndando(plano: p, visita: v),
+            ],
             const SizedBox(height: TatuMedidas.entreSecoes),
             Text(p.mensal ? 'ESTE MÊS' : 'ESTA SEMANA', style: TatuTexto.secao),
             const SizedBox(height: TatuMedidas.tituloSecao),
@@ -706,6 +714,51 @@ class PlanoFixoPage extends StatelessWidget {
       );
     },
   );
+}
+
+/// #147 · RN-206: a visita acontecendo: a frase, as etapas e, até o serviço
+/// começar, o código da porta (RN-39).
+class _VisitaAndando extends StatelessWidget {
+  const _VisitaAndando({required this.plano, required this.visita});
+
+  final PlanoFixo plano;
+  final VisitaPlano visita;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = plano;
+    final v = visita;
+    final servico = v.situacao == SituacaoVisita.emServico;
+    final aNome = '${p.feminino ? 'à' : 'ao'} ${p.primeiroNome}';
+    return CartaoPlano(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            fraseVisitaHoje(p),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: TatuMedidas.entreSecoes - 4),
+          SizedBox(
+            height: TatuMedidas.progressoCartao,
+            child: LinhaDoTempoHorizontal(
+              etapas: etapasVisitaPlano,
+              feitas: servico ? 3 : 2,
+            ),
+          ),
+          if (!servico) ...[
+            const SizedBox(height: TatuMedidas.entreItens),
+            CartaoCodigo(
+              rotulo: v.naPorta
+                  ? 'Diga este código $aNome'
+                  : 'Código para passar $aNome na porta',
+              codigo: v.codigo ?? '',
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 /// Botão secundário branco (fundo cinza da tela).

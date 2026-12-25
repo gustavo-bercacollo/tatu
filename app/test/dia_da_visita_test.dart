@@ -1,0 +1,296 @@
+import 'package:clock/clock.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tatu/core/localizacao.dart';
+import 'package:tatu/core/theme/tatu_theme.dart';
+import 'package:tatu/data/conta.dart';
+import 'package:tatu/data/login.dart';
+import 'package:tatu/data/modo_app.dart';
+import 'package:tatu/data/plano_fixo.dart';
+import 'package:tatu/data/planos_servidor.dart';
+import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
+import 'package:tatu/features/entrada/abrir_aviso.dart';
+import 'package:tatu/features/profissional/plano_fixo/plano_fixo_profissional.dart';
+import 'package:tatu/shared/widgets/borda_animada.dart';
+import 'package:tatu/shared/widgets/selo_plano_fixo.dart';
+
+/// #147 (RN-204, RN-206): o dia da visita do plano fixo, com um servidor de
+/// mentira que segue `20261225000001_dia_da_visita.sql`.
+final _agora = DateTime(2026, 12, 8, 9);
+
+class _Servidor implements Login {
+  bool souCliente = false;
+  String situacao = 'agendada';
+  DateTime? chegaEm, chegouEm, iniciadoEm;
+  int erros = 0;
+  String? recusa;
+  final passos = <String>[];
+  final posicoes = <Map<String, Object?>>[];
+
+  @override
+  bool get ativo => true;
+
+  @override
+  Future<Object?> chamarFuncao(
+    String nome, [
+    Map<String, Object?> dados = const {},
+  ]) async {
+    switch (nome) {
+      case 'meus_planos':
+        return [plano()];
+      case 'enviar_posicao_visita':
+        posicoes.add(dados);
+        return 900;
+      case 'agir_na_visita':
+        // A resposta leva um tempo, como na internet.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (recusa case final r?) throw ErroLogin(mensagensDoServidor[r]!);
+        passos.add(dados['p_acao']! as String);
+        switch (dados['p_acao']) {
+          case 'sair':
+            situacao = 'a_caminho';
+          case 'cheguei':
+            chegouEm = clock.now();
+          case 'codigo':
+            if (dados['p_codigo'] != '4821') {
+              return ++erros >= 3 ? 'bloqueado' : 'errado';
+            }
+            situacao = 'em_servico';
+            iniciadoEm = clock.now();
+          case 'ninguem_atende':
+            situacao = 'nao_vai';
+          case 'concluir':
+            situacao = 'feita';
+        }
+        return 'ok';
+    }
+    return null;
+  }
+
+  Map<String, Object?> plano() => {
+    'id': 'p1',
+    'sou_cliente': souCliente,
+    'cliente': 'Ana',
+    'cliente_genero': 'mulher',
+    'profissional': 'Luiza Souza',
+    'profissional_genero': 'mulher',
+    'profissao': 'Diarista',
+    'endereco': 'Rua das Flores, 120',
+    'local': souCliente ? null : {'complemento': 'Casa 2', 'cidade': 'SP'},
+    'frequencia': 'mensal',
+    'visitas_por_semana': 1,
+    'dias': [2],
+    'horario': '9:00',
+    'status': 'ativo',
+    'valor_centavos': 15000,
+    'recusada': false,
+    'propostas': <Object>[],
+    'inicio_periodo': '2026-12-01T12:00:00Z',
+    'visitas': [
+      {
+        'id': 'v1',
+        'dia': _agora.toUtc().toIso8601String(),
+        'situacao': situacao,
+        'chega_em': chegaEm?.toUtc().toIso8601String(),
+        'chegou_em': chegouEm?.toUtc().toIso8601String(),
+        'iniciado_em': iniciadoEm?.toUtc().toIso8601String(),
+        'codigo_erros': erros,
+        'codigo': souCliente && situacao == 'a_caminho' ? '4821' : null,
+      },
+      {
+        'id': 'v2',
+        'dia': _agora.add(const Duration(days: 7)).toUtc().toIso8601String(),
+        'situacao': 'agendada',
+      },
+    ],
+    'cobrancas': <Object>[],
+  };
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+void main() {
+  BordaAnimada.girar = false;
+  late _Servidor servidor;
+  late Login antes;
+  final gps = pegarPosicao;
+
+  setUp(() {
+    antes = login;
+    servidor = _Servidor();
+    login = servidor;
+    conta.pessoaId = 'eu';
+    planosFixos.restaurar();
+    pegarPosicao = () async => null;
+    tentativasAviso = 1;
+    intervaloAviso = Duration.zero;
+  });
+  tearDown(() {
+    planosFixos
+      ..removeListener(posicaoDaVisita.conferir)
+      ..restaurar();
+    posicaoDaVisita.conferir();
+    login = antes;
+    conta.pessoaId = null;
+    pegarPosicao = gps;
+    guardaModo = GuardaModoMemoria();
+  });
+
+  Future<void> abrir(WidgetTester t, Widget Function(PlanoFixo) tela) async {
+    t.view.physicalSize = const Size(1179, 2556);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await carregarPlanos();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        navigatorKey: chaveNavegacao,
+        home: tela(planosFixos.planos.single),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> tocar(WidgetTester t, String texto) async {
+    await t.tap(find.text(texto));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('RN-206: sai, chega, digita o código e conclui', (t) async {
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (p) => PlanoFixoProfissionalPage(plano: p));
+      expect(find.text('VISITA DE HOJE'), findsOneWidget);
+      expect(find.text('Rua das Flores, 120 · Casa 2'), findsOneWidget);
+      expect(find.text('PRÓXIMA VISITA'), findsOneWidget);
+      await tocar(t, 'Estou a caminho');
+      expect(find.text('Abrir rota'), findsOneWidget);
+      await tocar(t, 'Cheguei');
+      expect(find.text('Peça o código à Ana'), findsOneWidget);
+      // RN-81: "Ninguém atende" só depois da espera.
+      expect(find.text('Ninguém atende'), findsNothing);
+      await t.enterText(find.byType(TextField), '1111');
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(find.text('Código incorreto. Confira com a Ana.'), findsOneWidget);
+      await t.enterText(find.byType(TextField), '4821');
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(find.text('Em serviço'), findsOneWidget);
+      await tocar(t, 'Concluir visita');
+      await t.tap(find.text('Concluir visita').last);
+      await t.pumpAndSettle();
+      expect(servidor.passos, [
+        'sair',
+        'cheguei',
+        'codigo',
+        'codigo',
+        'concluir',
+      ]);
+      expect(planosFixos.planos.single.feitas, 1);
+      expect(find.text('VISITA DE HOJE'), findsNothing);
+    });
+  });
+
+  testWidgets('RN-167: 3 erros bloqueiam; RN-81: ninguém atende', (t) async {
+    servidor
+      ..situacao = 'a_caminho'
+      ..erros = 2
+      ..chegouEm = _agora.subtract(const Duration(minutes: 11));
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (p) => PlanoFixoProfissionalPage(plano: p));
+      await t.enterText(find.byType(TextField), '1111');
+      await t.pump();
+      await t.pumpAndSettle();
+      expect(find.text('Falar com o suporte'), findsOneWidget);
+      await tocar(t, 'Ninguém atende');
+      expect(servidor.passos.last, 'ninguem_atende');
+      expect(find.text('VISITA DE HOJE'), findsNothing);
+    });
+  });
+
+  testWidgets('recusado pelo servidor: avisa e a visita não anda', (t) async {
+    servidor.recusa = 'em_outro_servico';
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (p) => PlanoFixoProfissionalPage(plano: p));
+      await tocar(t, 'Estou a caminho');
+      expect(
+        find.text(mensagensDoServidor['em_outro_servico']!),
+        findsOneWidget,
+      );
+      expect(find.text('Cheguei'), findsNothing);
+    });
+  });
+
+  testWidgets('cliente: a etapa, o tempo e o código da porta', (t) async {
+    servidor
+      ..souCliente = true
+      ..situacao = 'a_caminho'
+      ..chegaEm = _agora.add(const Duration(minutes: 8));
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (p) => PlanoFixoPage(plano: p));
+      final p = planosFixos.planos.single;
+      expect(find.text('A Luiza chega em 8 min'), findsOneWidget);
+      expect(find.text('4 8 2 1'), findsOneWidget);
+      servidor.chegouEm = _agora;
+      await carregarPlanos();
+      await t.pumpAndSettle();
+      expect(find.text('Diga este código à Luiza'), findsOneWidget);
+      expect(fraseVisitaHoje(p), 'A Luiza chegou · passe o código');
+      servidor.situacao = 'em_servico';
+      await carregarPlanos();
+      await t.pumpAndSettle();
+      expect(find.text('A Luiza está trabalhando'), findsOneWidget);
+      expect(find.text('4 8 2 1'), findsNothing);
+    });
+  });
+
+  testWidgets('tocar no aviso da visita abre o plano', (t) async {
+    servidor.souCliente = true;
+    guardaModo = GuardaModoMemoria()..modo = ModoApp.cliente;
+    await withClock(Clock.fixed(_agora), () async {
+      await abrir(t, (_) => const SizedBox());
+      final aviso = {'tela': 'plano', 'plano': 'p1', 'modo': 'cliente'};
+      await t.runAsync(() => abrirAviso(aviso));
+      await t.pumpAndSettle();
+      expect(find.byType(PlanoFixoPage), findsOneWidget);
+      // Já aberta: não abre outra por cima.
+      await t.runAsync(() => abrirAviso(aviso));
+      await t.pumpAndSettle();
+      expect(find.byType(PlanoFixoPage, skipOffstage: false), findsOneWidget);
+    });
+  });
+
+  test('a posição só vai a caminho, e só do profissional', () async {
+    pegarPosicao = () async => const Posicao(-23.5, -46.6);
+    planosFixos.addListener(posicaoDaVisita.conferir);
+    await carregarPlanos();
+    await pumpEventQueue();
+    expect(servidor.posicoes, isEmpty);
+    servidor.situacao = 'a_caminho';
+    await carregarPlanos();
+    await pumpEventQueue();
+    expect(servidor.posicoes.single['p_visita'], 'v1');
+    final v = planosFixos.planos.single.visitas.first;
+    expect(posicaoDaVisita.metrosDe(v), 900);
+    servidor.chegouEm = _agora;
+    await carregarPlanos();
+    expect(posicaoDaVisita.metrosDe(v), isNull);
+    // No aparelho do cliente, nunca.
+    planosFixos.restaurar();
+    servidor
+      ..souCliente = true
+      ..chegouEm = null
+      ..posicoes.clear();
+    await carregarPlanos();
+    await pumpEventQueue();
+    expect(servidor.posicoes, isEmpty);
+  });
+
+  test('saiu e entrou na mesma conta: os planos voltam', () async {
+    await carregarPlanos();
+    planosFixos.restaurar();
+    await carregarPlanos();
+    expect(planosFixos.planos, hasLength(1));
+  });
+}

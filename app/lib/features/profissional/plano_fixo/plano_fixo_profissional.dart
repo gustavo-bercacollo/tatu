@@ -12,6 +12,7 @@ import '../../../shared/widgets/folha.dart';
 import '../../../shared/widgets/tatu_field.dart';
 import '../../../shared/widgets/tela_interna.dart';
 import '../../cliente/plano_fixo/plano_fixo.dart';
+import 'visita_de_hoje.dart';
 
 String _maiuscula(String s) =>
     s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
@@ -292,7 +293,8 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
       final porVisita = p.valorPorVisita ?? 0;
       final total = porVisita * p.visitasNoPeriodo;
       final pix = total - RegrasPlanoFixo.comissao(total);
-      final proxima = p.proximas.firstOrNull;
+      final hoje = p.visitaDeHoje();
+      final proxima = p.proximas.where((v) => v != hoje).firstOrNull;
       final rua = p.endereco.split(',').first;
       return TelaInterna(
         titulo: 'Plano fixo',
@@ -308,6 +310,17 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
                   '${reaisInteiros(porVisita)} por visita · '
                   '${reaisInteiros(pix)} por ${p.periodo} no Pix',
             ),
+            if (hoje != null) ...[
+              const SizedBox(height: TatuMedidas.entreSecoes),
+              const Text('VISITA DE HOJE', style: TatuTexto.secao),
+              const SizedBox(height: TatuMedidas.tituloSecao),
+              CartaoVisitaDeHoje(
+                key: ValueKey(hoje),
+                plano: p,
+                visita: hoje,
+                onNaoVou: () => _naoVou(context, hoje),
+              ),
+            ],
             if (proxima != null) ...[
               const SizedBox(height: TatuMedidas.entreSecoes),
               const Text('PRÓXIMA VISITA', style: TatuTexto.secao),
@@ -352,7 +365,7 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 200),
+            const SizedBox(height: TatuMedidas.entreSecoes + 16),
             if (p.status != StatusPlano.cancelado &&
                 p.noProximoPeriodo != StatusPlano.cancelado) ...[
               Center(
