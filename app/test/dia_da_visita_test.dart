@@ -8,8 +8,10 @@ import 'package:tatu/data/login.dart';
 import 'package:tatu/data/modo_app.dart';
 import 'package:tatu/data/plano_fixo.dart';
 import 'package:tatu/data/planos_servidor.dart';
+import 'package:tatu/data/profissional.dart';
 import 'package:tatu/features/cliente/plano_fixo/plano_fixo.dart';
 import 'package:tatu/features/entrada/abrir_aviso.dart';
+import 'package:tatu/features/profissional/atividade/atividade_profissional_page.dart';
 import 'package:tatu/features/profissional/plano_fixo/plano_fixo_profissional.dart';
 import 'package:tatu/shared/widgets/borda_animada.dart';
 import 'package:tatu/shared/widgets/selo_plano_fixo.dart';
@@ -19,7 +21,7 @@ import 'package:tatu/shared/widgets/selo_plano_fixo.dart';
 final _agora = DateTime(2026, 12, 8, 9);
 
 class _Servidor implements Login {
-  bool souCliente = false;
+  bool souCliente = false, soHoje = false;
   String situacao = 'agendada';
   DateTime? chegaEm, chegouEm, iniciadoEm;
   int erros = 0;
@@ -97,11 +99,12 @@ class _Servidor implements Login {
         'codigo_erros': erros,
         'codigo': souCliente && situacao == 'a_caminho' ? '4821' : null,
       },
-      {
-        'id': 'v2',
-        'dia': _agora.add(const Duration(days: 7)).toUtc().toIso8601String(),
-        'situacao': 'agendada',
-      },
+      if (!soHoje)
+        {
+          'id': 'v2',
+          'dia': _agora.add(const Duration(days: 7)).toUtc().toIso8601String(),
+          'situacao': 'agendada',
+        },
     ],
     'cobrancas': <Object>[],
   };
@@ -169,11 +172,18 @@ void main() {
       expect(find.text('Peça o código à Ana'), findsOneWidget);
       // RN-81: "Ninguém atende" só depois da espera.
       expect(find.text('Ninguém atende'), findsNothing);
-      await t.enterText(find.byType(TextField), '1111');
+      await t.showKeyboard(find.byType(TextField));
+      t.testTextInput.enterText('1111');
       await t.pump();
+      // Conferindo: o teclado fica, mas o que for digitado não entra.
+      expect(t.testTextInput.isVisible, isTrue);
+      t.testTextInput.enterText('9');
       await t.pumpAndSettle();
       expect(find.text('Código incorreto. Confira com a Ana.'), findsOneWidget);
-      await t.enterText(find.byType(TextField), '4821');
+      expect(find.text('9'), findsNothing);
+      // Errou: digita de novo sem tocar no campo.
+      expect(t.testTextInput.isVisible, isTrue);
+      t.testTextInput.enterText('4821');
       await t.pump();
       await t.pumpAndSettle();
       expect(find.text('Em serviço'), findsOneWidget);
@@ -188,7 +198,37 @@ void main() {
         'concluir',
       ]);
       expect(planosFixos.planos.single.feitas, 1);
+      expect(find.text('Visita concluída'), findsOneWidget);
       expect(find.text('VISITA DE HOJE'), findsNothing);
+    });
+  });
+
+  testWidgets('RN-204: a visita de hoje aparece uma vez na Atividade', (
+    t,
+  ) async {
+    await withClock(Clock.fixed(_agora), () async {
+      final nome = profissional.nome;
+      profissional.nome = 'Luiza Souza';
+      addTearDown(() => profissional.nome = nome);
+      await abrir(t, (_) => const AtividadeProfissionalPage(aba: 0));
+      expect(find.text('Ana · Diarista'), findsOneWidget);
+      expect(find.text('Hoje às 9h'), findsOneWidget);
+      // As iniciais são só do nome, nos dois cartões.
+      expect(find.text('A·'), findsNothing);
+      expect(find.text('A'), findsNWidgets(2));
+      // Em "Próximas", a da semana que vem, e não a de hoje.
+      expect(find.text('Terça, 15 dez · 9h'), findsOneWidget);
+      expect(find.text('Terça, 8 dez · 9h'), findsNothing);
+      // Só a de hoje marcada: o plano não se repete embaixo.
+      servidor.soHoje = true;
+      await carregarPlanos();
+      await t.pumpAndSettle();
+      expect(find.text('Hoje às 9h'), findsOneWidget);
+      expect(find.text('PRÓXIMAS VISITAS DO PLANO'), findsNothing);
+      servidor.situacao = 'feita';
+      await carregarPlanos();
+      await t.pumpAndSettle();
+      expect(find.text('Sem visita marcada'), findsOneWidget);
     });
   });
 

@@ -196,7 +196,8 @@ class CartaoPlanoFixo extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AvatarIniciais(nome: nome, tamanho: 40),
+              // "Ana · Diarista": as iniciais são só do nome.
+              AvatarIniciais(nome: nome.split(' · ').first, tamanho: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

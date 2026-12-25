@@ -126,6 +126,9 @@ class TatuMedidas {
   /// Largura máxima do conteúdo (no computador a tela não estica).
   static const larguraMax = 430.0;
 
+  /// Até onde a tela cede para o lado ao arrastar (`Elastico`, #433).
+  static const elasticoLado = 60.0;
+
   // Avatares e foto do perfil
   static const avatarPerfil = 76.0; // topo do Perfil
   static const avatarGrande = 124.0; // prévia em "Escolha um avatar"

@@ -319,6 +319,14 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
                 plano: p,
                 visita: hoje,
                 onNaoVou: () => _naoVou(context, hoje),
+                onConcluida: () {
+                  if (!context.mounted) return;
+                  mostrarAvisoTopo(
+                    context,
+                    tipo: TipoAvisoTopo.certo,
+                    titulo: 'Visita concluída',
+                  );
+                },
               ),
             ],
             if (proxima != null) ...[

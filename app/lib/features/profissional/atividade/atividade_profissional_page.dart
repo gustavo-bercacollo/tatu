@@ -128,7 +128,7 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                                       ),
                                     ],
                                     // RN-204: "Próximas visitas do plano".
-                                    if (_planos.isNotEmpty) ...[
+                                    if (_proximas.isNotEmpty) ...[
                                       const SizedBox(
                                         height: TatuMedidas.entreSecoes,
                                       ),
@@ -136,13 +136,13 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                                         'PRÓXIMAS VISITAS DO PLANO',
                                         style: TatuTexto.secao,
                                       ),
-                                      for (final p in _planos) ...[
+                                      for (final (p, detalhe) in _proximas) ...[
                                         const SizedBox(
                                           height: TatuMedidas.entreItens,
                                         ),
                                         CartaoPlanoFixo(
                                           nome: p.cliente,
-                                          detalhe: _detalheProxima(p),
+                                          detalhe: detalhe,
                                           selo: SeloPlanoFixo.de(p),
                                           onTap: () => _verPlano(context, p),
                                         ),
@@ -186,13 +186,22 @@ List<PlanoFixo> get _planos => [
 ];
 
 /// "Terça, 2 dez · 9h", "Pausado" ou "Termina em 30 nov".
-String _detalheProxima(PlanoFixo p) {
-  final v = p.proximaVisita;
+/// Os planos de "Próximas visitas", com o texto de cada um. A visita de hoje
+/// já tem o cartão dela em cima: sem outra marcada, o plano não se repete.
+List<(PlanoFixo, String)> get _proximas => [
+  for (final p in _planos)
+    if (_detalheProxima(p) case final detalhe?) (p, detalhe),
+];
+
+String? _detalheProxima(PlanoFixo p) {
+  final hoje = p.visitaDeHoje();
+  final v = p.proximas.where((v) => v != hoje).firstOrNull;
   return switch (p.estado()) {
     EstadoPlano.pausado => 'Pausado',
     EstadoPlano.cancelado =>
       'Termina em ${diaMes(p.proximaCobranca ?? DateTime.now())}',
-    _ => v == null ? 'Sem visita marcada' : quandoVisita(p, v),
+    _ when v != null => quandoVisita(p, v),
+    _ => hoje == null ? 'Sem visita marcada' : null,
   };
 }
 
