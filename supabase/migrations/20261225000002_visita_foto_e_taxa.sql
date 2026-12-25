@@ -152,6 +152,9 @@ begin'),
     -- A conta do período soma o que cada visita valeu. A comissão é só das
     -- feitas: o deslocamento vai inteiro para o profissional (RN-250).
     ('private.avancar_plano(uuid)',
+     'total int;', 'total int;
+  das_feitas int;'),
+    ('private.avancar_plano(uuid)',
      'total := feitas * p.valor_centavos;',
      'select coalesce(sum(cobrado_centavos), 0),
            coalesce(sum(cobrado_centavos) filter (where situacao = ''feita''), 0)
@@ -159,9 +162,6 @@ begin'),
       where plano_id = p.id and dia >= p.inicio_periodo and dia < fim;'),
     ('private.avancar_plano(uuid)',
      'round(total * 0.10)', 'round(das_feitas * 0.10)'),
-    ('private.avancar_plano(uuid)',
-     'total int;', 'total int;
-  das_feitas int;'),
     ('private.avancar_plano(uuid)',
      'case when v.situacao = ''feita''
                            then p.valor_centavos end)',
