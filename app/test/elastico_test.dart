@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tatu/core/theme/tatu_theme.dart';
 import 'package:tatu/features/cliente/home_page.dart';
+import 'package:tatu/features/entrada/boas_vindas_page.dart';
+import 'package:tatu/shared/widgets/abas_deslizantes.dart';
 import 'package:tatu/shared/widgets/borda_animada.dart';
+import 'package:tatu/shared/widgets/cadastro_scaffold.dart';
 import 'package:tatu/shared/widgets/elastico.dart';
+import 'package:tatu/shared/widgets/estado_vazio.dart';
+import 'package:tatu/shared/widgets/tela_interna.dart';
+import 'package:tatu/shared/widgets/tela_permissao.dart';
 
 /// #433: arrastar estica os elementos de leve, como na aba Mensagens, sem
 /// mover a página, e eles voltam ao lugar.
@@ -121,5 +127,84 @@ void main() {
     await t.drag(find.byType(Elastico), const Offset(0, -1200));
     await t.pumpAndSettle();
     expect(find.text('Fim').hitTestable(), findsOneWidget);
+  });
+
+  // As peças das telas que cabem inteiras e ficavam paradas.
+  final telas = <String, (Widget, String)>{
+    'cadastro': (
+      CadastroScaffold(
+        titulo: 'Qual é o seu nome?',
+        botao: 'Continuar',
+        onBotao: () {},
+        children: const [Text('Campo')],
+      ),
+      'Campo',
+    ),
+    'permissão': (
+      TelaPermissao(
+        icone: const Icon(Icons.camera),
+        titulo: 'Câmera desativada',
+        texto: 'Ative nos ajustes.',
+        principal: 'Abrir ajustes',
+        onPrincipal: () {},
+      ),
+      'Câmera desativada',
+    ),
+    'boas-vindas': (const BoasVindasPage(), 'tatu'),
+    'tela vazia': (
+      const TelaInterna(
+        titulo: 'Endereços',
+        corpo: EstadoVazio(
+          icone: Icons.home,
+          titulo: 'Nenhum endereço',
+          texto: 'Ele aparece aqui.',
+        ),
+      ),
+      'Nenhum endereço',
+    ),
+  };
+  for (final MapEntry(key: nome, value: (pagina, texto)) in telas.entries) {
+    testWidgets('$nome: estica de leve nos quatro lados e volta', (t) async {
+      tela(t);
+      await t.pumpWidget(MaterialApp(theme: tatuTheme(), home: pagina));
+      await t.pumpAndSettle();
+      final alvo = find.text(texto);
+      final antes = t.getRect(alvo);
+      for (final MapEntry(key: lado, value: passo) in passos.entries) {
+        final dedo = await arrastar(t, antes.center, passo);
+        final durante = t.getRect(alvo);
+        final aumento = passo.dx == 0
+            ? durante.height / antes.height
+            : durante.width / antes.width;
+        expect(aumento, inExclusiveRange(1.002, 1.1), reason: lado);
+        await dedo.up();
+        await t.pumpAndSettle();
+        final fim = t.getRect(alvo);
+        expect((fim.center - antes.center).distance, lessThan(.5));
+        expect(fim.size, antes.size, reason: lado);
+      }
+    });
+  }
+
+  testWidgets('dentro das abas, deslizar de lado ainda troca de aba', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: tatuTheme(),
+        home: Scaffold(
+          body: AbasDeslizantes(
+            opcoes: const ['Em andamento', 'Concluídos'],
+            paginas: const [
+              EstadoVazio(icone: Icons.home, titulo: 'Aba 1', texto: 'a'),
+              EstadoVazio(icone: Icons.home, titulo: 'Aba 2', texto: 'b'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await t.drag(find.text('Aba 1'), const Offset(-600, 0));
+    await t.pumpAndSettle();
+    expect(find.text('Aba 2').hitTestable(), findsOneWidget);
   });
 }

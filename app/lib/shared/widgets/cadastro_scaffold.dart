@@ -6,6 +6,7 @@ import '../../core/theme/tatu_texto.dart';
 import '../../core/theme/tatu_theme.dart';
 import 'back_circle_button.dart';
 import 'barrinhas_cadastro.dart';
+import 'elastico.dart';
 
 /// Esqueleto das telas de cadastro: voltar, título, subtítulo, conteúdo
 /// e botão principal fixo embaixo (sobe junto com o teclado).
@@ -138,7 +139,7 @@ class CadastroScaffold extends StatelessWidget {
                       ],
                     ),
                   Expanded(
-                    child: SingleChildScrollView(
+                    child: Elastico(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
