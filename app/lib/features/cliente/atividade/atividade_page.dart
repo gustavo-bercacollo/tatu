@@ -270,11 +270,7 @@ class _CartaoVisitaPlano extends StatelessWidget {
               if (agendada)
                 SeloPreto('Hoje, ${horaCurta(p.horario)}', claro: true)
               else
-                SeloPreto(
-                  v.situacao == SituacaoVisita.aCaminho
-                      ? '${v.minutosParaChegar} min'
-                      : 'Trabalhando',
-                ),
+                SeloPreto(v.resumo),
             ],
           ),
           const SizedBox(height: TatuMedidas.entreSecoes - 4),

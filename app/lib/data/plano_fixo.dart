@@ -49,6 +49,19 @@ enum SituacaoVisita {
   semPagamento,
 }
 
+/// #147 · RN-206: o que o profissional faz no dia da visita. O nome no
+/// servidor é o de `agir_na_visita`.
+enum PassoVisita {
+  sair('sair'),
+  cheguei('cheguei'),
+  codigo('codigo'),
+  ninguemAtende('ninguem_atende'),
+  concluir('concluir');
+
+  const PassoVisita(this.noServidor);
+  final String noServidor;
+}
+
 const _diasSemana = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const _diasLongos = [
   'segunda',
@@ -102,6 +115,9 @@ abstract final class RegrasPlanoFixo {
   /// RN-210: até 3 propostas de valor por visita (como no avulso, RN-27).
   static const maxPropostas = 3;
 
+  /// RN-167: erros do código da porta até bloquear.
+  static const maxErrosCodigo = 3;
+
   /// RN-145: aviso da 3ª visita na semana.
   static const avisoLimite =
       'Pelo Tatu, a mesma profissional pode vir até 2 vezes por semana. '
@@ -153,8 +169,52 @@ class VisitaPlano {
   final String? idServidor;
   SituacaoVisita situacao = SituacaoVisita.agendada;
 
+  /// #147 · RN-206: previsão de chegada (nula = sem a posição ainda).
+  DateTime? chegaEm;
+
+  /// O profissional tocou em "Cheguei": falta o código da porta.
+  DateTime? chegouEm;
+  DateTime? iniciadoEm;
+
+  /// RN-39: só vem no aparelho do cliente.
+  String? codigo;
+
+  /// RN-167: 3 erros bloqueiam.
+  int codigoErros = 0;
+
+  bool get naPorta => situacao == SituacaoVisita.aCaminho && chegouEm != null;
+
+  /// A visita começou a andar e não acabou.
+  bool get andando =>
+      situacao == SituacaoVisita.aCaminho ||
+      situacao == SituacaoVisita.emServico;
+
   /// RN-206: minutos até chegar (pílula escura "8 min").
-  int minutosParaChegar = 8;
+  int? get minutosParaChegar {
+    final c = chegaEm;
+    if (c == null || chegouEm != null) return null;
+    final s = c.difference(clock.now()).inSeconds;
+    return s <= 60 ? 1 : (s / 60).ceil();
+  }
+
+  /// RN-206: a situação em poucas palavras ("8 min", "Na porta").
+  String get resumo => switch (situacao) {
+    SituacaoVisita.aCaminho when naPorta => 'Na porta',
+    SituacaoVisita.aCaminho =>
+      minutosParaChegar == null ? 'A caminho' : '$minutosParaChegar min',
+    SituacaoVisita.emServico => 'Trabalhando',
+    _ => '',
+  };
+
+  /// O que o servidor diz agora desta visita.
+  void _copiar(VisitaPlano v) {
+    situacao = v.situacao;
+    chegaEm = v.chegaEm;
+    chegouEm = v.chegouEm;
+    iniciadoEm = v.iniciadoEm;
+    codigo = v.codigo;
+    codigoErros = v.codigoErros;
+  }
 
   /// RN-146/RN-225: valor reservado na véspera.
   bool reservada = false;
@@ -298,6 +358,13 @@ class PlanoFixo {
   /// Id no servidor (`planos_fixos`, #92). Nulo nos testes e enquanto o
   /// pedido ainda não chegou ao servidor.
   String? idServidor;
+
+  /// Este aparelho é o do cliente do plano (o servidor diz).
+  bool souCliente = true;
+
+  /// Complemento e cidade, para quem vai à visita (RN-28).
+  String complemento = '';
+  String cidade = '';
 
   /// Quando o cliente confirmou (o servidor marca; base da agenda).
   DateTime? ativadoEm;
@@ -449,10 +516,13 @@ class PlanoFixo {
   /// RN-203: "visita 3 de 4" (posição no período).
   int numeroDa(VisitaPlano v) => visitas.indexOf(v) + 1;
 
-  /// RN-204: visita marcada para hoje (nula se não houver).
+  /// RN-204: visita marcada para hoje, ou a que ainda está acontecendo
+  /// (nula se não houver).
   VisitaPlano? visitaDeHoje([DateTime? agora]) {
     final hoje = agora ?? clock.now();
     if (status != StatusPlano.ativo) return null;
+    final agoraMesmo = visitas.where((v) => v.andando).firstOrNull;
+    if (agoraMesmo != null) return agoraMesmo;
     return visitas
         .where(
           (v) =>
@@ -625,6 +695,9 @@ class PlanosFixosRepo extends ChangeNotifier {
       }
       p
         ..idServidor = s.id
+        ..souCliente = s.souCliente
+        ..complemento = s.complemento
+        ..cidade = s.cidade
         ..frequencia = s.frequencia
         ..visitasPorSemana = s.visitasPorSemana
         ..dias = s.dias
@@ -659,9 +732,7 @@ class PlanosFixosRepo extends ChangeNotifier {
         p.visitas
           ..clear()
           ..addAll([
-            for (final (id, dia, situacao) in visitas)
-              (antes[id] ?? VisitaPlano(dia, idServidor: id))
-                ..situacao = situacao,
+            for (final v in visitas) (antes[v.idServidor] ?? v).._copiar(v),
           ]);
       } else if (p.status == StatusPlano.ativo && p.visitas.isEmpty) {
         _agendar(p, s.ativadoEm ?? clock.now());
@@ -952,7 +1023,36 @@ class PlanosFixosRepo extends ChangeNotifier {
     if (v.situacao != SituacaoVisita.agendada) return;
     v
       ..situacao = SituacaoVisita.aCaminho
-      ..minutosParaChegar = minutos;
+      ..chegaEm = clock.now().add(Duration(minutes: minutos));
+    notifyListeners();
+  }
+
+  /// #147: o servidor aceitou o passo da visita: a tela anda na hora, sem
+  /// esperar a próxima consulta.
+  void passoDaVisita(VisitaPlano v, PassoVisita passo) {
+    final agora = clock.now();
+    switch (passo) {
+      case PassoVisita.sair:
+        v.situacao = SituacaoVisita.aCaminho;
+      case PassoVisita.cheguei:
+        v.chegouEm ??= agora;
+      case PassoVisita.codigo:
+        v
+          ..situacao = SituacaoVisita.emServico
+          ..iniciadoEm ??= agora;
+      case PassoVisita.ninguemAtende:
+        v.situacao = SituacaoVisita.naoVai;
+      case PassoVisita.concluir:
+        v.situacao = SituacaoVisita.feita;
+    }
+    notifyListeners();
+  }
+
+  /// RN-167: o servidor não aceitou o código.
+  void codigoErrado(VisitaPlano v, {required bool bloqueou}) {
+    v.codigoErros = bloqueou
+        ? RegrasPlanoFixo.maxErrosCodigo
+        : v.codigoErros + 1;
     notifyListeners();
   }
 
@@ -1037,8 +1137,10 @@ class PlanosFixosRepo extends ChangeNotifier {
 
   /// RN-147: "Não vou nesta semana": sem penalidade, não cobrada; o
   /// Tatu avisa o cliente pelo canal oficial.
+  /// Já a caminho, também dá para desistir até o "Cheguei".
   void naoVou(PlanoFixo p, VisitaPlano v) {
-    if (v.situacao != SituacaoVisita.agendada) return;
+    final aCaminho = v.situacao == SituacaoVisita.aCaminho && !v.naPorta;
+    if (v.situacao != SituacaoVisita.agendada && !aCaminho) return;
     v.situacao = SituacaoVisita.naoVai;
     // RN-242: conta as semanas seguidas (a semana de antes, sem visita).
     final antes = p.ultimoNaoVou;
@@ -1356,7 +1458,14 @@ class PlanoServidor {
     this.ultimoNaoVou,
     this.visitas,
     this.cobrancas,
+    this.souCliente = true,
+    this.complemento = '',
+    this.cidade = '',
   });
+
+  final bool souCliente;
+  final String complemento;
+  final String cidade;
 
   /// #93: período atual, pausa e "Não vou" (RN-148, RN-242).
   final DateTime? inicioPeriodo;
@@ -1368,7 +1477,7 @@ class PlanoServidor {
 
   /// Visitas do período atual (id, dia, situação). Nulo = o servidor não
   /// mandou (o aparelho marca).
-  final List<(String, DateTime, SituacaoVisita)>? visitas;
+  final List<VisitaPlano>? visitas;
   final List<CobrancaPlano>? cobrancas;
 
   final String id;

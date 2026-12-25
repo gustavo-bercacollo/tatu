@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../core/localizacao.dart';
+import '../core/localizacao_fundo.dart';
 import 'avaliacoes_servidor.dart' show carregarHistorico;
 import 'conta.dart';
 import 'conversas.dart';
@@ -45,6 +47,9 @@ const semServicoParaPlano =
 /// Liga o envio de cada ação e a consulta periódica (app de verdade).
 void ligarPlanosNoServidor() {
   PlanosFixosRepo.aoMudar = (acao, p, [v]) => _enviar(acao, p, v).ignore();
+  planosFixos
+    ..removeListener(posicaoDaVisita.conferir)
+    ..addListener(posicaoDaVisita.conferir);
   _consulta?.cancel();
   _consulta = Timer.periodic(intervaloPlanos, (_) => carregarPlanos());
 }
@@ -153,6 +158,97 @@ Future<String?> _pedir(PlanoFixo p) async {
   return j is String ? j : null;
 }
 
+/// #147: um passo do dia da visita. Só anda depois que o servidor aceita
+/// (o cliente recebe o aviso por ele); recusado ou sem internet, lança o
+/// [ErroLogin] com o texto para a tela. Falso = código errado.
+Future<bool> agirNaVisita(
+  VisitaPlano v,
+  PassoVisita passo, {
+  String? codigo,
+}) async {
+  final id = v.idServidor;
+  if (id == null) throw const ErroSemConexao();
+  _enviando++;
+  final Object? r;
+  try {
+    r = await login.chamarFuncao('agir_na_visita', {
+      'p_visita': id,
+      'p_acao': passo.noServidor,
+      'p_codigo': ?codigo,
+    });
+  } finally {
+    _enviando--;
+  }
+  if (r == 'errado' || r == 'bloqueado') {
+    planosFixos.codigoErrado(v, bloqueou: r == 'bloqueado');
+    return false;
+  }
+  planosFixos.passoDaVisita(v, passo);
+  carregarPlanos().ignore();
+  return true;
+}
+
+/// #147 · RN-165: a caminho da visita, a posição do profissional vai para o
+/// servidor, que devolve ao cliente só os minutos que faltam.
+class PosicaoDaVisita {
+  static Duration intervalo = const Duration(seconds: 15);
+
+  VisitaPlano? _visita;
+  Timer? _relogio;
+  double? _metros;
+
+  /// Metros até o endereço (nulo = ainda não se sabe).
+  double? metrosDe(VisitaPlano v) => identical(v, _visita) ? _metros : null;
+
+  /// Liga ou desliga conforme a visita (a cada mudança dos planos).
+  void conferir() {
+    final v = !_noServidor
+        ? null
+        : [
+            for (final p in planosFixos.planos)
+              if (!p.souCliente)
+                for (final v in p.visitas)
+                  if (v.situacao == SituacaoVisita.aCaminho && !v.naPorta) v,
+          ].firstOrNull;
+    if (identical(v, _visita)) return;
+    final antes = _visita;
+    _relogio?.cancel();
+    _relogio = null;
+    _metros = null;
+    _visita = v;
+    if (antes != null) localizacaoFundo.desligarCaminho();
+    if (v == null) return;
+    Future<void> ler() async {
+      final g = await pegarPosicao();
+      if (g != null) await _mandar(v, g);
+    }
+
+    final relogio = _relogio = Timer.periodic(intervalo, (_) => ler().ignore());
+    // A escuta com a tela apagada começa depois da 1ª leitura: é ela que
+    // resolve a permissão.
+    ler().whenComplete(() {
+      if (_relogio != relogio) return;
+      localizacaoFundo.ligarCaminho((g) => _mandar(v, g).ignore());
+    }).ignore();
+  }
+
+  Future<void> _mandar(VisitaPlano v, Posicao g) async {
+    if (!identical(v, _visita)) return;
+    try {
+      final m = await login.chamarFuncao('enviar_posicao_visita', {
+        'p_visita': v.idServidor,
+        'p_lat': g.lat,
+        'p_lng': g.lng,
+      });
+      if (identical(v, _visita) && m is num) _metros = m.toDouble();
+    } on ErroLogin {
+      // Sem internet agora: vai na próxima.
+    }
+  }
+}
+
+final posicaoDaVisita = PosicaoDaVisita();
+
 String? _ultimo;
 
 /// Ao entrar, ao abrir o app e a cada [intervalo]: os planos da conta.
@@ -163,7 +259,10 @@ Future<void> carregarPlanos() async {
     if (j is! List || _enviando > 0) return;
     // Nada mudou desde a última consulta: não redesenha as telas.
     final assinatura = '${conta.pessoaId}$j';
-    if (assinatura == _ultimo) return;
+    // Saiu e entrou na mesma conta: os planos foram esquecidos, lê de novo.
+    if (assinatura == _ultimo && (j.isEmpty || planosFixos.planos.isNotEmpty)) {
+      return;
+    }
     _ultimo = assinatura;
     planosFixos.doServidor([
       for (final m in j)
@@ -191,6 +290,9 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
       feminino: m['profissional_genero'] == 'mulher',
       clienteFeminina: m['cliente_genero'] == 'mulher',
       endereco: m['endereco'] as String? ?? '',
+      souCliente: souCliente,
+      complemento: _local(m, 'complemento'),
+      cidade: _local(m, 'cidade'),
       profissao: m['profissao'] as String? ?? '',
       frequencia: FrequenciaPlano.values.byName(m['frequencia'] as String),
       visitasPorSemana: (m['visitas_por_semana'] as num).toInt(),
@@ -215,12 +317,7 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
       visitas: m['visitas'] is List
           ? [
               for (final v in m['visitas'] as List)
-                if (v is Map)
-                  (
-                    v['id'] as String,
-                    DateTime.parse(v['dia'] as String).toLocal(),
-                    _situacao(v['situacao'] as String),
-                  ),
+                if (v is Map) _visita(v),
             ]
           : null,
       cobrancas: m['cobrancas'] is List
@@ -242,6 +339,21 @@ PlanoServidor? planoDoServidor(Map m, {required String meuNome}) {
   } on Object {
     return null;
   }
+}
+
+String _local(Map m, String campo) =>
+    m['local'] is Map ? (m['local'] as Map)[campo] as String? ?? '' : '';
+
+VisitaPlano _visita(Map v) {
+  DateTime? data(String k) =>
+      v[k] is String ? DateTime.parse(v[k] as String).toLocal() : null;
+  return VisitaPlano(data('dia')!, idServidor: v['id'] as String)
+    ..situacao = _situacao(v['situacao'] as String)
+    ..chegaEm = data('chega_em')
+    ..chegouEm = data('chegou_em')
+    ..iniciadoEm = data('iniciado_em')
+    ..codigo = v['codigo'] as String?
+    ..codigoErros = (v['codigo_erros'] as num?)?.toInt() ?? 0;
 }
 
 /// 'a_caminho' → [SituacaoVisita.aCaminho].

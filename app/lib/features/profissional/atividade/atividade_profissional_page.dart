@@ -4,6 +4,7 @@ import '../../../data/guardado/guardados.dart';
 import '../../../shared/widgets/esqueleto.dart';
 import '../plano_fixo/plano_fixo_profissional.dart'
     show PlanoFixoProfissionalPage;
+import '../plano_fixo/visita_de_hoje.dart' show textoVisitaAndando;
 import '../../../shared/widgets/selo_plano_fixo.dart';
 import '../../../data/plano_fixo.dart';
 import '../../../data/profissional.dart';
@@ -102,8 +103,9 @@ class _AtividadeProfissionalPageState extends State<AtividadeProfissionalPage> {
                                         ),
                                         CartaoPlanoFixo(
                                           nome: '${p.cliente} · ${p.profissao}',
-                                          detalhe:
-                                              'Hoje às ${horaCurta(p.horario)}',
+                                          detalhe: v.andando
+                                              ? textoVisitaAndando(v)
+                                              : 'Hoje às ${horaCurta(p.horario)}',
                                           selo: SeloPlanoFixo.de(
                                             p,
                                             complemento:

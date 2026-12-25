@@ -218,7 +218,7 @@ class _AcompanharPedidoState extends State<AcompanharPedido> {
       const SizedBox(height: TatuMedidas.entreItens + 4),
       if (codigo) ...[
         // RN-39: só o cliente vê o código.
-        _CartaoCodigo(
+        CartaoCodigo(
           rotulo: etapa == EtapaAcompanhar.chegou
               ? 'Diga este código ${ela ? 'à' : 'ao'} ${p.primeiroNome}'
               : 'Código para passar ${ela ? 'à' : 'ao'} ${p.primeiroNome} '
@@ -292,8 +292,8 @@ class _BotaoMapa extends StatelessWidget {
 }
 
 /// RN-39: "Código para passar à Luiza na porta · 4 8 2 1".
-class _CartaoCodigo extends StatelessWidget {
-  const _CartaoCodigo({required this.rotulo, required this.codigo});
+class CartaoCodigo extends StatelessWidget {
+  const CartaoCodigo({super.key, required this.rotulo, required this.codigo});
 
   final String rotulo;
   final String codigo;

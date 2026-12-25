@@ -257,6 +257,20 @@ String quandoVisita(PlanoFixo p, VisitaPlano v) {
       '${horaCurta(p.horario)}';
 }
 
+/// RN-204/RN-206: "A Júlia vem hoje às 9h", "A Júlia chega em 8 min"…
+String fraseVisitaHoje(PlanoFixo p) {
+  final quem = '${p.feminino ? 'A' : 'O'} ${p.primeiroNome}';
+  final v = p.visitaDeHoje();
+  return switch (v?.situacao) {
+    SituacaoVisita.aCaminho when v!.naPorta => '$quem chegou · passe o código',
+    SituacaoVisita.aCaminho when v!.minutosParaChegar != null =>
+      '$quem chega em ${v.minutosParaChegar} min',
+    SituacaoVisita.aCaminho => '$quem está a caminho',
+    SituacaoVisita.emServico => '$quem está trabalhando',
+    _ => '$quem vem hoje às ${horaCurta(p.horario)}',
+  };
+}
+
 /// C223 · RN-204: faixa na Home do cliente no dia da visita ("A Júlia vem
 /// hoje às 9h" · "Diarista · Plano fixo · ver plano").
 class FaixaVisitaPlano extends StatelessWidget {
@@ -287,8 +301,7 @@ class FaixaVisitaPlano extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${p.feminino ? 'A' : 'O'} ${p.primeiroNome} vem hoje '
-                        'às ${horaCurta(p.horario)}',
+                        fraseVisitaHoje(p),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
