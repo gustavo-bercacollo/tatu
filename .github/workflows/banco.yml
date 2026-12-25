@@ -58,5 +58,10 @@ jobs:
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
             -f supabase/tests/aviso_nao_escolhido.sql 2>&1 | tee saida.txt
           grep -q "RESULTADO: tudo certo" saida.txt
+      - name: Registro de aviso recusado
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
+            -f supabase/tests/aviso_registro_recusado.sql 2>&1 | tee saida.txt
+          grep -q "RESULTADO: tudo certo" saida.txt
       - name: Sandbox
         run: bash supabase/sandbox/testar.sh

@@ -12,6 +12,9 @@ class _Servidor implements Login {
   Object? chave = 'chave-publica';
   bool falhar = false;
 
+  /// #431: registros que o Firebase já recusou.
+  final recusados = <String>{};
+
   @override
   bool get ativo => true;
 
@@ -23,6 +26,9 @@ class _Servidor implements Login {
     if (falhar) throw const ErroLogin('Sem internet.');
     chamadas.add((nome, dados));
     if (nome == 'chave_publica_push') return chave;
+    if (nome == 'registrar_aparelho_push') {
+      return !recusados.contains(dados['p_endpoint']);
+    }
     return null;
   }
 
@@ -67,6 +73,7 @@ class _Aparelho implements AparelhoPush {
   int pedidos = 0;
   String? chaveUsada;
   bool inscrito = false;
+  int cancelados = 0;
 
   @override
   Future<PermissaoPush> pedirPermissao() async {
@@ -78,7 +85,13 @@ class _Aparelho implements AparelhoPush {
   Future<Map<String, String>?> inscrever(String? chavePublica) async {
     chaveUsada = chavePublica;
     inscrito = true;
-    if (tipo == 'fcm') return {'endpoint': 'token-firebase'};
+    if (tipo == 'fcm') {
+      return {
+        'endpoint': cancelados == 0
+            ? 'token-firebase'
+            : 'token-firebase-$cancelados',
+      };
+    }
     return {
       'endpoint': 'https://push.exemplo/abc',
       'p256dh': 'p256',
@@ -90,6 +103,7 @@ class _Aparelho implements AparelhoPush {
   Future<String?> cancelar() async {
     if (!inscrito) return null;
     inscrito = false;
+    cancelados++;
     return 'https://push.exemplo/abc';
   }
 }
@@ -123,6 +137,35 @@ void main() {
     expect(a.inscrito, isFalse);
     expect(servidor.chamadas, isEmpty);
   });
+
+  test('#431: registro recusado: pede um novo e guarda o novo', () async {
+    servidor.recusados.add('token-firebase');
+    final a = _Aparelho(PermissaoPush.permitida, tipo: 'fcm');
+    final avisos = AvisosPush(aparelho: a);
+    expect(await avisos.ativar(), isTrue);
+    expect(a.cancelados, 1);
+    expect(avisos.endpoint, 'token-firebase-1');
+    expect(
+      [for (final c in servidor.chamadas) c.$2['p_endpoint']],
+      ['token-firebase', 'token-firebase-1'],
+    );
+  });
+
+  test(
+    '#431: registro bom não é trocado; o novo recusado não repete',
+    () async {
+      final bom = _Aparelho(PermissaoPush.permitida, tipo: 'fcm');
+      expect(await AvisosPush(aparelho: bom).ativar(), isTrue);
+      expect(bom.cancelados, 0);
+
+      servidor.recusados.addAll(['token-firebase', 'token-firebase-1']);
+      final ruim = _Aparelho(PermissaoPush.permitida, tipo: 'fcm');
+      final avisos = AvisosPush(aparelho: ruim);
+      expect(await avisos.ativar(), isFalse);
+      expect(ruim.cancelados, 1);
+      expect(avisos.endpoint, isNull);
+    },
+  );
 
   test('ao abrir o app, não pede a permissão sozinho', () async {
     final a = _Aparelho(PermissaoPush.naoPerguntada);

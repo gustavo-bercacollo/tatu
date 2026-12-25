@@ -72,22 +72,34 @@ class AvisosPush {
         if (c is! String || c.isEmpty) return false;
         chave = c;
       }
-      final s = await aparelho.inscrever(chave);
-      if (s == null) return false;
-      await login.chamarFuncao('registrar_aparelho_push', {
-        'p_tipo': aparelho.tipo,
-        'p_endpoint': s['endpoint'],
-        'p_p256dh': s['p256dh'],
-        'p_auth': s['auth'],
-      });
-      endpoint = s['endpoint'];
-      return true;
+      final ficou = await _registrar(chave);
+      if (ficou != false) return ficou ?? false;
+      // #431: este registro já foi recusado (o aparelho guarda o mesmo e
+      // não sabe). Joga fora e pede um novo, uma vez só.
+      await aparelho.cancelar();
+      return await _registrar(chave) ?? false;
     } catch (e) {
       // Sem internet, Firebase fora ou o navegador recusou: tenta de novo
       // ao abrir o app.
       debugPrint('Avisos: não ativou ($e)');
       return false;
     }
+  }
+
+  /// Falso se o servidor já recusou este registro; nulo se o aparelho não
+  /// se inscreveu.
+  Future<bool?> _registrar(String? chave) async {
+    final s = await aparelho.inscrever(chave);
+    if (s == null) return null;
+    final r = await login.chamarFuncao('registrar_aparelho_push', {
+      'p_tipo': aparelho.tipo,
+      'p_endpoint': s['endpoint'],
+      'p_p256dh': s['p256dh'],
+      'p_auth': s['auth'],
+    });
+    if (r == false) return false;
+    endpoint = s['endpoint'];
+    return true;
   }
 
   /// Ao sair da conta (antes de encerrar a sessão): este aparelho para de
