@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.18 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.19 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -217,7 +217,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 13.2. O valor de cada visita é **reservado na véspera** e **cobrado quando a visita é concluída**. Se a reserva for recusada, a visita fica suspensa até o Cliente atualizar o pagamento; sem atualização no prazo, a visita não acontece, sem cobrança e sem penalidade. Se o Profissional esperar 10 minutos no endereço e ninguém atender, a visita termina e é cobrada só a **taxa de deslocamento**, como nos pedidos avulsos (10.5).
 
-13.3. **Limite de 2 visitas por semana.** Pelo Tatu, o mesmo Profissional pode ir **no máximo 2 vezes por semana ao mesmo endereço**, somando plano fixo e pedidos avulsos. A partir da 3ª visita semanal, a legislação pode caracterizar vínculo de emprego doméstico (Lei Complementar 150/2015), e esse tipo de contratação **não é intermediado pelo Tatu**.
+13.3. **Limite de 2 dias por semana.** Pelo Tatu, o Cliente pode contratar o mesmo Profissional para ir à casa em **no máximo 2 dias por semana** (de segunda a domingo), somando plano fixo e pedidos avulsos em **todos os endereços do Cliente**. Mais de uma ida no mesmo dia conta como um dia só. O dia de um retorno (seção 11) conta, mas o retorno nunca é impedido por este limite. A partir do 3º dia na semana, a legislação pode caracterizar vínculo de emprego doméstico (Lei Complementar 150/2015), e esse tipo de contratação **não é intermediado pelo Tatu**.
 
 13.4. **Declaração do Cliente:** ao ativar um plano fixo, o Cliente declara que contrata um **serviço autônomo**, que o Tatu apenas intermedia, que não há subordinação nem controle de jornada, e que está ciente do limite do item 13.3. Se o Cliente decidir contratar o Profissional como empregado, essa relação deve ser formalizada fora do Tatu, com todas as obrigações legais do empregador.
 
@@ -372,7 +372,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Pausa por sinais sem entrega | 3 em 30 dias | RN-106 |
 | Revisão de avaliação contestada | até 3 dias úteis | RN-48 |
 | Edição da avaliação pelo Cliente | até 7 dias | RN-41 |
-| Plano fixo: visitas por semana no mesmo endereço | no máximo 2 | RN-145 |
+| Dias por semana com o mesmo Profissional (plano fixo e avulsos) | no máximo 2 | RN-145 |
 | Anexos por pedido | até 5 | RN-139 |
 | Contatos de confiança | até 5 | RN-53 |
 | Cancelar grátis | até 2 min depois de "Estou a caminho" | RN-252 |
@@ -401,6 +401,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.19 | 26/12/2026 (rascunho) | Limite de 2 dias por semana com o mesmo Profissional, contado por Cliente e em todos os endereços dele (13.3, Anexo I; RN-145). |
 | 1.18 | 25/12/2026 (rascunho) | Visita do plano fixo em que ninguém atende: cobra só a taxa de deslocamento (13.2; RN-81, RN-250). |
 | 1.17 | 22/12/2026 (rascunho) | Retorno em uma tela (11.3, 11.4 a 11.4.3, 11.6 e Anexo I): horários sem limite no pedido, outros horários do Profissional, mudança até a saída, nova volta uma vez, dinheiro de volta desde o começo e quando o Tatu paga outro profissional (RN-187, RN-188, RN-213, RN-214, RN-262 a RN-267, RN-362 a RN-369). |
 | 1.16 | 18/12/2026 (rascunho) | Rota na tela do Tatu (9.1; RN-37). |
