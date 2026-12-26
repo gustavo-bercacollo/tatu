@@ -192,6 +192,7 @@ class LadoCliente {
           visita: (r['visita'] as num).toDouble(),
           servico: (r['servico'] as num).toDouble(),
           sinal: (r['sinal'] as num? ?? 0).toDouble(),
+          em: DateTime.tryParse(r['em'] as String? ?? '')?.toLocal(),
           antigo: r['antigo'] == true,
         );
       case 'novo_valor':
@@ -207,6 +208,7 @@ class LadoCliente {
           visita: visita <= total ? visita : 0,
           servico: total - (visita <= total ? visita : 0),
           sinal: (r['sinal'] as num? ?? 0).toDouble(),
+          em: DateTime.tryParse(r['em'] as String? ?? '')?.toLocal(),
           antigo: true,
         );
         conversas.confirmarValor(c);

@@ -15,6 +15,7 @@ class PedidoCanceladoPage extends StatelessWidget {
     this.cobrado = 0,
     this.sinal = 0,
     this.sinalVolta = false,
+    this.pago = 0,
     this.feminino = true,
   });
 
@@ -30,6 +31,21 @@ class PedidoCanceladoPage extends StatelessWidget {
   final double sinal;
   final bool sinalVolta;
 
+  /// #451: o que ele já tinha pago no Pix (0 = cartão): o que não é do
+  /// profissional volta.
+  final double pago;
+
+  String get _sinal {
+    final valor = reaisInteiros(sinal);
+    if (sinalVolta) {
+      return pago > 0
+          ? 'Os ${reaisInteiros(pago)} do Pix voltam para você.'
+          : 'O sinal de $valor volta para você.';
+    }
+    return 'O sinal de $valor ficou com ${feminino ? 'ela' : 'ele'}. '
+        '${pago > 0 ? 'Os outros ${reaisInteiros(pago - sinal)} voltam para você.' : 'O resto não é cobrado.'}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return TelaPermissao(
@@ -38,7 +54,7 @@ class PedidoCanceladoPage extends StatelessWidget {
       titulo: 'Pedido cancelado',
       texto: sinal > 0
           ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\n'
-                '${sinalVolta ? 'O sinal de ${reaisInteiros(sinal)} volta para você.' : 'O sinal de ${reaisInteiros(sinal)} ficou com ${feminino ? 'ela' : 'ele'}. O resto não é cobrado. No Pix, volta para você.'}'
+                '$_sinal'
           : cobrado > 0
           ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nCobramos ${reais(cobrado)} de '
                 'deslocamento; o resto foi liberado no seu cartão.'

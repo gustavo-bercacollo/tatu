@@ -166,7 +166,7 @@ void main() {
     testWidgets('no Pix, o restante fica guardado', (t) async {
       await cartoes(t, pix: true);
       expect(find.text('Sinal · vai na 1ª entrega'), findsOneWidget);
-      expect(find.text('Restante · guardado até aprovar'), findsOneWidget);
+      expect(find.text('Restante · até aprovar'), findsOneWidget);
       expect(find.textContaining('Você paga tudo agora'), findsOneWidget);
       expect(find.textContaining('cobrado agora'), findsNothing);
       expect(

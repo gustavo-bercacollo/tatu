@@ -353,7 +353,11 @@ class CancelamentoPedido {
     this.semResposta = false,
     this.sinal = 0,
     this.sinalVolta = false,
+    this.pix = false,
   });
+
+  /// #451: tinha pago tudo no Pix: o restante volta para o cliente.
+  final bool pix;
 
   /// RN-103: à distância, o sinal deste pedido e se ele voltou.
   final double sinal;
@@ -1184,12 +1188,26 @@ class ConversasRepo extends ChangeNotifier {
     );
   }
 
+  /// #452: a hora do servidor, sem passar do relógio deste aparelho.
+  static DateTime? _semFuturo(DateTime? em) =>
+      em != null && em.isAfter(clock.now()) ? null : em;
+
+  /// RN-230: antes da primeira mensagem que veio depois do valor (nulo =
+  /// nenhuma veio).
+  static int? _lugarDoValor(Conversa c, DateTime? em) {
+    if (em == null) return null;
+    final i = c.mensagens.indexWhere((m) => m.em.isAfter(em));
+    return i < 0 ? null : i;
+  }
+
   /// Modo duas telas: valor enviado pelo profissional na outra janela.
+  /// [em]: quando foi enviado, pelo servidor (nulo = agora).
   void receberValor(
     Conversa c, {
     required double visita,
     required double servico,
     double sinal = 0,
+    DateTime? em,
     bool antigo = false,
   }) {
     final antes = c.valor;
@@ -1208,7 +1226,8 @@ class ConversasRepo extends ChangeNotifier {
       sinal: sinal,
       distancia: c.distancia,
       rodada: (antes?.rodada ?? 0) + 1,
-      ancora: c.mensagens.length,
+      enviadoEm: _semFuturo(em),
+      ancora: _lugarDoValor(c, em) ?? c.mensagens.length,
     );
     if (!antigo && vendo != c) {
       c.naoLidas++;
@@ -1620,6 +1639,7 @@ class ConversasRepo extends ChangeNotifier {
       km: s.deslocamentoKm,
       sinal: s.sinal,
       sinalVolta: s.sinal > 0 && s.sinalPago == 0,
+      pix: s.pix,
       reserva: s.valor,
     );
     return true;
@@ -1710,15 +1730,24 @@ class ConversasRepo extends ChangeNotifier {
     final v = c.valor;
     // RN-32: o novo valor do serviço ainda espera a resposta aqui.
     if (v == null || (v.situacao != SituacaoValor.confirmado && !v.noServico)) {
-      c.valor = ValorProposta(
-        visita: s.visita,
-        servico: total - s.visita,
-        sinal: s.sinal,
-        distancia: s.distancia,
-        situacao: SituacaoValor.confirmado,
-        novo: s.peloChat,
-        descricao: s.peloChat ? s.descricao : null,
-      )..pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
+      c.valor =
+          ValorProposta(
+              visita: s.visita,
+              servico: total - s.visita,
+              sinal: s.sinal,
+              distancia: s.distancia,
+              situacao: SituacaoValor.confirmado,
+              novo: s.peloChat,
+              descricao: s.peloChat ? s.descricao : null,
+              enviadoEm: _semFuturo(s.valorEm),
+              ancora: _lugarDoValor(c, s.valorEm),
+            )
+            ..pix = s.pix
+            ..pagamento = PagamentoValor(situacao: SituacaoPagamento.garantido);
+      mudou = true;
+    } else if (s.pix && !v.pix && !v.noServico) {
+      // #451: o que estava guardado no aparelho ainda não sabia do Pix.
+      v.pix = true;
       mudou = true;
     }
     if (pedidos.doProfissional(c.nome) == null) {
@@ -1735,10 +1764,11 @@ class ConversasRepo extends ChangeNotifier {
           endereco: s.bairro,
           descricao: s.descricao,
           valor: reais(total),
-          pagamento: '',
+          pagamento: s.pix ? 'Pix' : '',
           visita: s.visita,
           distancia: s.distancia,
           sinal: s.sinal,
+          pix: s.pix,
           // RN-95: sem rota nem código, o trabalho já começou.
           etapasFeitas: s.distancia ? 3 : etapa,
           chegaEm: s.distancia ? '' : _seloDe[s.situacao] ?? '',

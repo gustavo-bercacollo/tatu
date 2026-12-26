@@ -100,6 +100,48 @@ begin
       and situacao = 'valor_confirmado' and codigo_porta is not null) then
     r := r || 'local mudou; '; end if;
 
+  -- #451/#452: a forma de pagamento volta só para o cliente; a hora do
+  -- valor, para os dois. App antigo (sem p_pix): não sabemos.
+  -- (a lista mostra o último pedido; aqui todos nascem no mesmo instante)
+  update public.pedidos set criado_em = now() + interval '1 second' where id = loc;
+  j := public.minhas_conversas() -> 0 -> 'pedido';
+  if j->>'id' <> loc::text or j->>'pix' is not null or j->>'valor_em' is null then
+    r := r || 'forma do app antigo: ' || j || '; '; end if;
+  loc := pg_temp.novo(cli, pro);
+  update public.pedidos set criado_em = now() + interval '2 seconds' where id = loc;
+  perform pg_temp.sou(up);
+  perform public.enviar_valor(loc, 0, 25000, gen_random_uuid(), 7500);
+  perform pg_temp.sou(uc);
+  perform public.confirmar_valor(loc, true);
+  if (select x->'pedido'->>'pix' from jsonb_array_elements(public.minhas_conversas()) x
+      where x->'pedido'->>'id' = loc::text) is distinct from 'true' then
+    r := r || 'pix do cliente; '; end if;
+  j := public.conversa_do_pedido(loc, null);
+  if j->'propostas'->0->>'criada_em' is null or j::text like '%"pix"%' then
+    r := r || 'hora do valor; '; end if;
+  perform pg_temp.sou(up);
+  if (select x->'pedido'->>'pix' from jsonb_array_elements(public.minhas_conversas()) x
+      where x->'pedido'->>'id' = loc::text) is not null then
+    r := r || 'pix para o profissional; '; end if;
+  if has_table_privilege('authenticated', 'private.forma_do_valor', 'select') then
+    r := r || 'forma aberta; '; end if;
+  if has_function_privilege('anon', 'public.confirmar_valor(uuid, boolean)', 'execute') then
+    r := r || 'confirmar sem conta; '; end if;
+  update public.pedidos set criado_em = now() where criado_em > now();
+
+  -- #453 · RN-181: novo valor pelo chat também começa o trabalho.
+  update public.pedidos set situacao = 'concluido', concluido_em = now(),
+    criado_em = now() + interval '3 seconds' where id = loc;
+  perform public.enviar_novo_valor(loc, 'Outra logo', 0, 9000, gen_random_uuid());
+  perform pg_temp.sou(uc);
+  perform set_config('tatu.chave', '', true);
+  ent := public.confirmar_novo_valor((select id from public.novos_valores
+    where pedido_anterior_id = loc));
+  if private.distancia_json(ent)->>'situacao' is distinct from 'em_servico' then
+    r := r || 'novo valor à distância; '; end if;
+  update public.pedidos set criado_em = now() where criado_em > now();
+  ent := null;
+
   -- Prévia: o cliente vê por 24 h; arquivo que não chegou não vale.
   perform pg_temp.sou(up);
   e := pg_temp.erro(format('select public.enviar_entrega(%L, ''previa'', %L, ''a'', null)',

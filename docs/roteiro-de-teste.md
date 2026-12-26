@@ -215,4 +215,7 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] B manda a entrega 1: a Atividade de A diz "Entrega para aprovar"; "Pedido" tem "Ver entrega" e não tem "Cancelar pedido".
 - [ ] A pede ajuste, B manda a entrega 2 e A aprova: o pedido vai para Concluídos.
 - [ ] Outro pedido: A cancela antes da entrega; a folha diz se perde o sinal ou se ele volta, antes de confirmar.
+- [ ] A paga no Pix um valor com sinal, fecha e reabre o app: o chat diz "Pix pago", "Pedido" diz "Pago no Pix" e a hora do valor não mudou.
+- [ ] A cancela esse pedido: o app diz quanto do Pix volta.
+- [ ] Depois de aprovado, B manda "Novo valor" na mesma conversa e A confirma: o pedido novo fica em andamento e B consegue mandar a entrega.
 - [ ] Com A de app fechado, B manda mensagem; A abre 5 minutos depois: a hora é a do envio.

@@ -264,6 +264,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
           cobrado: custo,
           sinal: distancia?.sinal ?? 0,
           sinalVolta: distancia?.sinalVolta ?? false,
+          pago: (v?.pix ?? p.pix) ? reserva : 0,
         ),
       ),
     );
@@ -507,7 +508,12 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                       ),
                     LinhaRotuloValor(rotulo: 'Valor combinado', valor: p.valor),
                     // RN-103: à distância com sinal, mostra o sinal pago.
-                    if (p.distancia && p.sinal > 0)
+                    if (p.distancia && p.pix)
+                      const LinhaRotuloValor(
+                        rotulo: 'Pagamento',
+                        valor: 'Pago no Pix',
+                      )
+                    else if (p.distancia && p.sinal > 0)
                       LinhaRotuloValor(
                         rotulo: 'Sinal pago',
                         valor: reais(p.sinal),

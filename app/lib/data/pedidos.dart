@@ -104,6 +104,7 @@ class PedidoAndamento {
     this.codigo = '4821',
     this.distancia = false,
     this.sinal = 0,
+    this.pix = false,
     this.confirmadoEm,
     this.km = 2.3,
     this.id = 0,
@@ -219,13 +220,21 @@ class PedidoAndamento {
   /// RN-103: sinal já pago à distância (0 = sem sinal).
   final num sinal;
 
+  /// RN-224 (#451): pagou tudo no Pix; o restante só é liberado no fim.
+  final bool pix;
+
   /// Etapas deste pedido (no local ou à distância; com sinal, "Valor
-  /// combinado · sinal pago").
+  /// combinado · sinal pago"; no Pix, "pago no Pix").
   List<String> get etapas => !distancia
       ? etapasPedido
       : [
           for (final e in etapasPedidoDistancia)
-            e == 'Valor combinado' && sinal > 0 ? '$e · sinal pago' : e,
+            if (e == 'Valor combinado' && sinal > 0)
+              pix ? '$e · pago no Pix' : '$e · sinal pago'
+            else if (e == 'Pagamento do restante' && pix)
+              'Restante liberado'
+            else
+              e,
         ];
   List<String> get etapasCurtasDoPedido =>
       distancia ? etapasCurtasDistancia : etapasCurtas;
@@ -335,6 +344,8 @@ class PedidoAndamento {
     num? visita,
     int? etapasFeitas,
     num? sinal,
+    bool? pix,
+    String? pagamento,
     bool? aindaNaoSaiu,
     DateTime? saiuEm,
     bool? esperandoAtraso,
@@ -364,7 +375,7 @@ class PedidoAndamento {
     nota: nota,
     endereco: endereco,
     valor: valor ?? this.valor,
-    pagamento: pagamento,
+    pagamento: pagamento ?? this.pagamento,
     etapasFeitas: etapasFeitas ?? this.etapasFeitas,
     chegaEm: chegaEm,
     descricao: descricao,
@@ -376,6 +387,7 @@ class PedidoAndamento {
     codigo: codigo ?? this.codigo,
     distancia: distancia,
     sinal: sinal ?? this.sinal,
+    pix: pix ?? this.pix,
     confirmadoEm: confirmadoEm ?? this.confirmadoEm,
     km: km ?? this.km,
     id: id ?? this.id,
@@ -964,8 +976,18 @@ class PedidosRepo extends ChangeNotifier {
   /// O cliente confirmou o valor (RN-76). Protótipo: o profissional não
   /// toca em "Estou a caminho", para mostrar o fluxo de quem não aparece.
   /// [valor] e [visita]: o combinado no chat (o pedido nasce sem valor).
-  void valorConfirmado({num sinal = 0, String? valor, num? visita}) {
-    final p = andamento?.copiar(valor: valor, visita: visita);
+  void valorConfirmado({
+    num sinal = 0,
+    String? valor,
+    num? visita,
+    bool pix = false,
+  }) {
+    final p = andamento?.copiar(
+      valor: valor,
+      visita: visita,
+      pix: pix,
+      pagamento: pix ? 'Pix' : null,
+    );
     if (p == null) return;
     _pararRelogios();
     // RN-95: à distância, confirmado o valor, vai direto para Em
