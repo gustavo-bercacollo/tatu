@@ -552,7 +552,6 @@ class CartaoEntregaRecebida extends StatelessWidget {
 class CartaoEntregaAprovada extends StatelessWidget {
   const CartaoEntregaAprovada({
     super.key,
-    required this.restante,
     required this.total,
     required this.nome,
     required this.onAvaliar,
@@ -562,7 +561,6 @@ class CartaoEntregaAprovada extends StatelessWidget {
   /// RN-100: aprovada sozinha, sem resposta no prazo.
   final bool sozinha;
 
-  final double restante;
   final double total;
 
   /// Primeiro nome de quem entregou.
@@ -605,7 +603,8 @@ class CartaoEntregaAprovada extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${reais(restante)} pagos · total ${reais(total)}',
+                      // #455: vale no cartão e no Pix (que já estava pago).
+                      'Total pago: ${reais(total)}',
                       style: TatuTexto.nota.copyWith(
                         color: TatuColors.onlineTexto,
                       ),

@@ -19,6 +19,7 @@ import '../../../shared/widgets/opcao_selecionavel.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/tatu_chip.dart';
 import '../../../data/deslocamento.dart';
+import '../../../data/pagamento.dart';
 import '../pagamento/pagamento_page.dart';
 
 /// Cada lado pode propor até 3 valores.
@@ -289,7 +290,35 @@ class CartaoValorRecebido extends StatelessWidget {
               titulo: 'Valor expirado',
               texto: 'Passou o prazo sem pagamento · nada foi cobrado',
             )
-          else ...[
+          else if (pag.cartaoRecusado == null &&
+              pag.situacao == SituacaoPagamento.pixAguardando) ...[
+            // #455 · RN-224: escolheu o Pix e ainda não pagou; nenhum cartão
+            // foi recusado.
+            const AvisoPagamento(
+              titulo: 'Falta pagar o Pix',
+              texto: 'O valor só é confirmado depois do pagamento',
+            ),
+            const SizedBox(height: TatuMedidas.entreItens),
+            FilledButton(
+              onPressed: onPix,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(
+                  TatuMedidas.alturaBotaoCartao,
+                ),
+              ),
+              child: const Text('Pagar com Pix'),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: onOutroCartao,
+              style: tatuBotaoSecundario().copyWith(
+                minimumSize: const WidgetStatePropertyAll(
+                  Size.fromHeight(TatuMedidas.alturaBotaoCartao),
+                ),
+              ),
+              child: const Text('Usar cartão'),
+            ),
+          ] else ...[
             AvisoPagamento(
               titulo: 'Cartão recusado',
               texto: '${pag.cartaoRecusado ?? 'Cartão'} · nada foi cobrado',
@@ -395,6 +424,8 @@ class CartaoValorRecebido extends StatelessWidget {
               ? 'Você paga tudo agora. Guardamos o restante até você aprovar.'
               : valor.sinal > 0
               ? 'O sinal paga o tempo ${_daDo(nome)}.'
+              : valor.pix
+              ? 'Você paga agora. Guardamos até o serviço acabar.'
               : 'Reservamos agora, cobramos no fim',
         ),
         // RN-326: a dica na hora certa, abre o artigo direto.

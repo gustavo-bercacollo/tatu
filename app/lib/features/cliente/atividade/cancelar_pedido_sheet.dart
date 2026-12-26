@@ -342,13 +342,15 @@ class _Motivos extends StatelessWidget {
 
 /// RN-103: folha "Cancelar pedido?" à distância. Diz o que acontece com o
 /// sinal antes de confirmar e só fecha com o servidor confirmando. Devolve
-/// o que valeu; nulo = manteve o pedido.
+/// o que valeu; nulo = manteve o pedido. [pago]: o que já pagou no Pix
+/// (0 = cartão, ou não sabemos).
 Future<CancelarDistancia?> mostrarCancelarDistancia(
   BuildContext context, {
   required String pedido,
   required String profissional,
   required String servico,
   required bool feminino,
+  double pago = 0,
 }) => mostrarFolha<CancelarDistancia>(
   context,
   builder: (_) => _FolhaCancelarDistancia(
@@ -356,6 +358,7 @@ Future<CancelarDistancia?> mostrarCancelarDistancia(
     profissional: profissional,
     servico: servico,
     feminino: feminino,
+    pago: pago,
   ),
 );
 
@@ -365,8 +368,10 @@ class _FolhaCancelarDistancia extends StatefulWidget {
     required this.profissional,
     required this.servico,
     required this.feminino,
+    required this.pago,
   });
 
+  final double pago;
   final String pedido;
   final String profissional;
   final String servico;
@@ -507,7 +512,11 @@ class _FolhaCancelarDistanciaState extends State<_FolhaCancelarDistancia> {
                     if (x.perde) _LinhaCheck('O sinal fica com $a $nome'),
                     _LinhaCheck(
                       // RN-103/RN-224: no Pix, o que já foi pago volta.
-                      x.perde
+                      widget.pago > 0
+                          ? 'Os ${x.perde ? 'outros ' : ''}'
+                                '${reaisInteiros(widget.pago - (x.perde ? x.sinal : 0))}'
+                                ' do Pix voltam para você'
+                          : x.perde
                           ? 'O resto não é cobrado. No Pix, volta para você'
                           : 'Nada é cobrado. No Pix, tudo volta para você',
                     ),

@@ -558,7 +558,6 @@ class _ChatPageState extends State<ChatPage> {
         if (ultima && t.aprovado) ...[
           espaco,
           CartaoEntregaAprovada(
-            restante: t.restante,
             total: t.total,
             nome: nome,
             sozinha: t.aprovadaSozinha,
@@ -641,7 +640,6 @@ class _ChatPageState extends State<ChatPage> {
           enviou,
           const SizedBox(height: TatuMedidas.entreItens + 4),
           CartaoEntregaAprovada(
-            restante: v.restante,
             total: v.total,
             nome: nome,
             onAvaliar: _avaliar,
@@ -1008,11 +1006,13 @@ class _ChatPageState extends State<ChatPage> {
       ]);
     }
     final t = _trabalho;
-    // O valor vem sempre antes do primeiro arquivo do trabalho.
+    // O valor vem sempre antes do primeiro arquivo do trabalho. #455: o
+    // "Novo valor" é do próximo atendimento: vem depois dos arquivos deste.
     final primeiro = t == null || t.arquivos.isEmpty
         ? n
         : _lugarDe(t.arquivos.first.enviadoEm);
-    if (v != null && !valorAberto) {
+    final doProximo = v?.idServidor != null;
+    if (v != null && !valorAberto && !doProximo) {
       por(math.min(v.ancora ??= n, primeiro), _valor());
     }
     if (t != null) {
@@ -1032,6 +1032,9 @@ class _ChatPageState extends State<ChatPage> {
           MarcadorChat(texto),
         ]);
       }
+    }
+    if (v != null && !valorAberto && doProximo) {
+      por(v.ancora ??= n, _valor());
     }
     return m;
   }
@@ -1529,6 +1532,7 @@ class _ChatPageState extends State<ChatPage> {
         profissional: _c.nome,
         servico: _c.servico,
         feminino: _c.feminino,
+        pago: (_c.valor?.pix ?? false) ? _c.valor!.total : 0,
       );
       if (distancia != null) escolha = (custo: 0, km: null, motivo: null);
     } else {
