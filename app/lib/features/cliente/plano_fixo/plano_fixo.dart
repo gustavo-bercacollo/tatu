@@ -138,7 +138,10 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
           children: [
             const AlcaFolha(),
             const SizedBox(height: 22),
-            Text('Tornar ${widget.nome} fixa', style: TatuTexto.tituloFolha),
+            Text(
+              textoTornarFixo(widget.nome, widget.feminino),
+              style: TatuTexto.tituloFolha,
+            ),
             const SizedBox(height: 4),
             Text(
               '${widget.feminino ? 'Ela' : 'Ele'} vem sempre no mesmo dia, '
@@ -234,8 +237,8 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
             const SizedBox(height: TatuMedidas.entreItens + 4),
             // RN-145: o limite legal aparece já na escolha.
             Text(
-              'Pelo Tatu, a mesma profissional vem até '
-              '${RegrasPlanoFixo.maxVisitasSemana} vezes por semana.',
+              'Pelo Tatu, a mesma pessoa vem até '
+              '${RegrasPlanoFixo.maxVisitasSemana} dias por semana.',
               style: TatuTexto.legenda,
             ),
             const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -250,7 +253,9 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
                       ),
                     )
                   : null,
-              child: Text('Pedir valor à ${widget.nome}'),
+              child: Text(
+                'Pedir valor ${widget.feminino ? 'à' : 'ao'} ${widget.nome}',
+              ),
             ),
           ],
         ),
@@ -259,7 +264,7 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
   }
 }
 
-/// C198 · RN-145: a 3ª visita na semana é bloqueada.
+/// C198 · RN-145: o 3º dia na semana é bloqueado.
 Future<void> mostrarLimiteSemana(BuildContext context) => mostrarFolha<void>(
   context,
   builder: (ctx) => SafeArea(
@@ -286,7 +291,7 @@ Future<void> mostrarLimiteSemana(BuildContext context) => mostrarFolha<void>(
           ),
           const SizedBox(height: TatuMedidas.entreItens + 4),
           Text(
-            'Até ${RegrasPlanoFixo.maxVisitasSemana} visitas por semana',
+            'Até ${RegrasPlanoFixo.maxVisitasSemana} dias por semana',
             textAlign: TextAlign.center,
             style: TatuTexto.tituloFolha,
           ),
@@ -835,7 +840,7 @@ Future<void> tornarFixo(
     profissao: profissao,
     feminino: feminino,
   );
-  // RN-145: passaria de 2 visitas na semana (com os avulsos).
+  // RN-145: mais de 2 por semana.
   if (p == null) return mostrarLimiteSemana(context);
   final espera = respostaValorPlano;
   if (espera != null) {

@@ -321,7 +321,7 @@ DocumentoLegal versaoNovaDemo(DocumentoLegal d, {DateTime? vigencia}) {
         versao: nova,
         data: quando,
         mudou:
-            'Plano fixo: até 2 visitas por semana. Gorjeta opcional depois '
+            'Mesma pessoa: até 2 dias por semana. Gorjeta opcional depois '
             'do serviço.',
       ),
     ],

@@ -103,9 +103,10 @@ String horaCurta(String horario) {
 }
 
 abstract final class RegrasPlanoFixo {
-  /// RN-145: a mesma profissional vai no máximo isso por semana ao mesmo
-  /// endereço pelo Tatu, somando plano e pedidos avulsos (Lei
-  /// Complementar 150: acima disso, carteira assinada).
+  /// RN-145: o mesmo cliente com o mesmo profissional, no máximo isso de
+  /// dias por semana (segunda a domingo), em qualquer endereço, somando
+  /// plano e pedidos avulsos (Lei Complementar 150: acima disso, carteira
+  /// assinada). Quem confere de verdade é o servidor.
   static const maxVisitasSemana = 2;
 
   /// Semanas de um período mensal (exemplo: 4 visitas por mês com 1 por
@@ -118,9 +119,10 @@ abstract final class RegrasPlanoFixo {
   /// RN-167: erros do código da porta até bloquear.
   static const maxErrosCodigo = 3;
 
-  /// RN-145: aviso da 3ª visita na semana.
+  /// RN-145: aviso do 3º dia na semana.
   static const avisoLimite =
-      'Pelo Tatu, a mesma profissional pode vir até 2 vezes por semana. '
+      'Pelo Tatu, você pode chamar a mesma pessoa em até 2 dias por semana, '
+      'de segunda a domingo, somando todos os seus endereços. '
       'Para mais que isso, a lei exige contratação com carteira assinada.';
 
   /// Visitas previstas num período.
@@ -762,8 +764,8 @@ class PlanosFixosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// RN-145: pedidos avulsos (profissional, endereço, dia).
-  final _avulsos = <(String, String, DateTime)>[];
+  /// RN-145: pedidos avulsos (profissional, dia), só nos exemplos.
+  final _avulsos = <(String, DateTime)>[];
 
   void restaurar() {
     planos.clear();
@@ -771,47 +773,39 @@ class PlanosFixosRepo extends ChangeNotifier {
     notifyListeners();
   }
 
+  static DateTime _soODia(DateTime d) => DateTime(d.year, d.month, d.day);
+
   static DateTime _inicioDaSemana(DateTime d) {
-    final dia = DateTime(d.year, d.month, d.day);
+    final dia = _soODia(d);
     return dia.subtract(Duration(days: dia.weekday - 1));
   }
 
   static bool _mesmaSemana(DateTime a, DateTime b) =>
       _inicioDaSemana(a) == _inicioDaSemana(b);
 
-  /// RN-145: visitas da [pessoa] em [endereco] na semana de [dia],
-  /// somando plano (exceto as que não vão acontecer) e avulsos.
-  int visitasNaSemana(String pessoa, String endereco, DateTime dia) {
-    var n = 0;
-    for (final p in planos) {
-      if (p.profissional != pessoa || p.endereco != endereco) continue;
-      if (p.status != StatusPlano.ativo) continue;
-      n += p.visitas
-          .where(
-            (v) =>
-                _mesmaSemana(v.dia, dia) &&
-                v.situacao != SituacaoVisita.naoVai &&
-                v.situacao != SituacaoVisita.faltou,
-          )
-          .length;
+  /// RN-145: os dias da semana de [dia] com a [pessoa], somando plano
+  /// (exceto visitas que não vão acontecer) e avulsos.
+  Set<DateTime> diasNaSemana(String pessoa, DateTime dia) => {
+    for (final p in planos)
+      if (p.profissional == pessoa && p.status == StatusPlano.ativo)
+        for (final v in p.visitas)
+          if (_mesmaSemana(v.dia, dia) &&
+              v.situacao != SituacaoVisita.naoVai &&
+              v.situacao != SituacaoVisita.faltou)
+            _soODia(v.dia),
+    for (final (quem, quando) in _avulsos)
+      if (quem == pessoa && _mesmaSemana(quando, dia)) _soODia(quando),
+  };
+
+  /// RN-145: pedido avulso com a mesma pessoa. Devolve falso (e não
+  /// registra) se seria o 3º dia na semana; no mesmo dia, sempre cabe.
+  bool pedirAvulso(String pessoa, DateTime dia) {
+    final dias = diasNaSemana(pessoa, dia);
+    if (!dias.contains(_soODia(dia)) &&
+        dias.length >= RegrasPlanoFixo.maxVisitasSemana) {
+      return false;
     }
-    n += _avulsos
-        .where(
-          (a) => a.$1 == pessoa && a.$2 == endereco && _mesmaSemana(a.$3, dia),
-        )
-        .length;
-    return n;
-  }
-
-  /// RN-145: ainda cabe mais uma visita nessa semana?
-  bool cabeVisita(String pessoa, String endereco, DateTime dia) =>
-      visitasNaSemana(pessoa, endereco, dia) < RegrasPlanoFixo.maxVisitasSemana;
-
-  /// RN-145: pedido avulso com a mesma profissional. Devolve falso (e não
-  /// registra) se seria a 3ª visita na semana.
-  bool pedirAvulso(String pessoa, String endereco, DateTime dia) {
-    if (!cabeVisita(pessoa, endereco, dia)) return false;
-    _avulsos.add((pessoa, endereco, dia));
+    _avulsos.add((pessoa, dia));
     notifyListeners();
     return true;
   }
@@ -852,8 +846,9 @@ class PlanosFixosRepo extends ChangeNotifier {
       )
       .firstOrNull;
 
-  /// RN-144/RN-145: "Tornar [nome] fixa". Nulo se passaria do limite de
-  /// visitas na semana (somando os avulsos).
+  /// RN-144/RN-145: "Tornar [nome] fixa". Nulo se for mais de 2 por semana.
+  /// Semana já cheia não impede: o servidor marca as visitas a partir do
+  /// próximo dia que couber.
   PlanoFixo? pedir({
     required String cliente,
     required String profissional,
@@ -865,23 +860,10 @@ class PlanosFixosRepo extends ChangeNotifier {
     String profissao = 'Encanadora',
     bool feminino = true,
     bool clienteFeminina = true,
-    DateTime? agora,
   }) {
     if (visitasPorSemana < 1 ||
         visitasPorSemana > RegrasPlanoFixo.maxVisitasSemana ||
         dias.length != visitasPorSemana) {
-      return null;
-    }
-    final hoje = agora ?? clock.now();
-    final avulsos = _avulsos
-        .where(
-          (a) =>
-              a.$1 == profissional &&
-              a.$2 == endereco &&
-              _mesmaSemana(a.$3, hoje),
-        )
-        .length;
-    if (avulsos + visitasPorSemana > RegrasPlanoFixo.maxVisitasSemana) {
       return null;
     }
     final p = PlanoFixo(

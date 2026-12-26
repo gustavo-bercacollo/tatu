@@ -45,10 +45,11 @@ Future<void> abrirPedirDeNovo(BuildContext context, PedidoConcluido p) async {
   }
   // Issue #167: sem internet, nem conta a visita nem abre a busca.
   if (!await conferirAntesDeChamar(context) || !context.mounted) return;
-  // RN-145: com a mesma profissional, no máximo 2 visitas por semana no
-  // mesmo endereço, somando o plano fixo.
+  // RN-145: no máximo 2 dias por semana com a mesma pessoa. No app de
+  // verdade, a folha já veio do servidor com a resposta.
   if (mesmo &&
-      !planosFixos.pedirAvulso(p.profissional, endereco, clock.now())) {
+      Exemplos.ligados &&
+      !planosFixos.pedirAvulso(p.profissional, clock.now())) {
     return mostrarLimiteSemana(context);
   }
   if (mesmo) {
@@ -185,30 +186,31 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
               style: TatuTexto.detalhe,
             ),
             const SizedBox(height: TatuMedidas.entreSecoes),
-            Opacity(
-              opacity: _da ? 1 : 0.5,
-              child: _Opcao(
-                selecionado: _mesmo && !_fixo,
-                onTap: _da
-                    ? () => setState(() {
-                        _tocou = true;
-                        _mesmo = true;
-                        _fixo = false;
-                      })
-                    : null,
-                icone: _AvatarStatus(nome: p.profissional, online: _online),
-                titulo: 'Chamar $artigo ${p.primeiroNome}',
-                detalhe: _liberaEm != null
-                    // RN-238: desativado por 24 h depois de "Sem acordo".
-                    ? 'Vocês não chegaram a um valor. Você pode chamar '
-                          '$artigo ${p.primeiroNome} de novo a partir de '
-                          '${diaHora(_liberaEm)}.'
-                    : _real
-                    ? _agora?.texto ?? 'Conferindo…'
-                    : p.online
-                    ? 'Online · chega em ${p.chegaEm}'
-                    : 'Offline agora',
-              ),
+            // Apagada quando não dá, mas com o motivo sempre legível.
+            _Opcao(
+              apagada: !_da,
+              selecionado: _mesmo && !_fixo,
+              onTap: _da
+                  ? () => setState(() {
+                      _tocou = true;
+                      _mesmo = true;
+                      _fixo = false;
+                    })
+                  : _agora?.situacao == SituacaoChamar.limite
+                  ? () => mostrarLimiteSemana(context)
+                  : null,
+              icone: _AvatarStatus(nome: p.profissional, online: _online),
+              titulo: 'Chamar $artigo ${p.primeiroNome}',
+              detalhe: _liberaEm != null
+                  // RN-238: desativado por 24 h depois de "Sem acordo".
+                  ? 'Vocês não chegaram a um valor. Você pode chamar '
+                        '$artigo ${p.primeiroNome} de novo a partir de '
+                        '${diaHora(_liberaEm)}.'
+                  : _real
+                  ? _agora?.texto ?? 'Conferindo…'
+                  : p.online
+                  ? 'Online · chega em ${p.chegaEm}'
+                  : 'Offline agora',
             ),
             const SizedBox(height: TatuMedidas.entreItens),
             _Opcao(
@@ -304,7 +306,10 @@ class _Opcao extends StatelessWidget {
     required this.icone,
     required this.titulo,
     required this.detalhe,
+    this.apagada = false,
   });
+
+  final bool apagada;
 
   final bool selecionado;
   final VoidCallback? onTap;
@@ -322,7 +327,7 @@ class _Opcao extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            icone,
+            Opacity(opacity: apagada ? 0.5 : 1, child: icone),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -334,19 +339,28 @@ class _Opcao extends StatelessWidget {
                     child: Text(
                       titulo,
                       maxLines: 1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
+                        color: apagada ? TatuColors.textSecondary : null,
                       ),
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(detalhe, style: TatuTexto.nota),
+                  Text(
+                    detalhe,
+                    style: apagada
+                        ? TatuTexto.nota.copyWith(color: TatuColors.textPrimary)
+                        : TatuTexto.nota,
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            BolinhaEscolha(selecionado: selecionado),
+            Opacity(
+              opacity: apagada ? 0.5 : 1,
+              child: BolinhaEscolha(selecionado: selecionado),
+            ),
           ],
         ),
       ),

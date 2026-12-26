@@ -292,7 +292,7 @@ Cada caso tem o mesmo formato:
 | S-58 | O cliente não confirma a conclusão | Repasse e Pix (profissional) | P3 |
 | S-59 | A visita do plano foi suspensa por pagamento | Plano fixo | P1 |
 | S-60 | A profissional não veio ou quero pausar ou cancelar o plano | Plano fixo | P2 |
-| S-61 | O app bloqueou a 3ª visita na semana | Plano fixo | P2 |
+| S-61 | O app bloqueou o 3º dia na semana | Plano fixo | P2 |
 | S-62 | A cobrança do plano veio errada | Plano fixo | P2 |
 | S-63 | Quero contestar uma avaliação (profissional) | Avaliações, selos e perfil | P2 |
 | S-64 | Quero mudar ou apagar uma avaliação que fiz | Avaliações, selos e perfil | P3 |
@@ -943,14 +943,14 @@ Uma decisão por serviço, por uma pessoa, em até 3 dias úteis, só com provas
 - **Não:** o suporte não muda o valor do plano (precisa de nova proposta e aceite dos dois, RN-148).
 - **Ver:** Dicas do cliente "Gostou? Chame de novo ou deixe fixo" · RN-147, RN-148, RN-242.
 
-#### S-61 · O app bloqueou a 3ª visita na semana
+#### S-61 · O app bloqueou o 3º dia na semana
 **Quem:** cliente e profissional · **P2** · **Chega por:** Um pedido recente
-- **O app já faz:** a mesma profissional vai no máximo 2 vezes por semana ao mesmo endereço, somando plano e avulsos (RN-145, Lei Complementar 150).
+- **O app já faz:** o mesmo cliente chama a mesma pessoa em no máximo 2 dias por semana (segunda a domingo), somando plano, avulsos e todos os endereços dele (RN-145, Lei Complementar 150). Voltar no mesmo dia não conta de novo.
 - **Sim:** explicar o motivo legal.
-- **Não:** o suporte nunca libera a 3ª visita. Se a 3ª é um retorno sem custo, registrar o caso (P-41, a resolver) e passar ao analista.
+- **Não:** o suporte nunca libera o 3º dia. Retorno não é bloqueado; se foi, é defeito: registrar e passar ao analista.
 - **Resposta:**
-  > Regina, pelo Tatu a mesma profissional pode ir até 2 vezes por semana ao mesmo endereço. Para mais do que isso, a lei exige contratação com carteira assinada. Na semana que vem, a agenda da Joana libera de novo.
-- **Ver:** RN-145, RN-149, P-41.
+  > Regina, pelo Tatu você pode chamar a mesma pessoa em até 2 dias por semana, somando todos os seus endereços. Para mais do que isso, a lei exige contratação com carteira assinada. Na semana que vem, a agenda da Joana libera de novo.
+- **Ver:** RN-145, RN-149.
 
 #### S-62 · A cobrança do plano veio errada
 **Quem:** cliente · **P2** · **Chega por:** Pagamento ou cobrança

@@ -76,6 +76,10 @@ const mensagensDoServidor = {
   // Fase 3b: pedido e aceite.
   'endereco_sem_posicao': 'Escolha o endereço de novo para chamar.',
   'tempo_acabou': 'O tempo para escolher acabou.',
+  // RN-145.
+  'limite_da_semana':
+      'Você já chamou esta pessoa em 2 dias nesta semana. Dá para chamar de '
+      'novo a partir de segunda.',
   'chamado_indisponivel': 'Outro profissional aceitou antes.',
   'pedido_nao_encontrado': 'Este pedido não está mais disponível.',
   // Fase 4: chat e valor.

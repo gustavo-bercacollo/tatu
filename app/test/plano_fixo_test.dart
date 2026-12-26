@@ -34,7 +34,6 @@ PlanoFixo _plano({
     visitasPorSemana: porSemana,
     dias: dias,
     horario: '9:00',
-    agora: _inicio,
   )!;
   planosFixos
     ..enviarValor(p, 150)
@@ -77,7 +76,6 @@ void main() {
         visitasPorSemana: 1,
         dias: const [2],
         horario: '9:00',
-        agora: _inicio,
       )!;
       expect(p.status, StatusPlano.pendente);
       expect(planosFixos.enviarValor(p, 150), isTrue);
@@ -92,7 +90,7 @@ void main() {
     });
   });
 
-  group('RN-145: até 2 visitas por semana', () {
+  group('RN-145: até 2 dias por semana', () {
     test('3 vezes por semana nem vira pedido', () {
       expect(
         planosFixos.pedir(
@@ -109,20 +107,26 @@ void main() {
       expect(RegrasPlanoFixo.maxVisitasSemana, 2);
     });
 
-    test('3ª visita na semana bloqueada por pedido avulso', () {
+    test('3º dia na semana bloqueado; no mesmo dia, cabe', () {
       _plano(f: FrequenciaPlano.semanal, porSemana: 2, dias: const [2, 4]);
-      // Plano já tem 2 nesta semana: o avulso seria a 3ª.
-      expect(planosFixos.visitasNaSemana(_luiza, _casa, _inicio), 2);
-      expect(planosFixos.pedirAvulso(_luiza, _casa, _inicio), isFalse);
-      // Outra semana ou outro endereço não contam.
+      final dias = planosFixos.diasNaSemana(_luiza, _inicio).toList()..sort();
+      expect([for (final d in dias) d.weekday], [2, 4]);
+      final segunda = dias.first.subtract(const Duration(days: 1));
+      // Vale em qualquer endereço: conta por cliente.
+      expect(planosFixos.pedirAvulso(_luiza, segunda), isFalse);
+      // Voltar num dia em que já vem não gasta outro dia.
+      expect(planosFixos.pedirAvulso(_luiza, dias.first), isTrue);
+      expect(planosFixos.diasNaSemana(_luiza, _inicio), hasLength(2));
+      // Outra semana e outra pessoa não contam.
       expect(
-        planosFixos.pedirAvulso(_luiza, 'Rua Bruno Lobo, 29', _inicio),
+        planosFixos.pedirAvulso(_luiza, segunda.add(const Duration(days: 14))),
         isTrue,
       );
+      expect(planosFixos.pedirAvulso('Carlos Lima', segunda), isTrue);
     });
 
-    test('avulsos da semana impedem plano que passaria do limite', () {
-      expect(planosFixos.pedirAvulso(_luiza, _casa, _inicio), isTrue);
+    test('semana com avulsos não impede o plano: o servidor marca depois', () {
+      expect(planosFixos.pedirAvulso(_luiza, _inicio), isTrue);
       expect(
         planosFixos.pedir(
           cliente: 'Ana',
@@ -132,30 +136,9 @@ void main() {
           visitasPorSemana: 2,
           dias: const [2, 4],
           horario: '9:00',
-          agora: _inicio,
-        ),
-        isNull,
-      );
-      // 1 avulso + plano de 1 vez = 2: pode.
-      expect(
-        planosFixos.pedir(
-          cliente: 'Ana',
-          profissional: _luiza,
-          endereco: _casa,
-          frequencia: FrequenciaPlano.semanal,
-          visitasPorSemana: 1,
-          dias: const [4],
-          horario: '9:00',
-          agora: _inicio,
         ),
         isNotNull,
       );
-    });
-
-    test('plano de 1 vez + 1 avulso: o 2º avulso é bloqueado', () {
-      _plano(f: FrequenciaPlano.semanal);
-      expect(planosFixos.pedirAvulso(_luiza, _casa, _inicio), isTrue);
-      expect(planosFixos.pedirAvulso(_luiza, _casa, _inicio), isFalse);
     });
   });
 
@@ -239,9 +222,7 @@ void main() {
       await t.tap(find.text('Tornar Luiza fixa'));
       await t.pumpAndSettle();
       expect(
-        find.text(
-          'Pelo Tatu, a mesma profissional vem até 2 vezes por semana.',
-        ),
+        find.text('Pelo Tatu, a mesma pessoa vem até 2 dias por semana.'),
         findsOneWidget,
       );
       await t.tap(find.text('Pedir valor à Luiza'));
@@ -276,25 +257,6 @@ void main() {
       final p = planosFixos.planoCom('Luiza Souza')!;
       expect(p.status, StatusPlano.ativo);
       expect(p.aceitouTermosEm, isNotNull);
-    });
-
-    testWidgets('limite: mostra o aviso e não cria o plano', (t) async {
-      // Já há 2 avulsos com a Luiza nesta semana no mesmo endereço.
-      final c = conversas.conversas.first;
-      final hoje = DateTime.now();
-      planosFixos
-        ..pedirAvulso('Luiza Souza', c.rua, hoje)
-        ..pedirAvulso('Luiza Souza', c.rua, hoje);
-      await _abrir(t, ChatPage(conversa: c));
-      await t.tap(find.bySemanticsLabel(RegExp('^Opções da conversa')));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Tornar Luiza fixa'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Pedir valor à Luiza'));
-      await t.pumpAndSettle();
-      expect(find.text('Até 2 visitas por semana'), findsOneWidget);
-      expect(find.text(RegrasPlanoFixo.avisoLimite), findsOneWidget);
-      expect(planosFixos.planoCom('Luiza Souza'), isNull);
     });
 
     testWidgets('profissional: envia o valor do plano uma vez', (t) async {

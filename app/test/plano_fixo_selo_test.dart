@@ -48,7 +48,6 @@ PlanoFixo _plano() => planosFixos.pedir(
   dias: const [2],
   horario: '9:00',
   profissao: 'Diarista',
-  agora: _terca,
 )!;
 
 void main() {

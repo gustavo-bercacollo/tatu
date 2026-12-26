@@ -631,7 +631,10 @@ Widget _fixo() => Column(
       ],
     ),
     const SizedBox(height: 22),
-    const Text('até 2 dias por semana na mesma casa', style: TatuTexto.nota),
+    const Text(
+      'até 2 dias por semana com o mesmo cliente',
+      style: TatuTexto.nota,
+    ),
   ],
 );
 

@@ -93,7 +93,8 @@ void main() {
     // Abre a mesma tela de escolha do plano.
     await t.tap(find.text('Tornar Marcos fixo'));
     await t.pumpAndSettle();
-    expect(find.text('Tornar Marcos fixa'), findsOneWidget);
+    expect(find.text('Tornar Marcos fixo'), findsOneWidget);
+    expect(find.text('Pedir valor ao Marcos'), findsOneWidget);
   });
 
   testWidgets('RN-208: com plano, o item vira "Ver plano fixo"', (t) async {
