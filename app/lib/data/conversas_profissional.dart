@@ -29,7 +29,7 @@ class ConversaProfissional {
   ConversaProfissional({
     required this.chamado,
     required String ultima,
-    required this.quando,
+    required String quando,
     this.naoLidas = 0,
     this.selo = SeloConversa.nenhum,
     this.textoSelo = '',
@@ -40,7 +40,9 @@ class ConversaProfissional {
     this.aoVivo,
     // Parâmetro nomeado não pode ser privado (this._ultima).
     // ignore: prefer_initializing_formals
-  }) : _ultima = ultima;
+  }) : _ultima = ultima,
+       // ignore: prefer_initializing_formals
+       _quando = quando;
 
   /// Modo duas telas: mensagens de verdade desta conversa (texto, minha).
   /// O chat usa esta mesma lista, então nada se perde ao sair dele.
@@ -83,7 +85,18 @@ class ConversaProfissional {
   FotoPerfil? fotoServidor;
   FotoPerfil? get foto => fotoServidor ?? chamado.fotoCliente;
   final String _ultima;
-  String quando;
+  String _quando;
+
+  /// #447: a hora do último acontecimento (hoje mostra a hora).
+  DateTime? quandoEm;
+  String get quando => switch (quandoEm) {
+    final em? => quandoNaLista(em),
+    null => _quando,
+  };
+  set quando(String texto) {
+    _quando = texto;
+    quandoEm = null;
+  }
 
   /// Issue #95: a conversa no servidor, o pedido por onde as mensagens
   /// saem, as mensagens guardadas (texto, minha) e quantas do servidor já
@@ -520,7 +533,7 @@ class ConversasProfissionalRepo extends ChangeNotifier {
         if (m.$2 || (ate != null && !m.$3.isAfter(ate))) continue;
         h.add((m.$1, false));
         aoVivoAgora.chegouMensagem(s.id);
-        c.quando = 'agora';
+        c.quandoEm = m.$3;
         if (conversaNaTela?.call() == c) {
           _lerNaTela(c);
         } else {
@@ -656,13 +669,14 @@ class ConversasProfissionalRepo extends ChangeNotifier {
           anexos: const [],
         ),
         ultima: s.ultima,
-        quando: diaMes(ultima ?? concluido ?? DateTime.now()),
+        quando: diaMes(clock.now()),
         naoLidas: s.naoLidas,
         concluidaPor: s.concluido ? (s.valor ?? 0) : null,
         concluidaEm: concluido == null ? null : diaMes(concluido),
       )
       ..idServidor = s.id
       ..servidor = s
+      ..quandoEm = ultima ?? concluido
       ..idPedido = s.pedido
       ..situacao = s.situacao
       ..chegouEm = s.chegouEm

@@ -3,6 +3,8 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 26/12/2026 · Pix no à distância com sinal (#449, RN-224, regras v123, Termos 1.21): decidido pelo Gustavo: paga tudo na confirmação e o restante fica guardado até aprovar. Cartão do valor, aprovação, cancelamento e Ajuda dizem isso.
+- 26/12/2026 · Teste do à distância no Android virtual (#146) e consertos: depois da 1ª entrega o pedido não oferece mais cancelar e mostra "Ver entrega" (#445, RN-103); textos do sinal, dos prazos e das entregas (#446); mensagem com a hora em que foi escrita, e hora na lista de Mensagens (#447); "Entrega até" para os dois (#448, RN-105).
 - 26/12/2026 · **À distância no app (#146):** os dois chats usam o servidor (`data/trabalho_distancia.dart`): sinal no valor, prévia protegida (só imagem, por enquanto), entrega de arquivo de verdade, aprovar, pedir ajuste, reembolso e sinal de volta. Lembrete ao profissional calado no topo do app e sinal nos Ganhos com a taxa (RN-103). Sem servidor (testes), a demonstração continua.
 - 25/12/2026 · **À distância, parte do servidor (#146):** sinal no valor, prévias, 2 entregas, ajuste, aprovação (sozinha em 48 h), reembolso, sinal de volta, cancelamento antes da 1ª entrega (RN-103, regras v122, Termos 1.20, J-08; já ligado no app) e decisão do suporte (migração `20261226000002`).
 - 26/12/2026 · Plano fixo (#443): "Pedir valor ao Marcos" e "Tornar Marcos fixo" para profissional homem; no "Pedir de novo", o motivo do limite ficou legível.

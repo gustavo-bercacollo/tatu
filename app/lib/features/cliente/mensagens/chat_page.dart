@@ -75,6 +75,7 @@ import '../../entrada/perfil_publico_page.dart';
 import '../../../data/ligacao.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/plano_fixo.dart';
+import '../../../data/conversa_servidor.dart' show validoAte;
 import '../plano_fixo/plano_fixo.dart';
 import '../../../shared/widgets/negociacao_plano.dart';
 import 'antes_de_confirmar_sheet.dart';
@@ -384,6 +385,7 @@ class _ChatPageState extends State<ChatPage> {
       valor: v.total,
       nome: '${_c.artigo} ${_c.primeiroNome}',
       ate: p.pixAte ?? p.prazo,
+      sinal: v.sinal > 0,
     );
     if (!mounted) return;
     if (pago ?? false) {
@@ -535,6 +537,7 @@ class _ChatPageState extends State<ChatPage> {
                 arquivo: a.nome,
                 detalhe: a.detalhe,
                 restante: t.restante,
+                pix: _c.valor?.pix ?? false,
                 onAbrir: () => _abrirEntrega(a),
                 onAprovar: () => _aprovarNoServidor(t),
                 onOutro: a.numero >= max
@@ -671,6 +674,7 @@ class _ChatPageState extends State<ChatPage> {
             detalhe: m.arquivoDetalhe ?? '',
             link: m.link != null,
             restante: v.restante,
+            pix: v.pix,
             onAprovar: _aprovar,
             onOutro: e.ultima ? _reembolso : _ajuste,
           ),
@@ -1239,7 +1243,7 @@ class _ChatPageState extends State<ChatPage> {
             _c.cancelamento == null
         ? BarraPlano(
             'Valor pendente · ${reaisInteiros(v.total)}',
-            direita: 'vale até ${horaMinuto(v.valeAte)}',
+            direita: 'vale até ${validoAte(v.valeAte)}',
             laranja: true,
           )
         : null;

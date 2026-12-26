@@ -56,6 +56,31 @@ const artigoPagamento = Artigo(
   ],
 );
 
+/// RN-102/RN-103: aberto pelo cartão do valor com sinal.
+const artigoSinal = Artigo(
+  'Como funciona o sinal?',
+  resumo: 'Uma parte do valor que paga o tempo\ndo profissional.',
+  secoes: [
+    (
+      'Quando ele recebe',
+      'O sinal é cobrado quando você confirma o valor e fica guardado no '
+          'Tatu. Vai para o profissional quando ele manda a 1ª entrega.',
+    ),
+    (
+      'O restante',
+      'O profissional só recebe o restante quando você aprova a entrega. No '
+          'cartão, ele é cobrado nessa hora. No Pix, você paga tudo ao '
+          'confirmar e o Tatu guarda o restante.',
+    ),
+    (
+      'Se você cancelar',
+      'Você pode cancelar até a 1ª entrega. Antes de confirmar, o app mostra '
+          'se o sinal volta para você ou fica com o profissional. O restante '
+          'nunca é cobrado; no Pix, ele volta para você.',
+    ),
+  ],
+);
+
 /// RN-45 e RN-107: a garantia do Tatu é de 24 horas; depois, o problema é
 /// entre cliente e profissional, pelo mesmo chat.
 /// RN-262 a RN-269: um fluxo só, "Algo errado?".

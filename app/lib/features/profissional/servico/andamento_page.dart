@@ -12,7 +12,8 @@ import 'package:clock/clock.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../data/exemplos.dart';
-import '../../../data/conversa_servidor.dart' show horaDe;
+import '../../../data/conversa_servidor.dart' show validoAte;
+import '../../../data/plano_fixo.dart' show diaMes;
 import '../../../data/conversas_profissional.dart';
 import '../../../data/atendimento_profissional.dart';
 import '../../../data/deslocamento.dart';
@@ -1014,10 +1015,17 @@ class EmAndamentoPage extends StatelessWidget {
                                   : t != null && t.emAnalise
                                   ? 'O suporte está analisando este pedido.'
                                   : n == 0
-                                  ? 'Você tem $max entregas. Mande quando tiver certeza.'
+                                  ? [
+                                      // RN-105 (#448).
+                                      if (t?.semEntregaNoPrazo ?? false)
+                                        'O prazo da 1ª entrega acabou.'
+                                      else if (t?.entregaAte case final ate?)
+                                        'Mande a 1ª entrega até ${diaMes(ate)}.',
+                                      'Você tem $max entregas. Mande quando tiver certeza.',
+                                    ].join(' ')
                                   : pode
                                   ? 'Você tem mais ${max - n} entrega. É a última.'
-                                  : 'Entregas enviadas. Aguardando '
+                                  : '${n < max ? 'Entrega enviada' : 'Entregas enviadas'}. Aguardando '
                                         '${s.feminino ? 'a' : 'o'} '
                                         '${s.primeiroNome} aprovar.',
                               textAlign: TextAlign.center,
@@ -1287,7 +1295,7 @@ class _CartaoNovoValor extends StatelessWidget {
         titulo: 'Novo valor: ${reais(n.total)}',
         detalhe:
             'Aguardando $ela confirmar. '
-            'Vale até ${horaDe(n.valeAte)}.',
+            'Vale até ${validoAte(n.valeAte)}.',
         onTap: onConversa,
       );
     }

@@ -480,15 +480,21 @@ class _FolhaCancelarDistanciaState extends State<_FolhaCancelarDistancia> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(switch (x) {
-                    _ when _carregando && x == null => 'Conferindo o sinal…',
-                    null when _erro != null => 'Não deu para conferir o sinal',
-                    null => 'Este pedido não pode mais ser cancelado',
-                    _ when x.sinal == 0 => 'Você cancela sem custo',
-                    _ when x.sinalVolta =>
-                      'O sinal de ${reaisInteiros(x.sinal)} volta para você',
-                    _ => 'Você perde o sinal de ${reaisInteiros(x.sinal)}',
-                  }, style: TatuTexto.grupo),
+                  Text(
+                    switch (x) {
+                      _ when _carregando && x == null => 'Conferindo o sinal…',
+                      null when _erro != null =>
+                        'Não deu para conferir o sinal',
+                      null => 'Este pedido não pode mais ser cancelado',
+                      _ when x.sinal == 0 => 'Você cancela sem custo',
+                      _ when x.sinalVolta =>
+                        'O sinal de ${reaisInteiros(x.sinal)} volta para você',
+                      _ => 'Você perde o sinal de ${reaisInteiros(x.sinal)}',
+                    },
+                    style: TatuTexto.grupo.copyWith(
+                      color: TatuColors.textPrimary,
+                    ),
+                  ),
                   if (ate != null && x!.sinalVolta && !_carregando) ...[
                     const SizedBox(height: 8),
                     SeloVerde(
@@ -500,7 +506,10 @@ class _FolhaCancelarDistanciaState extends State<_FolhaCancelarDistancia> {
                     const SizedBox(height: 4),
                     if (x.perde) _LinhaCheck('O sinal fica com $a $nome'),
                     _LinhaCheck(
-                      x.perde ? 'O resto não é cobrado' : 'Nada é cobrado',
+                      // RN-103/RN-224: no Pix, o que já foi pago volta.
+                      x.perde
+                          ? 'O resto não é cobrado. No Pix, volta para você'
+                          : 'Nada é cobrado. No Pix, tudo volta para você',
                     ),
                     _LinhaCheck('$A $nome é avisad$a na hora'),
                     if (x.perde && x.prazoPassou)

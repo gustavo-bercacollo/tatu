@@ -1153,7 +1153,8 @@ class BalaoPrevia extends StatelessWidget {
         Align(
           alignment: minha ? Alignment.centerRight : Alignment.centerLeft,
           child: FractionallySizedBox(
-            widthFactor: minha ? 0.7 : 0.64,
+            // #446: cabe "Só para ver · expira em 24h" inteiro.
+            widthFactor: minha ? 0.7 : 0.8,
             child: Semantics(
               button: onTap != null && valida,
               label: 'Prévia protegida',
@@ -1200,7 +1201,7 @@ class BalaoPrevia extends StatelessWidget {
                             ),
                             Text(
                               detalhe,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TatuTexto.nota.copyWith(
                                 color: minha

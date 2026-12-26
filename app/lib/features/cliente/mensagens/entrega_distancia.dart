@@ -405,8 +405,12 @@ class CartaoEntregaRecebida extends StatelessWidget {
     required this.onAprovar,
     required this.onOutro,
     this.link = false,
+    this.pix = false,
     this.onAbrir,
   });
+
+  /// RN-224: pago no Pix, o restante já está guardado: aprovar só libera.
+  final bool pix;
 
   /// Abre o arquivo (nulo na demonstração).
   final VoidCallback? onAbrir;
@@ -490,7 +494,8 @@ class CartaoEntregaRecebida extends StatelessWidget {
                     )
                   else
                     Text(
-                      'Aprove para pagar o restante de ${reais(restante)}.',
+                      'Aprove para ${pix ? 'liberar' : 'pagar'} o restante de '
+                      '${reais(restante)}.',
                       style: TatuTexto.nota,
                     ),
                   const SizedBox(height: TatuMedidas.entreItens),
@@ -543,7 +548,7 @@ class CartaoEntregaRecebida extends StatelessWidget {
   }
 }
 
-/// C164 · Entrega aprovada (RN-100): o restante foi cobrado.
+/// C164 · Entrega aprovada (RN-100): o restante foi pago.
 class CartaoEntregaAprovada extends StatelessWidget {
   const CartaoEntregaAprovada({
     super.key,
@@ -600,7 +605,7 @@ class CartaoEntregaAprovada extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${reais(restante)} cobrados · total ${reais(total)}',
+                      '${reais(restante)} pagos · total ${reais(total)}',
                       style: TatuTexto.nota.copyWith(
                         color: TatuColors.onlineTexto,
                       ),
@@ -623,8 +628,6 @@ class CartaoEntregaAprovada extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: TatuMedidas.entreItens + 4),
-        const NotaChat('A conversa continua aberta para novos pedidos.'),
       ],
     );
   }

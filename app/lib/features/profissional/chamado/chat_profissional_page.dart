@@ -73,7 +73,7 @@ import '../../../data/ligacao.dart';
 import 'package:clock/clock.dart';
 
 import '../../../data/ao_vivo.dart';
-import '../../../data/conversa_servidor.dart' show horaDe;
+import '../../../data/conversa_servidor.dart' show horaDe, validoAte;
 import '../../../shared/widgets/ao_vivo_chat.dart';
 
 import '../../../data/meus_retornos.dart';
@@ -150,7 +150,10 @@ void _avisarNoTopo(Recado r) {
       SituacaoNovoValor.recusada => 'Recusou o novo valor. Vale o combinado',
       _ => null,
     },
-    'cancelou_atendimento' => 'Cancelou o pedido. Você continua online',
+    'cancelou_atendimento' =>
+      profissional.online
+          ? 'Cancelou o pedido. Você continua online'
+          : 'Cancelou o pedido',
     'conclusao_confirmada' => 'Confirmou o serviço',
     _ => null,
   };
@@ -1436,8 +1439,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             if (a.id == t.entregas.last.id && t.esperaCliente) ...[
               espaco,
               MarcadorChat(
-                '${a.numero == 1 && t.sinal > 0 ? 'Sinal de ${reaisInteiros(t.sinal)} liberado · ' : ''}'
-                'aguardando $ela $_nome aprovar',
+                a.numero == 1 && t.sinal > 0
+                    ? 'Sinal de ${reaisInteiros(t.sinal)} liberado · '
+                          'aguardando $ela $_nome aprovar'
+                    : 'Aguardando $ela $_nome aprovar',
               ),
             ],
             if (a.numero == 1 && t.ajuste != null) ...[
@@ -1610,8 +1615,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           true,
         ))
         ..add((
-          '${_esp}nota:${n == 1 && _meuSinal > 0 ? 'Sinal de ${reaisInteiros(_meuSinal)} liberado · ' : ''}'
-              'aguardando $ela $_nome aprovar',
+          '${_esp}nota:${n == 1 && _meuSinal > 0 ? 'Sinal de ${reaisInteiros(_meuSinal)} liberado · a' : 'A'}'
+              'guardando $ela $_nome aprovar',
           false,
         ));
     });
@@ -1818,7 +1823,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
               SituacaoNovoValor.confirmada => 'Confirmado',
               SituacaoNovoValor.recusada => 'Recusado. Vale o combinado',
               SituacaoNovoValor.pendente when n.esperando =>
-                'Aguardando $ela confirmar · até ${horaDe(n.valeAte)}',
+                'Aguardando $ela confirmar · até ${validoAte(n.valeAte)}',
               _ => 'Venceu sem resposta. Vale o combinado',
             },
             aviso: n.esperando,
@@ -2223,8 +2228,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           ? RodapeCancelado(
               nota: cancelado.semResposta && _trabalho == null
                   // RN-325: não conta contra ninguém.
-                  ? 'Não conta contra você. Você continua online.'
-                  : 'Conversa encerrada. Você continua online.',
+                  ? 'Não conta contra você.${profissional.online ? ' Você continua online.' : ''}'
+                  : 'Conversa encerrada.${profissional.online ? ' Você continua online.' : ''}',
               botao: 'Voltar ao início',
               secundario: true,
               onBotao: () => Navigator.of(context).popUntil((r) => r.isFirst),

@@ -5,7 +5,8 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../core/theme/tatu_theme.dart';
-import '../../../data/ajuda.dart' show artigoPagamento;
+import '../../../data/ajuda.dart' show artigoPagamento, artigoSinal;
+import '../../../data/conversa_servidor.dart' show validoAte;
 import '../../../data/conversas.dart';
 import '../../../data/pagamentos.dart';
 import '../../../data/regras_valor.dart';
@@ -332,7 +333,7 @@ class CartaoValorRecebido extends StatelessWidget {
             ),
             _Selo(
               icone: TablerIcons.clock,
-              texto: 'até ${horaMinuto(valor.valeAte)}',
+              texto: 'até ${validoAte(valor.valeAte)}',
               fundo: TatuColors.warningSoft,
               cor: TatuColors.warningTexto,
             ),
@@ -389,14 +390,22 @@ class CartaoValorRecebido extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _Cadeado(
-          valor.sinal > 0
+          // RN-224: no Pix, paga tudo agora; o restante fica guardado.
+          valor.sinal > 0 && valor.pix
+              ? 'Você paga tudo agora. Guardamos o restante até você aprovar.'
+              : valor.sinal > 0
               ? 'O sinal paga o tempo ${_daDo(nome)}.'
               : 'Reservamos agora, cobramos no fim',
         ),
         // RN-326: a dica na hora certa, abre o artigo direto.
         LinkDica(
-          'Como funciona a reserva?',
-          onTap: () => abrirArtigo(context, artigoPagamento),
+          valor.sinal > 0
+              ? 'Como funciona o sinal?'
+              : 'Como funciona a reserva?',
+          onTap: () => abrirArtigo(
+            context,
+            valor.sinal > 0 ? artigoSinal : artigoPagamento,
+          ),
         ),
         // RN-300: avisa antes que este é o último valor.
         if (onPedirOutro == null && onRecusar != null) ...[
@@ -676,7 +685,14 @@ class CartaoValorConfirmado extends StatelessWidget {
         ],
         const SizedBox(height: 6),
         _Cadeado(
-          valor.pix
+          // RN-103: com sinal, uma parte sai antes do fim.
+          valor.sinal > 0 && valor.pix
+              ? 'Pix pago · ${reaisInteiros(valor.restante)} guardados até '
+                    'você aprovar'
+              : valor.sinal > 0
+              ? 'Sinal de ${reaisInteiros(valor.sinal)} pago · '
+                    '${reaisInteiros(valor.restante)} quando aprovar'
+              : valor.pix
               ? 'Pix · pago'
               : cartao == null
               ? 'Cobramos no fim'
@@ -918,7 +934,8 @@ String _daDo(String artigoNome) {
   return 'do profissional';
 }
 
-/// Caixa cinza "Sinal · cobrado agora" e "Restante · quando aprovar".
+/// Caixa cinza "Sinal · cobrado agora" e "Restante · quando aprovar". No
+/// Pix, que cobra tudo de uma vez (RN-224), diz para onde vai cada parte.
 class _Sinal extends StatelessWidget {
   const _Sinal({required this.valor});
 
@@ -935,10 +952,12 @@ class _Sinal extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Sinal · cobrado agora',
-                style: TextStyle(fontSize: 13),
+                valor.pix
+                    ? 'Sinal · vai na 1ª entrega'
+                    : 'Sinal · cobrado agora',
+                style: const TextStyle(fontSize: 13),
               ),
             ),
             Text(
@@ -950,8 +969,13 @@ class _Sinal extends StatelessWidget {
         const SizedBox(height: 6),
         Row(
           children: [
-            const Expanded(
-              child: Text('Restante · quando aprovar', style: TatuTexto.nota),
+            Expanded(
+              child: Text(
+                valor.pix
+                    ? 'Restante · guardado até aprovar'
+                    : 'Restante · quando aprovar',
+                style: TatuTexto.nota,
+              ),
             ),
             Text(reais(valor.restante), style: TatuTexto.nota),
           ],

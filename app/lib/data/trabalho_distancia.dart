@@ -10,6 +10,7 @@ import 'aviso_mensagem.dart';
 import 'conversas.dart';
 import 'conversas_profissional.dart';
 import 'login.dart';
+import 'pedidos.dart' show PedidoAndamento;
 import 'regras_distancia.dart';
 
 /// O trabalho à distância como está no servidor (RN-99 a RN-106): sinal,
@@ -139,6 +140,13 @@ class TrabalhoDistancia {
   bool get podeEntregar =>
       trabalhando && entregas.length < RegrasDistancia.maxEntregas;
 
+  /// RN-103: depois da 1ª entrega não cancela mais.
+  bool get podeCancelar => trabalhando && entregas.isEmpty;
+
+  /// RN-105 (#448): até quando a 1ª entrega precisa chegar; nulo depois
+  /// dela.
+  DateTime? get entregaAte => podeCancelar ? prazoEm : null;
+
   /// RN-105: o prazo passou sem nenhuma entrega.
   bool get semEntregaNoPrazo =>
       trabalhando &&
@@ -248,6 +256,23 @@ String? novidadeDoTrabalho(TrabalhoDistancia antes, TrabalhoDistancia agora) {
         : 'Pediu o sinal de volta. O suporte vai decidir';
   }
   return null;
+}
+
+/// #445: o que o servidor sabe do trabalho deste pedido do cliente.
+extension PedidoADistancia on PedidoAndamento {
+  TrabalhoDistancia? get trabalho => distancia
+      ? trabalhosDistancia.doPedido(conversas.numeroDoPedido(this))
+      : null;
+
+  /// RN-100: tem entrega esperando a resposta do cliente.
+  bool get entregaParaAprovar => trabalho?.esperaCliente ?? false;
+
+  int get etapasAgora => entregaParaAprovar ? 4 : etapasFeitas;
+
+  List<String> get etapasDeAgora => [
+    for (final e in etapas)
+      entregaParaAprovar && e == 'Entrega aprovada' ? 'Entrega enviada' : e,
+  ];
 }
 
 /// Os trabalhos à distância desta conta, pelo pedido.

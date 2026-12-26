@@ -12,7 +12,9 @@ import '../../../core/theme/tatu_texto.dart';
 import '../../../data/conversas.dart';
 import '../../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../../data/pedidos.dart';
+import '../../../data/plano_fixo.dart' show diaMes;
 import '../../../data/seguranca.dart';
+import '../../../data/trabalho_distancia.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/aviso_topo.dart';
@@ -183,22 +185,45 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
     );
   }
 
+  /// #445: a conversa deste pedido (com duas em andamento, nunca a outra).
+  Conversa? _conversaDe(PedidoAndamento p) {
+    final id = conversas.numeroDoPedido(p);
+    final dela = conversas.conversas.where((c) => c.nome == p.profissional);
+    return dela.where((c) => id != null && c.idPedido == id).firstOrNull ??
+        dela.where((c) => c.emAndamento).firstOrNull;
+  }
+
+  void _abrirConversa(PedidoAndamento p) {
+    final c = _conversaDe(p);
+    if (c == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Abra a conversa pela aba Mensagens')),
+        );
+      return;
+    }
+    conversas.marcarLida(c);
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
+  }
+
   Future<void> _cancelar(BuildContext context, PedidoAndamento p) async {
     // 16c/16d · RN-320: a folha mostra o custo antes de confirmar: grátis
     // até 2 min depois de "Estou a caminho" (ou sem se aproximar); depois,
     // o deslocamento já percorrido (RN-43, RN-250, RN-252).
-    final conversa = conversas.conversas
-        .where((c) => c.nome == p.profissional && c.emAndamento)
-        .firstOrNull;
+    final conversa = _conversaDe(p);
     final v = conversa?.valor;
     final reserva = v != null && v.situacao == SituacaoValor.confirmado
         ? v.total
         : lerReais(p.valor);
     // RN-103: à distância com o valor confirmado, a folha é a do sinal.
-    final id = conversa?.idPedido ?? pedidoEmConversa;
+    final id = conversas.numeroDoPedido(p) ?? pedidoEmConversa;
     CancelarDistancia? distancia;
     CancelamentoEscolhido? escolha;
-    if (p.distancia && v?.situacao == SituacaoValor.confirmado && id != null) {
+    if (p.distancia &&
+        id != null &&
+        (v == null || v.situacao == SituacaoValor.confirmado)) {
       distancia = await mostrarCancelarDistancia(
         context,
         pedido: id,
@@ -312,11 +337,8 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
   }
 
   void _mensagem() {
-    final c = conversas.emAndamento.firstOrNull;
-    if (c == null) return;
-    conversas.marcarLida(c);
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ChatPage(conversa: c)));
+    final p = pedidos.andamento;
+    if (p != null) _abrirConversa(p);
   }
 
   /// RN-165: acompanhamento no mapa até o código ser digitado.
@@ -342,9 +364,6 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
   }
 
   Widget _tela(BuildContext context, PedidoAndamento? p) {
-    void emBreve(String o) => ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$o: em breve')));
     return TelaInterna(
       titulo: 'Pedido',
       fundoCinza: true,
@@ -419,7 +438,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                           // RN-76: selo laranja enquanto não sai.
                           p.aindaNaoSaiu
                               ? const SeloVerde('Ainda não saiu', aviso: true)
-                              : SeloVerde(p.situacao),
+                              : SeloVerde(p.etapasDeAgora[p.etapasAgora - 1]),
                         ],
                       ),
                       const SizedBox(height: TatuMedidas.entreItens + 4),
@@ -429,16 +448,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                             child: _BotaoContato(
                               icone: TablerIcons.message_circle,
                               texto: 'Mensagem',
-                              onTap: () {
-                                final c = conversas.emAndamento.firstOrNull;
-                                if (c == null) return emBreve('Mensagem');
-                                conversas.marcarLida(c);
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => ChatPage(conversa: c),
-                                  ),
-                                );
-                              },
+                              onTap: () => _abrirConversa(p),
                             ),
                           ),
                           // RN-140: ligar só do valor confirmado até
@@ -464,8 +474,19 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                   ),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
+                // RN-100: a entrega se aprova pela conversa.
+                if (p.entregaParaAprovar) ...[
+                  FilledButton(
+                    onPressed: () => _abrirConversa(p),
+                    child: const Text('Ver entrega'),
+                  ),
+                  const SizedBox(height: TatuMedidas.entreItens + 4),
+                ],
                 _CartaoBranco(
-                  child: LinhaDoTempo(etapas: p.etapas, feitas: p.etapasFeitas),
+                  child: LinhaDoTempo(
+                    etapas: p.etapasDeAgora,
+                    feitas: p.etapasAgora,
+                  ),
                 ),
                 const SizedBox(height: TatuMedidas.entreItens + 4),
                 GrupoCartao(
@@ -478,6 +499,12 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                       )
                     else
                       LinhaRotuloValor(rotulo: 'Endereço', valor: p.endereco),
+                    // RN-105 (#448): até quando a entrega precisa chegar.
+                    if (p.trabalho?.entregaAte case final ate?)
+                      LinhaRotuloValor(
+                        rotulo: 'Entrega até',
+                        valor: diaMes(ate),
+                      ),
                     LinhaRotuloValor(rotulo: 'Valor combinado', valor: p.valor),
                     // RN-103: à distância com sinal, mostra o sinal pago.
                     if (p.distancia && p.sinal > 0)
@@ -490,19 +517,21 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
                   ],
                 ),
                 const SizedBox(height: TatuMedidas.entreSecoes),
-                Center(
-                  child: TextButton(
-                    style: TextButton.styleFrom(
-                      foregroundColor: TatuColors.danger,
-                      textStyle: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 17,
+                // RN-103: depois da 1ª entrega não cancela mais.
+                if (p.trabalho?.podeCancelar ?? true)
+                  Center(
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: TatuColors.danger,
+                        textStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 17,
+                        ),
                       ),
+                      onPressed: () => _cancelar(context, p),
+                      child: const Text('Cancelar pedido'),
                     ),
-                    onPressed: () => _cancelar(context, p),
-                    child: const Text('Cancelar pedido'),
                   ),
-                ),
               ],
             ),
     );

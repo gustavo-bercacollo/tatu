@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.20 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.21 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -117,7 +117,7 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 8.2. **Reserva e cobrança.** Ao confirmar, o total fica **reservado** no cartão padrão do Cliente. A cobrança acontece quando o Cliente **confirma a conclusão** depois que o Profissional toca em "Concluir serviço" (no local); sem resposta do Cliente em 2 horas, a conclusão é confirmada automaticamente ou quando o Cliente aprova a entrega (à distância).
 
-8.2.1. **Pagamento recusado.** Se a reserva for recusada, nada é cobrado e o atendimento não começa até o Cliente usar outro cartão ou pagar com Pix. Sem pagamento em 10 minutos, o valor combinado expira, sem penalidade para as partes. Pagamento por Pix é feito na confirmação e fica guardado pelo Tatu até a conclusão.
+8.2.1. **Pagamento recusado.** Se a reserva for recusada, nada é cobrado e o atendimento não começa até o Cliente usar outro cartão ou pagar com Pix. Sem pagamento em 10 minutos, o valor combinado expira, sem penalidade para as partes. Pagamento por Pix é feito na confirmação e fica guardado pelo Tatu até a conclusão; no serviço à distância com sinal, vale o item 12.2.
 
 8.3. **Pagamento só pelo app.** Todo pagamento entre Cliente e Profissional por serviços combinados no Tatu deve passar pelo app. **É proibido pagar ou cobrar por fora**, em dinheiro, Pix direto ou qualquer outro meio. Quem paga por fora perde as garantias do Tatu (contestação, reembolso, suporte) e pode ter a conta suspensa.
 
@@ -199,9 +199,9 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 12.1. Serviço à distância não tem Visita, rota nem código na porta. Confirmado o valor, o pedido vai direto para "Em andamento".
 
-12.2. **Sinal.** O Profissional pode pedir um sinal de até o percentual do Anexo I. O sinal é cobrado na confirmação, fica guardado e vai para o Profissional quando ele envia a primeira entrega, mesmo que o Cliente não a aprove. Se o prazo terminar sem nenhuma entrega, o Cliente pode pedir o sinal de volta.
+12.2. **Sinal.** O Profissional pode pedir um sinal de até o percentual do Anexo I. O sinal é cobrado na confirmação, fica guardado e vai para o Profissional quando ele envia a primeira entrega, mesmo que o Cliente não a aprove. No cartão, o restante é cobrado quando o Cliente aprova. No Pix, o Cliente paga o valor inteiro na confirmação, e o Tatu guarda o restante até a aprovação. Se o prazo terminar sem nenhuma entrega, o Cliente pode pedir o sinal de volta.
 
-12.2.1. **Cancelamento à distância.** O Cliente pode cancelar a qualquer momento até receber a primeira entrega; prévia não é entrega. Ao cancelar, o sinal fica com o Profissional, descontada a comissão do Tatu, e o restante não é cobrado. O sinal que volta para o Cliente volta inteiro. O sinal volta para o Cliente se ele cancelar: (a) logo depois de confirmar o valor, no prazo do Anexo I, sem nenhuma prévia enviada; ou (b) quando o Profissional estiver sem enviar mensagem nem prévia pelo prazo do Anexo I. Valor sem sinal é cancelado sem custo. Antes de confirmar o cancelamento, o app mostra se o sinal volta ou não. Depois da primeira entrega, valem os itens 12.4 e 12.5.
+12.2.1. **Cancelamento à distância.** O Cliente pode cancelar a qualquer momento até receber a primeira entrega; prévia não é entrega. Ao cancelar, o sinal fica com o Profissional, descontada a comissão do Tatu, e o restante não é cobrado; se já foi pago por Pix, volta para o Cliente. O sinal que volta para o Cliente volta inteiro. O sinal volta para o Cliente se ele cancelar: (a) logo depois de confirmar o valor, no prazo do Anexo I, sem nenhuma prévia enviada; ou (b) quando o Profissional estiver sem enviar mensagem nem prévia pelo prazo do Anexo I. Valor sem sinal é cancelado sem custo. Antes de confirmar o cancelamento, o app mostra se o sinal volta ou não. Depois da primeira entrega, valem os itens 12.4 e 12.5.
 
 12.3. **Prévias protegidas.** Antes da entrega, o Profissional pode enviar prévias que só abrem no app, não podem ser baixadas nem encaminhadas, levam marca d'água com o nome do Cliente e expiram. É proibido tentar copiar, fotografar ou capturar prévias.
 
@@ -404,6 +404,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.21 | 26/12/2026 (rascunho) | Pix no serviço à distância com sinal: o valor inteiro é pago na confirmação e o restante fica guardado até a aprovação (8.2.1, 12.2, 12.2.1; RN-224). |
 | 1.20 | 26/12/2026 (rascunho) | Cancelamento do serviço à distância: quando o sinal fica com o Profissional e quando volta para o Cliente (12.2.1, Anexo I; RN-103). |
 | 1.19 | 26/12/2026 (rascunho) | Limite de 2 dias por semana com o mesmo Profissional, contado por Cliente e em todos os endereços dele (13.3, Anexo I; RN-145). |
 | 1.18 | 25/12/2026 (rascunho) | Visita do plano fixo em que ninguém atende: cobra só a taxa de deslocamento (13.2; RN-81, RN-250). |

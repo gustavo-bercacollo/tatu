@@ -7,6 +7,7 @@ import 'package:tatu/data/conversas.dart';
 import 'package:tatu/data/duas_telas/lado_cliente.dart';
 import 'package:tatu/data/duas_telas/ponte.dart';
 import 'package:tatu/data/pedidos.dart';
+import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/servico_profissional.dart';
 import 'package:tatu/features/cliente/home_page.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
@@ -72,7 +73,17 @@ void main() {
     expect(pedidos.concluidos.length, antes);
   });
 
+  testWidgets('#446: offline, não diz "Você continua online"', (t) async {
+    atendimentoProfissional.aceitar(chamadoExemplo);
+    atendimentoProfissional.encerradaSemResposta();
+    await _abrir(t, const ChatProfissionalPage());
+    expect(find.text('Não conta contra você.'), findsOneWidget);
+    expect(find.textContaining('continua online'), findsNothing);
+  });
+
   testWidgets('RN-325: profissional vê o aviso e continua online', (t) async {
+    profissional.online = true;
+    addTearDown(() => profissional.online = false);
     atendimentoProfissional.aceitar(chamadoExemplo);
     atendimentoProfissional.encerradaSemResposta();
     final x = atendimentoProfissional.cancelados[chamadoExemplo.cliente]!;

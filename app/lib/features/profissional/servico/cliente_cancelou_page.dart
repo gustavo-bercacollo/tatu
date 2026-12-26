@@ -5,6 +5,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/atendimento_profissional.dart';
+import '../../../data/profissional.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/tela_permissao.dart';
 
@@ -67,8 +68,9 @@ class ClienteCancelouPage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: TatuMedidas.entreItens + 8),
-          const Text(
-            'Não conta contra você. Você continua online.',
+          Text(
+            'Não conta contra você.'
+            '${profissional.online ? ' Você continua online.' : ''}',
             textAlign: TextAlign.center,
             style: TatuTexto.nota,
           ),

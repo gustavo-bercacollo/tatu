@@ -386,7 +386,7 @@ class Conversa {
     required this.servico,
     required this.descricao,
     required this.rua,
-    required this.quando,
+    required String quando,
     required this.mensagens,
     bool emAndamento = false,
     this.online = false,
@@ -394,8 +394,11 @@ class Conversa {
     this.concluidoEm,
     this.valor,
     this.distancia = false,
-    // ignore: prefer_initializing_formals (parâmetro com nome não pode ser privado)
-  }) : _emAndamento = emAndamento;
+    // Parâmetro com nome não pode ser privado.
+    // ignore: prefer_initializing_formals
+  }) : _emAndamento = emAndamento,
+       // ignore: prefer_initializing_formals
+       _quando = quando;
 
   /// RN-129 a RN-132: o Tatu encerrou este atendimento porque uma das
   /// contas foi suspensa. O chat fica só para leitura e o histórico
@@ -462,7 +465,20 @@ class Conversa {
   /// Do último pedido desta conversa.
   String descricao;
   final String rua;
-  String quando;
+  String _quando;
+
+  /// #447: a hora do último acontecimento; a lista escreve do jeito certo
+  /// para hoje, ontem ou outro dia.
+  DateTime? quandoEm;
+  String get quando => switch (quandoEm) {
+    final em? => quandoNaLista(em),
+    null => _quando,
+  };
+  set quando(String texto) {
+    _quando = texto;
+    quandoEm = null;
+  }
+
   final List<MensagemChat> mensagens;
 
   /// RN-179/RN-181: volta a "Em andamento" quando começa um atendimento
@@ -1115,7 +1131,14 @@ class ConversasRepo extends ChangeNotifier {
   /// (a visita continua a mesma).
   /// Modo duas telas: mensagem escrita na outra janela.
   void receberMensagem(Conversa c, String texto, {DateTime? em}) {
-    c.mensagens.add(MensagemChat(texto: texto, hora: horaAgora()));
+    // #447: a hora em que foi escrita, não a em que chegou aqui.
+    c.mensagens.add(
+      MensagemChat(
+        texto: texto,
+        hora: em == null ? horaAgora() : horaDe(em),
+        em: em,
+      ),
+    );
     if (em != null) c.ultimaEmServidor = em;
     aoVivo.chegouMensagem(c.canal);
     // Fora desta conversa: conta como não lida (RN-155) e toca o som.
@@ -1457,8 +1480,8 @@ class ConversasRepo extends ChangeNotifier {
           _encerrou(c, s)) {
         mudou = true;
       }
-      if (_quandoDe(s) case final q? when q != c.quando) {
-        c.quando = q;
+      if (_quandoDe(s) case final q? when q != c.quandoEm) {
+        c.quandoEm = q;
         mudou = true;
       }
       c
@@ -1621,12 +1644,12 @@ class ConversasRepo extends ChangeNotifier {
     return true;
   }
 
-  /// Dia do último acontecimento da conversa (mensagem ou conclusão).
-  static String? _quandoDe(ConversaServidor s) {
+  /// Hora do último acontecimento da conversa (mensagem ou conclusão).
+  static DateTime? _quandoDe(ConversaServidor s) {
     final m = s.mensagens.isEmpty ? null : s.mensagens.last.$3;
     final f = s.concluidoEm;
-    if (m == null && f == null) return null;
-    return diaMes(m == null || (f != null && f.isAfter(m)) ? f! : m);
+    if (m == null) return f;
+    return f != null && f.isAfter(m) ? f : m;
   }
 
   /// Issue #119 (RN-355): mensagem que ainda está na fila aparece no fim da
@@ -1844,7 +1867,7 @@ class ConversasRepo extends ChangeNotifier {
         servico: s.profissao,
         descricao: s.descricao,
         rua: s.bairro,
-        quando: _quandoDe(s) ?? diaMes(clock.now()),
+        quando: diaMes(clock.now()),
         mensagens: mensagens,
         emAndamento: !s.encerrado,
         naoLidas: s.naoLidas,
@@ -1852,6 +1875,7 @@ class ConversasRepo extends ChangeNotifier {
         distancia: s.distancia,
       )
       ..idServidor = s.id
+      ..quandoEm = _quandoDe(s)
       ..idPedido = s.pedido
       ..situacaoServidor = s.situacao
       ..ultimaEmServidor = s.mensagens.isEmpty ? null : s.mensagens.last.$3
