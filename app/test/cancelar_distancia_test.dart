@@ -43,7 +43,11 @@ class _Falso extends CancelamentoNoServidor {
   }
 }
 
-Future<List<CancelarDistancia?>> _abrir(WidgetTester t, _Falso falso) async {
+Future<List<CancelarDistancia?>> _abrir(
+  WidgetTester t,
+  _Falso falso, {
+  double pago = 0,
+}) async {
   cancelamentoDistancia = falso;
   t.view.physicalSize = const Size(1179, 2556);
   t.view.devicePixelRatio = 3;
@@ -62,6 +66,7 @@ Future<List<CancelarDistancia?>> _abrir(WidgetTester t, _Falso falso) async {
                 profissional: 'Marina Alves',
                 servico: 'Designer',
                 feminino: true,
+                pago: pago,
               ),
             ),
             child: const Text('abrir'),
@@ -119,6 +124,18 @@ void main() {
     await t.pumpAndSettle();
     expect(f.pedidos, [('p1', false, 'demorando')]);
     expect(saidas, [_perde]);
+  });
+
+  testWidgets('#455: pago no Pix, diz quanto volta', (t) async {
+    await _abrir(t, _Falso([_perde]), pago: 250);
+    expect(
+      find.text(r'Os outros R$ 175 do Pix voltam para você'),
+      findsOneWidget,
+    );
+    await t.pumpWidget(const SizedBox());
+    await _abrir(t, _Falso([_volta]), pago: 250);
+    expect(find.text(r'Os R$ 250 do Pix voltam para você'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('sinal volta, e "Manter pedido" não cancela', (t) async {

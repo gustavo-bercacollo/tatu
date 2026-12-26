@@ -230,6 +230,7 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
         profissional: p.profissional,
         servico: p.servico,
         feminino: p.feminino,
+        pago: (v?.pix ?? p.pix) ? reserva : 0,
       );
       if (distancia != null) escolha = (custo: 0, km: null, motivo: null);
     } else {

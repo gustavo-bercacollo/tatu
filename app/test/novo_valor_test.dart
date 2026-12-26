@@ -11,6 +11,7 @@ import 'package:tatu/data/pedido_servidor.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/features/cliente/mensagens/chat_page.dart';
 import 'package:tatu/features/profissional/atividade/atividade_profissional_page.dart';
+import 'package:tatu/data/trabalho_distancia.dart';
 import 'package:tatu/features/profissional/chamado/chat_profissional_page.dart';
 import 'package:tatu/shared/widgets/esqueleto.dart';
 import 'package:tatu/shared/widgets/estrelas.dart';
@@ -153,6 +154,51 @@ void main() {
     expect(p.distancia, isTrue);
     expect(p.idServidor, 'p2');
     expect(p.etapasFeitas, 3);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('#455: o novo valor vem depois da entrega já aprovada', (
+    t,
+  ) async {
+    conversas.doServidor([
+      conversaDoServidor(
+        _linha(souCliente: true, novo: true, modo: 'distancia'),
+      )!,
+    ]);
+    trabalhosDistancia.receber('p1', {
+      'situacao': 'concluido',
+      'prazo_em': '2026-12-13T13:10:00Z',
+      'arquivos': [
+        {
+          'id': 'e1',
+          'tipo': 'entrega',
+          'numero': 1,
+          'caminho': 'p1/a.pdf',
+          'nome': 'cartao.pdf',
+          'bytes': 1000,
+          'enviada_em': '2026-12-06T14:00:00Z',
+        },
+      ],
+    }, souCliente: true);
+    final c = conversas.conversas.single;
+    t.view.physicalSize = const Size(393, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: ChatPage(conversa: c)));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(
+      t.getTopLeft(find.textContaining('Confirmar R\$')).dy,
+      greaterThan(t.getTopLeft(find.text('cartao.pdf')).dy),
+    );
+
+    // Pix escolhido e ainda não pago: nenhum cartão foi recusado.
+    c.valor!.pix = true;
+    conversas.gerarPix(c);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Falta pagar o Pix'), findsOneWidget);
+    expect(find.text('Cartão recusado'), findsNothing);
+    expect(find.text('Usar cartão'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 10));
   });

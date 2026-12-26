@@ -218,4 +218,5 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] A paga no Pix um valor com sinal, fecha e reabre o app: o chat diz "Pix pago", "Pedido" diz "Pago no Pix" e a hora do valor não mudou.
 - [ ] A cancela esse pedido: o app diz quanto do Pix volta.
 - [ ] Depois de aprovado, B manda "Novo valor" na mesma conversa e A confirma: o pedido novo fica em andamento e B consegue mandar a entrega.
+- [ ] Num "Novo valor", A escolhe Pix, confirma e fecha a folha sem pagar: o card fica no fim da conversa e diz "Falta pagar o Pix", sem falar em cartão recusado.
 - [ ] Com A de app fechado, B manda mensagem; A abre 5 minutos depois: a hora é a do envio.

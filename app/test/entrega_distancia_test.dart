@@ -272,7 +272,7 @@ void main() {
     await t.tap(find.text('Aprovar'));
     await t.pumpAndSettle();
     expect(find.text('Você aprovou a entrega'), findsOneWidget);
-    expect(find.text(r'R$ 175,00 pagos · total R$ 250,00'), findsOneWidget);
+    expect(find.text(r'Total pago: R$ 250,00'), findsOneWidget);
     expect(find.text('Avaliar Marina'), findsOneWidget);
   });
 
