@@ -193,7 +193,8 @@ void comecarSemExemplos() {
   cacheFotos = cache;
   arquivos = ArquivosComCache(ArquivosSupabase(supabase), cache);
   // #288: documentos (PDF) no pedido e no chat.
-  seletorArquivo = SeletorArquivoAparelho();
+  seletorArquivo = const SeletorArquivoAparelho();
+  seletorEntrega = const SeletorArquivoAparelho(entrega: true);
   linkDoArquivo = supabase.linkTemporario;
   // RN-355 (5): mensagem sem internet entra na fila ("Enviando…").
   ConversasRepo.filaLigada = true;

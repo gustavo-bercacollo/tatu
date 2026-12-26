@@ -94,6 +94,13 @@ const mensagensDoServidor = {
   // RN-181: novo valor confirmado com o profissional em outro serviço.
   'profissional_ocupado':
       'O profissional está em outro serviço agora. Tente daqui a pouco.',
+  // RN-103: cancelar à distância.
+  'sinal_mudou': 'O que acontece com o sinal mudou. Confira de novo.',
+  // RN-99 a RN-104: prévia, entrega e resposta do cliente.
+  'arquivo_invalido': 'O arquivo não chegou inteiro. Escolha de novo.',
+  'previa_invalida': 'A prévia precisa ser uma imagem.',
+  'sem_entregas': 'As 2 entregas deste valor já foram feitas.',
+  'sinal_invalido': 'O sinal pode ser de até 30% do valor.',
   'etapa_invalida': 'Esta etapa do serviço já passou. Atualize a tela.',
   // #335: encerrar sem concluir.
   'espera_nao_acabou': 'A espera na porta ainda não acabou.',
@@ -687,6 +694,8 @@ class LoginEmailSupabase implements Login {
         body: bytes,
       ),
       erro: 'Não deu para enviar a foto. Tente de novo.',
+      // Entrega à distância: até 50 MB, também numa internet fraca.
+      prazo: Duration(seconds: 60 + bytes.length ~/ 100000),
     );
   }
 
@@ -742,6 +751,7 @@ class LoginEmailSupabase implements Login {
     Future<http.Response> Function(Map<String, String> cabecalho) fazer, {
     required String erro,
     bool semConta = false,
+    Duration prazo = const Duration(seconds: 60),
   }) async {
     for (var tentativa = 0; tentativa < 2; tentativa++) {
       final t = token;
@@ -753,7 +763,7 @@ class LoginEmailSupabase implements Login {
         r = await fazer({
           'apikey': _chave,
           if (t != null) 'Authorization': 'Bearer $t',
-        }).timeout(const Duration(seconds: 60));
+        }).timeout(prazo);
       } catch (_) {
         throw const ErroLogin('Sem conexão. Tente de novo.');
       }

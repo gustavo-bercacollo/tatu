@@ -21,9 +21,10 @@ abstract final class RegrasDistancia {
   static const sinaisParaPausar = 3;
   static const janelaSinais = Duration(days: 30);
 
-  /// RN-102: sinal máximo para um valor (arredondado em reais).
+  /// RN-102: sinal máximo para um valor, em reais inteiros (para baixo:
+  /// nunca passa dos 30%).
   static double sinalDe(double valor) =>
-      (valor * sinalMaximo).roundToDouble();
+      (valor * sinalMaximo + 0.0001).floorToDouble();
 
   /// RN-99: a prévia enviada em [enviadaEm] ainda abre?
   static bool previaValida(DateTime enviadaEm, DateTime agora) =>

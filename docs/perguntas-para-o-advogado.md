@@ -1,6 +1,6 @@
 # Tatu · Perguntas para o advogado
 
-**Atualizado em 24/12/2026** · A J-04 é a mais importante.
+**Atualizado em 26/12/2026** · A J-04 é a mais importante.
 
 Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advogado responder, registre aqui a resposta e ajuste as regras ligadas em `regras-de-negocio.md`.
 
@@ -25,7 +25,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 
 | Nº | Pergunta | Regras ligadas | Resposta |
 | --- | --- | --- | --- |
-| J-08 | Podemos cobrar a visita quando o cliente cancela depois que o profissional saiu? O direito de arrependimento (CDC, art. 49) atrapalha? Proposta: grátis até 2 min depois de "Estou a caminho"; depois, cobra a visita, com aviso antes de confirmar. | RN-43, Termos 10.1 | Pendente |
+| J-08 | Podemos cobrar a visita quando o cliente cancela depois que o profissional saiu? O direito de arrependimento (CDC, art. 49) atrapalha? Proposta: grátis até 2 min depois de "Estou a caminho"; depois, cobra a visita, com aviso antes de confirmar. **A mesma dúvida vale para o sinal à distância:** o cliente cancela antes da 1ª entrega e perde o sinal (até 30%), que fica com o profissional, com aviso antes de confirmar. O sinal volta se ele cancelar em até 10 min depois de confirmar o valor, sem prévia enviada, ou se o profissional ficar 24 h sem mandar mensagem nem prévia. O direito de arrependimento (7 dias) obriga a devolver o sinal mesmo com o trabalho já começado? | RN-43, RN-103, Termos 10.1 e 12.2.1 | Pendente |
 | J-09 | Com intermediador de pagamento (split e subcontas), o Tatu precisa de alguma autorização do Banco Central? O que muda com a Resolução BCB 522/2025? | RN-29 a RN-36, RN-224 | Pendente |
 | J-10 | (Contador) Com split, a receita do Tatu é só a comissão? Como ficam a nota da comissão e a responsabilidade pelo IBS/CBS (LC 214/2025) quando o profissional não emite nota? | RN-34, Contas com CNPJ | Pendente |
 | J-11 | Advogados e profissionais de saúde podem pagar comissão ao Tatu? (Estatuto da OAB, art. 34, III; conselhos de saúde.) Enquanto não houver resposta, essas profissões ficam fora do lançamento. | RN-156 a RN-160, catálogo | Pendente |
@@ -72,7 +72,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | 22/12/2026 | J-21 incluída (antecedentes criminais). Os números J-19 e J-20 não foram usados. |
 | 22/12/2026 | J-14 ampliada, itens 5 a 8 (retorno em uma tela). |
 | 10/12/2026 | J-18 incluída (limites de uso). |
-| 26/12/2026 | J-25 incluída (limite por semana). |
+| 26/12/2026 | J-08 ampliada (sinal à distância); J-25 incluída (limite por semana). |
 | 09/12/2026 | J-15 a J-17 incluídas (suporte). |
 | 03/12/2026 | J-14 incluída ("Algo errado" simples). |
 | 26/11/2026 | J-08 a J-13 incluídas (auditoria); J-04 marcada como a mais importante. |

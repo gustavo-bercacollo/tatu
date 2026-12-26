@@ -1,3 +1,6 @@
+import 'trabalho_distancia.dart';
+import 'conversas_profissional.dart';
+
 import 'dart:async';
 
 import '../core/localizacao.dart';
@@ -60,7 +63,11 @@ class ClienteCancelou {
     this.km,
     this.aCaminho = false,
     this.semResposta = false,
+    this.distancia = false,
   });
+
+  /// RN-103: à distância, o que ele recebe é o sinal.
+  final bool distancia;
 
   final String cliente;
   final bool feminino;
@@ -96,10 +103,27 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
       : clock.now().difference(chegouEm!) * Prazos.aceleracao;
 
   /// RN-101: entregas enviadas neste valor (à distância).
-  int entregas = 0;
+  int get entregas => _trabalho?.entregas.length ?? _entregas;
+  int _entregas = 0;
+
+  /// O trabalho à distância como está no servidor (nulo = demonstração).
+  TrabalhoDistancia? get _trabalho {
+    final c = chamado;
+    return c == null || !c.distancia
+        ? null
+        : trabalhosDistancia.doPedido(
+            conversasProfissional.doCliente(c.cliente)?.idPedido,
+          );
+  }
+
+  /// Chegou novidade do trabalho à distância.
+  void mudouTrabalho() {
+    if (_trabalho != null) notifyListeners();
+  }
 
   /// RN-99: prévias protegidas enviadas (sem limite).
-  int previas = 0;
+  int get previas => _trabalho?.previas ?? _previas;
+  int _previas = 0;
 
   /// RN-32/RN-240: os novos valores mandados neste serviço, na ordem. A
   /// situação é a do servidor.
@@ -188,7 +212,11 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   }
 
   /// RN-101: ainda pode mandar entrega?
-  bool get podeEntregar => entregas < RegrasDistancia.maxEntregas;
+  bool get podeEntregar =>
+      _trabalho?.podeEntregar ?? entregas < RegrasDistancia.maxEntregas;
+
+  /// Pode mandar prévia (parado enquanto o cliente ou o suporte responde).
+  bool get podeMandarPrevia => _trabalho?.trabalhando ?? true;
 
   /// RN-103: o sinal é liberado na 1ª entrega.
   bool get sinalLiberado => entregas > 0;
@@ -265,6 +293,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     required double recebe,
     double? km,
     bool aCaminho = false,
+    bool distancia = false,
     DateTime? agora,
   }) {
     final c = chamado;
@@ -277,6 +306,7 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
       recebe: recebe,
       km: km,
       aCaminho: aCaminho || etapa != EtapaAtendimento.combinando,
+      distancia: distancia,
     );
     registroAtendimentos.registrar(cliente, 'cancelado', quem: 'cliente');
     _limpar();
@@ -291,7 +321,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
   /// cobrado, não conta contra ninguém e ele continua online.
   void encerradaSemResposta({DateTime? agora}) {
     final c = chamado;
-    if (c == null || servico != null) return;
+    // À distância, o prazo pode acabar sem entrega no meio do trabalho.
+    if (c == null || (servico != null && !c.distancia)) return;
     _limpar();
     cancelados[c.cliente] = ClienteCancelou(
       cliente: c.cliente,
@@ -382,8 +413,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     etapa = EtapaAtendimento.combinando;
     inicio = null;
     chegouEm = null;
-    entregas = 0;
-    previas = 0;
+    _entregas = 0;
+    _previas = 0;
     _venceNovoValor?.cancel();
     _novosValores.clear();
     codigo = null;
@@ -398,14 +429,14 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
 
   /// RN-99: mandou uma prévia protegida.
   void enviarPrevia() {
-    previas++;
+    _previas++;
     notifyListeners();
   }
 
   /// RN-101: mandou uma entrega (no máximo 2).
   void enviarEntrega() {
     if (!podeEntregar) return;
-    entregas++;
+    _entregas++;
     notifyListeners();
   }
 
@@ -419,8 +450,8 @@ class AtendimentoProfissionalRepo extends ChangeNotifier {
     etapa = EtapaAtendimento.combinando;
     inicio = null;
     chegouEm = null;
-    entregas = 0;
-    previas = 0;
+    _entregas = 0;
+    _previas = 0;
     notifyListeners();
   }
 

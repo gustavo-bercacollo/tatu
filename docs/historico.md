@@ -3,6 +3,8 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 26/12/2026 · **À distância no app (#146):** os dois chats usam o servidor (`data/trabalho_distancia.dart`): sinal no valor, prévia protegida (só imagem, por enquanto), entrega de arquivo de verdade, aprovar, pedir ajuste, reembolso e sinal de volta. Lembrete ao profissional calado no topo do app e sinal nos Ganhos com a taxa (RN-103). Sem servidor (testes), a demonstração continua.
+- 25/12/2026 · **À distância, parte do servidor (#146):** sinal no valor, prévias, 2 entregas, ajuste, aprovação (sozinha em 48 h), reembolso, sinal de volta, cancelamento antes da 1ª entrega (RN-103, regras v122, Termos 1.20, J-08; já ligado no app) e decisão do suporte (migração `20261226000002`).
 - 26/12/2026 · Plano fixo (#443): "Pedir valor ao Marcos" e "Tornar Marcos fixo" para profissional homem; no "Pedir de novo", o motivo do limite ficou legível.
 - 26/12/2026 · IA obedece quando o cliente diz o profissional (#441, RN-256): "preciso de um garçom", "quero uma diarista" ou só o nome vão direto nele, sem "Qual destes resolve?" (`data/profissional_dito.dart`). Testado com todas as profissões do catálogo.
 - 26/12/2026 · Limite de 2 dias por semana com a mesma pessoa (#147, RN-145, P-41 resolvido, regras v121, Termos 1.19): conta dias, por cliente, em qualquer endereço; o servidor confere na busca, no "Pedir de novo" e ao marcar as visitas do plano (migração `20261226000001`). Antes, só o celular conferia, por endereço.

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../data/ajuda.dart';
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
+import '../../../shared/widgets/anexo_chat.dart' show abrirDocumento;
 import '../../../shared/widgets/detalhe_pedido.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/linha_do_tempo.dart';
@@ -46,6 +48,16 @@ class PedidoConcluidoPage extends StatelessWidget {
           // RN-45/RN-323: "Pagamento protegido" ou "Algo deu errado?".
           CartaoAlgoErrado(pedido: p),
           SecaoOQueAconteceu(etapas: _etapas(p), fim: FimHistorico.pago),
+          // RN-96: os arquivos da entrega à distância.
+          for (final a in p.entregas) ...[
+            const SizedBox(height: TatuMedidas.entreItens + 4),
+            CartaoAcao(
+              icone: const Icon(TablerIcons.file_text, size: 22),
+              titulo: a.nome,
+              detalhe: 'Entrega ${a.numero} · ${a.detalhe}',
+              onTap: () => abrirDocumento(context, 'entregas', a.caminho),
+            ),
+          ],
           const SizedBox(height: TatuMedidas.entreItens + 4),
           GrupoCartao(
             linhas: [
@@ -58,6 +70,12 @@ class PedidoConcluidoPage extends StatelessWidget {
                 LinhaRotuloValor(
                   rotulo: 'Pagamento',
                   valor: p.pagamento,
+                  compacta: true,
+                ),
+              if (p.devolvido > 0)
+                LinhaRotuloValor(
+                  rotulo: 'Voltou para você',
+                  valor: reais(p.devolvido),
                   compacta: true,
                 ),
               LinhaRotuloValor(
@@ -115,6 +133,13 @@ class PedidoCanceladoDetalhePage extends StatelessWidget {
                       ? 'Deslocamento'
                       : 'Deslocamento · ${km.round()} km',
                   valor: reais(p.deslocamento),
+                  compacta: true,
+                ),
+              // RN-103: à distância, o sinal ficou com o profissional.
+              if (p.sinalPago > 0)
+                LinhaRotuloValor(
+                  rotulo: 'Sinal',
+                  valor: reais(p.sinalPago),
                   compacta: true,
                 ),
               // RN-33: não houve serviço; a visita combinada foi cobrada.

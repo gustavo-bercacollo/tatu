@@ -1,3 +1,5 @@
+import 'trabalho_distancia.dart';
+
 import 'dart:async';
 
 import '../core/localizacao.dart';
@@ -149,6 +151,9 @@ class PonteServidor implements Ponte {
         _noChat('enviar_valor', {
           'p_visita_centavos': _centavos(r['visita']),
           'p_servico_centavos': _centavos(r['servico']),
+          // RN-102: só à distância.
+          if (r['sinal'] case final num s when s > 0)
+            'p_sinal_centavos': _centavos(s),
           'p_chave': novaChave(),
         });
       case 'contraproposta':
@@ -1102,6 +1107,15 @@ class PonteServidor implements Ponte {
         lida: hora(j['outro_lida_ate'])?.toLocal(),
       );
     }
+    // RN-99 a RN-105: o trabalho à distância.
+    if (pedidoEmConversa case final p?) {
+      trabalhosDistancia.receber(
+        p,
+        j['distancia'],
+        souCliente: _souCliente,
+        avisar: !_antiga,
+      );
+    }
     // RN-28: o endereço exato chega antes do aviso de valor confirmado.
     if (j['endereco'] case final Map e) {
       enderecoLiberado = (
@@ -1152,10 +1166,13 @@ class PonteServidor implements Ponte {
       _codigoAvisado = true;
       _emitir({'tipo': 'codigo_porta', 'codigo': codigo});
     }
-    _andamento(
-      situacao as String?,
-      concluiuEm: j['profissional_concluiu_em'] as String?,
-    );
+    // RN-95: à distância não tem rota, porta nem código.
+    if (j['distancia'] is! Map) {
+      _andamento(
+        situacao as String?,
+        concluiuEm: j['profissional_concluiu_em'] as String?,
+      );
+    }
     _porNoMapa(situacao).ignore();
     // RN-27/RN-301: o cliente recusou: sem acordo.
     if (situacao == 'sem_acordo' && !_souCliente && !_semAcordoAvisado) {
@@ -1166,9 +1183,16 @@ class PonteServidor implements Ponte {
     if (j['cancelamento'] case final Map x
         when !_souCliente && !_cancelamentoAvisado && x['por'] == 'cliente') {
       _cancelamentoAvisado = true;
+      final distancia = j['distancia'];
       _dizer({
         'tipo': 'cancelou_atendimento',
-        'cobrado': ((x['deslocamento_centavos'] as num?) ?? 0) / 100,
+        'distancia': distancia is Map,
+        // RN-103: à distância, ele recebe o sinal quando o sinal fica.
+        'cobrado': distancia is Map
+            ? distancia['sinal_situacao'] == 'liberado'
+                  ? ((distancia['sinal_centavos'] as num?) ?? 0) / 100
+                  : 0
+            : ((x['deslocamento_centavos'] as num?) ?? 0) / 100,
         'km': (x['km'] as num?)?.toDouble(),
         'a_caminho': x['a_caminho'] == true,
       });
@@ -1323,6 +1347,8 @@ class PonteServidor implements Ponte {
     final tipo = v['tipo'];
     final visita = ((v['visita_centavos'] as num?) ?? 0) / 100;
     final servico = ((v['servico_centavos'] as num?) ?? 0) / 100;
+    // RN-102: só à distância.
+    final sinal = ((v['sinal_centavos'] as num?) ?? 0) / 100;
     // RN-32/RN-240: novo valor no meio do serviço, nos dois lados.
     if (tipo == 'novo_valor') {
       return _dizer({
@@ -1339,11 +1365,16 @@ class PonteServidor implements Ponte {
     }
     if (_souCliente) {
       if (!minha && tipo == 'valor' && situacao == 'pendente') {
-        _dizer({'tipo': 'valor', 'visita': visita, 'servico': servico});
+        _dizer({
+          'tipo': 'valor',
+          'visita': visita,
+          'servico': servico,
+          'sinal': sinal,
+        });
       } else if (minha &&
           tipo == 'contraproposta' &&
           situacao == 'confirmada') {
-        _dizer({'tipo': 'aceitou_proposta', 'total': servico});
+        _dizer({'tipo': 'aceitou_proposta', 'total': servico, 'sinal': sinal});
       }
     } else {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {
@@ -1357,6 +1388,7 @@ class PonteServidor implements Ponte {
           'tipo': 'confirmado',
           'total': visita + servico,
           'visita': visita,
+          'sinal': sinal,
           'pedido': ?pedidoEmConversa,
         });
       } else if (minha && situacao == 'pendente') {
@@ -1367,6 +1399,7 @@ class PonteServidor implements Ponte {
           'rodada': v['rodada'] as int? ?? 1,
           'visita': visita,
           'servico': servico,
+          'sinal': sinal,
         });
       }
     }

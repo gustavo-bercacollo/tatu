@@ -24,6 +24,7 @@ import '../../../data/pagamento.dart';
 import '../../../data/pedidos.dart';
 import '../../../data/prazos.dart';
 import '../../../data/regras_distancia.dart';
+import '../../../data/trabalho_distancia.dart';
 import '../../../data/regras_valor.dart';
 
 import '../../../core/theme/tatu_colors.dart';
@@ -891,16 +892,19 @@ class EmAndamentoPage extends StatelessWidget {
                               if (s.distancia)
                                 // RN-101/RN-103: sinal e entregas.
                                 ListenableBuilder(
-                                  listenable: atendimentoProfissional,
+                                  listenable: Listenable.merge([
+                                    atendimentoProfissional,
+                                    trabalhosDistancia,
+                                  ]),
                                   builder: (_, _) {
-                                    final a = atendimentoProfissional;
+                                    final n = _entregas(s);
                                     return Row(
                                       children: [
                                         Expanded(
                                           child: Text(
                                             s.sinal > 0
                                                 ? 'Sinal ${reaisInteiros(s.sinal)} · '
-                                                      '${a.sinalLiberado ? 'liberado' : 'sai na 1ª entrega'}'
+                                                      '${n > 0 ? 'liberado' : 'sai na 1ª entrega'}'
                                                 : 'À distância · iniciado às $hora',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -908,7 +912,7 @@ class EmAndamentoPage extends StatelessWidget {
                                           ),
                                         ),
                                         Text(
-                                          'Entregas: ${a.entregas} de '
+                                          'Entregas: $n de '
                                           '${RegrasDistancia.maxEntregas}',
                                           style: const TextStyle(
                                             fontSize: 15,
@@ -990,18 +994,28 @@ class EmAndamentoPage extends StatelessWidget {
                     // RN-96/RN-100: à distância quem conclui é o cliente;
                     // o profissional manda a entrega (no máximo 2).
                     ListenableBuilder(
-                      listenable: atendimentoProfissional,
+                      listenable: Listenable.merge([
+                        atendimentoProfissional,
+                        trabalhosDistancia,
+                      ]),
                       builder: (_, _) {
-                        final a = atendimentoProfissional;
-                        final n = a.entregas;
+                        final t = _trabalhoDe(s);
+                        final pode =
+                            t?.podeEntregar ??
+                            atendimentoProfissional.podeEntregar;
+                        final n = _entregas(s);
                         final max = RegrasDistancia.maxEntregas;
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              n == 0
+                              t != null && t.acabou
+                                  ? 'Este trabalho já terminou.'
+                                  : t != null && t.emAnalise
+                                  ? 'O suporte está analisando este pedido.'
+                                  : n == 0
                                   ? 'Você tem $max entregas. Mande quando tiver certeza.'
-                                  : a.podeEntregar
+                                  : pode
                                   ? 'Você tem mais ${max - n} entrega. É a última.'
                                   : 'Entregas enviadas. Aguardando '
                                         '${s.feminino ? 'a' : 'o'} '
@@ -1011,7 +1025,7 @@ class EmAndamentoPage extends StatelessWidget {
                             ),
                             const SizedBox(height: TatuMedidas.entreItens),
                             FilledButton(
-                              onPressed: a.podeEntregar
+                              onPressed: pode
                                   ? () => Navigator.of(context).pop('entrega')
                                   : null,
                               child: const Text('Enviar entrega'),
@@ -1055,6 +1069,14 @@ class EmAndamentoPage extends StatelessWidget {
     );
   }
 }
+
+/// O trabalho à distância deste serviço no servidor (nulo na demonstração).
+TrabalhoDistancia? _trabalhoDe(ServicoAceito s) => trabalhosDistancia.doPedido(
+  conversasProfissional.doCliente(s.cliente)?.idPedido,
+);
+
+int _entregas(ServicoAceito s) =>
+    _trabalhoDe(s)?.entregas.length ?? atendimentoProfissional.entregas;
 
 /// Cliente com avatar de iniciais e botão de mensagem à direita.
 class LinhaCliente extends StatelessWidget {

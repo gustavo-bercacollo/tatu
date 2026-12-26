@@ -233,7 +233,9 @@ void abrirAtendimento(BuildContext context) {
   final s = a.servico;
   // Combinando o valor: a mesma conversa de Mensagens, com tudo o que já
   // foi dito (#290).
-  if (a.etapa == EtapaAtendimento.combinando) {
+  // À distância, prévia e entrega saem da conversa.
+  if (a.etapa == EtapaAtendimento.combinando ||
+      (a.chamado?.distancia ?? false)) {
     final c = conversasProfissional.doCliente(a.chamado?.cliente);
     if (c != null && (c.aoVivo != null || c.historico != null)) {
       return abrirConversaProfissional(context, c);

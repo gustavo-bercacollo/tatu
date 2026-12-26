@@ -1,6 +1,6 @@
 # Termos de Uso do Tatu
 
-**Versão 1.19 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
+**Versão 1.20 · Vigente a partir de [DATA DE PUBLICAÇÃO]**
 
 > **Rascunho para revisão jurídica.** Este texto foi escrito a partir das regras de negócio oficiais do Tatu (`docs/regras-de-negocio.md`). Antes de publicar, um advogado precisa revisar o documento, preencher os campos entre colchetes e confirmar os valores do Anexo I. Apague este aviso na versão publicada.
 
@@ -201,6 +201,8 @@ O Tatu é operado por **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com sede em **[ENDER
 
 12.2. **Sinal.** O Profissional pode pedir um sinal de até o percentual do Anexo I. O sinal é cobrado na confirmação, fica guardado e vai para o Profissional quando ele envia a primeira entrega, mesmo que o Cliente não a aprove. Se o prazo terminar sem nenhuma entrega, o Cliente pode pedir o sinal de volta.
 
+12.2.1. **Cancelamento à distância.** O Cliente pode cancelar a qualquer momento até receber a primeira entrega; prévia não é entrega. Ao cancelar, o sinal fica com o Profissional, descontada a comissão do Tatu, e o restante não é cobrado. O sinal que volta para o Cliente volta inteiro. O sinal volta para o Cliente se ele cancelar: (a) logo depois de confirmar o valor, no prazo do Anexo I, sem nenhuma prévia enviada; ou (b) quando o Profissional estiver sem enviar mensagem nem prévia pelo prazo do Anexo I. Valor sem sinal é cancelado sem custo. Antes de confirmar o cancelamento, o app mostra se o sinal volta ou não. Depois da primeira entrega, valem os itens 12.4 e 12.5.
+
 12.3. **Prévias protegidas.** Antes da entrega, o Profissional pode enviar prévias que só abrem no app, não podem ser baixadas nem encaminhadas, levam marca d'água com o nome do Cliente e expiram. É proibido tentar copiar, fotografar ou capturar prévias.
 
 12.4. **Entregas.** São no máximo 2 entregas por valor. Na 1ª, o Cliente aprova ou pede ajuste; na 2ª, aprova ou pede reembolso. Sem resposta no prazo do Anexo I, a entrega é aprovada automaticamente e o restante é cobrado.
@@ -365,6 +367,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 | Pausa por ausências (Cliente) | 3 em 30 dias | RN-82 |
 | Pausa por visitas sem serviço | 5 das últimas 8 visitas | RN-63 |
 | Sinal à distância | até 30% | RN-102 |
+| Cancelar à distância com o sinal de volta | até 10 minutos depois de confirmar o valor, sem prévia; ou Profissional há 24 horas sem mensagem nem prévia | RN-103 |
 | Validade da prévia protegida | 24 horas | RN-99 |
 | Entregas por valor à distância | até 2 | RN-101 |
 | Aprovação automática da entrega | 48 horas | RN-100 |
@@ -401,6 +404,7 @@ Os valores abaixo vêm das regras de negócio e **são provisórios até a decis
 
 | Versão | Data | O que mudou |
 | --- | --- | --- |
+| 1.20 | 26/12/2026 (rascunho) | Cancelamento do serviço à distância: quando o sinal fica com o Profissional e quando volta para o Cliente (12.2.1, Anexo I; RN-103). |
 | 1.19 | 26/12/2026 (rascunho) | Limite de 2 dias por semana com o mesmo Profissional, contado por Cliente e em todos os endereços dele (13.3, Anexo I; RN-145). |
 | 1.18 | 25/12/2026 (rascunho) | Visita do plano fixo em que ninguém atende: cobra só a taxa de deslocamento (13.2; RN-81, RN-250). |
 | 1.17 | 22/12/2026 (rascunho) | Retorno em uma tela (11.3, 11.4 a 11.4.3, 11.6 e Anexo I): horários sem limite no pedido, outros horários do Profissional, mudança até a saída, nova volta uma vez, dinheiro de volta desde o começo e quando o Tatu paga outro profissional (RN-187, RN-188, RN-213, RN-214, RN-262 a RN-267, RN-362 a RN-369). |

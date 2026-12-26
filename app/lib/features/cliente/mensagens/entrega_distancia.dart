@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'dart:typed_data';
+
 import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -12,6 +14,7 @@ import '../../../core/theme/tatu_theme.dart';
 import '../../../data/conta.dart';
 import '../../../data/arquivos_seguros.dart';
 import '../../../data/conversas.dart';
+import '../../../data/login.dart' show ErroLogin;
 import '../../../data/regras_distancia.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/chat.dart';
@@ -27,11 +30,20 @@ class PreviaProtegidaPage extends StatefulWidget {
     super.key,
     required this.de,
     required this.enviadaEm,
+    this.feminino,
+    this.carregar,
   });
 
   /// Primeiro nome de quem mandou ("Marina").
   final String de;
   final DateTime enviadaEm;
+
+  /// Nulo (demonstração) = pelo nome.
+  final bool? feminino;
+
+  /// Baixa a imagem do servidor, só para a memória (nada fica guardado no
+  /// aparelho). Nulo = a arte de exemplo.
+  final Future<Uint8List> Function()? carregar;
 
   @override
   State<PreviaProtegidaPage> createState() => _PreviaProtegidaPageState();
@@ -41,9 +53,25 @@ class _PreviaProtegidaPageState extends State<PreviaProtegidaPage> {
   /// iPhone gravando a tela: a imagem some (RN-99).
   bool _gravando = false;
 
+  Uint8List? _imagem;
+  bool _falhou = false;
+
+  Future<void> _carregar() async {
+    final carregar = widget.carregar;
+    if (carregar == null) return;
+    setState(() => _falhou = false);
+    try {
+      final b = await carregar();
+      if (mounted) setState(() => _imagem = b);
+    } on ErroLogin {
+      if (mounted) setState(() => _falhou = true);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _carregar();
     ProtecaoTela.ligar(
       onGravando: (g) {
         if (mounted) setState(() => _gravando = g);
@@ -110,7 +138,7 @@ class _PreviaProtegidaPageState extends State<PreviaProtegidaPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Prévia ${_daDo(widget.de)}',
+                          'Prévia ${_daDo(widget.de, feminino: widget.feminino)}',
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
@@ -143,10 +171,35 @@ class _PreviaProtegidaPageState extends State<PreviaProtegidaPage> {
                             ),
                           ),
                         )
+                      : widget.carregar != null && _imagem == null
+                      ? ColoredBox(
+                          color: TatuColors.editorFundo,
+                          child: Center(
+                            child: _falhou
+                                ? TextButton(
+                                    onPressed: _carregar,
+                                    child: const Text(
+                                      'Não deu para abrir. Tentar de novo',
+                                      style: TextStyle(
+                                        color: TatuColors.onAction,
+                                      ),
+                                    ),
+                                  )
+                                : const CircularProgressIndicator(
+                                    color: TatuColors.onAction,
+                                  ),
+                          ),
+                        )
                       : Stack(
                           fit: StackFit.expand,
                           children: [
-                            const _ArteExemplo(),
+                            if (_imagem case final b?)
+                              ColoredBox(
+                                color: TatuColors.editorFundo,
+                                child: Image.memory(b, fit: BoxFit.contain),
+                              )
+                            else
+                              const _ArteExemplo(),
                             // RN-99: marca d'água com o nome do cliente.
                             CustomPaint(painter: _MarcaDagua(marca)),
                           ],
@@ -163,9 +216,11 @@ class _PreviaProtegidaPageState extends State<PreviaProtegidaPage> {
                     color: TatuColors.avisoEscuroTexto,
                   ),
                   SizedBox(width: 6),
-                  Text(
-                    'Não dá para baixar nem salvar.',
-                    style: TextStyle(color: TatuColors.avisoEscuroTexto),
+                  Flexible(
+                    child: Text(
+                      'Não dá para baixar nem salvar.',
+                      style: TextStyle(color: TatuColors.avisoEscuroTexto),
+                    ),
                   ),
                 ],
               ),
@@ -193,7 +248,8 @@ class _PreviaProtegidaPageState extends State<PreviaProtegidaPage> {
 }
 
 /// "da Marina" / "do Tiago" pelo nome (protótipo: termina em "a").
-String _daDo(String nome) => '${nome.endsWith('a') ? 'da' : 'do'} $nome';
+String _daDo(String nome, {bool? feminino}) =>
+    '${feminino ?? nome.endsWith('a') ? 'da' : 'do'} $nome';
 
 /// Arte de exemplo da prévia (dados falsos).
 class _ArteExemplo extends StatelessWidget {
@@ -349,7 +405,11 @@ class CartaoEntregaRecebida extends StatelessWidget {
     required this.onAprovar,
     required this.onOutro,
     this.link = false,
+    this.onAbrir,
   });
+
+  /// Abre o arquivo (nulo na demonstração).
+  final VoidCallback? onAbrir;
 
   final int numero;
   final String arquivo;
@@ -391,10 +451,20 @@ class CartaoEntregaRecebida extends StatelessWidget {
                     style: TatuTexto.nota,
                   ),
                   const SizedBox(height: 10),
-                  LinhaArquivo(
-                    nome: arquivo,
-                    detalhe: detalhe,
-                    icone: link ? TablerIcons.location : TablerIcons.file_text,
+                  Semantics(
+                    button: onAbrir != null,
+                    child: GestureDetector(
+                      onTap: onAbrir,
+                      child: LinhaArquivo(
+                        nome: arquivo,
+                        detalhe: onAbrir == null
+                            ? detalhe
+                            : '$detalhe · Toque para abrir',
+                        icone: link
+                            ? TablerIcons.location
+                            : TablerIcons.file_text,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: TatuMedidas.entreItens),
                   if (!link && executavel(arquivo))
@@ -481,7 +551,11 @@ class CartaoEntregaAprovada extends StatelessWidget {
     required this.total,
     required this.nome,
     required this.onAvaliar,
+    this.sozinha = false,
   });
+
+  /// RN-100: aprovada sozinha, sem resposta no prazo.
+  final bool sozinha;
 
   final double restante;
   final double total;
@@ -514,9 +588,11 @@ class CartaoEntregaAprovada extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Você aprovou a entrega',
-                      style: TextStyle(
+                    Text(
+                      sozinha
+                          ? 'Entrega aprovada sozinha'
+                          : 'Você aprovou a entrega',
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: TatuColors.onlineTexto,
@@ -648,8 +724,10 @@ class CartaoSemEntrega extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'O prazo acabou. O sinal de ${reaisInteiros(sinal)}\n'
-                      'está guardado e pode voltar para você.',
+                      sinal > 0
+                          ? 'O prazo acabou. O sinal de ${reaisInteiros(sinal)}\n'
+                                'está guardado e pode voltar para você.'
+                          : 'O prazo acabou. Você pode encerrar sem pagar nada.',
                       style: TatuTexto.nota,
                     ),
                   ],
@@ -675,7 +753,11 @@ class CartaoSemEntrega extends StatelessWidget {
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
                   onPressed: onPedirSinal,
-                  child: const FittedBox(child: Text('Pedir sinal de volta')),
+                  child: FittedBox(
+                    child: Text(
+                      sinal > 0 ? 'Pedir sinal de volta' : 'Encerrar pedido',
+                    ),
+                  ),
                 ),
               ),
             ],

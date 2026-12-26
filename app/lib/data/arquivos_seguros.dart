@@ -66,6 +66,10 @@ abstract final class RegrasArquivo {
   /// RN-119/RN-125: limite de um arquivo de entrega (maior que o do chat).
   static const limiteEntregaMb = 100;
 
+  /// Provisório: o máximo do plano gratuito do servidor.
+  static const limiteEntregaAgoraMb = 50;
+  static bool cabeNaEntregaAgora(double mb) => mb <= limiteEntregaAgoraMb;
+
   /// RN-119: no chat, só foto, vídeo curto e documento (PDF, imagem).
   static bool permitidoNoChat(String nome) => switch (tipoDe(nome)) {
     TipoArquivo.imagem || TipoArquivo.video || TipoArquivo.documento => true,

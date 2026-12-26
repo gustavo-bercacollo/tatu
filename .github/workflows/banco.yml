@@ -78,5 +78,10 @@ jobs:
           psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
             -f supabase/tests/limite_por_semana.sql 2>&1 | tee saida.txt
           grep -q "RESULTADO: tudo certo" saida.txt
+      - name: Serviço à distância
+        run: |
+          psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -X \
+            -f supabase/tests/a_distancia.sql 2>&1 | tee saida.txt
+          grep -q "RESULTADO: tudo certo" saida.txt
       - name: Sandbox
         run: bash supabase/sandbox/testar.sh

@@ -11,6 +11,7 @@ import 'pedidos.dart';
 import 'fim_atendimento.dart';
 import 'foto_perfil.dart';
 import 'ganhos.dart';
+import 'trabalho_distancia.dart' show ArquivoDistancia;
 import 'profissional.dart';
 import 'guardado/guardados.dart';
 
@@ -194,7 +195,13 @@ ServicoFeito servicoFeitoDoServidor(Map p, DateTime agora) {
   final meu = p['cancelado_por'] == 'profissional';
   DateTime? hora(String chave) => p[chave] == null ? null : _data(p[chave]);
   double reaisDe(String chave) => ((p[chave] as num?) ?? 0) / 100;
-  final combinado = reaisDe('visita_centavos') + reaisDe('servico_centavos');
+  // RN-104: o que o suporte devolveu ao cliente sai do valor.
+  final devolvido = cancelado ? 0.0 : reaisDe('devolvido_centavos');
+  final combinado =
+      reaisDe('visita_centavos') + reaisDe('servico_centavos') - devolvido;
+  // RN-103: à distância, o sinal ficou com ele.
+  final sinal = cancelado ? reaisDe('sinal_pago_centavos') : 0.0;
+  final soSinal = sinal > 0;
   final deslocamento = reaisDe('deslocamento_centavos');
   // #335: encerrou sem concluir. Só a visita vale como recebimento (com a
   // taxa do Tatu, RN-35).
@@ -218,10 +225,12 @@ ServicoFeito servicoFeitoDoServidor(Map p, DateTime agora) {
     _diaEHora(em, agora),
     soVisita
         ? visita * (1 - taxaTatu)
+        : soSinal
+        ? sinal * (1 - taxaTatu)
         : cancelado
         ? deslocamento
         : combinado * (1 - taxaTatu),
-    soVisita
+    soVisita || soSinal
         ? SituacaoGanho.pago
         : cancelado
         ? (deslocamento > 0
@@ -236,18 +245,26 @@ ServicoFeito servicoFeitoDoServidor(Map p, DateTime agora) {
     mes: em.year == agora.year
         ? nomesDosMeses[em.month - 1]
         : '${nomesDosMeses[em.month - 1]} de ${em.year}',
-    combinado: soVisita ? visita : combinado,
+    combinado: soVisita
+        ? visita
+        : soSinal
+        ? sinal
+        : combinado,
     soVisita: soVisita,
+    soSinal: soSinal,
     km: (p['deslocamento_km'] as num?)?.toDouble(),
     pix: repassado == null ? null : dataCurta(repassado),
     // Sem serviço não há avaliação.
-    avaliado: soVisita || p['avaliei'] == true,
+    avaliado: soVisita || soSinal || p['avaliei'] == true,
     feminino: mulher,
     canceladoPorMim: cancelado && meu && fim != FimAtendimento.naoApareceu,
     etapas: [
       EtapaFeita('Chamado aceito', _data(p['criado_em'])),
       if (hora('valor_confirmado_em') case final v?)
-        EtapaFeita('Valor combinado · ${reaisInteiros(combinado)}', v),
+        EtapaFeita(
+          'Valor combinado · ${reaisInteiros(combinado + devolvido)}',
+          v,
+        ),
       if (cancelado && hora('saiu_em') != null)
         EtapaFeita('Saiu para o endereço', hora('saiu_em')!),
       if (!cancelado && feito != null)
@@ -265,10 +282,16 @@ ServicoFeito servicoFeitoDoServidor(Map p, DateTime agora) {
             '${mulher ? 'A' : 'O'} $cliente não apareceu',
           FimAtendimento.longe => 'Você ficou longe do endereço',
           null when meu => 'Você cancelou',
+          null when p['cancelado_por'] == 'tatu' => 'O Tatu encerrou o pedido',
           null => '${mulher ? 'A' : 'O'} $cliente cancelou',
         }, em)
       else if (hora('concluido_em') case final c?)
-        EtapaFeita('Cliente confirmou e pagou', c),
+        EtapaFeita(
+          devolvido > 0
+              ? 'O suporte devolveu ${reaisInteiros(devolvido)} ao cliente'
+              : 'Cliente confirmou e pagou',
+          c,
+        ),
     ],
   );
 }
@@ -297,7 +320,12 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
     p['concluido_em'] ?? p['cancelado_em'] ?? p['criado_em'],
   );
   final visita = ((p['visita_centavos'] as num?) ?? 0) / 100;
-  final total = visita + ((p['servico_centavos'] as num?) ?? 0) / 100;
+  final combinado = visita + ((p['servico_centavos'] as num?) ?? 0) / 100;
+  // RN-104: o que o suporte devolveu sai do total.
+  final devolvido = cancelado
+      ? 0.0
+      : ((p['devolvido_centavos'] as num?) ?? 0) / 100;
+  final total = combinado - devolvido;
   final a = p['avaliacao'];
   final avaliadaEm = a is Map ? _data(a['criada_em']) : null;
   String dois(int n) => n.toString().padLeft(2, '0');
@@ -312,7 +340,7 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
   final etapas = <EtapaFeita>[
     EtapaFeita('Pedido feito', _data(p['criado_em'])),
     if (quando('valor_confirmado_em') case final em?)
-      EtapaFeita('Valor combinado · ${reaisInteiros(total)}', em),
+      EtapaFeita('Valor combinado · ${reaisInteiros(combinado)}', em),
     if (cancelado && quando('saiu_em') != null)
       EtapaFeita('Saiu para o endereço', quando('saiu_em')!),
     if (!cancelado && feito != null)
@@ -329,10 +357,16 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
         FimAtendimento.naoApareceu => 'Você não estava no local',
         FimAtendimento.longe => '$quem teve um imprevisto',
         null when p['cancelado_por'] == 'profissional' => '$quem cancelou',
+        null when p['cancelado_por'] == 'tatu' => 'O Tatu encerrou o pedido',
         null => 'Você cancelou',
       }, quando('cancelado_em')!),
     if (!cancelado && quando('concluido_em') != null)
-      EtapaFeita('Você confirmou e pagou', quando('concluido_em')!),
+      EtapaFeita(
+        devolvido > 0
+            ? 'O suporte devolveu ${reaisInteiros(devolvido)}'
+            : 'Você confirmou e pagou',
+        quando('concluido_em')!,
+      ),
   ];
   return PedidoConcluido(
     idServidor: p['id'] as String?,
@@ -371,6 +405,12 @@ PedidoConcluido pedidoConcluidoDoServidor(Map p) {
     deslocamento: deslocamento,
     kmDeslocamento: (p['deslocamento_km'] as num?)?.toDouble(),
     visitaCobrada: ((p['visita_cobrada_centavos'] as num?) ?? 0) / 100,
+    sinalPago: ((p['sinal_pago_centavos'] as num?) ?? 0) / 100,
+    devolvido: devolvido,
+    entregas: [
+      for (final e in p['entregas'] as List? ?? const [])
+        ?ArquivoDistancia.de(e),
+    ],
     etapas: etapas,
   );
 }

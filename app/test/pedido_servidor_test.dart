@@ -588,7 +588,7 @@ void main() {
         };
         await _passar();
         expect(recebidos, [
-          {'tipo': 'valor', 'visita': 50.0, 'servico': 150.0},
+          {'tipo': 'valor', 'visita': 50.0, 'servico': 150.0, 'sinal': 0.0},
         ]);
         p.enviar({'tipo': 'contraproposta', 'total': 180});
         await _passar();
@@ -619,7 +619,7 @@ void main() {
       };
       await _passar();
       expect(recebidos, [
-        {'tipo': 'aceitou_proposta', 'total': 180.0},
+        {'tipo': 'aceitou_proposta', 'total': 180.0, 'sinal': 0.0},
       ]);
     });
 
@@ -704,6 +704,7 @@ void main() {
         'tipo': 'confirmado',
         'total': 190.0,
         'visita': 50.0,
+        'sinal': 0.0,
         'pedido': 'ped1',
       });
       final c = comEnderecoLiberado(
@@ -741,6 +742,7 @@ void main() {
           'tipo': 'confirmado',
           'total': 200.0,
           'visita': 40.0,
+          'sinal': 0.0,
           'pedido': 'ped1',
           'antigo': true,
         },
@@ -770,8 +772,49 @@ void main() {
       reabrirConversaProfissional!('ped1');
       await _passar();
       expect(recebidos, [
-        {'tipo': 'meu_valor', 'rodada': 1, 'visita': 0.0, 'servico': 120.0},
+        {
+          'tipo': 'meu_valor',
+          'rodada': 1,
+          'visita': 0.0,
+          'servico': 120.0,
+          'sinal': 0.0,
+        },
       ]);
+    });
+
+    test('RN-102: à distância, o sinal vai com o valor e volta', () async {
+      servidor.respostas['meu_aceite'] = 'escolheu';
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'negociando',
+        'mensagens': [],
+        'propostas': [],
+      };
+      p.enviar({'tipo': 'aceito', 'id': 'ped1'});
+      await _passar();
+      p.enviar({'tipo': 'valor', 'visita': 0, 'servico': 250, 'sinal': 75});
+      await _passar();
+      expect(servidor.dadosDe('enviar_valor')['p_sinal_centavos'], 7500);
+
+      servidor.respostas['conversa_do_pedido'] = {
+        'situacao': 'em_servico',
+        'mensagens': [],
+        'propostas': [
+          {
+            ...proposta(
+              'v1',
+              minha: true,
+              tipo: 'valor',
+              situacao: 'confirmada',
+              servico: 25000,
+            ),
+            'sinal_centavos': 7500,
+          },
+        ],
+      };
+      await _passar();
+      final r = recebidos.lastWhere((r) => r['tipo'] == 'confirmado');
+      expect(r['total'], 250.0);
+      expect(r['sinal'], 75.0);
     });
 
     test('profissional: o cliente recusou: "recusado" uma vez', () async {
