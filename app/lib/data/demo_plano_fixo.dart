@@ -58,7 +58,6 @@ void sementeDemoPlanoFixo({
       profissao: profissao,
       feminino: feminino,
       clienteFeminina: clienteFeminina,
-      agora: agora,
     );
     if (p == null) return null;
     planosFixos

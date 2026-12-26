@@ -1351,7 +1351,7 @@ class _ChatPageState extends State<ChatPage> {
       profissao: _c.profissao,
       feminino: _c.feminino,
     );
-    // RN-145: passaria de 2 visitas na semana (com os avulsos).
+    // RN-145: mais de 2 por semana.
     if (p == null) return mostrarLimiteSemana(context);
     // Protótipo: o profissional responde com o valor por visita. No app
     // de verdade (sem exemplos), quem responde é ele, pelo servidor.

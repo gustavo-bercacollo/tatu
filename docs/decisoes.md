@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 26/12/2026 | **Limite de 2 dias por semana conta por cliente,** em qualquer endereço, de segunda a domingo | A lei olha quem contrata, não a casa. Contar por endereço bloquearia a mãe e o filho que moram juntos, ou vizinhos sem complemento | RN-145, #147 |
 | 24/12/2026 | **Nada é escondido no app na 1ª versão:** plano fixo e retorno continuam, e o que falta é completado (muda a decisão de 11/12/2026) | Pedido do Gustavo | `roteiro.md`, #112, #147 |
 | 24/12/2026 | **Código na porta, tempo de espera, mensagem e ligar em uma tela só** | Eram duas telas para o mesmo momento | RN-80, RN-81 |
 | 24/12/2026 | **A Home pede a localização de quem chega, depois do oi** | Sem ela, o app dizia que não havia ninguém na região sem saber onde a pessoa estava | RN-271, RN-313 |

@@ -142,7 +142,7 @@ const secoesDicasProfissional = [
         dicas: [
           'Sugira no chat: "Quer me deixar fixa? Toque em Tornar fixa."',
           'O valor é por visita e cai a cada visita feita.',
-          'Até 2 dias por semana na mesma casa. Não vai? Avise antes.',
+          'Até 2 dias por semana com o mesmo cliente. Não vai? Avise antes.',
         ],
         ilustracao: IlustracaoTipo.fixo,
       ),

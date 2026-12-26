@@ -32,6 +32,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | J-12 | Podemos exigir antecedentes criminais de babá, cuidador de idosos, técnico de enfermagem e professor particular de criança? Como guardar esse dado? | Decisão em aberto "Antecedentes criminais" | Pendente |
 | J-13 | Como fazer a suspensão na hora por denúncia (RN-56) e a denúncia "não era mulher" (RN-60) sem discriminar e sem punir inocente? Proposta: suspensão na hora só com prova no app, relato de violência física ou 2 denúncias de pessoas diferentes; "não era mulher" nunca suspende sozinho. | RN-56, RN-60 | Pendente |
 | J-14 | No "Algo errado" (RN-262 a RN-270): (1) o profissional pode oferecer voltar e arrumar, mas o cliente pode preferir o dinheiro (CDC, art. 20) — o fluxo está certo? (2) Quando há defeito, a visita precisa voltar junto com o valor do serviço? (3) A decisão "não dá para saber · metade para cada um" é aceitável? (4) A decisão do Tatu encerrar o caso no app, com o aviso de que os direitos no Procon e na Justiça continuam, está ok? (5) O cliente agora pode pedir o dinheiro já no pedido, mas o profissional ainda pode dizer que o serviço está certo: basta? (6) Sem saldo do profissional para devolver, o Tatu pode pagar outro profissional até o mesmo valor em vez de devolver em dinheiro? (7) Se o profissional concorda em devolver, mas não tem saldo na hora, quanto tempo o cliente pode esperar? (8) Encerrar o retorno porque o cliente não escolheu horário em 48 horas, com revisão em 7 dias, é aceitável? | RN-188, RN-262 a RN-270, RN-362 a RN-369, Termos 11 | Pendente |
+| J-25 | Limite de 2 dias por semana (LC 150, art. 1º): contamos por cliente, de segunda a domingo, em todos os endereços dele. (1) A semana de segunda a domingo serve, mesmo permitindo sábado, domingo, segunda e terça seguidos? (2) Duas contas da mesma família, na mesma casa, somam? Hoje não. (3) O retorno (garantia) pode ser um 3º dia? (4) Quem tem vários imóveis fica no mesmo limite: precisa? | RN-145, RN-149, Termos 13.3 | Pendente |
 
 ## Suporte (`suporte/manual-de-suporte.md` · RN-331 a RN-335)
 
@@ -71,6 +72,7 @@ Dúvidas jurídicas que precisam de resposta antes do lançamento. Quando o advo
 | 22/12/2026 | J-21 incluída (antecedentes criminais). Os números J-19 e J-20 não foram usados. |
 | 22/12/2026 | J-14 ampliada, itens 5 a 8 (retorno em uma tela). |
 | 10/12/2026 | J-18 incluída (limites de uso). |
+| 26/12/2026 | J-25 incluída (limite por semana). |
 | 09/12/2026 | J-15 a J-17 incluídas (suporte). |
 | 03/12/2026 | J-14 incluída ("Algo errado" simples). |
 | 26/11/2026 | J-08 a J-13 incluídas (auditoria); J-04 marcada como a mais importante. |

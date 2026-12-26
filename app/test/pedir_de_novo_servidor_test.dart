@@ -125,6 +125,9 @@ void main() {
     expect(de('online', 1.7).texto, 'Online · chega em ~9 min');
     expect(de('online').da, isTrue);
     expect(de('ocupado').da, isFalse);
+    // RN-145.
+    expect(de('limite').da, isFalse);
+    expect(de('limite').texto, contains('2 dias nesta semana'));
     expect(de('longe', 30).texto, 'Longe deste endereço agora');
     expect(ChamarDeNovo.doServidor(null).texto, 'Offline agora');
   });

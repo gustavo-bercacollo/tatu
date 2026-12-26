@@ -115,7 +115,6 @@ void main() {
         dias: [DateTime.tuesday],
         horario: '9:00',
         profissao: 'Diarista',
-        agora: agora,
       )!;
       planosFixos
         ..enviarValor(p, 150)

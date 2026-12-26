@@ -106,6 +106,6 @@ Cliente que chama sempre pode virar fixo.
 
 1. Sugira no chat: "Quer me deixar fixa? Toque em Tornar fixa."
 2. O valor é por visita e cai a cada visita feita.
-3. Até 2 dias por semana na mesma casa. Não vai? Avise antes.
+3. Até 2 dias por semana com o mesmo cliente. Não vai? Avise antes.
 
 *Ilustração:* ver `design/worker/dicas`. · *Regra oficial:* RN-145, RN-147, RN-210

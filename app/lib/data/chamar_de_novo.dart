@@ -5,7 +5,7 @@ import 'login.dart';
 import 'pedido_servidor.dart' show minutosAte;
 
 /// RN-176: dá para chamar a mesma pessoa agora? Quem diz é o servidor.
-enum SituacaoChamar { online, ocupado, longe, offline, semResposta }
+enum SituacaoChamar { online, ocupado, limite, longe, offline, semResposta }
 
 class ChamarDeNovo {
   const ChamarDeNovo(this.situacao, {this.km});
@@ -29,6 +29,8 @@ class ChamarDeNovo {
       'Online · chega em ~${minutosAte(km!)} min',
     SituacaoChamar.online => 'Online agora',
     SituacaoChamar.ocupado => 'Em outro atendimento agora',
+    // RN-145: 2 dias por semana com a mesma pessoa.
+    SituacaoChamar.limite => 'Já são 2 dias nesta semana. Ver o porquê',
     SituacaoChamar.longe => 'Longe deste endereço agora',
     SituacaoChamar.offline => 'Offline agora',
     SituacaoChamar.semResposta => 'Não deu para conferir agora',

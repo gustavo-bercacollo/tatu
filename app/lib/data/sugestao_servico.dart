@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'catalogo_servicos.dart';
 import 'leitura_catalogo.dart';
+import 'profissional_dito.dart';
 
 /// Serviços da Home, em ordem de prioridade (RN-318: entram nas 2 linhas
 /// os que couberem inteiros; a ordem segue os desenhos da Home). RN-161:
@@ -371,6 +372,13 @@ class SugestaoServicoMock extends SugestaoServico {
   Analise _ler(String texto, {required bool distancia, String? resposta}) {
     final daResposta = _porResposta[resposta];
     if (daResposta != null) return Analise(daResposta);
+    // #441: disse o profissional ("preciso de um garçom"): é ele.
+    final ditos = profissionaisDitos(
+      texto,
+      segmentos: catalogoServicos.segmentos,
+      distancia: distancia,
+    );
+    if (ditos.isNotEmpty) return Analise([for (final d in ditos) Palpite(d)]);
     if (texto.trim().length < 8) return const Analise();
     if (!distancia && RegExp(r'umidade|infiltra|mancha').hasMatch(texto)) {
       return const Analise(_umidade);

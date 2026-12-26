@@ -45,10 +45,11 @@ Future<void> abrirPedirDeNovo(BuildContext context, PedidoConcluido p) async {
   }
   // Issue #167: sem internet, nem conta a visita nem abre a busca.
   if (!await conferirAntesDeChamar(context) || !context.mounted) return;
-  // RN-145: com a mesma profissional, no máximo 2 visitas por semana no
-  // mesmo endereço, somando o plano fixo.
+  // RN-145: no máximo 2 dias por semana com a mesma pessoa. No app de
+  // verdade, a folha já veio do servidor com a resposta.
   if (mesmo &&
-      !planosFixos.pedirAvulso(p.profissional, endereco, clock.now())) {
+      Exemplos.ligados &&
+      !planosFixos.pedirAvulso(p.profissional, clock.now())) {
     return mostrarLimiteSemana(context);
   }
   if (mesmo) {
@@ -195,6 +196,8 @@ class _FolhaPedirDeNovoState extends State<_FolhaPedirDeNovo> {
                         _mesmo = true;
                         _fixo = false;
                       })
+                    : _agora?.situacao == SituacaoChamar.limite
+                    ? () => mostrarLimiteSemana(context)
                     : null,
                 icone: _AvatarStatus(nome: p.profissional, online: _online),
                 titulo: 'Chamar $artigo ${p.primeiroNome}',

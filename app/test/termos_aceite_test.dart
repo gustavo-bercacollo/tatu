@@ -67,7 +67,7 @@ void main() {
 
   group('RN-150: documentos lidos do .md', () {
     test('Termos: versão, essencial, 23 seções e histórico', () {
-      expect(termos.versao, '1.18');
+      expect(termos.versao, '1.19');
       expect(termos.essencial, hasLength(7));
       expect(termos.numeradas, 23);
       expect(
@@ -75,15 +75,18 @@ void main() {
         contains('8. Valor, pagamento e taxa'),
       );
       expect(termos.secoes.last.titulo, startsWith('Anexo I'));
-      expect(termos.desta?.versao, '1.18');
+      expect(termos.desta?.versao, '1.19');
       // #263: sem "RN-37)." solto e com a data da versão.
       expect(termos.desta?.itens, hasLength(1));
-      expect(termos.desta?.itens.single, startsWith('Visita do plano fixo'));
       expect(
         termos.desta?.itens.single,
-        endsWith('cobra só a taxa de deslocamento.'),
+        startsWith('Limite de 2 dias por semana'),
       );
-      expect(termos.rotuloVersao, 'Versão 1.18 · 25 de dezembro de 2026');
+      expect(
+        termos.desta?.itens.single,
+        endsWith('em todos os endereços dele.'),
+      );
+      expect(termos.rotuloVersao, 'Versão 1.19 · 26 de dezembro de 2026');
     });
 
     test('Política: versão, essencial e seções', () {
@@ -138,7 +141,7 @@ void main() {
         await t.pumpAndSettle();
       });
       final a = aceites.ultimo(_cpf, TipoAceite.cliente)!;
-      expect(a.versaoTermos, '1.18');
+      expect(a.versaoTermos, '1.19');
       expect(a.versaoPolitica, '1.13');
       expect(a.em, DateTime(2026, 11, 20, 14, 32));
       expect(a.conta, _cpf);
@@ -158,7 +161,7 @@ void main() {
       await t.pumpAndSettle();
       expect(enviou, isTrue);
       final a = aceites.ultimo(contaDoAceite(), TipoAceite.profissional)!;
-      expect(a.versaoTermos, '1.18');
+      expect(a.versaoTermos, '1.19');
     });
   });
 
@@ -173,7 +176,7 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('Atualizamos os Termos de uso'), findsOneWidget);
         expect(
-          find.text('Plano fixo: até 2 visitas por semana.'),
+          find.text('Mesma pessoa: até 2 dias por semana.'),
           findsOneWidget,
         );
         // Não dá para sair sem aceitar.
@@ -187,7 +190,7 @@ void main() {
         expect(find.byType(TermosAtualizadosPage), findsNothing);
         expect(find.text('O que está acontecendo?'), findsOneWidget);
         final a = aceites.ultimo(contaDoAceite(), TipoAceite.cliente)!;
-        expect(a.versaoTermos, '1.19');
+        expect(a.versaoTermos, '1.20');
         expect(a.versaoPolitica, '1.13');
         expect(a.em, DateTime(2026, 12, 5, 9));
       });
@@ -220,7 +223,7 @@ void main() {
         hasLength(2),
       );
       aceites.doServidor(contaDoAceite(), [
-        de('1.18', '1.13'),
+        de('1.19', '1.13'),
         de('1.15', '1.9'),
       ]);
       expect(
@@ -248,8 +251,8 @@ void main() {
 
     test('pedido em andamento segue a versão em que foi feito', () {
       final nova = versaoNovaDemo(termos, vigencia: DateTime(2026, 12, 3));
-      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.18');
-      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.19');
+      expect(nova.versaoEm(DateTime(2026, 11, 25)), '1.19');
+      expect(nova.versaoEm(DateTime(2026, 12, 4)), '1.20');
     });
   });
 
