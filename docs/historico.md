@@ -3,6 +3,7 @@
 O que foi feito, mais novo em cima (até 11/12/2026 era a seção "Feito" do `PROGRESSO.md`, copiada como estava). Daqui para a frente, cada PR acrescenta uma linha no topo. O estado atual fica no `PROGRESSO.md`.
 
 ## Feito
+- 26/12/2026 · Plano fixo (#443): "Pedir valor ao Marcos" e "Tornar Marcos fixo" para profissional homem; no "Pedir de novo", o motivo do limite ficou legível.
 - 26/12/2026 · IA obedece quando o cliente diz o profissional (#441, RN-256): "preciso de um garçom", "quero uma diarista" ou só o nome vão direto nele, sem "Qual destes resolve?" (`data/profissional_dito.dart`). Testado com todas as profissões do catálogo.
 - 26/12/2026 · Limite de 2 dias por semana com a mesma pessoa (#147, RN-145, P-41 resolvido, regras v121, Termos 1.19): conta dias, por cliente, em qualquer endereço; o servidor confere na busca, no "Pedir de novo" e ao marcar as visitas do plano (migração `20261226000001`). Antes, só o celular conferia, por endereço.
 - 25/12/2026 · Teste da visita no Android virtual (#147, RN-40, RN-165, RN-250): foto, código, taxa, recusa longe do endereço e lembrete de 1 hora conferidos com o app no ar. Consertado: o cliente recebia "está chegando" logo na saída (migração `20261225000003`); "Ninguém atende" agora diz que está conferindo o endereço enquanto o GPS responde; mês só com deslocamento não fala mais em taxa.

@@ -138,7 +138,10 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
           children: [
             const AlcaFolha(),
             const SizedBox(height: 22),
-            Text('Tornar ${widget.nome} fixa', style: TatuTexto.tituloFolha),
+            Text(
+              textoTornarFixo(widget.nome, widget.feminino),
+              style: TatuTexto.tituloFolha,
+            ),
             const SizedBox(height: 4),
             Text(
               '${widget.feminino ? 'Ela' : 'Ele'} vem sempre no mesmo dia, '
@@ -250,7 +253,9 @@ class _FolhaTornarFixoState extends State<_FolhaTornarFixo> {
                       ),
                     )
                   : null,
-              child: Text('Pedir valor à ${widget.nome}'),
+              child: Text(
+                'Pedir valor ${widget.feminino ? 'à' : 'ao'} ${widget.nome}',
+              ),
             ),
           ],
         ),
