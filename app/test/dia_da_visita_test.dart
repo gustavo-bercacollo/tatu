@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:clock/clock.dart';
@@ -295,10 +296,15 @@ void main() {
       await t.pump();
       await t.pumpAndSettle();
       expect(find.text('Falar com o suporte'), findsOneWidget);
-      pegarPosicao = () async => const Posicao(-23.5, -46.6);
+      final gps = Completer<Posicao?>();
+      pegarPosicao = () => gps.future;
       await tocar(t, 'Ninguém atende');
       expect(find.textContaining('paga só o seu deslocamento'), findsOneWidget);
       await tocar(t, 'Encerrar visita');
+      // O GPS demora: a tela diz o que está fazendo.
+      expect(find.textContaining('Conferindo se você'), findsOneWidget);
+      gps.complete(const Posicao(-23.5, -46.6));
+      await t.pumpAndSettle();
       // RN-253: o servidor confere onde ele está.
       expect(servidor.posicoes, hasLength(1));
       expect(find.text('Visita encerrada'), findsOneWidget);
@@ -350,7 +356,7 @@ void main() {
       ..cobrado = 1200;
     await withClock(Clock.fixed(_agora), () async {
       await abrir(t, (p) => PlanoFixoProfissionalPage(plano: p));
-      expect(find.textContaining('R\$ 12,00 em visitas'), findsOneWidget);
+      expect(find.textContaining('R\$ 12,00 de deslocamento'), findsOneWidget);
       planosFixos.restaurar();
       servidor.souCliente = true;
       await t.pumpWidget(const SizedBox());

@@ -135,8 +135,17 @@ begin
     perform set_config('request.jwt.claims', eu_pro, true);
     update public.visitas_plano set situacao = 'a_caminho', saiu_em = now() where id = v;
     perform public.enviar_posicao_visita(v, -23.60, -46.63);
+    -- A 5,5 km, uns 13 minutos a 25 km/h: ainda não é "está chegando".
+    select extract(epoch from chega_em - now()) / 60 as minutos, aviso_chegando_em
+      into k from public.visitas_plano where id = v;
+    if k.minutos not between 10 and 17 or k.aviso_chegando_em is not null then
+      r := r || 'previsão: ' || k::text || '; ';
+    end if;
     perform public.enviar_posicao_visita(v, -23.5501, -46.63);
     select round(km, 1) as km, metros into k from public.visitas_plano where id = v;
+    if not exists (select 1 from public.visitas_plano where id = v and aviso_chegando_em is not null) then
+      r := r || 'não avisou que está chegando; ';
+    end if;
     if k.km not between 5 and 6 or k.metros > 50 then r := r || 'distância: ' || k::text || '; '; end if;
     update public.visitas_plano set chegou_em = now(), chega_em = null where id = v;
     perform public.enviar_posicao_visita(v, -23.56, -46.63);

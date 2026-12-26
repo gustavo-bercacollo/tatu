@@ -343,9 +343,10 @@ class PlanoFixoProfissionalPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Text(
-                  // RN-146.
+                  // RN-146; o deslocamento não tem taxa (RN-250).
                   '${p.mensal ? 'Este mês' : 'Esta semana'}: '
-                  '${reais(p.cobradoNoPeriodo)} em visitas, antes da taxa.',
+                  '${reais(p.cobradoNoPeriodo)} '
+                  '${p.feitas == 0 ? 'de deslocamento.' : 'em visitas, antes da taxa.'}',
                   style: TatuTexto.nota,
                 ),
               ),
