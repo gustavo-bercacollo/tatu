@@ -18,6 +18,8 @@ import 'profissional.dart' show profissaoNoGenero;
 import 'base_tecnica.dart';
 import 'plano_fixo.dart' show diaMes;
 import 'regras_distancia.dart';
+import 'trabalho_distancia.dart';
+import 'duas_telas/ponte.dart';
 import 'limites.dart';
 import 'regras_valor.dart';
 import 'suspensao.dart';
@@ -349,7 +351,13 @@ class CancelamentoPedido {
     this.reserva,
     this.km,
     this.semResposta = false,
+    this.sinal = 0,
+    this.sinalVolta = false,
   });
+
+  /// RN-103: à distância, o sinal deste pedido e se ele voltou.
+  final double sinal;
+  final bool sinalVolta;
 
   final DateTime em;
 
@@ -819,7 +827,8 @@ class ConversasRepo extends ChangeNotifier {
     // RN-181: novo valor confirmado no chat de um serviço concluído vira
     // um atendimento novo (aparece na Atividade). Sem confirmação, nada.
     if (v.novo) c._emAndamento = true;
-    if (c.distancia) {
+    // Com o servidor, o trabalho vem de lá (`trabalho_distancia.dart`).
+    if (c.distancia && ponte == null) {
       c.entrega = EntregaDistancia(confirmadoEm: clock.now());
       c.mensagens.add(
         MensagemChat.marcador(
@@ -1157,6 +1166,7 @@ class ConversasRepo extends ChangeNotifier {
     Conversa c, {
     required double visita,
     required double servico,
+    double sinal = 0,
     bool antigo = false,
   }) {
     final antes = c.valor;
@@ -1172,6 +1182,8 @@ class ConversasRepo extends ChangeNotifier {
     c.valor = ValorProposta(
       visita: visita,
       servico: servico,
+      sinal: sinal,
+      distancia: c.distancia,
       rodada: (antes?.rodada ?? 0) + 1,
       ancora: c.mensagens.length,
     );
@@ -1583,6 +1595,8 @@ class ConversasRepo extends ChangeNotifier {
       semResposta: s.canceladoPor == 'tatu',
       cobrado: s.deslocamento + s.visitaCobrada,
       km: s.deslocamentoKm,
+      sinal: s.sinal,
+      sinalVolta: s.sinal > 0 && s.sinalPago == 0,
       reserva: s.valor,
     );
     return true;
@@ -1663,7 +1677,7 @@ class ConversasRepo extends ChangeNotifier {
   /// para "Em andamento" na etapa em que está no servidor. Antes o chat
   /// mostrava "Confirmar" de novo e o pedido sumia do andamento.
   bool _restaurarPedido(Conversa c, ConversaServidor s) {
-    if (!s.souCliente || s.distancia) return false;
+    if (!s.souCliente) return false;
     // RN-207: virou retorno: quem aparece na Atividade é o card dele.
     if (meusRetornos.doPedido(s.pedido) != null) return false;
     final etapa = _etapaDe[s.situacao];
@@ -1676,6 +1690,8 @@ class ConversasRepo extends ChangeNotifier {
       c.valor = ValorProposta(
         visita: s.visita,
         servico: total - s.visita,
+        sinal: s.sinal,
+        distancia: s.distancia,
         situacao: SituacaoValor.confirmado,
         novo: s.peloChat,
         descricao: s.peloChat ? s.descricao : null,
@@ -1698,15 +1714,22 @@ class ConversasRepo extends ChangeNotifier {
           valor: reais(total),
           pagamento: '',
           visita: s.visita,
-          etapasFeitas: etapa,
-          chegaEm: _seloDe[s.situacao] ?? '',
+          distancia: s.distancia,
+          sinal: s.sinal,
+          // RN-95: sem rota nem código, o trabalho já começou.
+          etapasFeitas: s.distancia ? 3 : etapa,
+          chegaEm: s.distancia ? '' : _seloDe[s.situacao] ?? '',
           confirmadoEm: agora,
-          saiuEm: etapa >= 3 ? s.saiuEm ?? agora : null,
-          chegouEm: s.situacao == 'chegou' || etapa == 4
+          saiuEm: s.distancia
+              ? null
+              : etapa >= 3
+              ? s.saiuEm ?? agora
+              : null,
+          chegouEm: !s.distancia && (s.situacao == 'chegou' || etapa == 4)
               ? s.chegouEm ?? agora
               : null,
           iniciadoEm: etapa == 4 ? s.iniciadoEm ?? agora : null,
-          concluidoEm: s.situacao == 'aguardando_confirmacao'
+          concluidoEm: !s.distancia && s.situacao == 'aguardando_confirmacao'
               ? s.profissionalConcluiuEm ?? agora
               : null,
         ),
@@ -1750,7 +1773,8 @@ class ConversasRepo extends ChangeNotifier {
     if (feitos.isEmpty) return;
     var saiu = false;
     for (final p in [...pedidos.andamentos]) {
-      if (p.aguardandoConfirmacao && feitos.contains(numeroDoPedido(p))) {
+      if ((p.aguardandoConfirmacao || p.distancia) &&
+          feitos.contains(numeroDoPedido(p))) {
         pedidos.concluidoNoServidor(p);
         saiu = true;
       }
@@ -1772,7 +1796,8 @@ class ConversasRepo extends ChangeNotifier {
         .where(
           (s) =>
               s.souCliente &&
-              !s.distancia &&
+              // À distância, depois de combinado, basta a lista.
+              (!s.distancia || s.situacao == 'negociando') &&
               // O que acabou de terminar não volta por uma lista atrasada.
               s.pedido != pedidoEmConversa &&
               // Combinando também: o valor chega sem precisar abrir o chat.
@@ -1932,6 +1957,7 @@ class ConversasRepo extends ChangeNotifier {
     conversas = [];
     cobrancaPendente = false;
     aoVivo.limpar();
+    trabalhosDistancia.limpar();
     notifyListeners();
   }
 }

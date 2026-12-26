@@ -13,6 +13,8 @@ class PedidoCanceladoPage extends StatelessWidget {
     super.key,
     required this.profissional,
     this.cobrado = 0,
+    this.sinal = 0,
+    this.sinalVolta = false,
     this.feminino = true,
   });
 
@@ -24,13 +26,20 @@ class PedidoCanceladoPage extends StatelessWidget {
   /// RN-252: deslocamento cobrado ao cancelar com ela a caminho.
   final double cobrado;
 
+  /// RN-103: à distância, o sinal e se ele voltou.
+  final double sinal;
+  final bool sinalVolta;
+
   @override
   Widget build(BuildContext context) {
     return TelaPermissao(
       voltar: false,
       icone: const IconePermissao(TablerIcons.x, cor: TatuColors.textPrimary),
       titulo: 'Pedido cancelado',
-      texto: cobrado > 0
+      texto: sinal > 0
+          ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\n'
+                '${sinalVolta ? 'O sinal de ${reaisInteiros(sinal)} volta para você.' : 'O sinal de ${reaisInteiros(sinal)} ficou com ${feminino ? 'ela' : 'ele'}. Nada mais foi cobrado.'}'
+          : cobrado > 0
           ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nCobramos ${reais(cobrado)} de '
                 'deslocamento; o resto foi liberado no seu cartão.'
           : '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nNada foi cobrado.',

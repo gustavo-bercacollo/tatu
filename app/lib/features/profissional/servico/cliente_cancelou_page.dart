@@ -24,7 +24,9 @@ class ClienteCancelouPage extends StatelessWidget {
       voltar: false,
       icone: const IconePermissao(TablerIcons.x),
       titulo: '${x.feminino ? 'A' : 'O'} ${x.primeiroNome} cancelou',
-      texto: 'Pode parar o deslocamento.',
+      texto: x.distancia
+          ? 'Pode parar o trabalho.'
+          : 'Pode parar o deslocamento.',
       principal: 'Voltar ao início',
       onPrincipal: () => Navigator.of(context).popUntil((r) => r.isFirst),
       extra: Column(
@@ -52,7 +54,11 @@ class ClienteCancelouPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  x.recebe > 0 && km != null
+                  x.distancia
+                      ? (x.recebe > 0
+                            ? 'O sinal, já sem a taxa do Tatu'
+                            : 'O sinal voltou para o cliente')
+                      : x.recebe > 0 && km != null
                       ? 'Deslocamento de ${km.round()} km · sem taxa do Tatu'
                       : 'Dentro do tempo grátis para cancelar',
                   style: TatuTexto.nota,

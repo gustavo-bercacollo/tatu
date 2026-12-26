@@ -212,7 +212,10 @@ class Guardados extends ChangeNotifier {
         v['online'] == true && !filaAcoes.tem(FilaAcoes.online),
       );
     });
-    await usar('conversas', (v) => aplicarConversas(v as List));
+    await usar(
+      'conversas',
+      (v) => aplicarConversas(v as List, doAparelho: true),
+    );
     await usar('concluidos', (v) => aplicarHistorico(v as List));
     await usar('servicos', (v) => aplicarServicos(v as List));
     await usar('retornos_vistos', meusRetornos.lerVistos);

@@ -9,10 +9,12 @@ import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_theme.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/avaliacoes_servidor.dart' show nomesDosMeses;
+import '../../../data/cancelar_distancia.dart';
 import '../../../data/conversas.dart';
 import '../../../data/deslocamento.dart';
 import '../../../data/dicas.dart' show RegrasDicas;
 import '../../../data/duas_telas/ponte.dart';
+import '../../../data/login.dart' show ErroLogin, mensagensDoServidor;
 import '../../../data/pedidos.dart';
 import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
@@ -164,31 +166,9 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
           children: [
             const AlcaFolha(),
             const SizedBox(height: TatuMedidas.entreSecoes),
-            Row(
-              children: [
-                AvatarIniciais(
-                  nome: widget.profissional,
-                  tamanho: 40,
-                  foto: conversas.fotoDe(widget.profissional),
-                ),
-                const SizedBox(width: TatuMedidas.entreItens),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Cancelar pedido?',
-                        style: TatuTexto.tituloFolha,
-                      ),
-                      Text(
-                        '${widget.servico} · ${widget.profissional}',
-                        overflow: TextOverflow.ellipsis,
-                        style: TatuTexto.nota,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            _Cabecalho(
+              profissional: widget.profissional,
+              servico: widget.servico,
             ),
             const SizedBox(height: TatuMedidas.entreSecoes),
             Container(
@@ -237,26 +217,7 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  for (final l in linhas)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            TablerIcons.check,
-                            size: 14,
-                            color: TatuColors.textSecondary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              l,
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  for (final l in linhas) _LinhaCheck(l),
                   // 16f · RN-326: a dica na hora certa, abre o artigo.
                   const SizedBox(height: 8),
                   LinkDica(
@@ -271,24 +232,9 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
               ),
             ),
             const SizedBox(height: TatuMedidas.entreItens + 4),
-            const Text(
-              'POR QUÊ? (OPCIONAL, SÓ O TATU VÊ)',
-              style: TatuTexto.secao,
-            ),
-            const SizedBox(height: TatuMedidas.tituloSecao),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in MotivoCancelamento.values)
-                  TatuChip(
-                    label: m.texto,
-                    pequeno: true,
-                    selecionado: _motivo == m,
-                    onTap: () =>
-                        setState(() => _motivo = _motivo == m ? null : m),
-                  ),
-              ],
+            _Motivos(
+              escolhido: _motivo,
+              onEscolher: (m) => setState(() => _motivo = m),
             ),
             const SizedBox(height: TatuMedidas.entreSecoes),
             FilledButton(
@@ -310,6 +256,308 @@ class _FolhaCancelarState extends State<_FolhaCancelar> {
   }
 }
 
+class _Cabecalho extends StatelessWidget {
+  const _Cabecalho({required this.profissional, required this.servico});
+
+  final String profissional;
+  final String servico;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      AvatarIniciais(
+        nome: profissional,
+        tamanho: 40,
+        foto: conversas.fotoDe(profissional),
+      ),
+      const SizedBox(width: TatuMedidas.entreItens),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Cancelar pedido?', style: TatuTexto.tituloFolha),
+            Text(
+              '$servico · $profissional',
+              overflow: TextOverflow.ellipsis,
+              style: TatuTexto.nota,
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _LinhaCheck extends StatelessWidget {
+  const _LinhaCheck(this.l);
+
+  final String l;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6),
+    child: Row(
+      children: [
+        const Icon(
+          TablerIcons.check,
+          size: 14,
+          color: TatuColors.textSecondary,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(l, style: const TextStyle(fontSize: 14))),
+      ],
+    ),
+  );
+}
+
+/// RN-320: o motivo opcional (só o Tatu vê).
+class _Motivos extends StatelessWidget {
+  const _Motivos({required this.escolhido, required this.onEscolher});
+
+  final MotivoCancelamento? escolhido;
+  final ValueChanged<MotivoCancelamento?> onEscolher;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text('POR QUÊ? (OPCIONAL, SÓ O TATU VÊ)', style: TatuTexto.secao),
+      const SizedBox(height: TatuMedidas.tituloSecao),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final m in MotivoCancelamento.values)
+            TatuChip(
+              label: m.texto,
+              pequeno: true,
+              selecionado: escolhido == m,
+              onTap: () => onEscolher(escolhido == m ? null : m),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+/// RN-103: folha "Cancelar pedido?" à distância. Diz o que acontece com o
+/// sinal antes de confirmar e só fecha com o servidor confirmando. Devolve
+/// o que valeu; nulo = manteve o pedido.
+Future<CancelarDistancia?> mostrarCancelarDistancia(
+  BuildContext context, {
+  required String pedido,
+  required String profissional,
+  required String servico,
+  required bool feminino,
+}) => mostrarFolha<CancelarDistancia>(
+  context,
+  builder: (_) => _FolhaCancelarDistancia(
+    pedido: pedido,
+    profissional: profissional,
+    servico: servico,
+    feminino: feminino,
+  ),
+);
+
+class _FolhaCancelarDistancia extends StatefulWidget {
+  const _FolhaCancelarDistancia({
+    required this.pedido,
+    required this.profissional,
+    required this.servico,
+    required this.feminino,
+  });
+
+  final String pedido;
+  final String profissional;
+  final String servico;
+  final bool feminino;
+
+  @override
+  State<_FolhaCancelarDistancia> createState() =>
+      _FolhaCancelarDistanciaState();
+}
+
+class _FolhaCancelarDistanciaState extends State<_FolhaCancelarDistancia> {
+  CancelarDistancia? _agora;
+  MotivoCancelamento? _motivo;
+  Timer? _relogio;
+  bool _carregando = true;
+  bool _cancelando = false;
+  String? _erro;
+  bool _mudou = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ver();
+  }
+
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _ver() async {
+    _relogio?.cancel();
+    setState(() {
+      _carregando = true;
+      _erro = null;
+    });
+    try {
+      final x = await cancelamentoDistancia.ver(widget.pedido);
+      if (!mounted) return;
+      setState(() => _agora = x);
+      // Os primeiros minutos acabam com a folha aberta: conta e confere.
+      if (x?.voltaAte case final ate?) {
+        _relogio = Timer.periodic(const Duration(milliseconds: 250), (_) {
+          if (clock.now().isBefore(ate)) return setState(() {});
+          _ver();
+        });
+      }
+    } on ErroLogin catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
+
+  Future<void> _cancelar(CancelarDistancia x) async {
+    setState(() {
+      _cancelando = true;
+      _erro = null;
+    });
+    try {
+      await cancelamentoDistancia.cancelar(
+        widget.pedido,
+        sinalVolta: x.sinalVolta,
+        motivo: _motivo?.codigo,
+      );
+      if (mounted) Navigator.of(context).pop(x);
+    } on SinalMudou {
+      _mudou = true;
+      if (mounted) await _ver();
+    } on ErroLogin catch (e) {
+      if (mounted) setState(() => _erro = e.mensagem);
+    } finally {
+      if (mounted) setState(() => _cancelando = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final x = _agora;
+    final nome = widget.profissional.split(' ').first;
+    final a = widget.feminino ? 'a' : 'o';
+    final A = a.toUpperCase();
+    final ate = x?.voltaAte;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          TatuMedidas.margem,
+          10,
+          TatuMedidas.margem,
+          TatuMedidas.base,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const AlcaFolha(),
+            const SizedBox(height: TatuMedidas.entreSecoes),
+            _Cabecalho(
+              profissional: widget.profissional,
+              servico: widget.servico,
+            ),
+            const SizedBox(height: TatuMedidas.entreSecoes),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: TatuColors.surfaceGrouped,
+                borderRadius: BorderRadius.circular(TatuMedidas.raioCartao),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(switch (x) {
+                    _ when _carregando && x == null => 'Conferindo o sinal…',
+                    null when _erro != null => 'Não deu para conferir o sinal',
+                    null => 'Este pedido não pode mais ser cancelado',
+                    _ when x.sinal == 0 => 'Você cancela sem custo',
+                    _ when x.sinalVolta =>
+                      'O sinal de ${reaisInteiros(x.sinal)} volta para você',
+                    _ => 'Você perde o sinal de ${reaisInteiros(x.sinal)}',
+                  }, style: TatuTexto.grupo),
+                  if (ate != null && x!.sinalVolta && !_carregando) ...[
+                    const SizedBox(height: 8),
+                    SeloVerde(
+                      'Só por mais ${minSeg(ate.difference(clock.now()))}',
+                      pequeno: true,
+                    ),
+                  ],
+                  if (x != null) ...[
+                    const SizedBox(height: 4),
+                    if (x.perde) _LinhaCheck('O sinal fica com $a $nome'),
+                    _LinhaCheck(
+                      x.perde ? 'O resto não é cobrado' : 'Nada é cobrado',
+                    ),
+                    _LinhaCheck('$A $nome é avisad$a na hora'),
+                    if (x.perde && x.prazoPassou)
+                      const _LinhaCheck(
+                        'O prazo da entrega já passou: você também pode pedir '
+                        'o sinal de volta pelo chat',
+                      ),
+                  ] else if (!_carregando && _erro == null)
+                    const _LinhaCheck(
+                      'Depois da entrega, você aprova, pede ajuste ou pede '
+                      'reembolso pelo chat',
+                    ),
+                ],
+              ),
+            ),
+            if (_erro ?? (_mudou ? mensagensDoServidor['sinal_mudou'] : null)
+                case final aviso?) ...[
+              const SizedBox(height: TatuMedidas.entreItens),
+              Text(
+                aviso,
+                textAlign: TextAlign.center,
+                style: TatuTexto.nota.copyWith(color: TatuColors.danger),
+              ),
+            ],
+            if (x != null) ...[
+              const SizedBox(height: TatuMedidas.entreItens + 4),
+              _Motivos(
+                escolhido: _motivo,
+                onEscolher: (m) => setState(() => _motivo = m),
+              ),
+            ],
+            const SizedBox(height: TatuMedidas.entreSecoes),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Manter pedido'),
+            ),
+            const SizedBox(height: 4),
+            if (x != null)
+              TextButton(
+                onPressed: _cancelando || _carregando
+                    ? null
+                    : () => _cancelar(x),
+                style: tatuBotaoTextoPerigo(),
+                child: Text(_cancelando ? 'Cancelando…' : 'Cancelar pedido'),
+              )
+            else if (_erro != null)
+              TextButton(
+                onPressed: _carregando ? null : _ver,
+                child: const Text('Tentar de novo'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// RN-320/RN-321: aplica o cancelamento do cliente: o pedido sai de "Em
 /// andamento", a conversa fica só para leitura com o resumo, o card entra
 /// em Concluídos e o profissional é avisado (servidor ou outra janela).
@@ -323,6 +571,7 @@ void aplicarCancelamentoCliente({
   PedidoAndamento? pedido,
   Conversa? conversa,
   double? reserva,
+  CancelarDistancia? distancia,
 }) {
   final agora = clock.now();
   final p = pedido;
@@ -339,6 +588,8 @@ void aplicarCancelamentoCliente({
         cobrado: escolha.custo,
         reserva: reserva,
         km: escolha.km,
+        sinal: distancia?.sinal ?? 0,
+        sinalVolta: distancia?.sinalVolta ?? false,
       ),
     );
   }
@@ -359,6 +610,7 @@ void aplicarCancelamentoCliente({
       cancelado: true,
       deslocamento: escolha.custo,
       kmDeslocamento: escolha.km,
+      sinalPago: distancia != null && distancia.perde ? distancia.sinal : 0,
       etapas: [
         if (p?.confirmadoEm case final em?)
           EtapaFeita('Valor combinado · ${reaisInteiros(reserva ?? 0)}', em),
@@ -367,6 +619,8 @@ void aplicarCancelamentoCliente({
       ],
     ),
   );
+  // RN-103: à distância, a folha já cancelou no servidor.
+  if (distancia != null) return;
   // RN-321: o outro lado fica sabendo (o motivo vai só ao Tatu).
   ponte?.enviar({
     'tipo': 'cancelou_atendimento',

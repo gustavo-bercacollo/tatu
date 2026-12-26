@@ -1,6 +1,6 @@
 # Tatu · Regras de negócio
 
-Atualizado em 26/12/2026 (v121)
+Atualizado em 26/12/2026 (v122)
 
 Este documento é a fonte única das regras do Tatu: o que o app faz, o que permite e o que proíbe. Se uma tela ou o código discordar daqui, vale o que está aqui.
 
@@ -203,7 +203,7 @@ Do valor confirmado até a avaliação, o atendimento segue sempre a mesma ordem
 | RN-100 | À distância, quem conclui é o cliente. Em cada entrega ele escolhe Aprovar (é cobrado o restante) ou, conforme a entrega, Pedir ajuste ou Pedir reembolso. Sem resposta em 48 horas (exemplo), a entrega é aprovada sozinha. |
 | RN-101 | São no máximo 2 entregas por valor. Depois da 1ª: Aprovar ou Pedir ajuste. Depois da 2ª: Aprovar ou Pedir reembolso. |
 | RN-102 | Ao enviar o valor à distância, o profissional pode pedir um sinal de até 30% (exemplo). O sinal paga o tempo dele, como a visita no serviço no local. |
-| RN-103 | O sinal é cobrado quando o cliente confirma o valor e fica guardado. Vai para o profissional quando ele manda a 1ª entrega, mesmo que o cliente não aprove. |
+| RN-103 | O sinal é cobrado quando o cliente confirma o valor e fica guardado. Vai para o profissional quando ele manda a 1ª entrega, mesmo que o cliente não aprove. **Cancelar à distância:** o cliente pode cancelar a qualquer momento até receber a 1ª entrega (prévia não conta como entrega). Ao cancelar, perde o sinal, que fica com o profissional; o restante nunca é cobrado. O sinal volta para o cliente se ele cancelar em até 10 minutos depois de confirmar o valor (exemplo), sem nenhuma prévia enviada, ou quando o profissional está há 24 horas (exemplo) sem mandar mensagem nem prévia. Valor sem sinal: cancela sem custo. Depois da 1ª entrega não cancela mais: aprova, pede ajuste ou pede reembolso (RN-100). Passado o prazo do valor sem entrega, vale a RN-105. Antes de confirmar, o app mostra "Você perde o sinal de R$ X" ou "O sinal de R$ X volta para você"; se isso mudar enquanto ele lê, o app mostra de novo antes de cancelar. **Taxa:** sobre o sinal que fica com o profissional vale a taxa normal do Tatu (RN-34); o sinal que volta para o cliente volta inteiro, sem taxa. **Lembrete:** com 20 horas sem mensagem nem prévia (exemplo), o profissional recebe um aviso, no celular e no topo do app: "Dê notícias para a Ana" · "Mande uma mensagem ou uma prévia em até 4 horas. Depois disso, se ela cancelar, o sinal volta para ela." É um só por período de silêncio, o toque abre a conversa, e qualquer mensagem ou prévia zera a contagem. Os prazos contam no servidor e são configuráveis (RN-247). |
 | RN-104 | No pedido de reembolso, o suporte decide pelo chat (pedido, prévias, ajustes, entregas) em até 2 dias úteis (exemplo): devolve tudo, parte ou nada do restante. O restante fica guardado até a decisão. O sinal fica com o profissional. |
 | RN-105 | Se o prazo do valor (RN-89) acabar sem nenhuma entrega, o cliente pode tocar em "Pedir sinal de volta". O pedido vai para o suporte e, sem entrega, o sinal volta para o cliente. O Tatu não paga nada: o sinal ainda estava guardado. |
 
@@ -579,7 +579,7 @@ O que ainda não foi decidido. Quando decidir, a regra sobe para a seção certa
 - [ ] **Profissões à distância no lançamento.** (#146) As telas usam Designer, Programador, Professor, Contador e Advogado como exemplo.
 - [ ] **Arquivos e links no chat à distância.** (#146) Como conviver com o contato oculto (RN-85, fase 2).
 - [ ] **Print no iPhone.** (#149) O Android bloqueia print de verdade. O iPhone não deixa bloquear, só esconder o conteúdo no print e na gravação. Foto com outro celular sempre funciona, por isso a marca d'água com o nome do cliente.
-- [ ] **Números do serviço à distância.** (#146) Sinal de até 30%, prévia de 24 horas, aprovação automática em 48 horas, resposta do suporte em 2 dias úteis: todos são exemplos.
+- [ ] **Números do serviço à distância.** (#146) Sinal de até 30%, cancelar com o sinal de volta (10 minutos, ou 24 horas sem o profissional aparecer), lembrete ao profissional com 20 horas, prévia de 24 horas, aprovação automática em 48 horas, resposta do suporte em 2 dias úteis: todos são exemplos. Por enquanto, a prévia é só imagem e a entrega aceita foto, vídeo, PDF e Office de até 50 MB (limite do plano gratuito do servidor); link, zip e programa (RN-125 a RN-127) entram com o antivírus e a verificação de link.
 - [ ] **Canal do Tatu.** (#151) Se a pessoa pode silenciar o canal e quantas mensagens por mês no máximo.
 - [ ] **Moderação de arquivos.** (#101) Escolher os fornecedores (antivírus, nudez, abuso infantil), quanto tempo guardar as provas e como fazer a comunicação às autoridades. Revisar com advogado.
 - [ ] **Acessibilidade · próximas ideias** (#150) (registradas, não implementar agora):

@@ -10,6 +10,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/conversas.dart';
+import '../../../data/pedido_servidor.dart' show pedidoEmConversa;
 import '../../../data/pedidos.dart';
 import '../../../data/seguranca.dart';
 import '../../../shared/formatadores.dart';
@@ -30,6 +31,7 @@ import 'pedido_cancelado_page.dart';
 import '../../entrada/ligacao_page.dart';
 import '../../../data/ligacao.dart';
 import '../chamar/imprevisto_page.dart';
+import '../../../data/cancelar_distancia.dart';
 import 'cancelar_pedido_sheet.dart';
 
 /// Pedido em andamento: profissional, etapas, dados e "Cancelar pedido".
@@ -192,14 +194,29 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
     final reserva = v != null && v.situacao == SituacaoValor.confirmado
         ? v.total
         : lerReais(p.valor);
-    final escolha = await mostrarCancelarPedido(
-      context,
-      profissional: p.profissional,
-      servico: p.servico,
-      feminino: p.feminino,
-      pedido: p,
-      reserva: reserva > 0 ? reserva : null,
-    );
+    // RN-103: à distância com o valor confirmado, a folha é a do sinal.
+    final id = conversa?.idPedido ?? pedidoEmConversa;
+    CancelarDistancia? distancia;
+    CancelamentoEscolhido? escolha;
+    if (p.distancia && v?.situacao == SituacaoValor.confirmado && id != null) {
+      distancia = await mostrarCancelarDistancia(
+        context,
+        pedido: id,
+        profissional: p.profissional,
+        servico: p.servico,
+        feminino: p.feminino,
+      );
+      if (distancia != null) escolha = (custo: 0, km: null, motivo: null);
+    } else {
+      escolha = await mostrarCancelarPedido(
+        context,
+        profissional: p.profissional,
+        servico: p.servico,
+        feminino: p.feminino,
+        pedido: p,
+        reserva: reserva > 0 ? reserva : null,
+      );
+    }
     if (escolha == null || !context.mounted) return;
     aplicarCancelamentoCliente(
       escolha: escolha,
@@ -211,13 +228,17 @@ class _PedidoAndamentoPageState extends State<PedidoAndamentoPage> {
       pedido: p,
       conversa: conversa,
       reserva: reserva > 0 ? reserva : null,
+      distancia: distancia,
     );
+    final custo = escolha.custo;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => PedidoCanceladoPage(
           profissional: p.primeiroNome,
           feminino: p.feminino,
-          cobrado: escolha.custo,
+          cobrado: custo,
+          sinal: distancia?.sinal ?? 0,
+          sinalVolta: distancia?.sinalVolta ?? false,
         ),
       ),
     );

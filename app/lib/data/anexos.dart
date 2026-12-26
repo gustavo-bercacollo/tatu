@@ -88,6 +88,11 @@ class SeletorArquivoMock implements SeletorArquivo {
 /// Trocado nos testes.
 SeletorArquivo seletorArquivo = SeletorArquivoMock();
 
+/// RN-125: o arquivo de uma entrega à distância.
+SeletorArquivo seletorEntrega = SeletorArquivoMock(
+  const ArquivoEnviado('entrega.pdf'),
+);
+
 /// Anexos do pedido que está sendo descrito na Home.
 class AnexosPedido extends ChangeNotifier {
   final _itens = <AnexoPedido>[];

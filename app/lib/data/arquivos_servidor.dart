@@ -69,6 +69,30 @@ String extensaoDoTipo(String tipo) => switch (tipo) {
   _ => 'jpg',
 };
 
+/// RN-125: o tipo do arquivo de uma entrega à distância, pela extensão (os
+/// que o servidor aceita). Nulo = não vai.
+String? tipoAceitoNaEntrega(String nome) => switch (nome
+    .toLowerCase()
+    .split('.')
+    .last) {
+  'jpg' || 'jpeg' => 'image/jpeg',
+  'png' => 'image/png',
+  'webp' => 'image/webp',
+  'heic' => 'image/heic',
+  'mp4' || 'm4v' => 'video/mp4',
+  'mov' => 'video/quicktime',
+  'pdf' => 'application/pdf',
+  'docx' =>
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'pptx' =>
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  _ => null,
+};
+
+String tipoDaEntrega(String nome, Uint8List bytes) =>
+    tipoAceitoNaEntrega(nome) ?? tipoDoArquivo(bytes);
+
 final _sorteio = Random.secure();
 
 /// Nome único para não sobrescrever (o servidor só deixa criar).

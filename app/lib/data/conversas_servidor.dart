@@ -10,6 +10,7 @@ import 'conversas.dart';
 import 'conversas_profissional.dart';
 import 'guardado/guardados.dart';
 import 'login.dart';
+import 'trabalho_distancia.dart';
 import 'pedido_servidor.dart' show pedidoAcompanhado;
 import 'avaliacoes_servidor.dart' show carregarHistorico, carregarServicos;
 
@@ -135,7 +136,12 @@ Future<void> carregarConversas() async {
 }
 
 /// A lista de `minhas_conversas` (do servidor ou guardada) nas telas.
-void aplicarConversas(List j) {
+///
+/// [doAparelho]: a que estava guardada; o que mudou desde então já chegou
+/// pela notificação.
+void aplicarConversas(List j, {bool doAparelho = false}) {
+  final avisar = !doAparelho && _leuDe == conta.pessoaId;
+  if (!doAparelho) _leuDe = conta.pessoaId;
   final lista = [
     for (final m in j)
       if (m is Map) ?conversaDoServidor(m),
@@ -160,7 +166,23 @@ void aplicarConversas(List j) {
     for (final c in lista)
       if (!c.souCliente) c,
   ], pedidoAoVivo: pedidoAcompanhado);
+  // Depois das conversas: o aviso no topo mostra de quem é.
+  for (final m in j) {
+    if (m case {
+      'pedido': {'id': final String pedido, 'distancia': final Map d},
+    }) {
+      trabalhosDistancia.receber(
+        pedido,
+        d,
+        souCliente: m['sou_cliente'] == true,
+        avisar: avisar,
+      );
+    }
+  }
 }
+
+/// A conta cuja lista já veio do servidor desde que o app abriu.
+String? _leuDe;
 
 DateTime? _ultimaDoOutro(Object? mensagens) => mensagens is! List
     ? null
@@ -229,6 +251,8 @@ ConversaServidor? conversaDoServidor(Map m) {
     deslocamento: ((p['deslocamento_centavos'] as num?) ?? 0) / 100,
     deslocamentoKm: (p['deslocamento_km'] as num?)?.toDouble(),
     visitaCobrada: ((p['visita_cobrada_centavos'] as num?) ?? 0) / 100,
+    sinal: ((p['sinal_centavos'] as num?) ?? 0) / 100,
+    sinalSituacao: p['sinal_situacao'] as String?,
     mensagens: [
       if (mensagens is List)
         for (final x in mensagens)

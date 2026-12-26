@@ -139,7 +139,7 @@ class _Aviso {
   _Aviso.mensagem(MensagemChegou m)
     : tipo = null,
       mensagem = m,
-      titulo = m.nome,
+      titulo = m.titulo ?? m.nome,
       texto = m.texto,
       duracao = AreaAvisos.tempoMensagem,
       seguranca = false;
@@ -529,7 +529,10 @@ class _Conteudo extends StatelessWidget {
                 const SizedBox(height: 1),
                 Text(
                   aviso.texto,
-                  maxLines: m != null
+                  // O aviso com título próprio aparece inteiro (RN-103).
+                  maxLines: m?.titulo != null
+                      ? 5
+                      : m != null
                       ? 2
                       : letraMaior
                       ? null

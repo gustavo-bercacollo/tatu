@@ -191,6 +191,7 @@ class LadoCliente {
           c,
           visita: (r['visita'] as num).toDouble(),
           servico: (r['servico'] as num).toDouble(),
+          sinal: (r['sinal'] as num? ?? 0).toDouble(),
           antigo: r['antigo'] == true,
         );
       case 'novo_valor':
@@ -205,6 +206,7 @@ class LadoCliente {
           c,
           visita: visita <= total ? visita : 0,
           servico: total - (visita <= total ? visita : 0),
+          sinal: (r['sinal'] as num? ?? 0).toDouble(),
           antigo: true,
         );
         conversas.confirmarValor(c);

@@ -11,6 +11,7 @@ import '../../../shared/widgets/nota_icone.dart';
 import '../../../shared/widgets/selo_plano_fixo.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
@@ -48,7 +49,10 @@ import '../../../data/retorno_v98.dart';
 import '../../entrada/retorno_ligado.dart' show abrirRetorno;
 
 import '../../../data/arquivos_seguros.dart';
+import '../../../data/cancelar_distancia.dart';
 import '../../../data/regras_distancia.dart';
+import '../../../data/trabalho_distancia.dart';
+import '../../../data/arquivos_servidor.dart';
 import '../../entrada/chat_encerrado.dart';
 import '../../entrada/conta_suspensa_page.dart';
 import '../chamar/procurando_page.dart';
@@ -304,8 +308,8 @@ class _ChatPageState extends State<ChatPage> {
       }
     }
     // RN-99/RN-100: à distância, protótipo: chega uma prévia e depois a
-    // 1ª entrega.
-    if (_c.distancia) {
+    // 1ª entrega. De verdade, elas vêm do servidor.
+    if (_c.distancia && ponte == null) {
       _timer?.cancel();
       _timer = Timer(widget.resposta * 2, () {
         conversas.receberPrevia(_c);
@@ -405,6 +409,209 @@ class _ChatPageState extends State<ChatPage> {
       return p.enviar({'tipo': 'contraproposta', 'total': total});
     }
     _timer = Timer(widget.resposta, () => conversas.profissionalResponde(_c));
+  }
+
+  // ---------- O trabalho à distância no servidor (RN-99 a RN-105) ----------
+
+  TrabalhoDistancia? get _trabalho =>
+      _c.distancia ? trabalhosDistancia.doPedido(_c.idPedido) : null;
+
+  bool _respondendo = false;
+
+  /// Só muda na tela depois que o servidor confirma.
+  Future<bool> _noServidor(Future<void> Function() acao) async {
+    if (_respondendo) return false;
+    setState(() => _respondendo = true);
+    try {
+      await acao();
+      return true;
+    } on ErroLogin catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.mensagem)));
+      }
+      return false;
+    } finally {
+      _respondendo = false;
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _aprovarNoServidor(TrabalhoDistancia t) async {
+    final foi = await _noServidor(
+      () => trabalhosDistancia.responder(t, AcaoEntrega.aprovar),
+    );
+    if (!foi) return;
+    // O card de Concluídos vem do servidor.
+    if (pedidos.doProfissional(_c.nome) case final p?) {
+      pedidos.concluidoNoServidor(p);
+    }
+    ConversasRepo.aoConcluir?.call();
+  }
+
+  Future<void> _ajusteNoServidor(TrabalhoDistancia t) async {
+    final texto = await pedirAjuste(
+      context,
+      nome: '${_c.artigo == 'a' ? 'A' : 'O'} ${_c.primeiroNome}',
+    );
+    if (texto == null || !mounted) return;
+    await _noServidor(
+      () => trabalhosDistancia.responder(t, AcaoEntrega.ajuste, texto),
+    );
+  }
+
+  Future<void> _reembolsoNoServidor(TrabalhoDistancia t) async {
+    final motivo = await pedirReembolso(
+      context,
+      restante: t.restante,
+      sinal: t.sinal,
+      nome: '${_c.artigo} ${_c.primeiroNome}',
+    );
+    if (motivo == null || !mounted) return;
+    await _noServidor(
+      () => trabalhosDistancia.responder(t, AcaoEntrega.reembolso, motivo),
+    );
+  }
+
+  void _abrirEntrega(ArquivoDistancia a) =>
+      abrirDocumento(context, 'entregas', a.caminho).ignore();
+
+  /// RN-99: a prévia só abre aqui dentro.
+  Widget _previaDoServidor(ArquivoDistancia a) => BalaoPrevia(
+    valida: !a.expirou,
+    horas: a.horasQueFaltam,
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PreviaProtegidaPage(
+          de: _c.primeiroNome,
+          feminino: _c.feminino,
+          enviadaEm: a.enviadoEm,
+          carregar: () async =>
+              await arquivos?.baixar('entregas', a.caminho) ??
+              (throw const ErroLogin('Não deu para abrir a prévia.')),
+        ),
+      ),
+    ),
+  );
+
+  /// RN-123: o arquivo recebido pode ser denunciado (continua na conversa:
+  /// a entrega ainda precisa de resposta).
+  Future<void> _denunciarEntrega(ArquivoDistancia a) async {
+    final motivo = await denunciarArquivo(context);
+    if (motivo == null || !mounted) return;
+    segurancaConteudo.denunciar(a.caminho, motivo);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('Denúncia enviada ao suporte.')),
+      );
+  }
+
+  Widget _entregaDoServidor(TrabalhoDistancia t, ArquivoDistancia a) {
+    final nome = _c.primeiroNome;
+    final max = RegrasDistancia.maxEntregas;
+    final ultima = a.id == t.entregas.last.id;
+    final arquivo = GestureDetector(
+      onTap: () => _abrirEntrega(a),
+      child: BalaoArquivo(
+        nome: a.nome,
+        detalhe: '${a.detalhe} · Toque para abrir',
+      ),
+    );
+    const espaco = SizedBox(height: TatuMedidas.entreItens);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        NotaChat('$nome enviou a entrega ${a.numero} de $max'),
+        espaco,
+        if (ultima && t.esperaCliente)
+          IgnorePointer(
+            ignoring: _respondendo,
+            child: Opacity(
+              opacity: _respondendo ? 0.5 : 1,
+              child: CartaoEntregaRecebida(
+                numero: a.numero,
+                arquivo: a.nome,
+                detalhe: a.detalhe,
+                restante: t.restante,
+                onAbrir: () => _abrirEntrega(a),
+                onAprovar: () => _aprovarNoServidor(t),
+                onOutro: a.numero >= max
+                    ? () => _reembolsoNoServidor(t)
+                    : () => _ajusteNoServidor(t),
+              ),
+            ),
+          )
+        else
+          arquivo,
+        if (a.numero == 1 && t.ajuste != null) ...[
+          espaco,
+          const MarcadorChat('Você pediu um ajuste'),
+          espaco,
+          BalaoChat(texto: t.ajuste!, minha: true, outro: '${_c.artigo} $nome'),
+        ],
+        if (ultima && t.aprovado) ...[
+          espaco,
+          CartaoEntregaAprovada(
+            restante: t.restante,
+            total: t.total,
+            nome: nome,
+            sozinha: t.aprovadaSozinha,
+            onAvaliar: _avaliar,
+          ),
+        ],
+        if (ultima && t.emAnalise) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          // RN-104: o restante fica guardado até o suporte decidir.
+          CaixaEmAnalise(
+            titulo: 'Reembolso em análise',
+            texto:
+                'Resposta em até ${RegrasDistancia.diasUteisSuporte} dias '
+                'úteis.\n${t.sinal > 0 ? 'Nada foi cobrado além do sinal.' : 'Nada foi cobrado.'}',
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// RN-105: passou o prazo sem entrega.
+  List<Widget> _semEntregaNoServidor(TrabalhoDistancia t) {
+    if (t.entregas.isNotEmpty) return const [];
+    const espaco = SizedBox(height: TatuMedidas.entreSecoes);
+    if (t.emAnalise) {
+      return [
+        espaco,
+        CaixaEmAnalise(
+          titulo: 'Sinal de volta em análise',
+          texto:
+              'Resposta em até ${RegrasDistancia.diasUteisSuporte} dias '
+              'úteis.',
+        ),
+      ];
+    }
+    if (!t.semEntregaNoPrazo || trabalhosDistancia.esperandoMais(t.pedido)) {
+      return const [];
+    }
+    return [
+      espaco,
+      IgnorePointer(
+        ignoring: _respondendo,
+        child: CartaoSemEntrega(
+          nome: '${_c.artigo == 'a' ? 'A' : 'O'} ${_c.primeiroNome}',
+          sinal: t.sinal,
+          onEsperar: () => trabalhosDistancia.esperarMais(t.pedido),
+          onPedirSinal: () =>
+              _noServidor(() => trabalhosDistancia.pedirSinalDeVolta(t)),
+        ),
+      ),
+    ];
+  }
+
+  /// Posição na conversa do que aconteceu em [em].
+  int _lugarDe(DateTime em) {
+    final i = _c.mensagens.indexWhere((x) => x.em.isAfter(em));
+    return i < 0 ? _c.mensagens.length : i;
   }
 
   /// RN-100/RN-101: cartão de cada entrega conforme a situação.
@@ -550,6 +757,7 @@ class _ChatPageState extends State<ChatPage> {
 
   /// RN-105: o prazo acabou sem entrega: pode pedir o sinal de volta.
   List<Widget> _semEntrega() {
+    if (_trabalho case final t?) return _semEntregaNoServidor(t);
     final e = _c.entrega;
     final v = _c.valor;
     if (e == null || v == null || v.sinal <= 0) return const [];
@@ -794,7 +1002,32 @@ class _ChatPageState extends State<ChatPage> {
         CartaoValorConfirmado(valor: a),
       ]);
     }
-    if (v != null && !valorAberto) por(v.ancora ??= n, _valor());
+    final t = _trabalho;
+    // O valor vem sempre antes do primeiro arquivo do trabalho.
+    final primeiro = t == null || t.arquivos.isEmpty
+        ? n
+        : _lugarDe(t.arquivos.first.enviadoEm);
+    if (v != null && !valorAberto) {
+      por(math.min(v.ancora ??= n, primeiro), _valor());
+    }
+    if (t != null) {
+      for (final a in t.arquivos) {
+        por(_lugarDe(a.enviadoEm), [
+          const SizedBox(height: 18),
+          GestureDetector(
+            key: ValueKey('arquivo ${a.id}'),
+            onLongPress: () => _denunciarEntrega(a),
+            child: a.previa ? _previaDoServidor(a) : _entregaDoServidor(t, a),
+          ),
+        ]);
+      }
+      if (t.textoDecisao(feminino: _c.feminino) case final texto?) {
+        por(n, [
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          MarcadorChat(texto),
+        ]);
+      }
+    }
     return m;
   }
 
@@ -1168,10 +1401,22 @@ class _ChatPageState extends State<ChatPage> {
   /// da porta (depois, o serviço já começou).
   bool get _podeCancelar {
     if (!_c.emAndamento || _c.cancelamento != null) return false;
+    // RN-103: à distância, até a 1ª entrega (o servidor confere).
+    if (_c.distancia) {
+      if (_trabalho case final t?) {
+        return t.trabalhando && t.entregas.isEmpty;
+      }
+      return !_cancelaComSinal || (_c.entrega?.enviadas ?? 0) == 0;
+    }
     final p = pedidos.doProfissional(_c.nome);
     return p == null ||
         (p.iniciadoEm == null && p.concluidoEm == null && !p.distancia);
   }
+
+  /// RN-103: à distância com o valor confirmado, quem diz o que acontece
+  /// com o sinal é o servidor.
+  bool get _cancelaComSinal =>
+      _c.distancia && _c.valor?.situacao == SituacaoValor.confirmado;
 
   /// 16b · RN-319: menu suspenso do ⋯, com o ícone à direita.
   Future<void> _menu() async {
@@ -1266,14 +1511,28 @@ class _ChatPageState extends State<ChatPage> {
   Future<void> _cancelarPedido() async {
     final p = pedidos.doProfissional(_c.nome);
     final reserva = _reserva;
-    final escolha = await mostrarCancelarPedido(
-      context,
-      profissional: _c.nome,
-      servico: _c.servico,
-      feminino: _c.feminino,
-      pedido: p,
-      reserva: reserva,
-    );
+    final id = _c.idPedido ?? pedidoEmConversa;
+    CancelarDistancia? distancia;
+    CancelamentoEscolhido? escolha;
+    if (_cancelaComSinal && id != null) {
+      distancia = await mostrarCancelarDistancia(
+        context,
+        pedido: id,
+        profissional: _c.nome,
+        servico: _c.servico,
+        feminino: _c.feminino,
+      );
+      if (distancia != null) escolha = (custo: 0, km: null, motivo: null);
+    } else {
+      escolha = await mostrarCancelarPedido(
+        context,
+        profissional: _c.nome,
+        servico: _c.servico,
+        feminino: _c.feminino,
+        pedido: p,
+        reserva: reserva,
+      );
+    }
     if (escolha == null || !mounted) return;
     _timer?.cancel();
     aplicarCancelamentoCliente(
@@ -1286,6 +1545,7 @@ class _ChatPageState extends State<ChatPage> {
       pedido: p,
       conversa: _c,
       reserva: reserva,
+      distancia: distancia,
     );
     // 16e: desce até o resumo do cancelamento.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1305,10 +1565,22 @@ class _ChatPageState extends State<ChatPage> {
           '${x.porVoce ? 'Por você' : 'Por ${_c.artigo == 'a' ? 'ela' : 'ele'}'}'
           ' · $dia, $hora',
       linhas: [
-        ('Cobrado', reais(x.cobrado), false),
+        // RN-103: à distância, o sinal fica ou volta.
+        if (x.sinal > 0)
+          (
+            'Sinal de ${reaisInteiros(x.sinal)}',
+            x.sinalVolta
+                ? 'Volta para você'
+                : 'Ficou com ${_c.artigo} ${_c.primeiroNome}',
+            false,
+          )
+        else
+          ('Cobrado', reais(x.cobrado), false),
         if (r != null)
           (
-            'Reserva de ${reaisInteiros(r)}',
+            x.sinal > 0
+                ? 'Restante de ${reaisInteiros(r - x.sinal)}'
+                : 'Reserva de ${reaisInteiros(r)}',
             x.cobrado == 0
                 ? 'Liberada'
                 : '${reaisInteiros(r - x.cobrado)} liberados',
@@ -1568,6 +1840,7 @@ class _ChatPageState extends State<ChatPage> {
         meusRetornos,
         guardados,
         aoVivo,
+        trabalhosDistancia,
       ]),
       builder: (context, _) {
         final msgs = _c.mensagens;
@@ -1792,7 +2065,14 @@ class _ChatPageState extends State<ChatPage> {
                   ...?antes[msgs.length],
                   const SizedBox(height: TatuMedidas.entreSecoes),
                   // RN-325: encerrada pelo Tatu, sem custo.
-                  if (cancelado.semResposta)
+                  if (cancelado.semResposta && _trabalho != null) ...[
+                    // RN-105: encerrado sem entrega (a decisão do suporte
+                    // já está na conversa).
+                    if (_trabalho?.decisao == null)
+                      const MarcadorChat(
+                        'Pedido encerrado sem entrega. Nada foi cobrado',
+                      ),
+                  ] else if (cancelado.semResposta)
                     const MarcadorChat(
                       'Conversa encerrada por falta de resposta',
                     )
@@ -1819,9 +2099,11 @@ class _ChatPageState extends State<ChatPage> {
                   // 16e · RN-321: no lugar do campo, "Pedir de novo".
                   ? RodapeCancelado(
                       // RN-44: ele cancelou sem valor reservado: nada a liberar.
-                      nota:
-                          cancelado.semResposta ||
-                              (!cancelado.porVoce && cancelado.reserva == null)
+                      nota: cancelado.semResposta && _trabalho?.decisao != null
+                          ? 'Conversa encerrada · o banco pode levar 2 dias'
+                          : cancelado.semResposta ||
+                                (!cancelado.porVoce &&
+                                    cancelado.reserva == null)
                           ? 'Nada foi cobrado.'
                           : 'Conversa encerrada · o banco pode levar 2 dias',
                       botao: 'Pedir de novo',

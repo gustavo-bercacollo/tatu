@@ -1117,8 +1117,13 @@ class BalaoPrevia extends StatelessWidget {
     required this.valida,
     this.minha = false,
     this.vistaPor,
+    this.horas,
     this.onTap,
   });
+
+  /// Horas que faltam para expirar, pelo servidor (que não sabe se foi
+  /// vista). Nulo = demonstração.
+  final int? horas;
 
   /// Ainda não expirou.
   final bool valida;
@@ -1130,7 +1135,11 @@ class BalaoPrevia extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final detalhe = minha
+    final detalhe = horas != null
+        ? (valida
+              ? '${minha ? 'Enviada' : 'Só para ver'} · expira em ${horas}h'
+              : 'Expirada')
+        : minha
         ? (valida
               ? 'Enviada · expira em 24h'
               : 'Vista ${vistaPor == null ? '' : 'pela $vistaPor '}· expirada')

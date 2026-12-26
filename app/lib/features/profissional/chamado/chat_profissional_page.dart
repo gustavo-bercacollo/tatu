@@ -21,7 +21,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../cliente/mensagens/entrega_distancia.dart' show LinhaArquivo;
+import '../../cliente/mensagens/entrega_distancia.dart'
+    show CaixaEmAnalise, LinhaArquivo;
+import '../../../data/trabalho_distancia.dart';
+import '../../../data/anexos.dart' show seletorEntrega;
+import '../../../data/arquivos_servidor.dart';
+import '../../../data/limites_servidor.dart' show novaChave;
 import '../../entrada/chat_encerrado.dart';
 import '../../../shared/widgets/menu_contexto.dart';
 import '../../cliente/mensagens/cartao_valor.dart' show horaMinuto;
@@ -167,9 +172,13 @@ void _avisarNoTopo(Recado r) {
 /// cliente nunca vem junto.
 void receberCancelamentoDoCliente(Recado r) =>
     atendimentoProfissional.clienteCancelou(
-      recebe: (r['cobrado'] as num? ?? 0).toDouble(),
+      // RN-103: do sinal sai a taxa do Tatu; do deslocamento, não (RN-250).
+      recebe:
+          (r['cobrado'] as num? ?? 0).toDouble() *
+          (r['distancia'] == true ? 1 - taxaTatu : 1),
       km: (r['km'] as num?)?.toDouble(),
       aCaminho: r['a_caminho'] == true,
+      distancia: r['distancia'] == true,
     );
 
 /// Em que ponto está a combinação do valor.
@@ -349,6 +358,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   /// Já concluiu: falta só o cliente confirmar.
   bool get _esperaConfirmar =>
+      // À distância, depois da entrega o trabalho ainda pode voltar (RN-101).
+      !_chamado.distancia &&
       _daLista?.situacao == 'aguardando_confirmacao' &&
       !atendimentoProfissional.ativo;
 
@@ -706,7 +717,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       cliente: _chamado.cliente,
       feminino: _chamado.feminino,
       em: em,
-      recebe: s.deslocamento,
+      recebe: s.deslocamento + s.sinalPago * (1 - taxaTatu),
       km: s.deslocamentoKm,
       semResposta: s.canceladoPor == 'tatu',
     );
@@ -1016,6 +1027,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         'tipo': 'valor',
         'visita': v.visita,
         'servico': v.total - v.visita,
+        if (v.sinal > 0) 'sinal': v.sinal,
         if (_acabou) ...{
           'novo': v.descricao ?? '',
           'pedido': ?_daLista?.idPedido,
@@ -1030,6 +1042,12 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   bool _naTela() => mounted && ModalRoute.of(context)?.isCurrent == true;
 
+  static double _sinalDe(Recado r) => (r['sinal'] as num? ?? 0).toDouble();
+
+  /// RN-102: só à distância.
+  String get _detalheDoSinal =>
+      _meuSinal > 0 ? 'Sinal de ${reaisInteiros(_meuSinal)}' : '';
+
   void _doCliente(Recado r) {
     if (!mounted || !_ehDaqui(r)) return;
     switch (r['tipo']) {
@@ -1042,6 +1060,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       case 'contraproposta':
         setState(() {
           _proposta = (r['total'] as num).toDouble();
+          _meuSinal = _sinalDe(r);
           _estado = EstadoValor.contraproposta;
         });
       case 'valor_nao_foi':
@@ -1066,9 +1085,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           _rodada = r['rodada'] as int;
           _meuValor = total;
           _minhaVisita = visita;
+          _meuSinal = _sinalDe(r);
           _meuDetalhe = visita > 0
               ? 'Visita ${reais(visita)} · Serviço ${reais(total - visita)}'
-              : '';
+              : _detalheDoSinal;
           _estado = EstadoValor.aguardando;
         });
       case 'ja_saiu':
@@ -1084,6 +1104,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         setState(() {
           _combinado = (r['total'] as num).toDouble();
           if (r['visita'] case final num v) _minhaVisita = v.toDouble();
+          if (r['sinal'] is num) {
+            _meuSinal = _sinalDe(r);
+            if (_chamado.distancia) _meuDetalhe = _detalheDoSinal;
+          }
           // Ao reabrir, o card fica onde já estava na conversa.
           if (_estado != EstadoValor.combinado) _estado = EstadoValor.combinado;
         });
@@ -1158,6 +1182,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
     // RN-95: à distância não há "Estou a caminho" (abandono à distância
     // ainda é decisão em aberto). O valor vira marcador (RN-103: sinal).
     if (_chamado.distancia) {
+      // Com o servidor, o card e o trabalho já contam isso.
+      if (ponte != null) return;
       setState(
         () => _mensagens.add((
           '${_esp}marca:Valor combinado · ${reais(_combinado)}'
@@ -1285,7 +1311,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ..irAteCliente(s)
         ..iniciar(agora);
     }
-    _inicioDistancia ??= agora;
+    _inicioDistancia ??= _daLista?.iniciadoEm ?? agora;
     // Volta ao chat: de lá saem a prévia e a entrega (RN-99, RN-100).
     final acao = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -1301,19 +1327,212 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   // ---------- Entrega à distância (RN-99 a RN-103) ----------
 
+  /// O trabalho deste chat no servidor (nulo na demonstração).
+  TrabalhoDistancia? get _trabalho => _chamado.distancia
+      ? trabalhosDistancia.doPedido(_daLista?.idPedido)
+      : null;
+
+  /// Prévia ou entrega de verdade: escolhe, confere e manda.
+  Future<void> _mandarNoServidor({required bool previa}) async {
+    final t = _trabalho;
+    if (t == null) {
+      return _avisar('Ainda carregando o trabalho. Tente de novo.');
+    }
+    if (trabalhosDistancia.envios[t.pedido] case final e?) {
+      return _avisar(
+        e.enviando
+            ? 'Espere o arquivo anterior terminar de enviar.'
+            : 'O arquivo anterior não foi. Tente de novo ou desista dele.',
+      );
+    }
+    if (previa ? !t.trabalhando : !t.podeEntregar) {
+      return _avisar(
+        t.emAnalise
+            ? 'O suporte está analisando este pedido.'
+            : 'Espere a resposta ${_chamado.feminino ? 'da' : 'do'} $_nome.',
+      );
+    }
+    final ArquivoEnviado? a;
+    if (previa) {
+      // RN-127: por enquanto, a prévia é só imagem.
+      final imagem = await perfil.pedirImagem(OrigemFoto.galeria);
+      a = imagem == null
+          ? null
+          : ArquivoEnviado(
+              'previa.${extensaoDoTipo(tipoDaImagem(imagem))}',
+              mb: imagem.length / (1024 * 1024),
+              bytes: imagem,
+            );
+    } else {
+      a = await seletorEntrega.escolher();
+    }
+    if (a == null || !mounted) return;
+    // RN-125: o que o servidor já aceita.
+    if (tipoAceitoNaEntrega(a.nome) == null) {
+      return _avisar('Por enquanto vão foto, vídeo, PDF e Office.');
+    }
+    if (!RegrasArquivo.cabeNaEntregaAgora(a.mb)) {
+      return _avisar(
+        'Arquivo grande demais (até ${RegrasArquivo.limiteEntregaAgoraMb} MB).',
+      );
+    }
+    if (!previa) {
+      final n = t.entregas.length + 1;
+      final vai = await confirmar(
+        context,
+        titulo: 'Enviar a entrega $n de ${RegrasDistancia.maxEntregas}?',
+        texto:
+            '${a.nome} · ${a.detalhe}\n\n'
+            '${n == 1 ? 'Depois dela, ${_chamado.feminino ? 'a' : 'o'} $_nome aprova ou pede um ajuste.' : 'É a última. Não dá para mandar outra.'}',
+        confirmar: 'Enviar entrega',
+        iconeAviso: false,
+      );
+      if (!vai || !mounted) return;
+    }
+    // O resultado aparece na conversa (enviando, erro ou o cartão).
+    await trabalhosDistancia.mandar(
+      EnvioDistancia(
+        pedido: t.pedido,
+        previa: previa,
+        arquivo: a,
+        chave: novaChave(),
+      ),
+    );
+  }
+
+  /// Posição na conversa do que aconteceu em [em].
+  int _lugarDe(DateTime em, List<MensagemComHora?> horas) {
+    final i = horas.indexWhere((h) => h?.em.isAfter(em) ?? false);
+    return i < 0 ? _mensagens.length : i;
+  }
+
+  /// RN-99 a RN-105: prévias, entregas e respostas antes da mensagem [i].
+  List<Widget> _doTrabalho(List<MensagemComHora?> horas, int i) {
+    final t = _trabalho;
+    if (t == null) return const [];
+    final ela = _chamado.feminino ? 'a' : 'o';
+    const espaco = SizedBox(height: TatuMedidas.entreItens);
+    final fim = i == _mensagens.length;
+    return [
+      for (final a in t.arquivos)
+        if (_lugarDe(a.enviadoEm, horas) == i) ...[
+          const SizedBox(height: 18),
+          if (a.previa)
+            BalaoPrevia(
+              minha: true,
+              valida: !a.expirou,
+              horas: a.horasQueFaltam,
+            )
+          else ...[
+            GestureDetector(
+              onTap: () =>
+                  abrirDocumento(context, 'entregas', a.caminho).ignore(),
+              child: _CartaoEntregaEnviada(
+                numero: a.numero,
+                arquivo: a.nome,
+                detalhe: a.detalhe,
+              ),
+            ),
+            if (a.id == t.entregas.last.id && t.esperaCliente) ...[
+              espaco,
+              MarcadorChat(
+                '${a.numero == 1 && t.sinal > 0 ? 'Sinal de ${reaisInteiros(t.sinal)} liberado · ' : ''}'
+                'aguardando $ela $_nome aprovar',
+              ),
+            ],
+            if (a.numero == 1 && t.ajuste != null) ...[
+              espaco,
+              _AjustePedido(
+                cliente: _nome,
+                feminino: _chamado.feminino,
+                texto: t.ajuste!,
+                botoes: t.podeEntregar,
+                onPrevia: _enviarPrevia,
+                onEntrega: _enviarEntrega,
+              ),
+            ],
+          ],
+        ],
+      if (fim) ...[
+        if (trabalhosDistancia.envios[t.pedido] case final e?)
+          ..._enviandoArquivo(e),
+        if (t.emAnalise) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          CaixaEmAnalise(
+            titulo: t.reembolsoMotivo != null
+                ? 'Reembolso em análise'
+                : 'Sinal em análise',
+            texto:
+                '${_chamado.feminino ? 'A' : 'O'} $_nome pediu '
+                '${t.reembolsoMotivo != null ? 'reembolso: ${t.reembolsoMotivo}.' : 'o sinal de volta, porque o prazo acabou sem entrega.'}\n'
+                'O suporte decide em até ${RegrasDistancia.diasUteisSuporte} '
+                'dias úteis.',
+          ),
+        ],
+        if (t.textoDecisao(feminino: _chamado.feminino) case final texto?) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          MarcadorChat(texto),
+        ],
+        if (t.aprovado && !_concluida) ...[
+          const SizedBox(height: TatuMedidas.entreSecoes),
+          MarcoConcluido(
+            t.aprovadaSozinha
+                ? 'Entrega aprovada sozinha · ${reais(t.total)}'
+                : '${_chamado.feminino ? 'A' : 'O'} $_nome aprovou · '
+                      '${reais(t.total)}',
+            nota: false,
+          ),
+        ],
+      ],
+    ];
+  }
+
+  /// O arquivo que está subindo, ou que não foi.
+  List<Widget> _enviandoArquivo(EnvioDistancia e) => [
+    const SizedBox(height: 18),
+    BalaoArquivo(
+      nome: e.arquivo.nome,
+      detalhe: e.erro == null
+          ? 'Enviando ${e.previa ? 'a prévia' : 'a entrega'}…'
+          : 'Não foi enviado',
+      minha: true,
+    ),
+    if (e.erro case final erro?) ...[
+      const SizedBox(height: TatuMedidas.entreItens),
+      CaixaAviso(erro),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          LinkAzul(
+            'Desistir',
+            perigo: true,
+            onTap: () => trabalhosDistancia.desistir(e),
+          ),
+          LinkAzul('Tentar de novo', onTap: () => trabalhosDistancia.mandar(e)),
+        ],
+      ),
+    ],
+  ];
+
   /// P112 · "O que você vai mandar?": prévia protegida ou entrega.
   Future<void> _anexo() async {
     // RN-347: antes de subir, confere o limite de arquivos.
     if (!limiteChat.podeEnviarArquivo(widget.servidor?.idPedido ?? _nome)) {
       return;
     }
-    final restantes =
-        RegrasDistancia.maxEntregas - atendimentoProfissional.entregas;
+    final t = _trabalho;
+    final restantes = t == null
+        ? RegrasDistancia.maxEntregas - atendimentoProfissional.entregas
+        : t.podeEntregar
+        ? RegrasDistancia.maxEntregas - t.entregas.length
+        : 0;
     final escolha = await mostrarFolha<String>(
       context,
       builder: (ctx) => _FolhaAnexo(
         cliente: _nome,
         restantes: restantes,
+        noServidor: ponte != null,
+        podePrevia: t?.trabalhando ?? true,
         onEscolher: (e) => Navigator.of(ctx).pop(e),
       ),
     );
@@ -1324,6 +1543,10 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
 
   /// RN-99: prévia protegida, à vontade.
   void _enviarPrevia() {
+    if (ponte != null) {
+      _mandarNoServidor(previa: true).ignore();
+      return;
+    }
     // RN-127: prévia só com imagem, vídeo, PDF ou link de teste. Protótipo:
     // a prévia é uma imagem.
     if (!RegrasArquivo.permitidoNaPrevia('previa.jpg')) return;
@@ -1334,6 +1557,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
   /// RN-100/RN-101/RN-103: entrega (no máximo 2). Na 1ª, o sinal é
   /// liberado. Protótipo: na 1ª a cliente pede ajuste; na 2ª, aprova.
   Future<void> _enviarEntrega() async {
+    if (ponte != null) return _mandarNoServidor(previa: false);
     final a = atendimentoProfissional;
     if (!a.podeEntregar) return;
     final c = _chamado;
@@ -1544,6 +1768,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
       planosFixos,
       meusRetornos,
       aoVivo,
+      trabalhosDistancia,
     ]),
     builder: (context, _) => AcompanhaConversa(
       canal: () => _daLista?.canal,
@@ -1758,12 +1983,19 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
               ],
             ],
           };
-    // O card fica onde a negociação mudou; o que veio depois, embaixo.
-    final ancora = _ancora;
-    final cartaoNoMeio =
-        cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
     // RN-372: a hora e o risquinho de cada mensagem.
     final horas = comHoras(_mensagens, _daLista?.registro ?? const []);
+    // O card fica onde a negociação mudou; o que veio depois, embaixo (e
+    // sempre antes do primeiro arquivo do trabalho à distância).
+    final primeiro = switch (_trabalho?.arquivos.firstOrNull) {
+      final a? => _lugarDe(a.enviadoEm, horas),
+      null => null,
+    };
+    final ancora = primeiro == null || (_ancora ?? primeiro) <= primeiro
+        ? _ancora
+        : primeiro;
+    final cartaoNoMeio =
+        cartao.isNotEmpty && ancora != null && ancora < _mensagens.length;
     return TelaChat(
       controle: _rolagem,
       // RN-355: 1ª vez, ainda sem as mensagens: balões em cinza.
@@ -1880,6 +2112,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
             ...cartao,
             const SizedBox(height: TatuMedidas.entreItens),
           ],
+          if (fim == null) ..._doTrabalho(horas, i),
           Padding(
             padding: EdgeInsets.only(
               top:
@@ -1920,6 +2153,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                   ),
           ),
         ],
+        if (_concluida && fim == null) ..._doTrabalho(horas, _mensagens.length),
         if (_concluida && _mensagens.length == _antes) ..._marco(),
         if (fim == null) ..._planoNoChat(),
         if (fim == null) ..._avisosDoRetorno(_mensagens.length),
@@ -1934,7 +2168,18 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
         ] else if (!cartaoNoMeio)
           ...cartao,
         if (fim == null) ..._novosValores(horas, _mensagens.length),
-        if (fim == null && (cancelado?.semResposta ?? false)) ...[
+        if (fim == null && !_concluida)
+          ..._doTrabalho(horas, _mensagens.length),
+        if (fim == null &&
+            (cancelado?.semResposta ?? false) &&
+            _trabalho != null) ...[
+          // RN-105: encerrado pelo Tatu sem entrega (a decisão do suporte
+          // já está na conversa).
+          if (_trabalho?.decisao == null) ...[
+            const SizedBox(height: TatuMedidas.entreSecoes),
+            const MarcadorChat('Pedido encerrado: o prazo acabou sem entrega'),
+          ],
+        ] else if (fim == null && (cancelado?.semResposta ?? false)) ...[
           // RN-325: encerrada pelo Tatu, sem custo.
           const SizedBox(height: TatuMedidas.entreSecoes),
           const MarcadorChat('Conversa encerrada por falta de resposta'),
@@ -1976,7 +2221,7 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
           : cancelado != null
           // 23c · RN-321: continua online; volta para o Início.
           ? RodapeCancelado(
-              nota: cancelado.semResposta
+              nota: cancelado.semResposta && _trabalho == null
                   // RN-325: não conta contra ninguém.
                   ? 'Não conta contra você. Você continua online.'
                   : 'Conversa encerrada. Você continua online.',
@@ -2051,7 +2296,8 @@ class _ChatProfissionalPageState extends State<ChatProfissionalPage> {
                       const SizedBox(height: TatuMedidas.entreItens),
                     ] else if (semAviso &&
                         _estado == EstadoValor.combinado &&
-                        _garantido) ...[
+                        _garantido &&
+                        !(_trabalho?.acabou ?? false)) ...[
                       FilledButton(
                         onPressed: c.distancia
                             ? _comecarDistancia
@@ -2476,7 +2722,15 @@ class _FolhaAnexo extends StatelessWidget {
     required this.cliente,
     required this.restantes,
     required this.onEscolher,
+    this.noServidor = false,
+    this.podePrevia = true,
   });
+
+  /// Os tipos que o servidor já aceita (sem link nem programa).
+  final bool noServidor;
+
+  /// Falso enquanto o cliente ou o suporte responde.
+  final bool podePrevia;
 
   final String cliente;
   final int restantes;
@@ -2548,16 +2802,21 @@ class _FolhaAnexo extends StatelessWidget {
               icone: TablerIcons.lock,
               titulo: 'Prévia protegida',
               // RN-127: só imagem, vídeo, PDF ou link de teste.
-              detalhe: 'Imagem, vídeo, PDF ou link de teste.',
+              detalhe: noServidor
+                  ? 'Uma imagem. Some em 24 horas.'
+                  : 'Imagem, vídeo, PDF ou link de teste.',
               lado: 'à vontade',
-              onTap: () => onEscolher('previa'),
+              onTap: podePrevia ? () => onEscolher('previa') : null,
             ),
             const SizedBox(height: TatuMedidas.entreItens),
             opcao(
               icone: TablerIcons.upload,
               titulo: 'Entrega',
               // RN-125: arquivo, programa ou link do site.
-              detalhe: 'Arquivo, programa ou link do site.',
+              detalhe: noServidor
+                  ? 'Foto, vídeo, PDF ou Office, até '
+                        '${RegrasArquivo.limiteEntregaAgoraMb} MB.'
+                  : 'Arquivo, programa ou link do site.',
               lado: restantes == 1 ? '1 restante' : '$restantes restantes',
               onTap: restantes > 0 ? () => onEscolher('entrega') : null,
             ),
@@ -2664,12 +2923,14 @@ class _AjustePedido extends StatelessWidget {
                         color: TatuColors.warningTexto,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        '$cliente pediu um ajuste',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: TatuColors.warningTexto,
+                      Expanded(
+                        child: Text(
+                          '$cliente pediu um ajuste',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: TatuColors.warningTexto,
+                          ),
                         ),
                       ),
                     ],

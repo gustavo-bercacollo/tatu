@@ -34,7 +34,12 @@ class ServicoFeito {
     this.foto,
     this.canceladoPorMim = false,
     this.soVisita = false,
+    this.soSinal = false,
   });
+
+  /// RN-103: o cliente cancelou à distância e o sinal ficou com ele (com a
+  /// taxa do Tatu).
+  final bool soSinal;
 
   /// RN-33: não houve serviço; recebeu só a visita (#335).
   final bool soVisita;

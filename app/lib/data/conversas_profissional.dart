@@ -475,6 +475,17 @@ class ConversasProfissionalRepo extends ChangeNotifier {
           ..antesDaConclusao = h?.length
           ..estadoChat = null;
       }
+      // À distância o trabalho dura dias: acabou (aprovado, devolvido pelo
+      // suporte…), sai do Início e da Atividade.
+      if (s.distancia &&
+          s.encerrado &&
+          c.situacao != null &&
+          c.situacao != s.situacao &&
+          s.pedido != pedidoAoVivo &&
+          atendimentoProfissional.chamado?.cliente == s.nome &&
+          (atendimentoProfissional.chamado?.distancia ?? false)) {
+        atendimentoProfissional.encerrar();
+      }
       // Cancelou, concluiu…: muda de grupo na lista.
       if (c.situacao != s.situacao) mudou = mudouSituacao = true;
       c
@@ -589,7 +600,11 @@ class ConversasProfissionalRepo extends ChangeNotifier {
     final c = conversas
         .where(
           (c) =>
-              c.idPedido != null && situacoesEmAndamento.contains(c.situacao),
+              c.idPedido != null &&
+              (situacoesEmAndamento.contains(c.situacao) ||
+                  // Depois da entrega, ainda pode vir um ajuste (RN-101).
+                  (c.chamado.distancia &&
+                      c.situacao == 'aguardando_confirmacao')),
         )
         .firstOrNull;
     if (c == null) return;

@@ -55,7 +55,17 @@ class ConversaServidor {
     this.deslocamento = 0,
     this.deslocamentoKm,
     this.visitaCobrada = 0,
+    this.sinal = 0,
+    this.sinalSituacao,
   });
+
+  /// RN-103: o sinal do pedido à distância e onde ele está ('guardado',
+  /// 'liberado', 'em_analise' ou 'devolvido').
+  final double sinal;
+  final String? sinalSituacao;
+
+  /// Cancelado à distância e o sinal ficou com o profissional.
+  double get sinalPago => sinalSituacao == 'liberado' ? sinal : 0;
 
   final NovoValorServidor? novoValor;
 

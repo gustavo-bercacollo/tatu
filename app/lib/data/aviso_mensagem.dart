@@ -16,7 +16,11 @@ class MensagemChegou {
     this.abreRetorno = false,
     this.abreEncerrado = false,
     this.jaNaTela,
+    this.titulo,
   });
+
+  /// No lugar do nome ("Dê notícias para a Ana", RN-103).
+  final String? titulo;
 
   /// A novidade já está na tela? A mensagem que esperou outro aviso confere
   /// de novo antes de aparecer (RN-360).

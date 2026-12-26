@@ -14,6 +14,7 @@ import 'conta.dart';
 import 'notificacoes.dart';
 import 'prazos.dart';
 import 'conversas.dart';
+import 'trabalho_distancia.dart' show ArquivoDistancia;
 import 'pedido_servidor.dart' show pedidoEmConversa;
 import 'duas_telas/ponte.dart';
 import 'pagamentos.dart';
@@ -513,10 +514,22 @@ class PedidoConcluido {
     this.deslocamento = 0,
     this.kmDeslocamento,
     this.visitaCobrada = 0,
+    this.sinalPago = 0,
+    this.devolvido = 0,
+    this.entregas = const [],
     this.etapas = const [],
     this.foto,
     this.mulher,
   });
+
+  /// RN-103: cancelou à distância e o sinal ficou com o profissional.
+  final double sinalPago;
+
+  /// RN-104: o que o suporte devolveu (já descontado do [valor]).
+  final double devolvido;
+
+  /// RN-96: os arquivos entregues à distância.
+  final List<ArquivoDistancia> entregas;
 
   /// RN-05: foto ou avatar do profissional; nulo = as iniciais.
   final FotoPerfil? foto;
@@ -532,7 +545,7 @@ class PedidoConcluido {
   final double visitaCobrada;
 
   /// Cobrado num pedido cancelado: o deslocamento ou a visita.
-  double get cobradoSemServico => deslocamento + visitaCobrada;
+  double get cobradoSemServico => deslocamento + visitaCobrada + sinalPago;
 
   /// RN-322/RN-323: "O que aconteceu", na ordem (vazio = o servidor não
   /// mandou; a seção não aparece).
@@ -549,6 +562,8 @@ class PedidoConcluido {
       ? descricao
       : visitaCobrada > 0
       ? 'Visita · pedido cancelado'
+      : sinalPago > 0
+      ? 'Sinal · pedido cancelado'
       : 'Deslocamento · pedido cancelado';
 
   /// Fase 6: o pedido no servidor (para avaliar). Nulo nos exemplos e no
@@ -670,6 +685,9 @@ class PedidoConcluido {
     deslocamento: deslocamento,
     kmDeslocamento: kmDeslocamento,
     visitaCobrada: visitaCobrada,
+    sinalPago: sinalPago,
+    devolvido: devolvido,
+    entregas: entregas,
     etapas: etapas,
     foto: foto,
     mulher: mulher,
@@ -1271,10 +1289,11 @@ class PedidosRepo extends ChangeNotifier {
   /// aberto, segue para a avaliação; senão só sai de "Em andamento" (o
   /// card de Concluídos vem do servidor).
   void concluidoNoServidor(PedidoAndamento p, {bool aoVivo = false}) {
-    if (!p.aguardandoConfirmacao) return;
+    // À distância, quem conclui é a aprovação (RN-100).
+    if (!p.aguardandoConfirmacao && !p.distancia) return;
     if (andamento?.id != p.id) {
       _outros.removeWhere((o) => o.id == p.id);
-    } else if (aoVivo) {
+    } else if (aoVivo && !p.distancia) {
       confirmarConclusao(automatico: true, avisar: false);
       return;
     } else {
