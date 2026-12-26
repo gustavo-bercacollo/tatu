@@ -253,6 +253,8 @@ ConversaServidor? conversaDoServidor(Map m) {
     visitaCobrada: ((p['visita_cobrada_centavos'] as num?) ?? 0) / 100,
     sinal: ((p['sinal_centavos'] as num?) ?? 0) / 100,
     sinalSituacao: p['sinal_situacao'] as String?,
+    pix: p['pix'] == true,
+    valorEm: _quando(p['valor_em']),
     mensagens: [
       if (mensagens is List)
         for (final x in mensagens)

@@ -596,9 +596,13 @@ void main() {
           'p_pedido': 'ped1',
           'p_total_centavos': 18000,
         });
-        p.enviar({'tipo': 'confirmado', 'total': 200});
+        // #451: o servidor guarda se foi Pix.
+        p.enviar({'tipo': 'confirmado', 'total': 200, 'pix': true});
         await _passar();
-        expect(servidor.dadosDe('confirmar_valor'), {'p_pedido': 'ped1'});
+        expect(servidor.dadosDe('confirmar_valor'), {
+          'p_pedido': 'ped1',
+          'p_pix': true,
+        });
       },
     );
 

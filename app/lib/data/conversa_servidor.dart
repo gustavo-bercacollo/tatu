@@ -60,7 +60,15 @@ class ConversaServidor {
     this.visitaCobrada = 0,
     this.sinal = 0,
     this.sinalSituacao,
+    this.pix = false,
+    this.valorEm,
   });
+
+  /// #451: o cliente pagou o valor no Pix (só o cliente recebe isto).
+  final bool pix;
+
+  /// #452: quando o valor confirmado foi enviado.
+  final DateTime? valorEm;
 
   /// RN-103: o sinal do pedido à distância e onde ele está ('guardado',
   /// 'liberado', 'em_analise' ou 'devolvido').

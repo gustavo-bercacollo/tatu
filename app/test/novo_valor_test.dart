@@ -22,6 +22,7 @@ Map<String, Object?> _linha({
   String situacao = 'concluido',
   bool novo = false,
   bool peloChat = false,
+  String modo = 'local',
   String? canceladoPor,
 }) => {
   'id': 'c1',
@@ -34,7 +35,7 @@ Map<String, Object?> _linha({
     'id': pedido,
     'profissao': 'Encanador',
     'descricao': peloChat ? 'Trocar o sifão' : 'Vazamento na pia',
-    'modo': 'local',
+    'modo': modo,
     'bairro': 'Centro',
     'situacao': situacao,
     'concluido_em': situacao == 'concluido' ? '2026-12-06T15:00:00Z' : null,
@@ -128,6 +129,30 @@ void main() {
     conversas.doServidor([conversaDoServidor(_linha(souCliente: true))!]);
     expect(c.idPedido, 'p2');
     expect(c.emAndamento, isTrue);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('#453: à distância, o pedido novo já começa', (t) async {
+    conversas.doServidor([
+      conversaDoServidor(
+        _linha(souCliente: true, novo: true, modo: 'distancia'),
+      )!,
+    ]);
+    confirmarNovoValor = (v) async => 'p2';
+    final c = conversas.conversas.single;
+    t.view.physicalSize = const Size(393, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: ChatPage(conversa: c)));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.ensureVisible(find.textContaining('Confirmar R\$'));
+    await t.tap(find.textContaining('Confirmar R\$'));
+    await t.pump(const Duration(milliseconds: 400));
+    final p = pedidos.doProfissional('Luiza Souza')!;
+    expect(p.distancia, isTrue);
+    expect(p.idServidor, 'p2');
+    expect(p.etapasFeitas, 3);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 10));
   });

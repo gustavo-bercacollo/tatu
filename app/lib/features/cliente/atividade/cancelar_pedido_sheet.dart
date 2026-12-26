@@ -599,6 +599,7 @@ void aplicarCancelamentoCliente({
         km: escolha.km,
         sinal: distancia?.sinal ?? 0,
         sinalVolta: distancia?.sinalVolta ?? false,
+        pix: c.valor?.pix ?? p?.pix ?? false,
       ),
     );
   }

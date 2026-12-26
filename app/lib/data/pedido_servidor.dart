@@ -161,7 +161,8 @@ class PonteServidor implements Ponte {
           'p_total_centavos': _centavos(r['total']),
         });
       case 'confirmado' || 'aceitou_proposta':
-        _noChat('confirmar_valor', {});
+        // #451: o cliente diz se foi Pix, para saber ao reabrir o app.
+        _noChat('confirmar_valor', {'p_pix': ?r['pix']});
       case 'recusado':
         _noChat('recusar_valor', {});
       case 'a_caminho':
@@ -1370,11 +1371,17 @@ class PonteServidor implements Ponte {
           'visita': visita,
           'servico': servico,
           'sinal': sinal,
+          'em': ?v['criada_em'],
         });
       } else if (minha &&
           tipo == 'contraproposta' &&
           situacao == 'confirmada') {
-        _dizer({'tipo': 'aceitou_proposta', 'total': servico, 'sinal': sinal});
+        _dizer({
+          'tipo': 'aceitou_proposta',
+          'total': servico,
+          'sinal': sinal,
+          'em': ?v['criada_em'],
+        });
       }
     } else {
       if (!minha && tipo == 'contraproposta' && situacao == 'pendente') {

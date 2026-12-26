@@ -972,7 +972,7 @@ class _Sinal extends StatelessWidget {
             Expanded(
               child: Text(
                 valor.pix
-                    ? 'Restante · guardado até aprovar'
+                    ? 'Restante · até aprovar'
                     : 'Restante · quando aprovar',
                 style: TatuTexto.nota,
               ),

@@ -289,7 +289,7 @@ class _ChatPageState extends State<ChatPage> {
     )) {
       return _contarPrazoPagamento();
     }
-    ponte?.enviar({'tipo': 'confirmado', 'total': v.total});
+    ponte?.enviar({'tipo': 'confirmado', 'total': v.total, 'pix': pix});
     _prazoPagamento?.cancel();
     if (peloChat) return _novoServicoPeloChat(v);
     // RN-76: começa o prazo do profissional para sair.
@@ -300,6 +300,7 @@ class _ChatPageState extends State<ChatPage> {
         sinal: v.sinal,
         valor: reais(v.total),
         visita: v.visita,
+        pix: pix,
       );
       // RN-165: no local, vai direto para o acompanhamento.
       if (!_c.distancia) {
@@ -1097,7 +1098,10 @@ class _ChatPageState extends State<ChatPage> {
         endereco: _c.rua,
         valor: reais(v.total),
         pagamento: pagamentos.padrao?.curto ?? '',
-        etapasFeitas: 2,
+        // #453: à distância não tem ida nem código: já começou.
+        etapasFeitas: _c.distancia ? 3 : 2,
+        distancia: _c.distancia,
+        idServidor: _c.idPedido,
         descricao: v.descricao ?? _c.descricao,
         visita: v.visita,
         confirmadoEm: clock.now(),
@@ -1585,7 +1589,12 @@ class _ChatPageState extends State<ChatPage> {
             x.sinal > 0
                 ? 'Restante de ${reaisInteiros(r - x.sinal)}'
                 : 'Reserva de ${reaisInteiros(r)}',
-            x.cobrado == 0
+            // #451: no Pix, o restante já estava pago.
+            x.sinal > 0 && x.pix
+                ? 'Volta para você'
+                : x.sinal > 0
+                ? 'Não cobrado'
+                : x.cobrado == 0
                 ? 'Liberada'
                 : '${reaisInteiros(r - x.cobrado)} liberados',
             true,
