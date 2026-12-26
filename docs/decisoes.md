@@ -6,6 +6,7 @@ Detalhe de cada regra está em `docs/regras-de-negocio.md`. Aqui fica só o esse
 
 | Data | Decisão | Por quê | Onde |
 |---|---|---|---|
+| 26/12/2026 | **À distância com sinal, o Pix cobra tudo na confirmação;** o restante fica guardado até o cliente aprovar | Pix não reserva como o cartão: cobrar o restante depois deixaria o profissional entregar e não receber | RN-224, RN-103, #449 |
 | 26/12/2026 | **Limite de 2 dias por semana conta por cliente,** em qualquer endereço, de segunda a domingo | A lei olha quem contrata, não a casa. Contar por endereço bloquearia a mãe e o filho que moram juntos, ou vizinhos sem complemento | RN-145, #147 |
 | 24/12/2026 | **Nada é escondido no app na 1ª versão:** plano fixo e retorno continuam, e o que falta é completado (muda a decisão de 11/12/2026) | Pedido do Gustavo | `roteiro.md`, #112, #147 |
 | 24/12/2026 | **Código na porta, tempo de espera, mensagem e ligar em uma tela só** | Eram duas telas para o mesmo momento | RN-80, RN-81 |

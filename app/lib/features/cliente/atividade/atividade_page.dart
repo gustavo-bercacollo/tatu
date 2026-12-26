@@ -16,6 +16,7 @@ import '../../../core/theme/tatu_colors.dart';
 import '../../../core/theme/tatu_medidas.dart';
 import '../../../core/theme/tatu_texto.dart';
 import '../../../data/pedidos.dart';
+import '../../../data/trabalho_distancia.dart';
 import '../../../shared/formatadores.dart';
 import '../../../data/retorno.dart' show dataCurta;
 import '../../../shared/widgets/abas_cliente.dart';
@@ -102,6 +103,7 @@ class _EmAndamento extends StatelessWidget {
       meusRetornos,
       planosFixos,
       guardados,
+      trabalhosDistancia,
     ]),
     builder: (context, _) => _lista(context),
   );
@@ -350,24 +352,27 @@ class _CartaoAndamento extends StatelessWidget {
           const SizedBox(height: TatuMedidas.entreSecoes),
           LinhaDoTempoHorizontal(
             etapas: pedido.etapasCurtasDoPedido,
-            feitas: pedido.etapasFeitas,
+            feitas: pedido.etapasAgora,
           ),
-          // RN-172: a conclusão espera o cliente; o toque abre a tela.
-          if (pedido.aguardandoConfirmacao) ...[
+          // RN-172/RN-100: a conclusão ou a entrega espera o cliente; o
+          // toque abre a tela.
+          if (pedido.aguardandoConfirmacao || pedido.entregaParaAprovar) ...[
             const SizedBox(height: TatuMedidas.entreItens + 4),
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   TablerIcons.circle_check,
                   size: 18,
                   color: TatuColors.onlineTexto,
                 ),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Aguardando sua confirmação',
+                    pedido.entregaParaAprovar
+                        ? 'Entrega para aprovar'
+                        : 'Aguardando sua confirmação',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: TatuColors.onlineTexto,

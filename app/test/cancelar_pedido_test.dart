@@ -9,6 +9,7 @@ import 'package:tatu/data/ganhos.dart';
 import 'package:tatu/data/pedidos.dart';
 import 'package:tatu/data/prazos.dart';
 import 'package:tatu/data/perfil.dart';
+import 'package:tatu/data/profissional.dart';
 import 'package:tatu/data/servico_profissional.dart';
 import 'package:tatu/features/cliente/atividade/cancelar_pedido_sheet.dart';
 import 'package:tatu/features/cliente/atividade/pedido_concluido_page.dart';
@@ -165,6 +166,8 @@ void main() {
   testWidgets('23d · RN-321: o profissional a caminho vê a tela cheia', (
     t,
   ) async {
+    profissional.online = true;
+    addTearDown(() => profissional.online = false);
     atendimentoProfissional.aceitar(chamadoExemplo);
     atendimentoProfissional.clienteCancelou(recebe: 12, km: 7, aCaminho: true);
     final x = atendimentoProfissional.avisoCancelado!;

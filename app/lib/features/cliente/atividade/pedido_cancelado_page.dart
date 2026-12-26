@@ -38,7 +38,7 @@ class PedidoCanceladoPage extends StatelessWidget {
       titulo: 'Pedido cancelado',
       texto: sinal > 0
           ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\n'
-                '${sinalVolta ? 'O sinal de ${reaisInteiros(sinal)} volta para você.' : 'O sinal de ${reaisInteiros(sinal)} ficou com ${feminino ? 'ela' : 'ele'}. Nada mais foi cobrado.'}'
+                '${sinalVolta ? 'O sinal de ${reaisInteiros(sinal)} volta para você.' : 'O sinal de ${reaisInteiros(sinal)} ficou com ${feminino ? 'ela' : 'ele'}. O resto não é cobrado. No Pix, volta para você.'}'
           : cobrado > 0
           ? '${feminino ? 'A' : 'O'} $profissional foi ${feminino ? 'avisada' : 'avisado'}.\nCobramos ${reais(cobrado)} de '
                 'deslocamento; o resto foi liberado no seu cartão.'

@@ -23,13 +23,22 @@ Future<bool?> pagarComPix(
   required double valor,
   required String nome,
   required DateTime ate,
+  bool sinal = false,
 }) => mostrarFolha<bool>(
   context,
-  builder: (_) => _FolhaPix(valor: valor, nome: nome, ate: ate),
+  builder: (_) => _FolhaPix(valor: valor, nome: nome, ate: ate, sinal: sinal),
 );
 
 class _FolhaPix extends StatefulWidget {
-  const _FolhaPix({required this.valor, required this.nome, required this.ate});
+  const _FolhaPix({
+    required this.valor,
+    required this.nome,
+    required this.ate,
+    required this.sinal,
+  });
+
+  /// RN-103: à distância com sinal, uma parte sai na 1ª entrega.
+  final bool sinal;
 
   final double valor;
 
@@ -118,9 +127,13 @@ class _FolhaPixState extends State<_FolhaPix> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Pago, o valor fica guardado até o serviço ser concluído. '
-              'Não chega ${widget.nome.startsWith('o ') ? 'ao' : 'à'} '
-              '${widget.nome.substring(2)} antes.',
+              widget.sinal
+                  ? 'Pago, o valor fica guardado. O sinal vai para '
+                        '${widget.nome} na 1ª entrega; o restante, quando '
+                        'você aprovar.'
+                  : 'Pago, o valor fica guardado até o serviço ser concluído. '
+                        'Não chega ${widget.nome.startsWith('o ') ? 'ao' : 'à'} '
+                        '${widget.nome.substring(2)} antes.',
               style: TatuTexto.nota.copyWith(fontSize: 14),
             ),
             const SizedBox(height: TatuMedidas.entreSecoes),

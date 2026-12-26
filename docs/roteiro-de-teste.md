@@ -207,3 +207,12 @@ Antes: aplicar `20261209000006_meu_pedido_buscando.sql` no SQL Editor.
 - [ ] "Concluir visita": aparece como feita nos dois celulares.
 - [ ] "Ninguém atende" só aparece depois de 10 minutos na porta.
 - [ ] Com outro serviço em andamento, "Estou a caminho" avisa para terminar antes.
+
+## À distância, do valor à entrega (2 celulares, #146)
+- [ ] B manda o valor com sinal: o cartão de A diz até quando vale ("até amanhã, 10:00") e "Como funciona o sinal?".
+- [ ] A confirma: "Pedido" mostra "Entrega até" com a data; B vê a mesma data em "Em andamento".
+- [ ] B manda uma prévia: A vê, sem baixar, e o print sai preto.
+- [ ] B manda a entrega 1: a Atividade de A diz "Entrega para aprovar"; "Pedido" tem "Ver entrega" e não tem "Cancelar pedido".
+- [ ] A pede ajuste, B manda a entrega 2 e A aprova: o pedido vai para Concluídos.
+- [ ] Outro pedido: A cancela antes da entrega; a folha diz se perde o sinal ou se ele volta, antes de confirmar.
+- [ ] Com A de app fechado, B manda mensagem; A abre 5 minutos depois: a hora é a do envio.

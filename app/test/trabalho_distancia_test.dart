@@ -352,7 +352,7 @@ void main() {
       expect(falso.feitos.toSet(), hasLength(1));
       expect(find.text('Não foi enviado'), findsNothing);
       expect(find.text('logo2.pdf'), findsOneWidget);
-      expect(find.textContaining('aguardando a Ana aprovar'), findsOneWidget);
+      expect(find.textContaining('Aguardando a Ana aprovar'), findsOneWidget);
       expect(find.text('Enviar entrega 2'), findsNothing);
     });
 

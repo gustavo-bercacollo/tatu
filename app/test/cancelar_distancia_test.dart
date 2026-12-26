@@ -108,7 +108,10 @@ void main() {
     final saidas = await _abrir(t, f);
     expect(find.text(r'Você perde o sinal de R$ 75'), findsOneWidget);
     expect(find.text('O sinal fica com a Marina'), findsOneWidget);
-    expect(find.text('O resto não é cobrado'), findsOneWidget);
+    expect(
+      find.text('O resto não é cobrado. No Pix, volta para você'),
+      findsOneWidget,
+    );
     expect(f.pedidos, isEmpty);
     await t.tap(find.text('Está demorando'));
     await t.pump();

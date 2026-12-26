@@ -12,7 +12,7 @@ import '../../../shared/formatadores.dart';
 import '../../../shared/widgets/avatar_iniciais.dart';
 import '../../../shared/widgets/grupo_cartao.dart';
 import '../../../shared/widgets/nota_icone.dart';
-import '../mensagens/cartao_valor.dart' show horaMinuto;
+import '../../../data/conversa_servidor.dart' show validoAte;
 import '../../../shared/widgets/tela_interna.dart';
 import '../../../data/conversas.dart';
 
@@ -200,7 +200,7 @@ class ServicoEmAndamento extends StatelessWidget {
                     titulo: 'Novo valor: ${reais(novo.total)}',
                     detalhe:
                         'Confirme ou recuse no chat até '
-                        '${horaMinuto(novo.valeAte)}.',
+                        '${validoAte(novo.valeAte)}.',
                     onTap: onMensagem,
                   )
                 else

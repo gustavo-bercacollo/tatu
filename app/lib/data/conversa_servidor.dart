@@ -1,5 +1,8 @@
+import 'package:clock/clock.dart';
+
 import 'anexo_chat.dart';
 import 'foto_perfil.dart';
+import 'plano_fixo.dart' show diaMes;
 
 /// RN-87/RN-181: o valor novo que o profissional mandou na conversa de um
 /// serviço concluído e o cliente ainda não confirmou.
@@ -142,6 +145,31 @@ class ConversaServidor {
 }
 
 /// "14:32".
+/// Quantos dias do calendário [d] está depois de hoje (ontem = -1).
+int _diasDeHoje(DateTime d) {
+  final h = clock.now();
+  return DateTime.utc(
+    d.year,
+    d.month,
+    d.day,
+  ).difference(DateTime.utc(h.year, h.month, h.day)).inDays;
+}
+
+/// #446: até quando vale. Hoje, só a hora; em outro dia, diz o dia
+/// ("amanhã, 01:16" ou "2 jan, 10:00").
+String validoAte(DateTime d) => switch (_diasDeHoje(d)) {
+  0 => horaDe(d),
+  1 => 'amanhã, ${horaDe(d)}',
+  _ => '${diaMes(d)}, ${horaDe(d)}',
+};
+
+/// #447: na lista de Mensagens: hoje a hora, "ontem" ou o dia.
+String quandoNaLista(DateTime d) => switch (_diasDeHoje(d)) {
+  0 => horaDe(d),
+  -1 => 'ontem',
+  _ => diaMes(d),
+};
+
 String horaDe(DateTime d) =>
     '${d.hour.toString().padLeft(2, '0')}:'
     '${d.minute.toString().padLeft(2, '0')}';
