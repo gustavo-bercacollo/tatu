@@ -70,6 +70,9 @@ class CartaoVisitaDeHoje extends StatefulWidget {
 class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
   bool _enviando = false;
 
+  /// "Ninguém atende" espera o GPS por alguns segundos: a tela conta.
+  bool _conferindo = false;
+
   /// RN-40: já tirada; se a internet cair, não precisa tirar de novo.
   FotoProva? _foto;
   late final Timer _relogio;
@@ -152,7 +155,10 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
     );
     if (!sim || !mounted) return;
     final avisar = widget.onNinguemAtendeu;
-    if (await _passo(PassoVisita.ninguemAtende)) avisar();
+    setState(() => _conferindo = true);
+    final ok = await _passo(PassoVisita.ninguemAtende);
+    if (mounted) setState(() => _conferindo = false);
+    if (ok) avisar();
   }
 
   Widget _botao(String texto, VoidCallback aoTocar) =>
@@ -233,7 +239,13 @@ class _CartaoVisitaDeHojeState extends State<CartaoVisitaDeHoje> {
           () => abrirSuporte(context, conteudoProfissional),
         ),
       vao,
-      if (falta > Duration.zero)
+      if (_conferindo)
+        const Text(
+          'Conferindo se você está no endereço…',
+          textAlign: TextAlign.center,
+          style: TatuTexto.nota,
+        )
+      else if (falta > Duration.zero)
         Text(
           'Ninguém atende? Espere mais ${minSeg(falta)}.',
           textAlign: TextAlign.center,
